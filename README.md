@@ -28,24 +28,24 @@
    - `matches`（対戦ログ）と `feedback`（改善点収集）テーブルと、本人のみ読み書きできる RLS ポリシーが作られる
 3. 左メニュー **Authentication → Sign In / Providers → Email** を確認する（現行ダッシュボードの表記。旧表記の Providers）
    - メール確認を使う場合は "Confirm email" を有効のままにする（登録時に確認メールが送られる）
-4. **Project Settings → API** で次の2つを控える
-   - Project URL（例: `https://xxxxxxxxxxxx.supabase.co`）
-   - anon public key（`eyJhbGciOi...` で始まる長い文字列）
+4. 次の2つを控える
+   - Project URL（例: `https://xxxxxxxxxxxx.supabase.co`）。**Project Settings → API** の上部、またはダッシュボード上部の **Connect** ボタンから確認できる。ダッシュボードのURLに含まれるプロジェクトID（ref）からも組み立てられる
+   - **Publishable key**（`sb_publishable_...` で始まる文字列）。**Project Settings → API Keys** にある。旧称 anon public key に相当し、アプリ側の設定ではこれを使う。**Secret keys は RLS を素通りする管理者用キーなので、アプリには絶対に入れない**
    - ※ service_role キーは秘匿用です。フロントエンドには絶対に入れないこと
 
 ### 2. 接続設定を記入する
 
-`js/config.example.js` を参考に、`js/config.js` に URL と anon key を記入する。
+`js/config.example.js` を参考に、`js/config.js` に URL と Publishable key を記入する。
 
 ```js
 window.POKEKA_SUPABASE = {
   url: 'https://xxxxxxxxxxxx.supabase.co',
-  anonKey: 'eyJhbGciOi...'
+  anonKey: 'sb_publishable_...'
 };
 ```
 
 `js/config.js` は `.gitignore` で除外されているため、GitHub には上がらない。
-（anon key 自体はブラウザに公開される前提のキーで、実際のアクセス制御は RLS で行う。
+（Publishable key はブラウザに公開される前提のキーで、実際のアクセス制御は RLS で行う。
 それでもプロジェクトごとに差し替える運用として、リポジトリには雛形だけを置く。）
 
 ### 3. GitHub に push する

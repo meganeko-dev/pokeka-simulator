@@ -5,5 +5,5 @@
 // Row Level Security で行います）。service_role キーは絶対に書かないでください。
 window.POKEKA_SUPABASE = {
   url: '',      // 例: 'https://xxxxxxxxxxxx.supabase.co'
-  anonKey: ''   // 例: 'eyJhbGciOi...' (anon public key)
+  anonKey: ''   // Publishable key（旧 anon public key）: 'sb_publishable_...' 。Secret keys は絶対に入れない
 };
