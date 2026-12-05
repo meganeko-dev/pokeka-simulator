@@ -26,7 +26,7 @@
 1. [Supabase](https://supabase.com) にサインアップし、New Project でプロジェクトを作成する（リージョンは Tokyo / Northeast Asia 推奨）
 2. 左メニュー **SQL Editor** を開き、`supabase/schema.sql` の内容を全部貼り付けて **Run** する
    - `matches`（対戦ログ）と `feedback`（改善点収集）テーブルと、本人のみ読み書きできる RLS ポリシーが作られる
-3. 左メニュー **Authentication → Providers → Email** を確認する
+3. 左メニュー **Authentication → Sign In / Providers → Email** を確認する（現行ダッシュボードの表記。旧表記の Providers）
    - メール確認を使う場合は "Confirm email" を有効のままにする（登録時に確認メールが送られる）
 4. **Project Settings → API** で次の2つを控える
    - Project URL（例: `https://xxxxxxxxxxxx.supabase.co`）
@@ -74,7 +74,7 @@ git push -u origin main
 
 ### 招待制にしたい場合（知人だけに使わせる）
 
-1. Supabase ダッシュボード → **Authentication → Settings（または Providers）** で新規登録（Sign up）を無効化する
+1. Supabase ダッシュボード → **Authentication → Sign In / Providers** で新規登録（Sign up）を無効化する
    - "Allow new users to sign up" をオフにする
 2. 利用させたい人を **Authentication → Users → Add user** で手動追加する
    （メールアドレスと初期パスワードを設定し、本人に伝える）
