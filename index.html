@@ -1,0 +1,2979 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>ポケカ 1人回しシミュレーター GUI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  button,[role="button"],select,summary,input:not([type="checkbox"]){min-height:36px}
+  :root{
+    --bg:#eef1ea; --panel:#ffffff; --panel2:#f4f6f1; --ink:#17211b; --muted:#5c6b60; --line:#d3ddd2;
+    --accent:#0f766e; --accent-ink:#fff; --warn:#b45309; --danger:#b91c1c; --gold:#d97706;
+    --board:#14532d; --board2:#166534; --felt:#1a6b3c; --slot:#ffffff22; --slot-line:#ffffff55;
+    --card:#fffdf5; --card-ink:#1c2420;
+    --shadow:0 10px 28px rgba(20,40,25,.14);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0e1511; --panel:#16211a; --panel2:#1b2a20; --ink:#e8f0e9; --muted:#9db3a4; --line:#2b3d31;
+      --board:#0b3520; --board2:#0f4529; --felt:#125231; --card:#fdfbf2; --shadow:0 10px 28px rgba(0,0,0,.45); }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:"Zen Kaku Gothic New",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55}
+  h1,h2,h3,.rounded{font-family:"M PLUS Rounded 1c","Zen Kaku Gothic New",sans-serif}
+  a{color:var(--accent)}
+  .hidden{display:none!important}
+  .btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:14px}
+  .btn:hover{border-color:var(--accent)}
+  .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btn.gold{background:var(--gold);border-color:var(--gold);color:#fff}
+  .btn.danger{color:var(--danger)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.small{padding:5px 10px;font-size:13px;min-height:36px}
+  .pill{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;white-space:nowrap}
+  .pill.turn{background:#fef3c7;border-color:#f59e0b;color:#92400e}
+  @media (prefers-color-scheme: dark){.pill.turn{background:#3a2a08;color:#fcd34d;border-color:#92600a}}
+  /* ---------- SCREENS / TOP ---------- */
+  .screen{max-width:1180px;margin:0 auto;padding:14px 12px 26px}
+  .home-hero{background:linear-gradient(150deg,var(--board2),var(--board));color:#eef7ee;border-radius:18px;padding:22px 18px;box-shadow:var(--shadow)}
+  .home-hero h1{margin:0 0 6px;font-size:24px;line-height:1.3}
+  .home-hero p{margin:0;color:#cfe6cf;font-size:13.5px;max-width:640px}
+  .menu-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:14px}
+  @media (max-width:760px){.menu-grid{grid-template-columns:1fr}}
+  .menu-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow);text-align:left;width:100%;cursor:pointer;color:var(--ink)}
+  .menu-card h2{margin:0 0 4px;font-size:18px}
+  .menu-card p{margin:0 0 12px;color:var(--muted);font-size:13px}
+  .menu-card .go{font-weight:900;color:var(--accent)}
+  .screen-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .screen-head h1,.screen-head h2{margin:0;font-size:20px}
+  .screen-head .sp{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .panelbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+  .panelbox h3{margin:0 0 6px;font-size:15px}
+  .field-row{margin-bottom:12px}
+  .field-row label{display:block;font-weight:800;font-size:13px;margin-bottom:5px}
+  .field-row select{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--panel);color:var(--ink);font-weight:700;font-size:15px}
+  .field-row .note{font-size:12.5px;color:var(--muted);margin-top:4px}
+  /* ---------- BOARD ---------- */
+  .board{background:linear-gradient(160deg,var(--board2),var(--board) 55%,#0a2e1a);border-radius:18px;padding:14px;color:#eef7ee;box-shadow:var(--shadow);border:1px solid #00000033}
+  .side-label{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 8px}
+  .side-label .who{font-weight:900;font-size:15px;display:flex;gap:8px;align-items:center}
+  .tag{font-size:11px;font-weight:800;border-radius:999px;padding:2px 9px;letter-spacing:.04em}
+  .tag.cpu{background:#dc2626;color:#fff}.tag.you{background:#2563eb;color:#fff}.tag.solo{background:#f59e0b;color:#1c1917}
+  .meta{font-size:12px;color:#cfe6cf;display:flex;gap:10px;flex-wrap:wrap}
+  .field{display:grid;grid-template-columns:86px minmax(0,1fr) 86px;gap:10px;align-items:stretch}
+  @media (max-width:560px){.field{grid-template-columns:64px minmax(0,1fr) 64px;gap:7px}}
+  .stack{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center}
+  .stack .cap{font-size:11px;color:#cfe6cf;font-weight:700;text-align:center}
+  .deckbox,.prizebox{width:100%;aspect-ratio:.72;border-radius:9px;border:2px dashed var(--slot-line);display:flex;flex-direction:column;align-items:center;justify-content:center;background:#00000026;color:#fff;font-weight:900}
+  .deckbox{background:repeating-linear-gradient(45deg,#7f1d1d,#7f1d1d 8px,#991b1b 8px,#991b1b 16px);border-style:solid;border-color:#ffffff66}
+  .deckbox b{font-size:22px}.deckbox span{font-size:11px;font-weight:700}
+  .prizes{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:100%}
+  .prize{aspect-ratio:.72;border-radius:6px;background:linear-gradient(150deg,#fbbf24,#d97706);border:1px solid #fff8;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#451a03}
+  .prize.taken{opacity:.18;background:#00000033;color:#fff}
+  .active-wrap{display:flex;justify-content:center;padding:4px 0}
+  .bench{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+  .slot-empty{width:118px;height:150px;border-radius:12px;border:2px dashed var(--slot-line);display:flex;align-items:center;justify-content:center;color:#d9ecd9;font-size:12px;font-weight:700;text-align:center;padding:6px}
+  @media (max-width:560px){.slot-empty{width:31%;height:118px}}
+  .stadium{display:flex;align-items:center;gap:10px;justify-content:center;margin:12px 0;padding:9px 12px;background:#0000002b;border:1px dashed #ffffff44;border-radius:12px;font-size:13px;flex-wrap:wrap;text-align:center}
+  .stadium b{color:#fde68a}
+  /* ---------- POKEMON CARD ---------- */
+  .poke{width:150px;background:var(--card);color:var(--card-ink);border-radius:12px;padding:8px;box-shadow:0 6px 16px rgba(0,0,0,.3);border:3px solid #d6d3c8;position:relative;text-align:left}
+  .poke.benchc{width:118px;padding:6px}
+  @media (max-width:560px){.poke{width:138px}.poke.benchc{width:31%;min-width:96px}}
+  .poke.legal{outline:3px solid #facc15;outline-offset:1px}
+  .poke.targetable{outline:3px solid #38bdf8;outline-offset:1px;cursor:pointer}
+  .poke.boardsel{outline:3px solid #f97316;outline-offset:1px;cursor:pointer}
+  .poke.clickable{cursor:pointer}
+  .poke.selected{outline:3px solid #f97316;outline-offset:1px}
+  .poke .nm{font-weight:900;font-size:13px;line-height:1.25}
+  .poke.benchc .nm{font-size:11px}
+  .poke .hp{font-size:11px;font-weight:800;color:#b91c1c;white-space:nowrap}
+  .poke .row{display:flex;justify-content:space-between;gap:6px;align-items:flex-start}
+  .poke .art{height:52px;border-radius:8px;margin:6px 0;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+  .poke.benchc .art{height:34px;font-size:19px;margin:4px 0}
+  .poke .dmg{position:absolute;top:-9px;right:-7px;background:#dc2626;color:#fff;font-weight:900;font-size:12px;border-radius:999px;padding:2px 9px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+  .poke .used{position:absolute;bottom:-8px;left:6px;background:#47524a;color:#fff;font-weight:800;font-size:10px;border-radius:999px;padding:1px 8px}
+  .energies{display:flex;gap:3px;flex-wrap:wrap;min-height:18px}
+  .en{width:19px;height:19px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#fff;border:1.5px solid #fff;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+  .en.grass{background:#3d9e46}.en.psychic{background:#a855c7}.en.fighting{background:#c05621}.en.lightning{background:#eab308;color:#422006}.en.water{background:#2f80ed}.en.fire{background:#e2483d}.en.colorless{background:#9aa39d}.en.dark{background:#3f4756}.en.metal{background:#7d8a99}.en.dragon{background:#6d5bd0}
+  .poke .ab{font-size:10.5px;color:#47524a;line-height:1.35;margin-top:3px}
+  /* ---------- HAND ---------- */
+  .handzone{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:12px;box-shadow:var(--shadow)}
+  .handzone h2{margin:0 0 4px;font-size:16px}
+  .handzone .sub{color:var(--muted);font-size:12.5px;margin:0 0 10px}
+  .hand{display:flex;flex-wrap:wrap;gap:9px}
+  .hcard{width:128px;background:var(--card);color:var(--card-ink);border-radius:11px;border:2.5px solid #d6d3c8;padding:7px;cursor:pointer;text-align:left;box-shadow:0 3px 9px rgba(20,40,25,.12);position:relative}
+  .hcard:hover{transform:translateY(-3px)}
+  .hcard.legal{border-color:#eab308;box-shadow:0 0 0 3px #facc1566,0 3px 9px rgba(0,0,0,.15)}
+  .hcard.selected{border-color:#f97316;box-shadow:0 0 0 3px #f9731655}
+  .hcard .nm{font-weight:900;font-size:12px;line-height:1.3;min-height:32px}
+  .hcard .kind{font-size:10px;font-weight:800;color:#fff;border-radius:999px;padding:1px 8px;display:inline-block;margin-bottom:4px}
+  .hcard .art{height:40px;border-radius:7px;margin:5px 0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+  .hcard .txt{font-size:10.5px;color:#47524a;line-height:1.35}
+  .hcard .cnt{position:absolute;top:-8px;left:-6px;background:#17211b;color:#fff;font-size:11px;font-weight:900;border-radius:999px;padding:1px 8px}
+  .actionbar{display:none;margin-top:12px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;flex-wrap:wrap;gap:8px;align-items:center}
+  .actionbar.show{display:flex}
+  .actionbar .selname{font-weight:900;margin-right:4px}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .hint{font-size:12.5px;color:var(--muted);margin-top:8px}
+  .stuck{margin-top:10px;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:700;display:none}
+  .stuck.show{display:block}
+  .stuck.ok{background:#dcfce7;color:#14532d;border:1px solid #86efac}
+  .stuck.bad{background:#fee2e2;color:#7f1d1d;border:1px solid #fca5a5}
+  @media (prefers-color-scheme: dark){.stuck.ok{background:#12351f;color:#bbf7d0}.stuck.bad{background:#3d1414;color:#fecaca}}
+  /* ---------- LOG ---------- */
+  aside.log{position:fixed;top:0;right:0;height:100dvh;width:min(430px,96vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:var(--shadow);overflow-y:auto;z-index:80;transform:translateX(105%);visibility:hidden}
+  aside.log.open{transform:none;visibility:visible}
+  .logscrim{position:fixed;inset:0;background:rgba(10,20,12,.45);z-index:70;opacity:0;pointer-events:none}
+  .logscrim.show{opacity:1;pointer-events:auto}
+  .loghead{padding:12px 14px 8px;border-bottom:1px solid var(--line)}
+  .loghead-row{display:flex;align-items:flex-start;gap:10px}
+  .loghead-row h2{flex:1;min-width:0}
+  .loghead-row .btn{margin-left:auto;flex:none}
+  .loghead h2{margin:0;font-size:16px}
+  .loghead p{margin:2px 0 0;color:var(--muted);font-size:12px}
+  .logtools{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line)}
+  .logtools .btn{flex:1;white-space:nowrap}
+  .logfilters{display:flex;gap:6px;padding:9px 14px 0;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;cursor:pointer;min-height:32px}
+  .chip.on{background:var(--ink);color:var(--bg)}
+  .logbody{padding:10px 14px 18px;font-size:12.8px}
+  .logline{padding:5px 8px;border-radius:7px;margin-bottom:3px;display:flex;gap:8px;align-items:flex-start}
+  .logline:nth-child(odd){background:var(--panel2)}
+  .logline .t{font-weight:900;color:var(--accent);white-space:nowrap;font-size:11.5px;padding-top:1px}
+  .logline.you{border-left:4px solid #2563eb}
+  .logline.cpu{border-left:4px solid #dc2626}
+  .logline.sys{border-left:4px solid #9aa39d;color:var(--muted)}
+  .logline.draw b{color:var(--gold)}
+  .logstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 14px 12px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 6px;text-align:center}
+  .stat b{display:block;font-size:17px}
+  .stat span{font-size:10.5px;color:var(--muted);font-weight:700}
+  /* ---------- DECK / MODAL ---------- */
+  .deckgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:820px){.deckgrid{grid-template-columns:1fr}}
+  .deckcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow)}
+  .deckcard h3{margin:0 0 2px;font-size:15px}
+  .deckcard .note{font-size:12px;color:var(--muted);margin:0 0 8px}
+  .deckcard ul{margin:0;padding-left:0;list-style:none;font-size:13px;columns:2;column-gap:18px}
+  @media (max-width:480px){.deckcard ul{columns:1}}
+  .deckcard li{padding:2.5px 0;border-bottom:1px dashed var(--line);break-inside:avoid;display:flex;justify-content:space-between;gap:8px}
+  .deckcard li b{color:var(--accent)}
+  dialog{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);max-width:min(560px,92vw);width:100%;padding:0;box-shadow:var(--shadow)}
+  dialog::backdrop{background:rgba(10,20,12,.55)}
+  .dlg-in{padding:18px}
+  .dlg-in h3{margin:0 0 6px;font-size:17px}
+  .dlg-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:6px}
+  .dlg-head h3{flex:1;min-width:0;margin:0}
+  .dlg-head .btn{margin-left:auto;flex:none}
+  #textDlgBody{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.55;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--ink);resize:vertical}
+  .dlg-in .opts{display:flex;flex-direction:column;gap:8px;margin-top:12px;max-height:46vh;overflow:auto}
+  .dlg-in .opts button{text-align:left}
+  .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(20px);background:#17211b;color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;font-size:13.5px;opacity:0;pointer-events:none;transition:.25s;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:92vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .setup-panel{border:2px solid var(--gold);background:#fffbeb;border-radius:12px;padding:8px 12px;margin-bottom:10px;box-shadow:var(--shadow);display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
+  @media (prefers-color-scheme: dark){.setup-panel{background:#2b2108}}
+  .setup-panel h2{margin:0;font-size:15px;white-space:nowrap}
+  .setup-panel p{margin:0;font-size:12.5px;flex:1;min-width:170px}
+  .setup-panel .sactions{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+  .setup-panel .sactions .btn{min-height:40px}
+  .coinface{width:92px;height:92px;border-radius:50%;margin:12px auto 8px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:19px;background:radial-gradient(circle at 35% 30%,#fef3c7,#f59e0b 62%,#b45309);color:#451a03;border:3px solid #b45309;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+  .coinface.back{background:radial-gradient(circle at 35% 30%,#f3f4f6,#9ca3af 62%,#6b7280);color:#1f2937;border-color:#6b7280}
+  .prize.notset{background:#00000026;color:#fff;border:1px dashed var(--slot-line);font-size:9px}
+  .winner{display:none;margin-top:12px;border-radius:14px;padding:14px;text-align:center;font-weight:900;font-size:17px;background:#fef3c7;color:#92400e;border:2px solid #f59e0b}
+  .winner.show{display:block}
+  .dlg-in .opts button.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .coinbox{font-size:15px;font-weight:800;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}
+  /* ---------- COMMAND ACTION SHEET ---------- */
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:86;background:var(--panel);color:var(--ink);border-radius:18px 18px 0 0;box-shadow:0 -10px 34px rgba(0,0,0,.35);transform:translateY(106%);visibility:hidden;transition:transform .22s ease;max-height:74dvh;overflow-y:auto;padding:14px 16px calc(16px + env(safe-area-inset-bottom))}
+  .sheet.open{transform:none;visibility:visible}
+  .sheet-scrim{position:fixed;inset:0;background:rgba(10,20,12,.45);z-index:85;opacity:0;pointer-events:none;transition:opacity .2s}
+  .sheet-scrim.show{opacity:1;pointer-events:auto}
+  .sheet-head{display:flex;align-items:flex-start;gap:10px}
+  .sheet-name{font-weight:900;font-size:17px;font-family:"M PLUS Rounded 1c","Zen Kaku Gothic New",sans-serif}
+  .sheet-sub{font-size:12.5px;color:var(--muted)}
+  .sheet-head .btn{margin-left:auto;flex:none}
+  .cmdsec{font-size:11.5px;font-weight:800;color:var(--muted);letter-spacing:.06em;margin:12px 0 0}
+  .cmdrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:12px;padding:10px 12px;margin-top:7px;font-size:14px}
+  button.cmdrow{cursor:pointer}
+  button.cmdrow:hover{border-color:var(--accent)}
+  .cmdrow.disabled{opacity:.6}
+  .cmdrow .cl{flex:1;min-width:0}
+  .cmdrow .ct{font-weight:900;font-size:14.5px}
+  .cmdrow .cd{font-size:12px;color:var(--muted)}
+  .cmdrow .reason{font-size:12px;color:var(--danger);font-weight:700}
+  .costchips{display:flex;gap:3px;flex:none}
+  /* ---------- OPP TURN NOTE / CPU ACTION / UNDO ---------- */
+  .oppturn{flex:1;text-align:center;font-weight:900;font-size:14.5px;padding:10px 12px;border-radius:10px;background:#fef3c7;border:1px dashed var(--gold);color:#92400e}
+  @media (prefers-color-scheme: dark){.oppturn{background:#3a2a08;color:#fcd34d}}
+  .cpuact{margin-top:12px;background:#17211b;color:#ffffff;border:1px solid #00000066;border-radius:12px;padding:10px 14px;font-weight:700;font-size:14px;display:flex;gap:10px;align-items:center;box-shadow:var(--shadow)}
+  #cpuActText{color:#ffffff}
+  .cpuact .tag.cpu{background:#dc2626;color:#fff}
+  .logline.cancelled{opacity:.55}
+  .logline.cancelled .ltxt{text-decoration:line-through}
+  /* ---------- BATTLE TOP BAR / MENU ---------- */
+  .battlebar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .battlebar .pill.turn{font-size:12.5px;padding:4px 10px}
+  .battlebar .bbtns{margin-left:auto;display:flex;gap:8px;align-items:center}
+  #btnMenu{font-size:19px;line-height:1;padding:5px 15px;font-weight:900}
+  .menuinfo{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:4px}
+  .menuinfo p{margin:3px 0;font-size:13.5px}
+  .menuinfo p:first-child{font-weight:800}
+  /* ---------- PHONE ---------- */
+  @media (max-width:640px){
+    .screen{padding:8px 6px 18px}
+    .home-hero{padding:16px 12px}
+    .home-hero h1{font-size:20px}
+    .layout{padding:6px}
+    .board{padding:8px;border-radius:14px}
+    .side-label{margin:0 0 4px}
+    .side-label .who{font-size:13px}
+    .meta{font-size:11px;gap:7px}
+    .field{grid-template-columns:52px minmax(0,1fr) 52px;gap:6px}
+    .deckbox b{font-size:16px}
+    .deckbox span{font-size:9px}
+    .stack .cap{font-size:9.5px}
+    .prize{font-size:8px;border-radius:4px}
+    .active-wrap{padding:0}
+    .poke{width:106px;padding:5px;border-width:2px}
+    .poke .nm{font-size:11px}
+    .poke .hp{font-size:9.5px}
+    .poke .art{height:24px;font-size:15px;margin:3px 0}
+    .poke .ab{display:none}
+    .poke .dmg{font-size:10px;padding:1px 7px}
+    .en{width:14px;height:14px;font-size:8px;border-width:1px}
+    .energies{min-height:14px;gap:2px}
+    .bench{flex-wrap:nowrap;gap:4px;margin-top:5px}
+    .bench .poke.benchc,.bench .slot-empty{flex:1 1 0;width:auto;min-width:0}
+    .poke.benchc{padding:3px}
+    .poke.benchc .nm{font-size:9px}
+    .poke.benchc .hp{font-size:8.5px}
+    .poke.benchc .art{display:none}
+    .slot-empty{height:46px;font-size:9px;padding:2px;border-width:1.5px;border-radius:8px}
+    .stadium{margin:6px 0;padding:5px 8px;font-size:11px}
+    #stadiumNote{display:none}
+    .handzone{padding:8px;margin-top:8px;border-radius:14px}
+    .handzone h2{font-size:14px}
+    .handzone .sub{display:none}
+    .hand{gap:6px;margin-top:6px}
+    .hcard{width:calc(25% - 5px);padding:5px;border-width:2px}
+    .hcard:hover{transform:none}
+    .hcard .nm{font-size:10.5px;min-height:26px}
+    .hcard .kind{font-size:9px;padding:0 6px;margin-bottom:2px}
+    .hcard .art{display:none}
+    .hcard .txt{display:none}
+    .actionbar{margin-top:8px;padding:7px 9px}
+    .controls{gap:6px;margin-top:8px}
+    .controls .btn{padding:6px 8px;font-size:12.5px;flex:1 1 auto}
+    .controls #btnEnd{flex:1.6 1 auto;font-size:14.5px;padding:8px}
+    .hint{display:none}
+    .stuck{font-size:11.5px;padding:6px 9px;margin-top:8px}
+    .winner{font-size:14px;padding:9px;margin-top:8px}
+  }
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+  /* Phase1 deck-centric */
+  .deck-list{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  @media(max-width:760px){.deck-list{grid-template-columns:1fr}}
+  .dcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow);text-align:left;width:100%;cursor:pointer;color:var(--ink)}
+  .dcard h3{margin:0 0 4px;font-size:17px}.dcard p{margin:0;color:var(--muted);font-size:13px}
+  .badge{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:2px 9px;background:var(--panel2);border:1px solid var(--line)}
+  .badge.warnb{background:#fef3c7;color:#92400e;border-color:#f59e0b}
+  .badge.winb{background:#dcfce7;color:#14532d;border-color:#86efac}
+  @media(prefers-color-scheme:dark){.badge.winb{background:#12351f;color:#bbf7d0}}
+  .verlist{display:flex;flex-direction:column;gap:8px}
+  .verrow{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel2);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .verrow .grow{flex:1;min-width:160px}
+  .diffplus{color:#15803d;font-weight:700}.diffminus{color:#b91c1c;font-weight:700}
+  .validbox{border-radius:12px;padding:10px 12px;font-size:13.5px;font-weight:700;margin:10px 0}
+  .validbox.ok{background:#dcfce7;color:#14532d;border:1px solid #86efac}
+  .validbox.ng{background:#fee2e2;color:#7f1d1d;border:1px solid #fca5a5}
+  @media(prefers-color-scheme:dark){.validbox.ok{background:#12351f;color:#bbf7d0}.validbox.ng{background:#3d1414;color:#fecaca}}
+  .validbox ul{margin:4px 0 0;padding-left:18px;font-weight:600}
+  .editrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+  .editrow .nm{flex:1;font-weight:700}
+  .editrow button{min-width:36px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+  .tabs .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  textarea.ta,input.ti{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--panel);color:var(--ink);font-size:14px;font-family:inherit}
+  .searchres{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto;margin-top:8px}
+  .matchrow{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel2);display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  /* ---------- LOG HISTORY ---------- */
+  .logfull{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.55;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--ink);resize:vertical}
+  .histrow{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel);display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;font-size:13px;box-shadow:var(--shadow)}
+  .histrow .grow{flex:1;min-width:210px}
+  .histrow .sub{color:var(--muted);font-size:12px}
+  /* ---------- MULLIGAN HAND TILES (list/tile display, not prose) ---------- */
+  .hand-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px;margin-top:12px;max-height:42vh;overflow-y:auto;padding:2px}
+  .hand-tiles:empty{display:none}
+  .mtile{background:var(--card);color:var(--card-ink);border:2.5px solid #d6d3c8;border-radius:11px;padding:7px;box-shadow:0 3px 9px rgba(20,40,25,.12);position:relative;text-align:left;min-width:0}
+  .mtile .kind{font-size:10px;font-weight:800;color:#fff;border-radius:999px;padding:1px 8px;display:inline-block;margin-bottom:4px}
+  .mtile .nm{font-weight:900;font-size:12px;line-height:1.3;word-break:break-word}
+  .mtile .art{height:34px;border-radius:7px;margin:5px 0 0;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+  .mtile .cnt{position:absolute;top:-8px;right:-6px;background:#17211b;color:#fff;font-size:11px;font-weight:900;border-radius:999px;padding:1px 8px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+  .mtile .hp2{font-size:10.5px;color:#b91c1c;font-weight:800}
+  /* ---------- BATTLE: NO-SCROLL, VIEWPORT-FIT LAYOUT (hand inside board) ---------- */
+  body.in-battle{overflow:hidden;height:100dvh}
+  #screenBattle{height:100dvh;height:100svh;max-height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  #screenBattle .battlebar{flex:none;margin-bottom:6px}
+  #screenBattle .setup-panel{flex:none;margin-bottom:6px}
+  #screenBattle main{flex:1;min-height:0;display:flex;flex-direction:column}
+  #screenBattle .board{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:10px 12px}
+  #screenBattle .side-label{flex:none}
+  #screenBattle .field{flex:1 1 0;min-height:0}
+  #screenBattle .field>div:nth-child(2){display:flex;flex-direction:column;justify-content:center;min-height:0;min-width:0}
+  #screenBattle .stadium{flex:none}
+  #screenBattle .winner{flex:none}
+  #screenBattle .cpuact{flex:none;margin:8px 0 0}
+  /* Hand zone is now part of the board frame (bottom, inset) */
+  #screenBattle .handzone{flex:none;margin-top:8px;padding:8px 10px;max-height:36%;display:flex;flex-direction:column;overflow:hidden;background:var(--panel);color:var(--ink)}
+  #screenBattle .handzone h2{flex:none}
+  #screenBattle .handzone .sub{display:none}
+  #screenBattle .hand{flex:1 1 auto;min-height:0;display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:7px;padding:4px 2px 6px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+  #screenBattle .hcard{flex:0 0 118px;width:118px}
+  #screenBattle .actionbar{flex:none}
+  #screenBattle .controls{flex:none}
+  #screenBattle .stuck{flex:none}
+  #screenBattle .hint{display:none}
+  /* Height-driven shrink so small phones (667px etc.) still fit without scrolling */
+  @media (max-height:840px){
+    #screenBattle .poke{width:128px}
+    #screenBattle .poke .art{height:36px;font-size:20px;margin:4px 0}
+    #screenBattle .slot-empty{height:118px}
+    #screenBattle .hcard .art{height:28px;font-size:16px;margin:3px 0}
+  }
+  @media (max-height:720px){
+    #screenBattle .board{padding:7px 8px}
+    #screenBattle .poke{width:108px;padding:5px;border-width:2px}
+    #screenBattle .poke .art{height:22px;font-size:14px;margin:3px 0}
+    #screenBattle .poke .ab{display:none}
+    #screenBattle .poke.benchc{width:96px}
+    #screenBattle .slot-empty{height:84px;font-size:10px}
+    #screenBattle .bench{margin-top:4px;gap:5px}
+    #screenBattle .stadium{margin:5px 0;padding:4px 8px;font-size:11px}
+    #screenBattle .handzone{padding:6px 8px;max-height:34%}
+    #screenBattle .hcard{flex-basis:100px;width:100px;padding:5px}
+    #screenBattle .hcard .nm{font-size:11px;min-height:26px}
+    #screenBattle .hcard .art{display:none}
+    #screenBattle .hcard .txt{display:none}
+    #screenBattle .controls .btn{min-height:38px}
+    #screenBattle #btnEnd{min-height:40px!important}
+  }
+  @media (max-height:600px){
+    #screenBattle .poke{width:88px}
+    #screenBattle .poke .nm{font-size:10.5px}
+    #screenBattle .poke.benchc{width:78px}
+    #screenBattle .poke.benchc .art{display:none}
+    #screenBattle .slot-empty{height:58px}
+    #screenBattle .handzone h2{font-size:13px}
+    #screenBattle .hcard{flex-basis:84px;width:84px}
+  }
+  @media (max-width:640px){
+    #screenBattle{padding:5px 5px calc(5px + env(safe-area-inset-bottom))}
+    #screenBattle .hcard{flex-basis:76px;width:76px}
+    #screenBattle .handzone{max-height:38%}
+  }
+  /* ---------- UNIFIED POKEMON TILES + NO-OVERLAP BOARD GRID (v13) ----------
+     バトル場・ベンチ・空きスロットはすべて同一サイズ（実カード比率 0.716 の固定アスペクト）。
+     テキスト量で高さは変わらず、名前・効果はタイル内省略で吸収する。
+     盤面は「上段（山札／バトル場／サイド）＋下段（ベンチ全幅）」の固定グリッドにし、
+     ベンチが山札や枚数表示に重ならない配置にする。 */
+  :root{--tile-w:clamp(54px,15.5vw,104px);--tile-h:calc(var(--tile-w)/0.716)}
+  @media (max-height:840px){:root{--tile-w:clamp(50px,14.5vw,92px)}}
+  @media (max-height:720px){:root{--tile-w:clamp(45px,13vw,80px)}}
+  @media (max-height:600px){:root{--tile-w:clamp(40px,11.5vw,66px)}}
+  #screenBattle .board{gap:0}
+  #screenBattle .sidefield{flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:center}
+  .field-top{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:8px;align-items:center}
+  @media (max-width:560px){.field-top{grid-template-columns:52px minmax(0,1fr) 52px;gap:6px}}
+  .field-top .stack{height:var(--tile-h);justify-content:flex-start;gap:4px}
+  .field-top .deckbox{flex:1 1 auto;min-height:0}
+  .field-top .prizes{flex:1 1 auto;min-height:0;grid-template-rows:repeat(3,1fr)}
+  .field-top .prize{aspect-ratio:auto;height:100%;min-height:0}
+  #screenBattle .poke,#screenBattle .slot-empty{width:var(--tile-w);height:var(--tile-h);aspect-ratio:0.716;flex:none;overflow:hidden}
+  #screenBattle .poke{display:flex;flex-direction:column;padding:6px;border-width:2.5px}
+  #screenBattle .poke.benchc{width:var(--tile-w);padding:6px}
+  #screenBattle .poke .row{flex:none;min-width:0}
+  #screenBattle .poke .nm,#screenBattle .poke.benchc .nm{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;line-height:1.3}
+  #screenBattle .poke .hp{font-size:9.5px}
+  #screenBattle .poke .art,#screenBattle .poke.benchc .art{display:flex;flex:none;height:calc(var(--tile-h)*0.30);font-size:calc(var(--tile-h)*0.20);margin:3px 0}
+  #screenBattle .poke .energies{flex:none}
+  #screenBattle .poke .ab{overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;font-size:9px;line-height:1.3;margin-top:2px}
+  #screenBattle .poke .dmg{top:-5px;right:-4px;font-size:10px;padding:1px 7px}
+  #screenBattle .poke .used{bottom:-5px;font-size:9px}
+  #screenBattle .slot-empty{font-size:9.5px;padding:3px;border-radius:10px}
+  #screenBattle .bench{display:grid;grid-template-columns:repeat(5,var(--tile-w));justify-content:center;gap:6px;margin-top:6px;flex-wrap:unset}
+  @media (max-width:560px){#screenBattle .bench{gap:4px;margin-top:4px}}
+  /* トラッシュ置き場（山札スタック内・タップで中身をオーバーレイ表示） */
+  .trashbox{width:100%;flex:none;min-height:30px;border-radius:8px;background:#00000038;border:1.5px dashed #ffffff66;color:#fff;font-weight:800;font-size:10.5px;display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;padding:2px 3px;font-family:inherit}
+  .trashbox:hover{border-color:#fff}
+  .trashbadge{background:#dc2626;color:#fff;border-radius:999px;min-width:20px;padding:0 6px;font-size:11px;font-weight:900;text-align:center}
+  .trashbadge.zero{background:#6b7a6e}
+  /* 上部バー内の「番を終える」（目立つオレンジ）と相手ターン表示 */
+  .btn.endturn{background:#ea580c;border-color:#c2410c;color:#fff;font-weight:900;box-shadow:0 3px 10px rgba(234,88,12,.45)}
+  .btn.endturn:hover{border-color:#fff}
+  .oppturn-top{font-weight:900;font-size:12.5px;padding:6px 12px;border-radius:999px;background:#fef3c7;border:1px dashed var(--gold);color:#92400e;white-space:nowrap}
+  @media (prefers-color-scheme:dark){.oppturn-top{background:#3a2a08;color:#fcd34d}}
+  #screenBattle .stuck{margin-top:10px}
+  .battlebar{flex-wrap:wrap}
+  .battlebar .bbtns{flex-wrap:wrap;justify-content:flex-end}
+  #btnEnd{font-size:13.5px}
+  .menustuck-h{margin:14px 0 0;font-size:13px;color:var(--muted)}
+  /* ---------- v14: 実機フィードバック対応（マリガン表記／準備画面／相手盤面反転／タイル名表示） ---------- */
+  :root{--tile-w:clamp(50px,16.5vw,100px)}
+  @media (max-height:840px){:root{--tile-w:clamp(48px,15.5vw,92px)}}
+  @media (max-height:720px){:root{--tile-w:clamp(44px,14.5vw,80px)}}
+  @media (max-height:600px){:root{--tile-w:clamp(40px,13vw,66px)}}
+  /* 準備バーは1行に圧縮（ステータス省略表示＋確定ボタン横並び） */
+  #screenBattle .setup-panel{flex-wrap:nowrap;padding:6px 10px;gap:8px;margin-bottom:6px;align-items:center}
+  #screenBattle .setup-panel h2{font-size:13px}
+  #screenBattle .setup-panel p{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+  #screenBattle .setup-panel .sactions{flex:none;margin-left:auto;flex-wrap:nowrap}
+  #screenBattle .setup-panel .sactions .btn{min-height:36px;padding:6px 12px;font-size:13px;white-space:nowrap}
+  .battlebar{min-height:44px;align-items:center}
+  /* 上段グリッド：左右カラムを広げ、山札＋トラッシュがタイル高さ内に収まる独立配置にする */
+  .field-top{grid-template-columns:76px minmax(0,1fr) 76px;gap:8px;align-items:center}
+  @media (max-width:560px){.field-top{grid-template-columns:62px minmax(0,1fr) 62px;gap:6px}}
+  .field-top .stack{height:var(--tile-h);gap:5px;justify-content:flex-start;overflow:visible}
+  .field-top .prizes{flex:1 1 auto;min-height:0}
+  .prize{font-size:0}
+  /* 山札：裏面の山として読める大きさを確保し、枚数は右上のバッジで重ならない表示に */
+  .field-top .deckbox{position:relative;overflow:visible;justify-content:center;min-height:40px}
+  .field-top .deckbox b{position:absolute;top:-9px;right:-7px;background:#17211b;color:#fff;border:2px solid #fff;border-radius:999px;min-width:27px;height:23px;line-height:1;display:flex;align-items:center;justify-content:center;font-size:12.5px;padding:0 6px;box-shadow:0 2px 6px rgba(0,0,0,.35);z-index:3}
+  .field-top .deckbox span{font-size:10.5px;letter-spacing:.1em}
+  /* トラッシュ：固定高・折り返しなし。カードがある時は一番上のカードをタイル表示 */
+  .trashbox{height:34px;min-height:34px;flex:none;white-space:nowrap;overflow:hidden;padding:2px 4px}
+  .trashbox .trash-top{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:9px;line-height:1.2;font-weight:900;text-align:center;word-break:break-all}
+  .trashbox.has{background:var(--card);color:var(--card-ink);border:2px solid #d6d3c8;border-style:solid;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+  .trashbox .trashbadge{flex:none}
+  /* 相手側はベンチが上段・バトル場が下段（スタジアム側） */
+  #oppBench{margin-top:0;margin-bottom:6px}
+  /* 「相手の行動」バー：高さ固定。非表示時は visibility で場所を確保し、盤面サイズを変えない */
+  #screenBattle .cpuact{height:54px;min-height:54px;margin-top:8px;padding:8px 12px;overflow:hidden}
+  .cpuact.idle{visibility:hidden}
+  .cpuact .tag{flex:none}
+  #cpuActText{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* ポケモンタイル：主表示は名前（名前＋HP＋タイプを必ず表示）。ワザ名・効果文はタイルに出さない */
+  #screenBattle .poke{padding:5px}
+  .pokename{font-weight:900;color:#1c2420}
+  .pokehp{font-weight:800;color:#b91c1c;white-space:nowrap}
+  #screenBattle .poke .pokename{font-size:11px;line-height:1.2;height:2.4em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}
+  #screenBattle .poke .pokehp{font-size:9.5px}
+  #screenBattle .poke .art,#screenBattle .poke.benchc .art{height:calc(var(--tile-h)*0.20);font-size:calc(var(--tile-h)*0.15);margin:2px 0}
+  @media (max-height:720px){
+    #screenBattle .poke .pokename{font-size:10px}
+    #screenBattle .poke .pokehp{font-size:8.5px}
+    #screenBattle .poke .art,#screenBattle .poke.benchc .art{height:calc(var(--tile-h)*0.16)}
+    .field-top .deckbox{min-height:34px}
+  }
+  @media (max-height:600px){
+    #screenBattle .poke .pokename{font-size:9.5px}
+    #screenBattle .poke .art,#screenBattle .poke.benchc .art{display:none}
+    .field-top .deckbox{min-height:24px}
+    .trashbox{height:28px;min-height:28px}
+  }
+  /* ---------- v15: 選択待ちはフローティングヒント化／全ゾーン固定寸法／サイズ階層／PCプレイマット ----------
+     1) 選択待ち（エネルギー付着など）の案内はレイアウト内に出さず、盤面上部に重なる
+        フローティングヒント（オーバーレイ）で出す。盤面・手札の高さは一切変わらない。
+     2) タイル寸法はビューポート（vw/dvh）からのみ決まる固定値。空き／実カード／選択中で
+        バトル場・ベンチ・手札・サイド・山札/トラッシュ・スタジアムの高さは変わらない。
+        伸縮するのは手札の横スクロール内部だけ。
+     3) サイズ階層: バトル場 > ベンチ（約78%）> 山札・トラッシュ・サイド（補助ゾーン）。
+     4) 幅900px以上は各フレームを大きくし、実物プレイマットに近い配置にする。 */
+  :root{
+    --tile-w:min(22.5vw,calc(18dvh - 52px),104px);
+    --tile-h:calc(var(--tile-w)/0.716);
+    --btile-w:calc(var(--tile-w)*0.78);
+    --btile-h:calc(var(--btile-w)/0.716);
+    --sidecol-w:calc(var(--tile-w)*0.68);
+  }
+  #screenBattle{position:relative}
+  #screenBattle .board{position:relative;padding:12px}
+  /* --- フローティングヒント（選択待ちの案内） --- */
+  .pendhint{position:absolute;top:54px;left:50%;transform:translateX(-50%);z-index:64;display:flex;align-items:center;gap:10px;background:#17211b;color:#fff;border:1.5px solid #38bdf8;border-radius:999px;padding:5px 6px 5px 16px;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:94%;font-weight:800;font-size:13.5px}
+  .pendhint.hidden{display:none}
+  .pendhint-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pendhint .btn{flex:none;border-radius:999px;background:#fff;color:#17211b;border-color:#fff;min-height:32px;padding:4px 14px}
+  /* --- ターン切り替わり：盤面中央の大型オーバーレイ（約1.3秒で自動消滅・操作を妨げない） --- */
+  .turnbanner{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.94);z-index:95;background:rgba(18,32,23,.95);color:#fff;border:2.5px solid var(--gold);border-radius:20px;padding:20px 38px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;max-width:88vw}
+  .turnbanner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .turnbanner.opp{border-color:#dc2626}
+  .turnbanner .tb-main{font-family:"M PLUS Rounded 1c","Zen Kaku Gothic New",sans-serif;font-weight:900;font-size:clamp(26px,6vw,40px);line-height:1.2;white-space:nowrap}
+  .turnbanner .tb-sub{font-size:14px;font-weight:700;color:#fde68a;margin-top:2px}
+  .turnbanner.opp .tb-sub{color:#fecaca}
+  /* --- 盤面グリッド: 各サイドは「ベンチ行＋上段行」の固定高 --- */
+  #screenBattle .sidefield{flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:6px;position:relative}
+  .field-top{display:grid;grid-template-columns:var(--sidecol-w) minmax(0,1fr) var(--sidecol-w);gap:8px;align-items:start;height:var(--tile-h)}
+  .field-top .stack{height:var(--tile-h);gap:5px;justify-content:flex-start}
+  .field-top .deckbox{flex:1 1 auto;width:100%;min-height:0}
+  .field-top .prizes{height:100%;flex:none}
+  #screenBattle .active-wrap{height:var(--tile-h);display:flex;align-items:center;justify-content:center;padding:0}
+  /* 補助ゾーン: 山札＋トラッシュは上段カラム内に小さく収める。トラッシュは山札よりさらに小さい */
+  .trashbox{height:calc(var(--tile-h)*0.32);min-height:26px}
+  /* --- タイル: バトル場とベンチで別サイズ。どちらも状態で寸法不変 --- */
+  #screenBattle .poke{width:var(--tile-w);height:var(--tile-h)}
+  #screenBattle .poke.benchc{width:var(--btile-w);height:var(--btile-h);padding:4px}
+  #screenBattle .poke.benchc .pokename{font-size:10px}
+  #screenBattle .poke.benchc .pokehp{font-size:8.5px}
+  #screenBattle .poke.benchc .art{height:calc(var(--btile-h)*0.20);font-size:calc(var(--btile-h)*0.15);margin:2px 0}
+  #screenBattle .poke.benchc .en{width:13px;height:13px;font-size:7.5px;border-width:1px}
+  #screenBattle .poke .dmg{top:-3px;right:-3px}
+  #screenBattle .poke .used{bottom:3px;left:4px}
+  #screenBattle .slot-empty{width:var(--tile-w);height:var(--tile-h)}
+  #screenBattle .bench{display:grid;grid-template-columns:repeat(5,var(--btile-w));justify-content:center;gap:6px;margin:0;flex:none;flex-wrap:unset}
+  #screenBattle .bench .slot-empty{width:var(--btile-w);height:var(--btile-h)}
+  #oppBench{margin:0}
+  /* --- スタジアム: 中央の細い固定枠 --- */
+  #screenBattle .stadium{height:30px;margin:2px 0;padding:0 10px;flex:none;overflow:hidden;white-space:nowrap;font-size:12px}
+  /* --- 相手の手札枚数チップ（盤面右上のオーバーレイ。レイアウトに影響しない） --- */
+  .opphand{position:absolute;top:0;right:2px;z-index:5;background:#00000059;color:#eef7ee;font-size:11px;font-weight:800;border-radius:999px;padding:2px 10px;pointer-events:none}
+  /* --- 勝敗表示は盤面中央のオーバーレイ（盤面寸法を変えない） --- */
+  #screenBattle .winner{position:absolute;left:14px;right:14px;top:50%;transform:translateY(-50%);z-index:56;margin:0;box-shadow:var(--shadow)}
+  /* --- 手札エリア: 高さ固定。カードは行いっぱいの高さで、内側だけ横スクロール --- */
+  #screenBattle .handzone{height:150px;max-height:none;flex:none;margin-top:8px}
+  #screenBattle .hand{align-items:stretch;padding:4px 2px}
+  #screenBattle .hcard{flex:0 0 104px;width:104px;height:100%;display:flex;flex-direction:column}
+  #screenBattle .hcard .art{flex:1 1 auto;min-height:16px}
+  /* --- 短い画面では周辺クロームを圧縮してタイル寸法の前提を保つ --- */
+  @media (max-height:720px){
+    #screenBattle .handzone{height:126px}
+    #screenBattle .cpuact{height:46px;min-height:46px}
+    #screenBattle .stadium{height:26px}
+    #screenBattle .board{padding:9px}
+  }
+  @media (max-height:600px){
+    #screenBattle .handzone{height:110px}
+    #screenBattle .cpuact{height:42px;min-height:42px}
+    #screenBattle .board{padding:7px}
+  }
+  @media (max-width:640px){
+    #screenBattle .hcard{flex-basis:88px;width:88px}
+    .pendhint{top:50px;font-size:12.5px}
+  }
+  /* --- PC（幅900px以上）: プレイマット風に各フレームを大きく --- */
+  @media (min-width:900px){
+    :root{
+      --tile-w:min(12vw,calc(20dvh - 82px),168px);
+      --sidecol-w:calc(var(--tile-w)*0.68);
+    }
+    #screenBattle .board{padding:16px 20px}
+    #screenBattle .sidefield{gap:9px}
+    .field-top{gap:12px}
+    #screenBattle .bench{gap:9px}
+    #screenBattle .poke .pokename{font-size:13.5px}
+    #screenBattle .poke.benchc .pokename{font-size:11.5px}
+    #screenBattle .poke .pokehp{font-size:11px}
+    #screenBattle .poke.benchc .pokehp{font-size:10px}
+    #screenBattle .stadium{height:36px;font-size:13px}
+    #screenBattle .handzone{height:198px;padding:12px 14px}
+    #screenBattle .handzone h2{font-size:17px}
+    #screenBattle .hcard{flex-basis:130px;width:130px}
+    #screenBattle .hcard .nm{font-size:12.5px}
+    .pendhint{top:58px;font-size:14.5px}
+    .opphand{font-size:12px;padding:3px 12px}
+  }
+</style>
+</head>
+<body>
+
+<div class="screen" id="screenHome">
+  <div class="home-hero">
+    <h1 class="rounded">ポケカ 1人回しシミュレーター</h1>
+    <p>デッキを選んで対戦を始めます。デッキはバージョン管理され、編集は新しいバージョンとして保存されます。勝率はバージョンごとに、決着したCPU戦だけで集計します。</p>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn gold" id="btnNewDeck" type="button" style="min-height:44px">＋ 新規作成</button>
+      <button class="btn" id="btnLogHistory" type="button" style="min-height:44px">対戦ログ履歴</button>
+      <span class="pill" id="storageNote">保存先：このブラウザ（再読み込みしても残ります）</span>
+    </div>
+  </div>
+  <h2 class="rounded" style="margin:18px 0 4px;font-size:18px">デッキ一覧</h2>
+  <p style="color:var(--muted);font-size:13px;margin:0">デッキをタップすると、そのデッキの画面（1人回し／CPU対戦／編集／バージョン履歴）へ進みます。</p>
+  <div class="deck-list" id="deckList"></div>
+</div>
+
+<div class="screen hidden" id="screenHistory">
+  <div class="screen-head">
+    <button class="btn small" data-nav="home" type="button">← デッキ一覧へ</button>
+    <h2 class="rounded">対戦ログ履歴</h2>
+    <div class="sp"><span class="pill" id="historyCount">保存中：0 件</span></div>
+  </div>
+  <div class="panelbox" style="margin-bottom:12px">
+    <p style="margin:0;font-size:13px">対戦が終了すると、完全プレイログ（actions.txt と同じ全文）が自動でここに保存されます。好きなタイミングで開いて、全文の表示とコピーができます。ファイルのダウンロードは表示環境によってブロックされることがあるため、確実な取得方法はコピーとこの画面での表示です（ダウンロードボタンも残してあります）。</p>
+    <p style="margin:6px 0 0;font-size:12.5px;color:var(--muted)">保存先は利用中のブラウザ／端末内（localStorage）です。別の端末やブラウザでは表示されません。保存は最新50件までで、古いものから自動で削除されます。対戦途中のログは、対戦画面のログパネルからその時点までの分をいつでもコピー／表示できます。</p>
+  </div>
+  <div id="historyList" style="display:flex;flex-direction:column;gap:8px"></div>
+  <div class="panelbox hidden" id="historyDetail" style="margin-top:12px">
+    <h3>完全プレイログ</h3>
+    <p id="historyMeta" style="margin:0 0 8px;font-size:13px;font-weight:700"></p>
+    <textarea id="historyText" class="logfull" readonly rows="16" aria-label="完全プレイログ全文"></textarea>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <button class="btn primary" id="historyCopy" type="button">全文をコピー</button>
+      <button class="btn" id="historySelectAll" type="button">全選択</button>
+      <button class="btn" id="historyDownload" type="button">actions.txt として保存（ダウンロード）</button>
+      <button class="btn" id="historyImportBtn" type="button">再現パッケージを取り込む</button>
+      <input type="file" id="historyPkgFile" accept=".txt,.json,text/plain" class="hidden">
+    </div>
+    <p style="margin:8px 0 0;font-size:12.5px;color:var(--muted)">保存される内容には再現パッケージ（カード定義・ルールパラメータ・RNGシード・受け入れ済み手の列・イベント列）が同梱されています。「再現パッケージを取り込む」でファイルを選ぶと、その記録から同じ actions.txt を再生成できます。ダウンロードが届かない環境では、コピーしてメモ帳などに貼り付け、拡張子「.txt」で保存してください。</p>
+  </div>
+</div>
+
+<div class="screen hidden" id="screenDeck">
+  <div class="screen-head">
+    <button class="btn small" data-nav="home" type="button">← デッキ一覧へ</button>
+    <h2 class="rounded" id="deckDetailTitle">デッキ</h2>
+    <div class="sp"><span class="pill" id="deckDetailVer"></span><span class="pill" id="deckDetailWin"></span></div>
+  </div>
+  <div class="grid2">
+    <div class="panelbox">
+      <h3>このデッキで対戦する</h3>
+      <div class="field-row">
+        <label for="playVerSel">使うバージョン</label>
+        <select id="playVerSel"></select>
+        <div class="note">過去バージョンを選んで、そのバージョンのまま対戦できます。</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" id="btnPlaySolo" type="button" style="flex:1;min-height:46px">1人回し</button>
+        <button class="btn gold" id="btnPlayCpu" type="button" style="flex:1;min-height:46px">CPU対戦</button>
+        <button class="btn" id="btnEditDeck" type="button" style="flex:1;min-height:46px">編集する</button>
+      </div>
+      <p class="hint" style="display:block">編集して保存すると新しいバージョンになります（上書きされません）。</p>
+      <h3 style="margin-top:16px">デッキ内容（選択中バージョン）</h3>
+      <ul id="deckDetailList" style="margin:0;padding-left:0;list-style:none;font-size:13.5px"></ul>
+    </div>
+    <div>
+      <div class="panelbox" style="margin-bottom:12px">
+        <h3>1人回しの練習相手（このデッキ用）</h3>
+        <div class="field-row"><label for="practiceDeckSel">相手デッキ</label><select id="practiceDeckSel"></select></div>
+        <div class="field-row"><label for="practiceVerSel">相手のバージョン</label><select id="practiceVerSel"></select></div>
+        <button class="btn primary" id="btnSavePractice" type="button">練習相手を保存</button>
+        <span id="practiceSaved" style="font-size:13px;font-weight:700;color:var(--accent);margin-left:8px"></span>
+        <div class="note" style="font-size:12.5px;color:var(--muted);margin-top:6px">保存した練習相手は次回も使われます。1人回しはこの相手で開始します。</div>
+      </div>
+      <div class="panelbox" style="margin-bottom:12px">
+        <h3>バージョン履歴</h3>
+        <div class="verlist" id="verList"></div>
+      </div>
+      <div class="panelbox">
+        <h3>過去の対戦（選択中バージョン）</h3>
+        <div id="matchList"></div>
+        <button class="btn small" id="btnHistoryFromDeck" type="button" style="margin-top:10px">対戦ログ履歴（全デッキ・全バージョン）</button>
+        <p style="font-size:12.5px;color:var(--muted);margin:6px 0 0">保存先は「対戦ログ履歴」と共通です（同じ記録を両方から開けます）。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="screen hidden" id="screenCpuSelect">
+  <div class="screen-head">
+    <button class="btn small" data-nav="deck" type="button">← デッキ画面へ</button>
+    <h2 class="rounded">CPU対戦 — 相手デッキを選ぶ</h2>
+  </div>
+  <div class="panelbox">
+    <p id="cpuSelectInfo" style="margin-top:0;font-weight:700"></p>
+    <div class="field-row"><label for="cpuOppDeckSel">相手デッキ</label><select id="cpuOppDeckSel"></select></div>
+    <div class="field-row"><label for="cpuOppVerSel">相手のバージョン</label><select id="cpuOppVerSel"></select></div>
+    <button class="btn primary" id="btnStartCpu" type="button" style="width:100%;min-height:48px;font-size:16px">CPU対戦を開始</button>
+  </div>
+</div>
+
+<div class="screen hidden" id="screenEditor">
+  <div class="screen-head">
+    <button class="btn small" data-nav="back-editor" type="button">← 戻る</button>
+    <h2 class="rounded" id="editorTitle">デッキを作成</h2>
+  </div>
+  <div class="panelbox">
+    <div class="field-row"><label for="editName">デッキ名</label><input class="ti" id="editName" type="text" placeholder="例：Basic Box"></div>
+    <div class="field-row"><label for="editMemo">変更メモ（任意）</label><input class="ti" id="editMemo" type="text" placeholder="例：カプ・コケコexを採用"></div>
+    <div id="editValid"></div>
+    <div class="tabs" id="importTabs">
+      <button class="chip on" data-tab="search" type="button">① 1枚ずつ追加</button>
+      <button class="chip" data-tab="code" type="button">② デッキコード</button>
+      <button class="chip" data-tab="text" type="button">③ テキスト貼り付け</button>
+      <button class="chip" data-tab="copy" type="button">④ 既存デッキをコピー</button>
+    </div>
+    <div id="tab-search">
+      <div class="field-row"><label for="cardSearch">カード検索（内蔵カードデータ）</label><input class="ti" id="cardSearch" type="text" placeholder="カード名の一部を入力"></div>
+      <div class="searchres" id="searchRes"></div>
+    </div>
+    <div id="tab-code" class="hidden">
+      <div class="field-row"><label for="codeIn">デッキコードを貼り付け</label><textarea class="ta" id="codeIn" rows="4" placeholder="このアプリの「コードを書き出す」で作ったコード"></textarea></div>
+      <button class="btn" id="btnImportCode" type="button">コードを読み込む</button>
+      <button class="btn" id="btnExportCode" type="button">現在の内容をコードで書き出す</button>
+      <p id="codeOut" style="font-size:12px;word-break:break-all;color:var(--muted)"></p>
+    </div>
+    <div id="tab-text" class="hidden">
+      <div class="field-row"><label for="textIn">デッキリスト（1行に1種：「カード名 ×4」「カード名 4」「4 カード名」など）</label><textarea class="ta" id="textIn" rows="8" placeholder="メガガルーラex ×4&#10;基本草エネルギー 6"></textarea></div>
+      <button class="btn" id="btnImportText" type="button">テキストを読み込む（現在の内容に追加）</button>
+      <p id="textWarn" style="font-size:12.5px;color:var(--warn);font-weight:700"></p>
+    </div>
+    <div id="tab-copy" class="hidden">
+      <div class="field-row"><label for="copyDeckSel">コピー元デッキ</label><select id="copyDeckSel"></select></div>
+      <div class="field-row"><label for="copyVerSel">コピー元バージョン</label><select id="copyVerSel"></select></div>
+      <button class="btn" id="btnDoCopy" type="button">この内容で置き換える</button>
+    </div>
+    <h3 style="margin:16px 0 4px">現在の内容 <span id="editTotal"></span></h3>
+    <div id="editList"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+      <button class="btn primary" id="btnSaveDeck" type="button" style="flex:1;min-height:48px;font-size:16px">保存する</button>
+      <button class="btn danger" id="btnClearEdit" type="button">すべて空にする</button>
+    </div>
+    <p class="hint" style="display:block">検証を満たさないデッキは保存できません。基本エネルギーは同名4枚制限の対象外です。</p>
+  </div>
+</div>
+
+<!-- BATTLE -->
+<div class="screen hidden" id="screenBattle" style="max-width:1180px">
+  <div class="battlebar">
+    <span class="pill turn" id="turnPill">ターン 1 ・ あなたの番</span>
+    <div class="bbtns">
+      <button class="btn small" id="btnUndo" type="button" disabled>↩ 1手戻す</button>
+      <button class="btn small endturn" id="btnEnd" type="button">番を終える →</button>
+      <span class="oppturn-top hidden" id="oppTurnNote" role="status">相手の番です</span>
+      <button class="btn small" id="btnMenu" type="button" aria-label="対戦メニューを開く" title="対戦メニュー">⋯</button>
+    </div>
+  </div>
+  <div class="pendhint hidden" id="pendHint" role="status"><span class="pendhint-txt" id="pendHintText"></span><button class="btn small" id="pendHintCancel" type="button">やめる</button></div>
+  <div class="turnbanner hidden" id="turnBanner" role="status" aria-live="polite"><div class="tb-main" id="turnBannerMain">あなたのターン</div><div class="tb-sub" id="turnBannerSub"></div></div>
+  <div class="setup-panel hidden" id="setupPanel">
+    <h2 class="rounded" id="setupTitle">対戦準備</h2>
+    <p id="setupText"></p>
+    <div class="sactions" id="setupActions"></div>
+  </div>
+  <main>
+    <section class="board" aria-label="対戦盤面">
+      <div class="sidefield" id="oppField">
+        <span class="opphand" id="oppHandChip">相手の手札 0枚</span>
+        <div class="bench" id="oppBench"></div>
+        <div class="field-top">
+          <div class="stack"><div class="deckbox"><b id="oppDeckN">60</b><span>山札</span></div><button class="trashbox" id="oppTrashBtn" type="button" aria-label="相手のトラッシュを見る">トラッシュ<span class="trashbadge zero" id="oppTrashN">0</span></button></div>
+          <div class="active-wrap" id="oppActive"></div>
+          <div class="stack"><div class="prizes" id="oppPrizes"></div></div>
+        </div>
+      </div>
+      <div class="stadium" id="stadiumRow">🏟 スタジアム：<b id="stadiumName">なし</b><span id="stadiumNote" style="color:#cfe6cf">スタジアムは手札から出せます（1ターンに1枚）</span></div>
+      <div class="sidefield" id="myField">
+        <div class="field-top">
+          <div class="stack"><div class="prizes" id="myPrizes"></div></div>
+          <div class="active-wrap" id="myActive"></div>
+          <div class="stack"><div class="deckbox"><b id="myDeckN">60</b><span>山札</span></div><button class="trashbox" id="myTrashBtn" type="button" aria-label="自分のトラッシュを見る">トラッシュ<span class="trashbadge zero" id="myTrashN">0</span></button></div>
+        </div>
+        <div class="bench" id="myBench"></div>
+      </div>
+      <div class="winner" id="winnerBox"></div>
+    <div class="cpuact idle" id="cpuActBar" role="status"><span class="tag cpu">相手の行動</span><span id="cpuActText">CPUが考えています…</span></div>
+
+    <section class="handzone" aria-label="手札と操作（盤面内）">
+      <h2 class="rounded"><span id="handTitle">あなたの手札</span> <span id="handCountLabel" style="color:var(--muted);font-size:13px"></span></h2>
+      <p class="sub" id="handSub">カードをタップすると、確認なしでそのまま使います／場に出します。間違えたら画面上の「1手戻す」で直前の操作を取り消せます。エネルギーをタップしたら、つけたい自分のポケモンを盤面でタップしてください（手貼りは1ターン1枚まで）。自分のターンに盤面の自分のポケモンをタップすると、特性・ワザ・にげるのコマンドが下から表示されます。ドローとトラッシュはカード効果でのみ発生します。</p>
+      <div class="hand" id="hand"></div>
+      <p class="hint">簡略ルール：進化は同名の進化元が場にいて、かつ場に出た番でない時だけ（準備で出したポケモンも最初の番は進化できません）、エネルギー手貼りとスタジアムは1ターン1回まで、サポートは1ターン1枚まで（先攻の最初の番はサポートもワザも使えません）。ダメージは弱点×2を自動計算し、きぜつ時はサイドを自動で取ります。未実装のカード効果は「仮置き（効果なし）」と明示してログに残します。</p>
+    </section>
+    </section>
+  </main>
+</div>
+
+<dialog id="picker"><div class="dlg-in">
+  <h3 class="rounded" id="pickerTitle">選んでください</h3>
+  <p id="pickerNote" style="margin:0;color:var(--muted);font-size:13px"></p>
+  <div class="opts" id="pickerOpts"></div>
+  <div class="coinbox hidden" id="coinBox"></div>
+  <div style="margin-top:14px;text-align:right"><button class="btn" id="pickerClose" type="button">キャンセル</button></div>
+</div></dialog>
+
+<dialog id="exPicker"><div class="dlg-in">
+  <h3 class="rounded">シアノ：exポケモンを選ぶ</h3>
+  <p style="margin:0;color:var(--muted);font-size:13px">自分の山札から好きなexポケモンを3枚まで選んで手札に加えます。カード名をタップで選択／解除し、「決定」で確定します（0枚でも可）。選んだ後は山札をシャッフルします。</p>
+  <div class="opts" id="exPickerOpts"></div>
+  <p id="exPickerCount" style="font-weight:800;margin:10px 0 0"></p>
+  <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+    <button class="btn" id="exPickerNone" type="button">選ばない（0枚）</button>
+    <button class="btn primary" id="exPickerOk" type="button">決定</button>
+  </div>
+</div></dialog>
+
+
+<dialog id="coinDlg"><div class="dlg-in">
+  <h3 class="rounded">コインで先攻・後攻を決める</h3>
+  <p id="coinDlgText" style="margin:0;font-size:13.5px"></p>
+  <div class="hidden" id="coinResult" style="text-align:center">
+    <div class="coinface" id="coinFace">オモテ</div>
+    <p id="coinResultText" style="font-weight:800;margin:0"></p>
+  </div>
+  <div class="opts" id="coinOpts"></div>
+</div></dialog>
+
+<dialog id="setupDlg"><div class="dlg-in">
+  <h3 class="rounded" id="setupDlgTitle">対戦準備</h3>
+  <p id="setupDlgText" style="margin:0;font-size:13.5px"></p>
+  <div class="hand-tiles hidden" id="setupDlgHand" aria-label="公開された手札一覧"></div>
+  <div class="opts" id="setupDlgOpts"></div>
+</div></dialog>
+
+<dialog id="battleMenu"><div class="dlg-in">
+  <h3 class="rounded">対戦メニュー</h3>
+  <div class="menuinfo">
+    <p id="modePill">1人回し</p>
+    <p id="menuYou">あなた：—</p>
+    <p id="menuOpp">相手：—</p>
+    <p id="menuFirst">先攻・後攻：対戦準備で決定します</p>
+    <p id="menuTurn">現在の状態：対戦準備中</p>
+  </div>
+  <h4 class="menustuck-h">詰み判定（〜3ターン）</h4>
+  <div class="stuck" id="stuckBox"></div>
+  <div class="opts">
+    <button class="btn" id="btnLogOpen" type="button">ログ／保存</button>
+    <button class="btn" id="btnNew" type="button">新しい対戦（シャッフル）</button>
+    <button class="btn" id="btnBackHome2" type="button">デッキ画面へ</button>
+  </div>
+  <div style="margin-top:14px;text-align:right"><button class="btn primary" id="menuClose" type="button">閉じる（盤面に戻る）</button></div>
+</div></dialog>
+
+<dialog id="trashDlg"><div class="dlg-in">
+  <h3 class="rounded" id="trashDlgTitle">トラッシュ</h3>
+  <p id="trashDlgNote" style="margin:0;color:var(--muted);font-size:13px"></p>
+  <div class="hand-tiles hidden" id="trashDlgList" aria-label="トラッシュのカード一覧"></div>
+  <div style="margin-top:14px;text-align:right"><button class="btn primary" id="trashDlgClose" type="button">閉じる（盤面に戻る）</button></div>
+</div></dialog>
+
+<dialog id="textDlg"><div class="dlg-in">
+  <div class="dlg-head"><h3 class="rounded">actions.txt の内容（全文）</h3><button class="btn small" id="textDlgClose" type="button">閉じる</button></div>
+  <p style="margin:0 0 8px;color:var(--muted);font-size:12.5px">「actions.txt を保存」でダウンロードされるファイルとまったく同じ全文です。全選択してコピーし、メモ帳などに貼り付けて拡張子「.txt」で保存すると、確実にファイルとして残せます。</p>
+  <textarea id="textDlgBody" readonly rows="14" aria-label="actions.txt の全文"></textarea>
+  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+    <button class="btn primary" id="textDlgSelectAll" type="button">全選択</button>
+    <button class="btn" id="textDlgCopy" type="button">コピー</button>
+  </div>
+</div></dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+
+/* ================= CARD DATA (verified where noted) ================= */
+var TCOL={grass:'#3d9e46',psychic:'#a855c7',fighting:'#c05621',lightning:'#eab308',water:'#2f80ed',fire:'#e2483d',colorless:'#9aa39d',dark:'#3f4756',metal:'#7d8a99',dragon:'#6d5bd0'};
+var TCHAR={grass:'草',psychic:'超',fighting:'闘',lightning:'雷',water:'水',fire:'炎',colorless:'無',dark:'悪',metal:'鋼',dragon:'竜'};
+var PK={
+ /* 公式確認済み: たね/HP300/無色/弱点闘×2/にげる3/メガシンカex(きぜつ時サイド3枚)
+    特性おつかいダッシュ / ワザはマシンガンコンボのみ */
+ 'メガガルーラex':{hp:300,type:'colorless',weak:'fighting',ability:'おつかいダッシュ：バトル場にいるなら、自分の番に1回、山札を2枚引く。別の「おつかいダッシュ」を使った番は使えない',abilityKind:'otsukai',attacks:[{n:'マシンガンコンボ',cost:['colorless','colorless','colorless'],dmg:200,coinPlus:true}]},
+ 'ニャースex':{hp:170,type:'colorless',weak:'fighting',ability:'',attacks:[{n:'とっしん',cost:['colorless'],dmg:30},{n:'ねこのて',cost:['colorless','colorless'],dmg:60}]},
+ 'ラティアスex':{hp:280,type:'dragon',weak:null,ability:'スカイライン：このポケモンがいる限り、自分のたねポケモンのにげるエネルギーはすべてなくなる（常時・自動）',attacks:[{n:'ドラゴンスパーク',cost:['fire','psychic'],dmg:120}]},
+ 'リーリエのピッピex':{hp:190,type:'psychic',weak:'metal',ability:'フェアリーゾーン',attacks:[{n:'フルムーンロンド',cost:['psychic'],dmg:20}]},
+ /* 公式確認済み: たね/HP210/草/テラスタル/弱点炎×2/にげる1
+    特性みどりのまい / ワザまんようしぐれ 草草草 30+ */
+ 'オーガポンex（みどりのめん）':{hp:210,type:'grass',weak:'fire',terastal:true,ability:'みどりのまい：自分の番に1回、手札から基本草エネルギーを1枚選び、このポケモンにつけ、その後、山札を1枚引く',abilityKind:'midori',attacks:[{n:'まんようしぐれ',cost:['grass','grass','grass'],dmg:30,manYou:true}]},
+ 'オーガポンex（いどのめん）':{hp:210,type:'water',weak:'lightning',ability:'',attacks:[{n:'げきりゅうポンプ',cost:['water','water','water'],dmg:100}]},
+ 'ファイアローex':{hp:260,type:'colorless',weak:'lightning',stage:'2進化',evolvesFrom:'ヒノヤコマ',ability:'',attacks:[{n:'ツメできりさく',cost:['colorless','colorless'],dmg:110},{n:'クローハント',cost:['colorless'],dmg:0}]},
+ 'コライドンex':{hp:230,type:'fighting',weak:'psychic',ability:'',attacks:[{n:'ワイルドインパクト',cost:['fighting','fighting','colorless'],dmg:150}]},
+ 'タケルライコex':{hp:240,type:'dragon',weak:null,ability:'',attacks:[{n:'きょえんのつばさ',cost:['lightning','water','fighting'],dmg:70},{n:'バーストロアー',cost:['lightning','lightning','fighting'],dmg:240}]},
+ 'キチキギスex':{hp:210,type:'dark',weak:'fighting',ability:'さかてにとる：自分のポケモンがきぜつした時、山札を3枚引く（自動処理は次フェーズ・現状は仮置き）',attacks:[{n:'くるいえぐる',cost:['psychic','colorless','colorless'],dmg:100}]},
+ 'パオジアン':{hp:120,type:'water',weak:'metal',ability:'わざわいのつるぎ：場に出た時、スタジアムをトラッシュする（自動）',attacks:[{n:'つららおとし',cost:['water','colorless'],dmg:60}]},
+ 'カプ・コケコex':{hp:200,type:'lightning',weak:'fighting',ability:'',attacks:[{n:'サンダーコネクト',cost:['lightning'],dmg:60}]},
+ 'テツノイサハex':{hp:220,type:'grass',weak:'fire',ability:'',attacks:[{n:'ベジテーションチャージ',cost:['grass','colorless'],dmg:60},{n:'ブレードスプリント',cost:['grass','grass'],dmg:130}]},
+ 'ケイコウオ':{hp:60,type:'water',weak:'lightning',attacks:[{n:'たいあたり',cost:['water'],dmg:10}]},
+ 'イルカマン（変化）':{hp:100,type:'water',weak:'lightning',stage:'1進化',evolvesFrom:'ケイコウオ',ability:'マイティチェンジ',attacks:[{n:'アクアジェット',cost:['water','water'],dmg:70}]},
+ 'イルカマン':{hp:150,type:'water',weak:'lightning',stage:'1進化',evolvesFrom:'ケイコウオ',attacks:[{n:'ジェットパンチ',cost:['water','water'],dmg:80}]},
+ 'イルカマンex':{hp:340,type:'water',weak:'lightning',stage:'1進化',evolvesFrom:'ケイコウオ',attacks:[{n:'ヒーロープレス',cost:['water','water','water'],dmg:250}]},
+ 'ノココッチ':{hp:120,type:'colorless',weak:'fighting',attacks:[{n:'ころがる',cost:['colorless'],dmg:30}]},
+ 'ノココッチ（進化）':{hp:160,type:'colorless',weak:'fighting',stage:'1進化',evolvesFrom:'ノココッチ',ability:'',attacks:[{n:'のしかかり',cost:['colorless','colorless'],dmg:80}]},
+ 'スボミー':{hp:30,type:'grass',weak:'fire',attacks:[{n:'いたずら',cost:['grass'],dmg:0}]},
+ 'ドロンチ':{hp:90,type:'dragon',weak:null,attacks:[{n:'ひっかく',cost:['fire'],dmg:20}]},
+ 'ドラメシヤ':{hp:70,type:'dragon',weak:null,attacks:[{n:'たいあたり',cost:['colorless'],dmg:10}]},
+ 'ドラパルトex':{hp:320,type:'dragon',weak:null,stage:'2進化',evolvesFrom:'ドロンチ',attacks:[{n:'ジェットヘッド',cost:['fire'],dmg:70},{n:'ファントムダイブ',cost:['fire','psychic'],dmg:200}]},
+ 'モモワロウ':{hp:110,type:'dark',weak:'fighting',attacks:[{n:'どくしばり',cost:['dark'],dmg:40}]},
+ 'マシマシラ':{hp:110,type:'psychic',weak:'dark',ability:'アドレナブレイン',attacks:[{n:'サイコキネシス',cost:['psychic'],dmg:60}]},
+ 'ファイヤー':{hp:120,type:'fire',weak:'water',attacks:[{n:'ほのおのつばさ',cost:['fire'],dmg:30},{n:'フレアバーン',cost:['fire','colorless'],dmg:90}]}
+};
+function pk(n){return PK[n]||{hp:100,type:'colorless',prizeValue:1,resist:null,attacks:[{n:'こうげき',cost:['colorless'],dmg:30}]}}
+/* ===== Layer2: カードデータ値（prizeValue／弱点倍率／抵抗力）はカードDB側の値として保持する =====
+   prizeValue: きぜつ時に相手が取るサイド枚数の基礎値（メガex=3／ex=2／その他=1）。
+   resist: 抵抗力を持つタイプ（ダメージ −RESIST_VALUE）。weak は既存どおりタイプ名、倍率は RULE_PARAMS.weakMult。 */
+Object.keys(PK).forEach(function(n){var d=PK[n];
+ if(d.prizeValue==null)d.prizeValue=(/メガ/.test(n)&&/ex/.test(n))?3:(/ex/.test(n)?2:1);
+ if(d.resist===undefined)d.resist=null;
+});
+function prizeValueOf(name){var d=pk(name);return d.prizeValue||1}
+var RULE_PARAMS={weakMult:2,resistValue:30,prizeCount:6,openingHand:7,benchMax:5};
+var TRAINER_TXT={
+ 'アカマツ':'サポート：自分の山札から基本エネルギーを2枚まで選び、ポケモンに好きなようにつける','シアノ':'サポート：自分の山札からexポケモンを3枚まで選び、手札に加える。その後、山札を切る',
+ 'ボスの指令':'サポート：相手のベンチポケモンを1匹選び、バトル場と入れ替える','暗号マニアの解読':'サポート：（仮置き・効果なし）効果の自動解決は次フェーズで実装します',
+ 'ハイパーボール':'グッズ：手札を2枚トラッシュし、ポケモンを1匹手札に加える',
+ 'エネルギーつけかえ':'グッズ：自分のポケモンについている基本エネルギーを1個、別のポケモンにつけ替える','夜のタンカ':'グッズ：トラッシュのポケモン／基本エネルギーを1枚、手札に戻す',
+ 'ガラスのラッパ':'グッズ：ベンチの無色ポケモンにトラッシュの基本エネルギーをつける','特性レッドカード':'グッズ：相手の手札が3枚以上なら、相手は手札を山札に戻して3枚引く',
+ 'アンフェアスタンプ':'ACE SPEC：相手のポケモンがきぜつした直後に使える。相手は手札を山札に戻して2枚、自分は5枚引く',
+ 'ポケパッド':'グッズ：たねポケモンを1匹手札に加える','なかよしポフィン':'グッズ：HP70以下のたねポケモンを2匹までベンチに出す',
+ 'スイッチ':'グッズ：バトル場とベンチを入れ替える','ふうせん':'どうぐ：にげるエネルギーが少なくなる','グレートキャッチャーネット':'グッズ：相手のベンチポケモンをバトル場に出す',
+ 'リーリエの決心':'サポート：山札を6枚引く（サイドが6枚なら8枚）','トウコ':'サポート：手札をすべて山札に戻し、5枚引く','ハイダイ':'サポート：トラッシュの水エネルギーを3枚、ポケモンにつける',
+ 'なみのりビーチ':'スタジアム：水ポケモンのにげるエネルギーがなくなる','ゼロの大空洞':'スタジアム：ベンチに出せる数が8匹になる（テラスタルがいる時）',
+ 'クラッシュハンマー':'グッズ：コインでオモテなら、相手のポケモンについた特殊エネルギーをトラッシュ','メイのはげまし':'サポート：トラッシュからポケモンとエネルギーを手札に戻す',
+ '夜のタンカ2':'グッズ','ともだちてちょう':'グッズ：トラッシュのサポートを山札に戻す','ジャッジマン':'サポート：おたがいの手札を山札に戻し、自分は4枚、相手は4枚引く'};
+function rep(n,c){var a=[];for(var i=0;i<c;i++)a.push({name:n,kind:PK[n]?'pokemon':'trainer'});return a}
+function repE(n,c){var a=[];for(var i=0;i<c;i++)a.push({name:n,kind:'energy'});return a}
+/* Basic Box採用リスト: サポートは アカマツ/シアノ/ボスの指令/暗号マニアの解読 のみ */
+var MY_DECK=[].concat(
+ rep('メガガルーラex',4),rep('ニャースex',3),rep('ラティアスex',2),rep('リーリエのピッピex',2),rep('オーガポンex（みどりのめん）',2),
+ rep('ファイアローex',1),rep('オーガポンex（いどのめん）',1),rep('コライドンex',1),rep('タケルライコex',1),rep('キチキギスex',1),
+ rep('パオジアン',1),rep('カプ・コケコex',1),rep('テツノイサハex',1),
+ rep('アカマツ',4),rep('シアノ',2),rep('ボスの指令',2),rep('暗号マニアの解読',1),
+ rep('ハイパーボール',4),rep('エネルギーつけかえ',4),rep('夜のタンカ',2),rep('ガラスのラッパ',1),rep('特性レッドカード',1),rep('アンフェアスタンプ',1),rep('ゼロの大空洞',3),
+ repE('基本草エネルギー',6),repE('基本超エネルギー',3),repE('基本闘エネルギー',2),repE('基本雷エネルギー',2),repE('基本水エネルギー',1));
+var PALAFIN_DECK=[].concat(
+ rep('ケイコウオ',4),rep('イルカマン（変化）',3),rep('イルカマン',1),rep('イルカマンex',3),rep('ノココッチ',3),rep('ノココッチ（進化）',3),rep('キチキギスex',1),rep('スボミー',1),
+ rep('ポケパッド',4),rep('なかよしポフィン',4),rep('ハイパーボール',3),rep('スイッチ',4),rep('グレートキャッチャーネット',1),rep('アンフェアスタンプ',1),rep('ふうせん',3),
+ rep('リーリエの決心',4),rep('トウコ',3),rep('ハイダイ',2),rep('なみのりビーチ',3),repE('基本水エネルギー',8),repE('バブル水エネルギー',1));
+var DRAPA_DECK=[].concat(
+ rep('ドラメシヤ',4),rep('ドロンチ',4),rep('ドラパルトex',3),rep('スボミー',2),rep('ニャースex',1),rep('キチキギスex',1),rep('マシマシラ',2),rep('ファイヤー',1),rep('ラティアスex',1),rep('モモワロウ',1),
+ rep('リーリエの決心',4),rep('ボスの指令',3),rep('ジャッジマン',1),rep('メイのはげまし',1),
+ rep('ハイパーボール',3),rep('なかよしポフィン',4),rep('クラッシュハンマー',4),rep('エネルギーつけかえ',2),rep('夜のタンカ',3),rep('ポケパッド',2),rep('カウンターキャッチャー',2),rep('ともだちてちょう',1),rep('チームロケットの監視塔',1),rep('リスキールイン',1),
+ repE('基本炎エネルギー',3),repE('基本超エネルギー',3),repE('基本悪エネルギー',2));
+function cardKind(card){
+ if(card.kind==='pokemon')return 'pokemon'; if(card.kind==='energy')return 'energy';
+ if(/スタジアム|大空洞|ビーチ/.test(card.name))return 'stadium';
+ if(/アカマツ|シアノ|ボスの指令|暗号マニア|ジャッジマン|リーリエの決心|トウコ|ハイダイ|メイのはげまし/.test(card.name))return 'supporter';
+ return 'item';
+}
+function energyType(name){ if(/草/.test(name))return 'grass'; if(/超/.test(name))return 'psychic'; if(/闘/.test(name))return 'fighting'; if(/雷/.test(name))return 'lightning'; if(/水|バブル/.test(name))return 'water'; if(/炎/.test(name))return 'fire'; if(/悪/.test(name))return 'dark'; if(/鋼/.test(name))return 'metal'; return 'colorless'; }
+function isBasicPokemon(name){var d=pk(name);return !d.stage}
+/* ===== Layer2: シード付きRNG（リプレイ再現のため、乱数は必ず rng() 経由。状態は S.rngState に保持しスナップショット／書き出しに含める） ===== */
+var _rngState=987654321;
+function rng(){ _rngState=(_rngState*1664525+1013904223)>>>0; if(S)S.rngState=_rngState; return _rngState/4294967296; }
+function seedRng(seed){ _rngState=(seed>>>0)||1; if(S)S.rngState=_rngState; }
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(rng()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+
+/* ================= STATE & SCREENS (Phase1) ================= */
+var mode='solo';
+var battleCtx={mode:'solo',myDeckId:'basicbox',myVer:1,oppDeckId:'palafin',oppVer:1};
+var S=null;
+var selHand=-1, attachMode=false, logFilter='all', logLines=[], actionNo=0;
+var boardSel=null;
+var lastPhaseShown=null, turnBannerTimer=null, turnBannerHideTimer=null;
+var undoStack=[], cpuSeq=0, lastCpuAction='';
+var currentDeckId='basicbox', currentVer=1;
+function showScreen(id){
+ ['screenHome','screenDeck','screenCpuSelect','screenEditor','screenBattle','screenHistory'].forEach(function(x){var el=document.getElementById(x); if(el)el.classList.toggle('hidden',x!==id)});
+ document.body.classList.toggle('in-battle',id==='screenBattle');
+ window.scrollTo(0,0);
+}
+/* Group a list of card names into tiles (same-name cards combined as ×N).
+   Used for every public hand reveal (mulligan etc.) instead of prose lists. */
+function handTilesHTML(names){
+ var order=[],counts={};
+ (names||[]).forEach(function(n){ if(!counts[n]){counts[n]=0;order.push(n)} counts[n]++; });
+ return order.map(function(n){
+   var cnt=counts[n];
+   var kind=kindOfName(n);
+   var d=kind==='pokemon'?pk(n):null;
+   var kk=kind==='pokemon'?'pokemon':kind==='energy'?'energy':cardKind({name:n,kind:kind});
+   var kindLabel=kind==='pokemon'?(d.stage?d.stage:'たねポケモン'):kind==='energy'?'エネルギー':kk==='supporter'?'サポート':kk==='stadium'?'スタジアム':'グッズ';
+   var kindCol=kind==='pokemon'?TCOL[d.type]:kind==='energy'?TCOL[energyType(n)]:kk==='supporter'?'#b45309':kk==='stadium'?'#0f766e':'#64748b';
+   var artBg=kind==='pokemon'?TCOL[d.type]:TCOL[energyType(n)]||'#64748b';
+   var artChar=kind==='pokemon'?TCHAR[d.type]:kind==='energy'?TCHAR[energyType(n)]:kk==='supporter'?'サ':kk==='stadium'?'ス':'グ';
+   return '<div class="mtile">'
+     +(cnt>1?'<span class="cnt">×'+cnt+'</span>':'')
+     +'<span class="kind" style="background:'+kindCol+'">'+kindLabel+'</span>'
+     +'<div class="nm">'+esc(n)+'</div>'
+     +(d?'<div class="hp2">HP '+d.hp+'</div>':'')
+     +'<div class="art" style="background:'+artBg+'">'+artChar+'</div></div>';
+ }).join('');
+}
+function setSetupDlgHand(names){
+ var box=document.getElementById('setupDlgHand'); if(!box)return;
+ if(names&&names.length){ box.innerHTML=handTilesHTML(names); box.classList.remove('hidden'); }
+ else { box.innerHTML=''; box.classList.add('hidden'); }
+}
+
+/* ================= PHASE1: DECK MANAGEMENT ================= */
+var LS_KEY='pokeka_sim_phase1_v1';
+var HISTORY_LIMIT=50;
+var ACE_SPEC_NAMES=['アンフェアスタンプ','プライムキャッチャー','ヒーローマント','ポケモンキャッチャーACE'];
+function isBasicEnergyName(n){return /^基本.*エネルギー$/.test(n)||n==='バブル水エネルギー'}
+function isAceSpecName(n){return ACE_SPEC_NAMES.indexOf(n)>=0}
+function kindOfName(n){
+  if(PK[n])return 'pokemon';
+  if(isBasicEnergyName(n))return 'energy';
+  return 'trainer';
+}
+function toCounts(expanded){
+  var m={},order=[];
+  expanded.forEach(function(c){ if(!m[c.name]){m[c.name]={name:c.name,count:0,kind:c.kind};order.push(c.name)} m[c.name].count++; });
+  return order.map(function(n){return m[n]});
+}
+function expandCounts(counts){
+  var out=[];
+  (counts||[]).forEach(function(c){ for(var i=0;i<c.count;i++)out.push({name:c.name,kind:c.kind||kindOfName(c.name)}); });
+  return out;
+}
+function buildCatalog(){
+  var seen={},list=[];
+  [MY_DECK,PALAFIN_DECK,DRAPA_DECK].forEach(function(d){ d.forEach(function(c){ if(!seen[c.name]){seen[c.name]=1;list.push({name:c.name,kind:c.kind});} }); });
+  ['基本草エネルギー','基本超エネルギー','基本闘エネルギー','基本雷エネルギー','基本水エネルギー','基本炎エネルギー','基本悪エネルギー','基本鋼エネルギー'].forEach(function(n){ if(!seen[n]){seen[n]=1;list.push({name:n,kind:'energy'});} });
+  return list;
+}
+var CATALOG=buildCatalog();
+function validateCounts(counts){
+  var total=0,errors=[],byName={};
+  counts.forEach(function(c){ total+=c.count; byName[c.name]=c.count; });
+  if(total!==60)errors.push('合計は60枚である必要があります（現在 '+total+' 枚）');
+  counts.forEach(function(c){
+    if(c.count>4&&!isBasicEnergyName(c.name))errors.push('「'+c.name+'」が '+c.count+' 枚です（同名は4枚まで、基本エネルギーを除く）');
+  });
+  var hasBasic=counts.some(function(c){ return c.kind==='pokemon'&&isBasicPokemon(c.name)&&c.count>0; });
+  if(!hasBasic)errors.push('たねポケモンが1枚も入っていません（対戦準備が終わりません）');
+  var aceTotal=0; counts.forEach(function(c){ if(isAceSpecName(c.name))aceTotal+=c.count; });
+  if(aceTotal>1)errors.push('ACE SPECはデッキ全体で1枚までです（現在 '+aceTotal+' 枚）');
+  return {total:total,errors:errors,ok:errors.length===0};
+}
+function seedStore(){
+  return {
+    decks:[
+      {id:'basicbox',name:'Basic Box（採用リスト）',note:'2026-12-03 更新リスト。ミライドンex枠はカプ・コケコex、ACE SPECはアンフェアスタンプ。',versions:[{ver:1,memo:'採用リストとして登録',createdAt:'2026-12-03',cards:toCounts(MY_DECK)}]},
+      {id:'palafin',name:'イルカマンex',note:'知人のリスト（約57枚の共有情報）をもとに推定で補完した練習用デッキです。',estimated:true,versions:[{ver:1,memo:'練習用・推定補完として登録',createdAt:'2026-12-03',cards:toCounts(PALAFIN_DECK)}]},
+      {id:'dragapult',name:'ドラパルトex（炎型）',note:'2026-12-01 採用の炎型ドラパルト。',versions:[{ver:1,memo:'採用リストとして登録',createdAt:'2026-12-01',cards:toCounts(DRAPA_DECK)}]}
+    ],
+    practice:{basicbox:{oppDeckId:'palafin',oppVer:1}},
+    records:[]
+  };
+}
+var store;
+try{ var raw=localStorage.getItem(LS_KEY); store=raw?JSON.parse(raw):seedStore(); if(!store.decks||!store.decks.length)store=seedStore(); }
+catch(e){ store=seedStore(); }
+function saveStore(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(store)); }catch(e){} }
+saveStore();
+if(store.records&&store.records.length>HISTORY_LIMIT){ store.records=store.records.slice(-HISTORY_LIMIT); saveStore(); }
+function getDeck(id){ return store.decks.find(function(d){return d.id===id})||store.decks[0]; }
+function deckName(id){ var d=getDeck(id); return d?d.name:id; }
+function getVersionObj(deckId,ver){ var d=getDeck(deckId); if(!d)return null; return d.versions.find(function(v){return v.ver===ver})||d.versions[d.versions.length-1]; }
+function getVersionCards(deckId,ver){ var v=getVersionObj(deckId,ver); return v?v.cards:[]; }
+function latestVer(deck){ return deck.versions[deck.versions.length-1].ver; }
+function winStats(deckId,ver){
+  var rel=store.records.filter(function(r){ return r.mode==='cpu'&&r.finished&&r.myDeckId===deckId&&r.myVer===ver; });
+  var wins=rel.filter(function(r){return r.winner==='you'}).length;
+  return {wins:wins,total:rel.length,pct:rel.length?Math.round(wins/rel.length*100):null};
+}
+/* ================= 対戦ログの永続保存（対戦ログ履歴） =================
+   対戦終了時に、完全プレイログ（ダウンロードされる actions.txt と同一の全文＝再現パッケージ同梱）と
+   対戦メタ情報を store.records へ自動保存する。保存先はこのブラウザ／端末内の localStorage のみ。
+   件数は最新 HISTORY_LIMIT 件まで（古いものから自動削除）。デッキ画面の「過去の対戦」と
+   TOPの「対戦ログ履歴」は同じ store.records を参照する（一本化）。 */
+function persistStore(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(store)); return true; }catch(e){ return false; } }
+function lightenFullText(rec){
+  /* 容量超過時の軽量化：再現パッケージ内の盤面スナップショットだけを外す（ログ本文・イベント列・手の列は保持） */
+  try{
+    var marker='# match-series-export'; var ix=rec.fullText.indexOf(marker); if(ix<0)return rec.fullText;
+    var pkg=JSON.parse(rec.fullText.slice(ix+marker.length).trim());
+    var n=pkg.boardSnapshots?pkg.boardSnapshots.length:0; pkg.boardSnapshots=[]; pkg.boardSnapshotsOmitted=n;
+    return rec.fullText.slice(0,ix+marker.length)+'\n'+JSON.stringify(pkg);
+  }catch(e){ return rec.log||rec.fullText; }
+}
+function pushHistoryRecord(rec){
+  if(!store.records)store.records=[];
+  store.records.push(rec);
+  while(store.records.length>HISTORY_LIMIT)store.records.shift();
+  if(persistStore())return;
+  /* 容量超過：新しい記録はスナップショットを外して軽量化し、それでも入らなければ古い記録から落とす */
+  if(rec.fullText&&!rec.light){ rec.fullText=lightenFullText(rec); rec.light=true; }
+  while(!persistStore()&&store.records.length>1)store.records.shift();
+  persistStore();
+}
+function buildHistoryRecord(winner,finished){
+  var full=''; try{ full=buildActionsFileText(); }catch(e){ full=logText(); }
+  return {id:'m'+Date.now()+'-'+Math.floor(Math.random()*100000),date:new Date().toISOString(),mode:mode,
+    myDeckId:battleCtx.myDeckId,myVer:battleCtx.myVer,oppDeckId:battleCtx.oppDeckId,oppVer:battleCtx.oppVer,
+    myDeckName:deckName(battleCtx.myDeckId),oppDeckName:deckName(battleCtx.oppDeckId),
+    firstPlayer:S?S.firstPlayer:null,
+    hadTiebreak:!!(S&&(S.matchPhase==='tiebreak'||S.parentMatchId))||logLines.some(function(l){return /タイブレーク開始/.test(l.text)}),
+    winner:winner,finished:!!finished,turn:S?S.turn:0,log:logText(),events:logLines.slice(),fullText:full,
+    matchId:S?S.matchId:null,seriesId:S?S.seriesId:null,matchPhase:S?S.matchPhase:null,parentMatchId:S?S.parentMatchId:null,
+    rngSeed:S?S.rngSeed:null,moves:S?S.moveHistory.slice():[]};
+}
+function recordFileText(r){
+  if(r.fullText)return r.fullText;
+  /* 旧形式の記録（fullText なし）への後方互換：保存済みログ＋イベント列から全文を組み立てる */
+  var head='# ポケカ1人回しシミュレーター 完全ログ\n# '+(r.date||'')+' / '+(r.mode==='cpu'?'CPU対戦':'1人回し')+' / '+(r.myDeckName||deckName(r.myDeckId))+' ver.'+r.myVer+' vs '+(r.oppDeckName||deckName(r.oppDeckId))+' ver.'+r.oppVer+'\n';
+  return head+(r.log||'')+(r.events?'\n\n# events-json\n'+JSON.stringify(r.events):'');
+}
+function saveMatchRecord(winner,finished){
+  if(!S||S.recordSaved)return; S.recordSaved=true;
+  /* 系列の記録：タイブレークで決着した場合は normal＋タイブレーク一連を1戦として、この1件だけを保存する
+     （引き分けた normal マッチ自体は保存しない）。matchPhase と parentMatchId で系列を辿れるようにする */
+  pushHistoryRecord(buildHistoryRecord(winner,finished));
+}
+/* ---------- TOP: deck list ---------- */
+function renderDeckList(){
+  var el=document.getElementById('deckList'); if(!el)return;
+  el.innerHTML=store.decks.map(function(d){
+    var lv=latestVer(d); var st=winStats(d.id,lv);
+    var winTxt=st.total?('CPU戦 '+st.wins+'勝／'+st.total+'戦、'+st.pct+'%'):('CPU戦 0勝／0戦');
+    return '<button type="button" class="dcard" data-deck="'+d.id+'"><h3>'+esc(d.name)+'</h3>'
+      +'<p>'+esc(d.note||'')+'</p>'
+      +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><span class="badge">最新 ver.'+lv+'</span>'
+      +(d.estimated?'<span class="badge warnb">練習用・推定補完</span>':'')
+      +'<span class="badge winb">'+winTxt+'（最新版）</span></div>'
+      +'<div style="margin-top:10px;font-weight:900;color:var(--accent)">このデッキの画面へ →</div></button>';
+  }).join('');
+  el.querySelectorAll('[data-deck]').forEach(function(b){ b.addEventListener('click',function(){ openDeck(b.getAttribute('data-deck')); }); });
+}
+/* ---------- Deck detail ---------- */
+function fillDeckSelect(sel,selectedId){
+  sel.innerHTML=store.decks.map(function(d){return '<option value="'+d.id+'"'+(d.id===selectedId?' selected':'')+'>'+esc(d.name)+'（最新 ver.'+latestVer(d)+'）</option>'}).join('');
+}
+function fillVerSelect(sel,deckId,selectedVer){
+  var d=getDeck(deckId); sel.innerHTML=d.versions.map(function(v){return '<option value="'+v.ver+'"'+(v.ver===selectedVer?' selected':'')+'>ver.'+v.ver+(v.memo?' — '+esc(v.memo):'')+'</option>'}).join('');
+}
+function diffHTML(cur,prev){
+  if(!prev)return '<span style="color:var(--muted)">初版（比較対象なし）</span>';
+  var cm={},pm={}; cur.forEach(function(c){cm[c.name]=c.count}); prev.forEach(function(c){pm[c.name]=c.count});
+  var parts=[];
+  Object.keys(cm).forEach(function(n){ var d=(cm[n]||0)-(pm[n]||0); if(d>0)parts.push('<span class="diffplus">＋'+d+' '+esc(n)+'</span>'); if(d<0)parts.push('<span class="diffminus">−'+(-d)+' '+esc(n)+'</span>'); });
+  Object.keys(pm).forEach(function(n){ if(!(n in cm))parts.push('<span class="diffminus">−'+pm[n]+' '+esc(n)+'</span>'); });
+  return parts.length?parts.join(' ／ '):'<span style="color:var(--muted)">カードの増減なし</span>';
+}
+function openDeck(id){
+  currentDeckId=id; var d=getDeck(id); currentVer=latestVer(d);
+  renderDeckDetail(); showScreen('screenDeck');
+}
+function renderDeckDetail(){
+  var d=getDeck(currentDeckId); if(!d)return;
+  document.getElementById('deckDetailTitle').textContent=d.name;
+  document.getElementById('deckDetailVer').textContent='全'+d.versions.length+'バージョン／最新 ver.'+latestVer(d);
+  var stAll=winStats(currentDeckId,currentVer);
+  document.getElementById('deckDetailWin').textContent='ver.'+currentVer+' CPU戦：'+(stAll.total?(stAll.wins+'勝／'+stAll.total+'戦、'+stAll.pct+'%'):'0勝／0戦');
+  fillVerSelect(document.getElementById('playVerSel'),currentDeckId,currentVer);
+  var v=getVersionObj(currentDeckId,currentVer);
+  document.getElementById('deckDetailList').innerHTML=v.cards.map(function(c){return '<li style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed var(--line)"><span>'+esc(c.name)+(isAceSpecName(c.name)?' <span class="badge warnb">ACE SPEC</span>':'')+(isBasicEnergyName(c.name)?' <span class="badge">基本エネルギー</span>':'')+'</span><b>×'+c.count+'</b></li>'}).join('')
+    +'<li style="padding-top:6px;font-weight:800">合計 '+v.cards.reduce(function(a,c){return a+c.count},0)+' 枚</li>';
+  /* practice */
+  var pr=store.practice[currentDeckId]||{oppDeckId: store.decks.find(function(x){return x.id!==currentDeckId})?store.decks.find(function(x){return x.id!==currentDeckId}).id:currentDeckId, oppVer:1};
+  fillDeckSelect(document.getElementById('practiceDeckSel'),pr.oppDeckId);
+  fillVerSelect(document.getElementById('practiceVerSel'),pr.oppDeckId,pr.oppVer);
+  document.getElementById('practiceSaved').textContent='';
+  /* versions */
+  document.getElementById('verList').innerHTML=d.versions.slice().reverse().map(function(vv,ri){
+    var idx=d.versions.length-1-ri; var prev=idx>0?d.versions[idx-1].cards:null;
+    var wst=winStats(currentDeckId,vv.ver);
+    return '<div class="verrow"><div class="grow"><b>ver.'+vv.ver+'</b> <span style="color:var(--muted);font-size:12px">'+esc(vv.createdAt||'')+'</span><br>'
+      +'<span style="font-size:13px">'+esc(vv.memo||'（メモなし）')+'</span><br><span style="font-size:12.5px">差分（前版比）：'+diffHTML(vv.cards,prev)+'</span><br>'
+      +'<span style="font-size:12.5px;color:var(--muted)">CPU戦（決着のみ）：'+(wst.total?(wst.wins+'勝／'+wst.total+'戦、'+wst.pct+'%'):'0勝／0戦')+'</span></div>'
+      +'<button class="btn small" data-viewver="'+vv.ver+'" type="button">この版を見る</button>'
+      +'<button class="btn small" data-playver="'+vv.ver+'" type="button">この版で1人回し</button></div>';
+  }).join('');
+  document.querySelectorAll('[data-viewver]').forEach(function(b){ b.addEventListener('click',function(){ currentVer=parseInt(b.getAttribute('data-viewver'),10); renderDeckDetail(); }); });
+  document.querySelectorAll('[data-playver]').forEach(function(b){ b.addEventListener('click',function(){ currentVer=parseInt(b.getAttribute('data-playver'),10); startSolo(); }); });
+  /* matches */
+  var rel=store.records.filter(function(r){return r.myDeckId===currentDeckId&&r.myVer===currentVer}).slice().reverse();
+  document.getElementById('matchList').innerHTML=rel.length?rel.map(function(r){
+    return '<div class="matchrow"><span>'+esc((r.date||'').slice(0,10))+' ｜ '+(r.mode==='cpu'?'CPU戦':'1人回し')+' ｜ vs '+esc(deckName(r.oppDeckId))+' ver.'+r.oppVer+' ｜ '+(r.finished?(r.winner==='you'?'勝ち':'負け'):'中断')+'（'+r.turn+'ターン）</span><button class="btn small" data-match="'+r.id+'" type="button">ログを見る</button></div>';
+  }).join(''):'<p style="color:var(--muted);font-size:13px;margin:0">このバージョンの対戦記録はまだありません。1人回し・中断は勝率の分母に入りません。</p>';
+  document.querySelectorAll('[data-match]').forEach(function(b){ b.addEventListener('click',function(){ viewMatch(b.getAttribute('data-match')); }); });
+}
+function viewMatch(id){
+  /* デッキ画面の「過去の対戦」も、保存先が共通の「対戦ログ履歴」の詳細表示で開く（一本化） */
+  openHistoryDetail(id);
+}
+function alertLog(txt){
+  var dlg=document.getElementById('picker'); document.getElementById('pickerTitle').textContent='対戦ログ';
+  document.getElementById('pickerNote').textContent='';
+  document.getElementById('pickerOpts').innerHTML='<pre style="white-space:pre-wrap;font-size:12px;max-height:50vh;overflow:auto">'+esc(txt)+'</pre>';
+  dlg.showModal();
+}
+/* ---------- 対戦ログ履歴（TOPから開く一覧＋詳細） ---------- */
+var historyCurrentId=null;
+function historyResultLabel(r){ if(!r.finished)return '中断'; return r.winner==='you'?'勝ち':'負け'; }
+function historyFirstLabel(r){ return r.firstPlayer==='you'?'あなた':(r.firstPlayer==='cpu'||r.firstPlayer==='opp')?'相手':'—'; }
+function renderHistoryList(){
+  var el=document.getElementById('historyList'); if(!el)return;
+  var recs=store.records||[];
+  var cnt=document.getElementById('historyCount'); if(cnt)cnt.textContent='保存中：'+recs.length+' 件（上限 '+HISTORY_LIMIT+' 件）';
+  var rel=recs.slice().reverse(); /* 新しい順 */
+  el.innerHTML=rel.length?rel.map(function(r){
+    return '<div class="histrow"><div class="grow"><b>'+esc((r.date||'').slice(0,16).replace('T',' '))+'</b> ｜ '+(r.mode==='cpu'?'CPU対戦':'1人回し')+' ｜ 結果：'+historyResultLabel(r)+(r.hadTiebreak?'（タイブレークあり）':'')+'<br>'
+      +esc(r.myDeckName||deckName(r.myDeckId))+' ver.'+r.myVer+' vs '+esc(r.oppDeckName||deckName(r.oppDeckId))+' ver.'+r.oppVer+'<br>'
+      +'<span class="sub">先攻：'+historyFirstLabel(r)+' ／ '+r.turn+'ターン</span></div>'
+      +'<button class="btn small" data-hist="'+r.id+'" type="button">ログを開く</button></div>';
+  }).join(''):'<p style="color:var(--muted);font-size:13px;margin:0">保存された対戦ログはまだありません。対戦が終了すると自動でここに保存されます。</p>';
+  el.querySelectorAll('[data-hist]').forEach(function(b){ b.addEventListener('click',function(){ openHistoryDetail(b.getAttribute('data-hist')); }); });
+}
+function openHistoryDetail(id){
+  var r=(store.records||[]).find(function(x){return x.id===id}); if(!r)return;
+  historyCurrentId=id;
+  renderHistoryList(); showScreen('screenHistory');
+  var det=document.getElementById('historyDetail'); if(!det)return;
+  det.classList.remove('hidden');
+  document.getElementById('historyMeta').textContent=(r.date||'').slice(0,19).replace('T',' ')+' ｜ '+(r.mode==='cpu'?'CPU対戦':'1人回し')+' ｜ '+(r.myDeckName||deckName(r.myDeckId))+' ver.'+r.myVer+' vs '+(r.oppDeckName||deckName(r.oppDeckId))+' ver.'+r.oppVer+' ｜ 結果：'+historyResultLabel(r)+(r.hadTiebreak?'（タイブレークあり）':'')+' ｜ 先攻：'+historyFirstLabel(r)+' ／ '+r.turn+'ターン';
+  document.getElementById('historyText').value=recordFileText(r);
+  det.scrollIntoView({block:'start'});
+}
+function currentHistoryRecord(){ return (store.records||[]).find(function(x){return x.id===historyCurrentId})||null; }
+function copyPlainText(txt,okMsg){
+  if(!txt){ toast('コピーできる内容がありません'); return; }
+  function done(ok){
+    if(ok)toast(okMsg||('コピーしました（'+txt.length+'文字）'),3600);
+    else toast('コピーできませんでした：この環境ではクリップボードの利用が許可されませんでした。テキストを全選択して手動でコピーしてください',5200);
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){done(true)},function(){ done(fallbackCopyText(txt)); });
+  } else { done(fallbackCopyText(txt)); }
+}
+/* ---------- Battle start ---------- */
+function startSolo(){
+  var pr=store.practice[currentDeckId];
+  var oppId=pr?pr.oppDeckId:(currentDeckId==='palafin'?'basicbox':'palafin');
+  var oppVer=pr?pr.oppVer:latestVer(getDeck(oppId));
+  battleCtx={mode:'solo',myDeckId:currentDeckId,myVer:currentVer,oppDeckId:oppId,oppVer:oppVer};
+  mode='solo'; newGame();
+}
+function startCpuBattle(){
+  var oppId=document.getElementById('cpuOppDeckSel').value;
+  var oppVer=parseInt(document.getElementById('cpuOppVerSel').value,10)||1;
+  battleCtx={mode:'cpu',myDeckId:currentDeckId,myVer:currentVer,oppDeckId:oppId,oppVer:oppVer};
+  mode='cpu'; newGame();
+}
+/* ---------- Editor ---------- */
+var editing={deckId:null,counts:{}};
+function countsToMap(counts){ var m={}; counts.forEach(function(c){m[c.name]=c.count}); return m; }
+function mapToCounts(m){ return Object.keys(m).filter(function(n){return m[n]>0}).map(function(n){return {name:n,count:m[n],kind:kindOfName(n)}}); }
+function openEditor(deckId,ver){
+  editing.deckId=deckId||null;
+  document.getElementById('editName').value=deckId?getDeck(deckId).name:'';
+  document.getElementById('editMemo').value='';
+  editing.counts=deckId?countsToMap(getVersionCards(deckId,ver||latestVer(getDeck(deckId)))):{};
+  document.getElementById('editorTitle').textContent=deckId?('編集：'+getDeck(deckId).name+'（保存すると ver.'+(latestVer(getDeck(deckId))+1)+' になります）'):'デッキを新規作成（保存すると ver.1）';
+  fillDeckSelect(document.getElementById('copyDeckSel'),store.decks[0].id);
+  fillVerSelect(document.getElementById('copyVerSel'),store.decks[0].id,latestVer(store.decks[0]));
+  renderEditor(); renderSearch('');
+  showScreen('screenEditor');
+}
+function renderEditor(){
+  var counts=mapToCounts(editing.counts); var v=validateCounts(counts);
+  document.getElementById('editTotal').textContent='（'+v.total+'／60枚）';
+  var box=document.getElementById('editValid');
+  box.innerHTML='<div class="validbox '+(v.ok?'ok':'ng')+'">'+(v.ok?'✓ 保存できます：60枚／たねあり／ACE SPEC 1枚まで／同名4枚まで（基本エネルギー除く）':'保存できません：<ul>'+v.errors.map(function(e){return '<li>'+esc(e)+'</li>'}).join('')+'</ul>')+'</div>';
+  document.getElementById('btnSaveDeck').disabled=!v.ok;
+  document.getElementById('editList').innerHTML=counts.length?counts.map(function(c){
+    return '<div class="editrow"><span class="nm">'+esc(c.name)+(isAceSpecName(c.name)?' <span class="badge warnb">ACE SPEC</span>':'')+'</span><button class="btn small" data-dec="'+esc(c.name)+'" type="button">−</button><b>×'+c.count+'</b><button class="btn small" data-inc="'+esc(c.name)+'" type="button">＋</button><button class="btn small danger" data-del="'+esc(c.name)+'" type="button">削除</button></div>';
+  }).join(''):'<p style="color:var(--muted)">まだカードがありません。上のタブから追加してください。</p>';
+  document.querySelectorAll('[data-inc]').forEach(function(b){b.addEventListener('click',function(){var n=b.getAttribute('data-inc');editing.counts[n]=(editing.counts[n]||0)+1;renderEditor();});});
+  document.querySelectorAll('[data-dec]').forEach(function(b){b.addEventListener('click',function(){var n=b.getAttribute('data-dec');editing.counts[n]=Math.max(0,(editing.counts[n]||0)-1);renderEditor();});});
+  document.querySelectorAll('[data-del]').forEach(function(b){b.addEventListener('click',function(){delete editing.counts[b.getAttribute('data-del')];renderEditor();});});
+}
+function renderSearch(q){
+  var res=CATALOG.filter(function(c){return !q||c.name.indexOf(q)>=0}).slice(0,40);
+  document.getElementById('searchRes').innerHTML=res.map(function(c){
+    return '<div class="editrow"><span class="nm">'+esc(c.name)+' <span style="color:var(--muted);font-size:12px">'+(c.kind==='pokemon'?(isBasicPokemon(c.name)?'たね':'進化'):c.kind==='energy'?'エネルギー':'トレーナーズ')+(isAceSpecName(c.name)?'／ACE SPEC':'')+'</span></span><span style="font-size:13px">現在 ×'+(editing.counts[c.name]||0)+'</span><button class="btn small primary" data-add="'+esc(c.name)+'" type="button">追加 ＋1</button></div>';
+  }).join('')||'<p style="color:var(--muted)">内蔵カードデータに見つかりませんでした。</p>';
+  document.querySelectorAll('[data-add]').forEach(function(b){b.addEventListener('click',function(){var n=b.getAttribute('data-add');editing.counts[n]=(editing.counts[n]||0)+1;renderEditor();renderSearch(document.getElementById('cardSearch').value.trim());});});
+}
+function parseTextList(txt){
+  var added=0,warns=[];
+  txt.split(/\n/).forEach(function(line){
+    line=line.trim(); if(!line)return;
+    var m=line.match(/^(.+?)\s*[×xX]\s*(\d+)$/)||line.match(/^(.+?)\s+(\d+)$/)||line.match(/^(\d+)\s+(.+)$/);
+    if(!m){warns.push('解釈できませんでした：'+line);return;}
+    var name,count;
+    if(/^\d+$/.test(m[1])){count=parseInt(m[1],10);name=m[2].trim();}else{name=m[1].trim();count=parseInt(m[2],10);}
+    var hit=CATALOG.find(function(c){return c.name===name});
+    if(!hit){warns.push('内蔵データにないカード名です：'+name+'（そのまま追加します。同名カードが複数ある場合は収録版の確認が必要です）');}
+    editing.counts[name]=(editing.counts[name]||0)+count; added+=count;
+  });
+  return {added:added,warns:warns};
+}
+function saveEditedDeck(){
+  var counts=mapToCounts(editing.counts); var v=validateCounts(counts);
+  if(!v.ok){toast('検証を満たしていないため保存できません');return;}
+  var name=document.getElementById('editName').value.trim()||'無題のデッキ';
+  var memo=document.getElementById('editMemo').value.trim();
+  var today=new Date().toISOString().slice(0,10);
+  if(editing.deckId){
+    var d=getDeck(editing.deckId); d.name=name;
+    var nv=latestVer(d)+1;
+    d.versions.push({ver:nv,memo:memo||('ver.'+nv+' として保存'),createdAt:today,cards:counts});
+    saveStore(); currentDeckId=d.id; currentVer=nv;
+    toast('ver.'+nv+' として保存しました（旧バージョンは残っています）');
+  }else{
+    var nid='deck'+Date.now();
+    store.decks.push({id:nid,name:name,note:'新規作成したデッキ',versions:[{ver:1,memo:memo||'新規作成',createdAt:today,cards:counts}]});
+    saveStore(); currentDeckId=nid; currentVer=1;
+    toast('ver.1 として登録しました。すぐに対戦できます');
+  }
+  renderDeckList(); renderDeckDetail(); showScreen('screenDeck');
+}
+
+function newSide(deckArr){return {deck:shuffle(deckArr.map(function(c){return {name:c.name,kind:c.kind}})),hand:[],active:null,bench:[],prizes:[],trash:[],attachedTurn:false,supporterUsed:false,stadiumUsed:false,ownTurns:0}}
+/* enteredTurn = そのポケモンが場に出た「持ち主の何番目の番か」。進化できるのは enteredTurn < 持ち主の現在の番数 の時だけ。
+   準備で出したポケモンは enteredTurn=1 なので、持ち主の最初の番（ownTurns=1）では進化できない。進化したら enteredTurn を現在の番に更新し、その番の再進化も防ぐ */
+function mkPoke(name,enteredTurn){var d=pk(name);return {name:name,hp:d.hp,maxhp:d.hp,dmg:0,energies:[],abilityUsed:false,enteredTurn:(enteredTurn==null?1:enteredTurn)}}
+function canEvolveNow(p,side){return !!p&&p.enteredTurn<side.ownTurns}
+function resetTurnFlags(side){
+ side.attachedTurn=false;side.supporterUsed=false;side.stadiumUsed=false;
+ [side.active].concat(side.bench).forEach(function(p){if(p)p.abilityUsed=false});
+}
+/* ===== Layer2: 対戦系列（マッチシリーズ）と盤面スナップショット =====
+   boardSnapshots は必須記録：準備完了時・各 Move 適用後・きぜつチェックポイント後・対戦終了時に積む。
+   タイブレークは同じ seriesId の下に parentMatchId で連なる別マッチとして開始し、ログとスナップショットは系列単位で保持する。 */
+var boardSnapshots=[];
+var nextMatchCtx=null; /* タイブレーク開始時に newGame へ渡す系列情報 */
+function snapshotBoard(tag){
+ if(!S)return;
+ try{
+  boardSnapshots.push({seq:boardSnapshots.length+1,tag:tag,turn:S.turn,matchId:S.matchId,matchPhase:S.matchPhase,
+    you:JSON.parse(JSON.stringify(S.you)),cpu:JSON.parse(JSON.stringify(S.cpu)),stadium:S.stadium,phase:S.phase,pending:S.pending?S.pending.kind:null});
+ }catch(e){}
+}
+function newGame(){
+ var seriesCtx=nextMatchCtx; nextMatchCtx=null;
+ var keepSeries=!!(seriesCtx&&seriesCtx.preserveSeries);
+ var myCards = expandCounts(getVersionCards(battleCtx.myDeckId,battleCtx.myVer));
+ var oppCards = expandCounts(getVersionCards(battleCtx.oppDeckId,battleCtx.oppVer));
+ var seed=(Date.now()%900000000)+Math.floor(Math.random()*99999)+11;
+ var matchId='m'+Date.now()+'-'+Math.floor(Math.random()*100000);
+ S={turn:1,phase:'対戦準備',over:false,stadium:null,started:false,turnActions:{attacked:false,drawn:false,retreated:false},otsukaiUsed:false,recordSaved:false,
+   setupComplete:false,firstPlayer:null,attackBanFor:null,
+   /* Layer2 エンジン状態 */
+   pending:null,koQueue:[],moveHistory:[],pendingSeq:0,
+   matchId:matchId,seriesId:keepSeries?seriesCtx.seriesId:matchId,
+   matchPhase:keepSeries?'tiebreak':'normal',parentMatchId:keepSeries?seriesCtx.parentMatchId:null,
+   rngSeed:seed,rngState:seed,
+   setup:{step:'coin',coinWinner:null,chooser:null,mulliganYou:0,mulliganCpu:0,extraYou:0,extraCpu:0,mullStage:null,pendingCpuHand:null,placingSide:null,youPlaced:false,cpuPlaced:false}};
+ seedRng(seed); /* 山札シャッフルも含め、この対戦の乱数はすべてシード系列で進める */
+ S.you=newSide(myCards.length?myCards:MY_DECK); S.cpu=newSide(oppCards.length?oppCards:PALAFIN_DECK);
+ if(keepSeries){ addLog('sys','タイブレーク開始（親マッチ '+seriesCtx.parentMatchId+'）— 準備を最初からやり直します。サイドは6枚ずつ、盤面・手札は引き継ぎません'); }
+ else { logLines=[];actionNo=0;boardSnapshots=[]; }
+ selHand=-1;attachMode=false;boardSel=null;closeCmdSheet();
+ lastPhaseShown=null; var tb0=document.getElementById('turnBanner'); if(tb0){tb0.classList.add('hidden');tb0.classList.remove('show')}
+ undoStack=[];cpuSeq++;lastCpuAction='';
+ document.getElementById('winnerBox').classList.remove('show');
+ document.getElementById('modePill').textContent=(mode==='cpu'?'CPU対戦':'1人回し')+' ｜ '+deckName(battleCtx.myDeckId)+' ver.'+battleCtx.myVer+' vs '+deckName(battleCtx.oppDeckId)+' ver.'+battleCtx.oppVer;
+ var myEl=document.getElementById('menuYou'); if(myEl)myEl.textContent='あなた（YOU）：'+deckName(battleCtx.myDeckId)+' ver.'+battleCtx.myVer;
+ var opEl=document.getElementById('menuOpp'); if(opEl)opEl.textContent='相手（'+(mode==='cpu'?'CPU':'1人回し')+'）：'+deckName(battleCtx.oppDeckId)+' ver.'+battleCtx.oppVer;
+ addLog('sys','対戦準備開始 — '+deckName(battleCtx.myDeckId)+' ver.'+battleCtx.myVer+' vs '+deckName(battleCtx.oppDeckId)+' ver.'+battleCtx.oppVer+' ／ まず初手を見る前に先攻・後攻を決めます');
+ renderAll();
+ openCoinDialog();
+}
+/* ================= SETUP PHASE (TDD 4.1) ================= */
+function sideOf(key){return key==='you'?S.you:S.cpu}
+function whoLabel(key){return key==='you'?'自分':'相手'}
+function hasBasic(side){return side.hand.some(function(c){return c.kind==='pokemon'&&isBasicPokemon(c.name)})}
+function setupBtn(label,fn,primary){
+ var b=document.createElement('button'); b.type='button'; b.className='btn'+(primary?' primary':''); b.textContent=label;
+ b.addEventListener('click',fn); return b;
+}
+var setupDlgKey='';
+function closeSetupDlg(){ var d=document.getElementById('setupDlg'); if(d&&d.open)d.close(); setupDlgKey=''; }
+function renderSetupPanel(){
+ var panel=document.getElementById('setupPanel'); if(!panel||!S)return;
+ if(S.setupComplete){panel.classList.add('hidden');closeSetupDlg();return}
+ var st=S.setup;
+ /* コイン・先後決定は専用オーバーレイ（coinDlg）で完結させるため、ここには出さない */
+ if(st.step==='coin'||st.step==='chooseFirst'){panel.classList.add('hidden');return}
+ /* マリガンはモーダル（setupDlg）で提示し、盤面上部には常駐させない（進行自体は自動） */
+ if(st.step==='mulligan'){panel.classList.add('hidden');renderSetupDialog();return}
+ closeSetupDlg();
+ if(st.step==='placeYou'||st.step==='placeCpu'){
+   panel.classList.remove('hidden');
+   var key=st.step==='placeYou'?'you':'cpu';
+   var side=sideOf(key);
+   document.getElementById('setupTitle').textContent='準備中：'+(key==='you'?'あなたの配置':'相手の配置（1人回し）');
+   document.getElementById('setupText').textContent=!side.active
+     ? 'バトル場に出す「たねポケモン」を手札からタップしてください。タップした1匹目が自動でバトル場に入ります。'
+     : 'バトル場：'+side.active.name+' を配置済み。続けて手札のたねをタップするとベンチにも出せます（任意）。場のポケモンをタップすると手札に戻せます（バトル場を戻すと、次にタップした1匹がバトル場に入ります）。ベンチ：'+side.bench.length+' 匹';
+   var acts=document.getElementById('setupActions'); acts.innerHTML='';
+   var doneBtn=setupBtn('この配置ではじめる',function(){ var r=applyMove(S,{type:'setupFinish',player:key}); if(!r.ok)toast(r.reason); },true);
+   doneBtn.disabled=!side.active;
+   acts.appendChild(doneBtn);
+   return;
+ }
+ panel.classList.add('hidden');
+}
+function renderSetupDialog(){
+ var st=S.setup; var dlg=document.getElementById('setupDlg'); if(!dlg)return;
+ var key=st.step+'|'+(st.mullStage||'')+'|'+st.mulliganYou+'|'+st.mulliganCpu+'|'+st.extraYou+'|'+st.extraCpu;
+ if(dlg.open&&setupDlgKey===key)return;
+ setupDlgKey=key;
+ var title=document.getElementById('setupDlgTitle'), txt=document.getElementById('setupDlgText'), opts=document.getElementById('setupDlgOpts');
+ opts.innerHTML='';
+ if(st.step==='mulligan'&&st.mullStage==='cpu-extra'){
+   /* 相手（CPU）がマリガン：まず追加ドロー枚数を選ばせ、その後に相手の手札を公開表示する */
+   title.textContent='相手がマリガンしました';
+   setSetupDlgHand(null);
+   var allow=cpuExtraAllowance();
+   txt.textContent='追加で何枚引きますか？（0〜'+allow+' 枚）';
+   for(var n=0;n<=allow;n++){ (function(nn){ opts.appendChild(setupBtn(nn+' 枚引く',function(){ var r=applyMove(S,{type:'resolvePending',player:'you',selection:[nn]}); if(!r.ok)chooseCpuExtra(nn); },nn===allow)); })(n); }
+ } else if(st.step==='mulligan'&&st.mullStage==='cpu-reveal'){
+   title.textContent='相手のマリガン時の手札（公開）';
+   txt.textContent='相手がマリガンした手札です。確認したら閉じてください。';
+   setSetupDlgHand(st.pendingCpuHand||[]);
+   opts.appendChild(setupBtn('確認した（相手が引き直す）',function(){ var r=applyMove(S,{type:'resolvePending',player:'you',selection:['ack']}); if(!r.ok)finishCpuMulligan(); },true));
+ } else { setSetupDlgHand(null); if(dlg.open)dlg.close(); return; }
+ if(!dlg.open)dlg.showModal();
+}
+/* ---------- コイン＆先後決定：バトル画面の外（専用オーバーレイ）で完結 ---------- */
+function openCoinDialog(){
+ var dlg=document.getElementById('coinDlg'); if(!dlg)return;
+ document.getElementById('coinResult').classList.add('hidden');
+ document.getElementById('coinDlgText').textContent='対戦を始める前に、コインで先攻・後攻の決定権を決めます。まだ手札は配られていません（初手を見る前に決めます）。';
+ var opts=document.getElementById('coinOpts'); opts.innerHTML='';
+ var b=setupBtn('コインを投げる',doCoinFlip,true); opts.appendChild(b);
+ if(!dlg.open)dlg.showModal();
+}
+function doCoinFlip(){
+ var st=S.setup; if(st.step!=='coin')return;
+ st.coinWinner=rng()<0.5?'you':'cpu';
+ addLog('sys','準備 コイン結果：'+(st.coinWinner==='you'?'自分':'相手')+' が先攻・後攻の決定権を得た（初手配布前）');
+ st.step='chooseFirst';
+ var face=document.getElementById('coinFace');
+ face.textContent=st.coinWinner==='you'?'オモテ':'ウラ';
+ face.className='coinface'+(st.coinWinner==='you'?'':' back');
+ document.getElementById('coinResultText').textContent='コインの結果：'+(st.coinWinner==='you'?'自分':'相手')+' が当たりました（先攻・後攻の決定権）';
+ document.getElementById('coinResult').classList.remove('hidden');
+ var txt=document.getElementById('coinDlgText'), opts=document.getElementById('coinOpts'); opts.innerHTML='';
+ if(mode==='solo'){
+   txt.textContent='1人回しでは、コインの結果にかかわらず、両側を操作するあなたが先攻・後攻を選べます。選ぶと手札が配られ、対戦準備に入ります。';
+   opts.appendChild(setupBtn('自分が先攻',function(){chooseFirst('you')},true));
+   opts.appendChild(setupBtn('相手が先攻',function(){chooseFirst('cpu')},false));
+ } else if(st.coinWinner==='you'){
+   txt.textContent='あなたが先攻・後攻を選べます。選ぶと手札が配られ、対戦準備に入ります。';
+   opts.appendChild(setupBtn('先攻を選ぶ',function(){chooseFirst('you')},true));
+   opts.appendChild(setupBtn('後攻を選ぶ',function(){chooseFirst('cpu')},false));
+ } else {
+   txt.textContent='CPUが先攻・後攻を選びます…';
+   setTimeout(function(){
+     if(!S||S.setup.step!=='chooseFirst')return;
+     document.getElementById('coinResultText').textContent='コインの結果：CPUが当たり、先攻を選びました';
+     document.getElementById('coinDlgText').textContent='まもなく対戦準備に入ります。';
+     setTimeout(function(){chooseFirst('cpu')},800);
+   },800);
+ }
+}
+function chooseFirst(firstKey){
+ var st=S.setup; if(st.step!=='chooseFirst')return;
+ S.firstPlayer=firstKey; S.attackBanFor=firstKey;
+ addLog('sys','準備 先攻・後攻決定：'+whoLabel(firstKey)+' が先攻、'+whoLabel(firstKey==='you'?'cpu':'you')+' が後攻');
+ var cd=document.getElementById('coinDlg'); if(cd&&cd.open)cd.close();
+ showScreen('screenBattle');
+ dealOpeningHands();
+}
+function drawOpening(side,who){
+ for(var i=0;i<7;i++){var c=side.deck.pop(); side.hand.push(c); addLog('draw',who+' 初期手札ドロー：'+c.name)}
+}
+function dealOpeningHands(){
+ addLog('sys','準備 両者の山札をシャッフルし、それぞれ7枚引いた');
+ drawOpening(S.you,'自分'); drawOpening(S.cpu,'相手');
+ checkMulliganStep();
+}
+/* ---------- マリガン：ボタンで進めるのではなく自動で進行する ----------
+   自分がマリガン → 公開したものとして自動で戻して引き直す（公開手札は完全ログに記録。相手の追加ドローは自動）。
+   相手（CPU）がマリガン → ①追加ドロー枚数の選択モーダル → ②相手のマリガン時の手札の公開モーダル → ③相手が引き直す。
+   引き直すたびに両者のたね有無を再判定する。追加ドローは「相手のマリガン回数−自分の回数−既に引いた分」が上限。 */
+function checkMulliganStep(){
+ var st=S.setup;
+ var youNeed=!hasBasic(S.you), cpuNeed=!hasBasic(S.cpu);
+ if(!youNeed&&!cpuNeed){ finishMulligans(); return; }
+ st.step='mulligan';
+ if(youNeed){ doOwnMulligan(); return; }
+ if(mode==='solo'){ doCpuMulliganAuto(); return; }
+ st.mullStage='cpu-extra'; st.pendingCpuHand=S.cpu.hand.map(function(c){return c.name});
+ /* 追加ドロー枚数の選択も pendingSelection（応答者=あなた、候補=0〜上限枚）として保持する */
+ var allow0=cpuExtraAllowance();
+ setPending({kind:'extraDraw',responder:'you',min:1,max:1,resume:'cpuMulliganReveal',
+   candidates:Array.from({length:allow0+1},function(_,i){return {value:i,label:i+' 枚引く'}})});
+ renderAll();
+}
+function redrawSeven(side,who){
+ side.deck=shuffle(side.deck.concat(side.hand)); side.hand=[];
+ for(var i=0;i<7;i++){var c=side.deck.pop(); side.hand.push(c); addLog('draw',who+' マリガン引き直しドロー：'+c.name)}
+ addLog('sys','準備 マリガン引き直し完了（'+who+'）');
+}
+function doOwnMulligan(){
+ var st=S.setup; st.mulliganYou++;
+ addLog('sys','準備 マリガン（自分）：手札を公開する：'+S.you.hand.map(function(c){return c.name}).join('、'));
+ redrawSeven(S.you,'自分');
+ var allow=Math.max(0,st.mulliganYou-st.mulliganCpu-st.extraCpu);
+ if(allow>0){ st.extraCpu+=allow; addLog('sys','準備 追加ドロー（相手）：自分のマリガンにより '+allow+' 枚引く（自動）'); drawCards(S.cpu,'相手',allow,'マリガン追加ドロー'); }
+ checkMulliganStep();
+}
+function doCpuMulliganAuto(){
+ var st=S.setup; st.mulliganCpu++;
+ addLog('sys','準備 マリガン（相手）：手札を公開する：'+S.cpu.hand.map(function(c){return c.name}).join('、'));
+ redrawSeven(S.cpu,'相手');
+ var allow=Math.max(0,st.mulliganCpu-st.mulliganYou-st.extraYou);
+ if(allow>0){ st.extraYou+=allow; addLog('sys','準備 追加ドロー（自分）：相手のマリガンにより '+allow+' 枚引く（1人回し：自動）'); drawCards(S.you,'自分',allow,'マリガン追加ドロー'); }
+ checkMulliganStep();
+}
+function cpuExtraAllowance(){ var st=S.setup; return Math.max(0,(st.mulliganCpu+1)-st.mulliganYou-st.extraYou); }
+function chooseCpuExtra(n){
+ var st=S.setup; if(st.step!=='mulligan'||st.mullStage!=='cpu-extra')return;
+ st.mulliganCpu++;
+ if(n>0){ st.extraYou+=n; addLog('sys','準備 追加ドロー（自分）：相手のマリガンにより '+n+' 枚引くことを選んだ'); drawCards(S.you,'自分',n,'マリガン追加ドロー'); }
+ else addLog('sys','準備 追加ドロー（自分）：相手のマリガンで追加ドローしないことを選んだ');
+ addLog('sys','準備 マリガン（相手）：公開された手札：'+(st.pendingCpuHand||[]).join('、'),'public');
+ setPending({kind:'acknowledge',responder:'you',min:1,max:1,resume:'cpuMulliganRedraw',candidates:[{value:'ack',label:'確認した'}]});
+ st.mullStage='cpu-reveal'; renderAll();
+}
+function finishCpuMulligan(){
+ var st=S.setup; if(st.mullStage!=='cpu-reveal')return;
+ clearPending();
+ redrawSeven(S.cpu,'相手');
+ st.mullStage=null; st.pendingCpuHand=null;
+ checkMulliganStep();
+}
+function finishMulligans(){
+ var st=S.setup;
+ addLog('sys','準備 マリガン完了');
+ startPlacement();
+}
+function startPlacement(){
+ S.setup.step='placeYou'; S.setup.placingSide='you'; selHand=-1;
+ addLog('sys','準備 配置フェイズ：まず自分がバトル場とベンチにポケモンを置く');
+ renderAll();
+}
+var CPU_ACTIVE_PRIORITY={'ケイコウオ':100,'ドラメシヤ':95,'メガガルーラex':90,'ノココッチ':70,'ニャースex':65,'スボミー':5};
+function cpuActiveScore(name){
+ if(CPU_ACTIVE_PRIORITY[name]!=null)return CPU_ACTIVE_PRIORITY[name];
+ var d=pk(name); var s=d.hp/10; if(/ex/.test(name))s+=20; if(d.evolvesFrom)s-=30; return s;
+}
+function cpuPlace(){
+ var c=S.cpu;
+ var basics=c.hand.filter(function(x){return x.kind==='pokemon'&&isBasicPokemon(x.name)});
+ if(!basics.length)return;
+ basics.sort(function(a,b){return cpuActiveScore(b.name)-cpuActiveScore(a.name)});
+ var first=basics[0];
+ c.hand.splice(c.hand.indexOf(first),1);
+ var p=mkPoke(first.name,1); c.active=p;
+ /* 準備で裏向きに置かれたポケモンの正体は、公開（対戦開始）まで相手ビュー・公開ログに渡さない */
+ addLog('sys','準備 配置（相手）：バトル場に '+first.name+' を置いた','private:cpu');
+ basics.slice(1).forEach(function(card){
+   if(c.bench.length>=5)return;
+   c.hand.splice(c.hand.indexOf(card),1);
+   var bp=mkPoke(card.name,1); c.bench.push(bp);
+   addLog('sys','準備 配置（相手）：ベンチに '+card.name+' を置いた','private:cpu');
+ });
+ S.setup.cpuPlaced=true;
+}
+function placingKey(){ return S&&S.setup.step==='placeCpu'?'cpu':'you'; }
+/* 配置はタップ順：1匹目は自動でバトル場、2匹目以降はベンチ（バトル場／ベンチの選択肢は出さない） */
+function doSetupPlaceAuto(i){
+ var dh=displayHandSide(); var side=dh.side; var c=side.hand[i];
+ if(!c||!(c.kind==='pokemon'&&isBasicPokemon(c.name))){toast('配置できるのは「たねポケモン」だけです');return}
+ var dest=side.active?'bench':'active';
+ if(dest==='bench'&&side.bench.length>=5){toast('ベンチは5匹までです');return}
+ pushUndo();
+ side.hand.splice(i,1);
+ var p=mkPoke(c.name,1);
+ if(dest==='active')side.active=p; else side.bench.push(p);
+ addLog(dh.key,'準備 配置（'+whoLabel(dh.key)+'）：'+c.name+' を'+(dest==='active'?'バトル場':'ベンチ')+'に置いた（タップ順で自動配置）');
+ selHand=-1; renderAll();
+}
+/* 配置済みのポケモンをタップすると手札に戻る。バトル場を戻すと空きになり、次にタップした1匹がバトル場に入る */
+function unplacePoke(zone,idx){
+ if(!isSetupPlacing())return;
+ var key=placingKey(); var side=sideOf(key); var p=null;
+ pushUndo();
+ if(zone==='active'){p=side.active;side.active=null}
+ else{p=side.bench.splice(idx,1)[0]||null}
+ if(!p)return;
+ side.hand.push({name:p.name,kind:'pokemon'});
+ addLog(key,'準備 配置（'+whoLabel(key)+'）：'+p.name+' を手札に戻した'+(zone==='active'?'（バトル場が空いたので、次にタップした1匹がバトル場に入ります）':''));
+ renderAll();
+}
+function finishPlacement(){
+ var st=S.setup;
+ if(st.step==='placeYou'){
+   if(!S.you.active){toast('バトル場にたねポケモンを置いてください');return}
+   pushUndo();
+   st.youPlaced=true; selHand=-1;
+   addLog('sys','準備 配置（自分）完了：バトル場1匹／ベンチ '+S.you.bench.length+' 匹');
+   if(mode==='solo'){
+     st.step='placeCpu'; st.placingSide='cpu'; selHand=-1;
+     addLog('sys','準備 配置フェイズ：次に相手側を操作して配置する（1人回し）');
+     renderAll(); toast('相手側の配置：相手の手札からたねを選んでください');
+   } else {
+     cpuPlace();
+     finalizeSetup();
+   }
+   return;
+ }
+ if(st.step==='placeCpu'){
+   if(!S.cpu.active){toast('相手側のバトル場にたねポケモンを置いてください');return}
+   pushUndo();
+   st.cpuPlaced=true; selHand=-1;
+   addLog('sys','準備 配置（相手）完了：バトル場1匹／ベンチ '+S.cpu.bench.length+' 匹');
+   finalizeSetup();
+ }
+}
+function finalizeSetup(){
+ ['you','cpu'].forEach(function(key){
+   var side=sideOf(key);
+   for(var i=0;i<6;i++)side.prizes.push(side.deck.pop());
+   addLog('sys','準備 サイド配置（'+whoLabel(key)+'）：サイドを6枚置いた');
+ });
+ S.setupComplete=true; S.setup.step='done'; S.turn=1;
+ snapshotBoard('setupComplete');
+ sideOf(S.firstPlayer).ownTurns++;
+ addLog('sys','準備 対戦開始 — 自分のバトル場 '+S.you.active.name+' ／ 相手のバトル場 '+S.cpu.active.name);
+ addLog('sys','準備 先攻は '+whoLabel(S.firstPlayer)+'。先攻プレイヤーの最初の番はワザとサポートを使えず、進化もできません（ターン開始ドローは行います）');
+ if(S.firstPlayer==='you'){
+   S.phase='自分の番';
+   if(!checkDeckOutAtTurnStart('you'))drawCards(S.you,'自分',1,'ターン開始');
+   renderAll(); updateStuck();
+   toast('対戦開始：あなたが先攻です（ターン1・ワザとサポートは使えません）');
+ } else {
+   S.phase='相手の番';
+   renderAll();
+   toast('対戦開始：相手が先攻です（ターン1）');
+   var seq0=cpuSeq;
+   setTimeout(function(){ if(seq0===cpuSeq)cpuFirstTurn(); },650);
+ }
+}
+function cpuFirstTurn(){
+ if(!S||S.over||!S.setupComplete)return;
+ pushUndo();
+ S.phase='相手の番'; renderAll();
+ var c=S.cpu;
+ addLog('cpu','相手 ターン1（先攻）開始：先攻の最初の番のため、ワザとサポートは使えず、進化もできない（ターン開始ドローは行う）');
+ if(checkDeckOutAtTurnStart('cpu')){renderAll();return}
+ drawCards(c,'相手',1,'ターン開始');
+ var ei=c.hand.findIndex(function(x){return x.kind==='energy'});
+ if(ei>=0&&c.active){ var ar=applyMove(S,{type:'attachEnergy',player:'cpu',handIndex:ei,target:{zone:'active',idx:0}}); if(!ar.ok){var en=c.hand.splice(ei,1)[0]; c.active.energies.push(energyType(en.name)); c.attachedTurn=true; addLog('cpu','相手 '+en.name+' を '+c.active.name+' につけた')} }
+ resetTurnFlags(c); resetTurnFlags(S.you); S.otsukaiUsed=false; S.turnActions={attacked:false,drawn:false,retreated:false};
+ S.attackBanFor=null;
+ S.you.ownTurns++;
+ S.phase='自分の番';
+ addLog('sys','相手の先攻ターン1が終了 — あなたのターン1（後攻：ワザ使用可）');
+ if(checkDeckOutAtTurnStart('you')){renderAll();return}
+ drawCards(S.you,'自分',1,'ターン開始');
+ renderAll(); updateStuck(); toast('あなたの番です（ターン1・後攻）');
+}
+function ensureCpuSetup(){
+ /* Setup phase guarantees both actives exist before turn 1; no auto-placement mid-game. */
+ if(S&&S.setupComplete&&!S.cpu.active)addLog('sys','（警告）相手のバトル場が空です');
+}
+
+/* ================= LOG ================= */
+/* ===== Layer2: イベント可視性 =====
+   各イベントは visibility（public／private:you／private:cpu／internal）を持つ。
+   ドローの中身は引いた本人の private。場に出す・ワザ・きぜつ等の公開行動は public。
+   マリガンで公開された手札やシアノで「相手に見せて」加えたカードは public（明示指定）。
+   CPU対戦中、画面のログには public＋自分の private だけを出し、相手の private と internal は
+   対戦終了後に全ログを開放する。1人回しは単一端末で両側を操作するため全件表示する。 */
+function inferVisibility(kind,text){
+ if(kind==='draw'){ return /相手/.test(text)?'private:cpu':'private:you'; }
+ return 'public';
+}
+function addLog(kind,text,vis){
+ actionNo++; logLines.push({n:actionNo,turn:S?S.turn:1,kind:kind,text:text,visibility:vis||inferVisibility(kind,text),matchId:S?S.matchId:null,phase:S?S.matchPhase:null});
+ if((kind==='cpu'||kind==='attack')&&/^相手/.test(text))lastCpuAction=text;
+ renderLog(); updateCpuAct();
+}
+function eventVisibleToViewer(l){
+ if(mode!=='cpu')return true;         /* 1人回し：全件 */
+ if(S&&S.over)return true;            /* 対戦終了後：全ログ開放 */
+ return l.visibility==='public'||l.visibility==='private:you';
+}
+function visibleLogLines(){ return logLines.filter(eventVisibleToViewer); }
+function updateCpuAct(){
+ var t=document.getElementById('cpuActText'); if(t&&lastCpuAction)t.textContent=lastCpuAction;
+}
+/* ================= UNDO（1手戻す） =================
+   各操作の実行前に盤面状態のスナップショットを積む。戻す時はログを消さず、
+   巻き戻した分の行に「取消済み」マークを付け、末尾に取り消しイベントを残す。 */
+function pushUndo(){
+ if(!S)return;
+ try{ undoStack.push(JSON.stringify({S:S,logLen:logLines.length})); }catch(e){}
+ if(undoStack.length>300)undoStack.shift();
+ var ub=document.getElementById('btnUndo'); if(ub)ub.disabled=!undoStack.length;
+}
+function doUndo(){
+ if(!S||!undoStack.length){toast('戻せる手がありません');return}
+ var snap; try{ snap=JSON.parse(undoStack.pop()); }catch(e){ return; }
+ cpuSeq++; /* 進行中のCPUステップ連鎖を止める */
+ for(var i=snap.logLen;i<logLines.length;i++){ if(logLines[i])logLines[i].cancelled=true; }
+ S=snap.S;
+ lastPhaseShown=S.phase; /* 巻き戻しではターンバナーを出さない */
+ seedRng(S.rngState||S.rngSeed||1); /* RNG状態も巻き戻す（リプレイ整合） */
+ if(S.pending&&S.pending.kind==='targetPokemon'){ S.pending=null; }
+ pendingUiId=null;
+ selHand=-1; attachMode=false; boardSel=null; closeCmdSheet();
+ if(!S.over){ var wb=document.getElementById('winnerBox'); if(wb)wb.classList.remove('show'); }
+ addLog('sys','1手戻す：直前の操作を取り消した（取り消した操作はログに「取消済み」として残ります）');
+ renderAll(); updateStuck();
+ toast('1手戻しました');
+}
+/* ================= LAYER2 ENGINE（legalMoves / applyMove / pendingSelection / projectView） =================
+   - すべての行動は Move を経由する。Move 種別は MOVE_TYPES のみで、「自由なドロー」「自由なトラッシュ」
+     という種別は構造的に存在しない（ドローとトラッシュはカード効果・ルール処理の結果としてのみ発生する）。
+   - UIは legalMoves の判定（実行可否と不可理由）を表示するだけ。実行は applyMove が検証してから進める。
+   - 選択待ちは S.pending（応答者・候補・最小/最大・再開先）をエンジンが保持し、UIはそれを表示するだけ。 */
+var MOVE_TYPES=['setupPlace','setupFinish','playBasic','evolve','attachEnergy','playTrainer','useAbility','attack','retreat','endTurn','resolvePending'];
+function sideOfKey(state,key){return key==='you'?state.you:state.cpu}
+function isTurnOf(state,playerKey){return (playerKey==='you'&&state.phase==='自分の番')||(playerKey==='cpu'&&state.phase==='相手の番')}
+function humanOperates(key){return key==='you'||mode==='solo'}
+function allPokesOf(side){var out=[];if(side.active)out.push({p:side.active,zone:'active',idx:0});side.bench.forEach(function(p,i){if(p)out.push({p:p,zone:'bench',idx:i})});return out}
+function abilityMoveState(state,playerKey,p,zone){
+ if(!p)return {has:false};
+ var d=pk(p.name);
+ if(!d.abilityKind)return {has:false,passive:d.ability||''};
+ if(!isTurnOf(state,playerKey))return {has:true,ok:false,why:'自分の番にのみ使えます'};
+ if(p.abilityUsed)return {has:true,ok:false,why:'このポケモンの特性はこのターン使用済みです（ターン開始時にリセット）'};
+ if(d.abilityKind==='otsukai'){
+   if(zone!=='active')return {has:true,ok:false,why:'おつかいダッシュはバトル場にいる時だけ使えます'};
+   if(state.otsukaiUsed)return {has:true,ok:false,why:'このターンは別の「おつかいダッシュ」を使ったため使えません'};
+   return {has:true,ok:true,why:'バトル場のメガガルーラex：山札を2枚引きます'};
+ }
+ if(d.abilityKind==='midori'){
+   var side=sideOfKey(state,playerKey);
+   var hasGrass=side.hand.some(function(c){return c.kind==='energy'&&c.name==='基本草エネルギー'});
+   if(!hasGrass)return {has:true,ok:false,why:'手札に基本草エネルギーが無いため使えません'};
+   return {has:true,ok:true,why:'手札の基本草エネルギー1枚をこのポケモンにつけ、山札を1枚引きます（手貼り回数とは別です）'};
+ }
+ return {has:false};
+}
+/* ---------- projectView：各プレイヤー／CPUへ「知りうる情報だけ」のビューを渡す ----------
+   含めないもの：相手の手札の中身、山札の順序（両者とも）、裏向きサイドの中身（両者とも。位置のみ）、RNG状態。
+   準備フェイズで裏向きに置かれた相手ポケモンの正体は、公開されるまでビューに渡さない。
+   よって「裏向きサイドの中身だけを入れ替えても、CPUビューと合法手一覧は完全に同一」になる。 */
+function projectSideForViewer(side,viewerKey,sideKey,state){
+ var own=viewerKey===sideKey;
+ function clone(o){return JSON.parse(JSON.stringify(o))}
+ var revealed=!!state.setupComplete;
+ function viewPoke(p){ if(!p)return null; if(!own&&!revealed)return {name:'（未公開）',hp:1,maxhp:1,dmg:0,energies:[],abilityUsed:false,enteredTurn:1,hidden:true}; return clone(p); }
+ return {
+   hand: own?clone(side.hand):side.hand.map(function(){return {name:null,kind:'hidden'}}),
+   deck: side.deck.map(function(){return {name:null,kind:'hidden'}}), /* 順序も中身も渡さない（枚数のみ意味を持つ） */
+   deckCount: side.deck.length,
+   active: viewPoke(side.active),
+   bench: side.bench.map(viewPoke),
+   prizes: side.prizes.map(function(_,i){return {prizePos:i}}), /* 裏向き：位置IDのみ。中身は含めない */
+   prizesCount: side.prizes.length,
+   trash: clone(side.trash), /* トラッシュは公開情報 */
+   attachedTurn: side.attachedTurn, supporterUsed: side.supporterUsed, stadiumUsed: side.stadiumUsed, ownTurns: side.ownTurns
+ };
+}
+function projectView(state,viewerKey){
+ if(!state)return null;
+ var pend=null;
+ if(state.pending){
+   if(state.pending.responder===viewerKey)pend=JSON.parse(JSON.stringify(state.pending));
+   else pend={kind:state.pending.kind,responder:state.pending.responder,min:state.pending.min,max:state.pending.max}; /* 候補の中身は応答者以外に見せない */
+ }
+ return { turn:state.turn, phase:state.phase, over:state.over, setupComplete:state.setupComplete,
+   firstPlayer:state.firstPlayer, attackBanFor:state.attackBanFor, matchPhase:state.matchPhase, stadium:state.stadium,
+   otsukaiUsed:state.otsukaiUsed, turnActions:JSON.parse(JSON.stringify(state.turnActions||{})), pending:pend,
+   setup:state.setup?{step:state.setup.step,mulliganYou:state.setup.mulliganYou,mulliganCpu:state.setup.mulliganCpu}:null,
+   you:projectSideForViewer(state.you,viewerKey,'you',state),
+   cpu:projectSideForViewer(state.cpu,viewerKey,'cpu',state) };
+}
+/* ---------- pendingSelection ---------- */
+function setPending(p){ if(!S)return; p.id=++S.pendingSeq; S.pending=p; }
+function clearPending(){ if(S)S.pending=null; }
+/* ---------- legalMoves：合法手の一覧（実行可否と不可理由を含む） ---------- */
+function legalMoves(state,playerKey){
+ var moves=[]; if(!state)return moves;
+ var side=sideOfKey(state,playerKey), opp=sideOfKey(state,playerKey==='you'?'cpu':'you');
+ function push(m){moves.push(m);return m}
+ if(state.over)return moves;
+ if(state.pending){
+   var pd=state.pending;
+   if(pd.responder===playerKey)push({type:'resolvePending',player:playerKey,pendingKind:pd.kind,legal:true,reason:''});
+   else push({type:'resolvePending',player:playerKey,pendingKind:pd.kind,legal:false,reason:(pd.responder==='you'?'あなた':'相手')+'の選択待ちです'});
+   return moves;
+ }
+ if(!state.setupComplete){
+   var placing=state.setup?(state.setup.step==='placeYou'?'you':state.setup.step==='placeCpu'?'cpu':null):null;
+   side.hand.forEach(function(c,i){
+     var ok=placing===playerKey&&c.kind==='pokemon'&&isBasicPokemon(c.name);
+     push({type:'setupPlace',player:playerKey,handIndex:i,cardName:c.name,legal:!!ok,reason:ok?'':(placing!==playerKey?'今は相手の配置フェイズです':'配置できるのは「たねポケモン」だけです')});
+   });
+   if(placing===playerKey)push({type:'setupFinish',player:playerKey,legal:!!side.active,reason:side.active?'':'バトル場にたねポケモンを置いてください'});
+   return moves;
+ }
+ var myTurn=isTurnOf(state,playerKey), turnReason=myTurn?'':'自分の番ではありません';
+ side.hand.forEach(function(c,i){
+   var k=cardKind(c);
+   if(c.kind==='pokemon'){
+     if(isBasicPokemon(c.name)){
+       var full=!!side.active&&side.bench.length>=RULE_PARAMS.benchMax;
+       push({type:'playBasic',player:playerKey,handIndex:i,cardName:c.name,legal:myTurn&&!full,reason:!myTurn?turnReason:(full?'ベンチがいっぱいです（5匹まで）':'')});
+     }else{
+       var d=pk(c.name);
+       var targets=allPokesOf(side).filter(function(x){return x.p.name===d.evolvesFrom});
+       var okT=targets.some(function(x){return canEvolveNow(x.p,side)});
+       push({type:'evolve',player:playerKey,handIndex:i,cardName:c.name,legal:myTurn&&okT,reason:!myTurn?turnReason:(!targets.length?'進化元（'+d.evolvesFrom+'）が場にいません':(!okT?'出したばかりなので進化できません（場に出た番は進化できません）':''))});
+     }
+   }else if(c.kind==='energy'){
+     var hasT=!!side.active||side.bench.length>0;
+     push({type:'attachEnergy',player:playerKey,handIndex:i,cardName:c.name,legal:myTurn&&!side.attachedTurn&&hasT,reason:!myTurn?turnReason:(side.attachedTurn?'エネルギーの手貼りは1ターンに1枚までです':(!hasT?'場にポケモンがいません':''))});
+   }else if(k==='supporter'){
+     var ban=state.attackBanFor===playerKey;
+     push({type:'playTrainer',player:playerKey,handIndex:i,cardName:c.name,trainerKind:k,legal:myTurn&&!side.supporterUsed&&!ban,reason:!myTurn?turnReason:(ban?'先攻の最初の番はサポートを使えません':(side.supporterUsed?'サポートは1ターンに1枚までです':''))});
+   }else if(k==='stadium'){
+     push({type:'playTrainer',player:playerKey,handIndex:i,cardName:c.name,trainerKind:k,legal:myTurn&&!side.stadiumUsed,reason:!myTurn?turnReason:(side.stadiumUsed?'スタジアムは1ターンに1枚までです':'')});
+   }else{
+     var extra='';
+     if(c.name==='ハイパーボール'&&side.hand.length<3)extra='コストとしてトラッシュする手札が2枚必要です';
+     push({type:'playTrainer',player:playerKey,handIndex:i,cardName:c.name,trainerKind:k,legal:myTurn&&!extra,reason:!myTurn?turnReason:extra});
+   }
+ });
+ allPokesOf(side).forEach(function(x){
+   var st=abilityMoveState(state,playerKey,x.p,x.zone);
+   if(st.has)push({type:'useAbility',player:playerKey,zone:x.zone,idx:x.idx,cardName:x.p.name,legal:myTurn&&!!st.ok,reason:!myTurn?turnReason:(st.ok?'':st.why)});
+ });
+ if(side.active){
+   var d2=pk(side.active.name);
+   (d2.attacks||[]).forEach(function(a,ai){
+     var ban2=state.attackBanFor===playerKey, enough=energySufficient(side.active,a);
+     push({type:'attack',player:playerKey,attackIndex:ai,cardName:side.active.name,attackName:a.n,legal:myTurn&&!ban2&&enough&&!!opp.active,reason:!myTurn?turnReason:(ban2?'先攻の最初の番はワザを使えません':(!opp.active?'相手のバトル場が空です':(!enough?'エネルギーが足りません（必要：'+a.cost.map(function(t){return TCHAR[t]}).join('・')+'）':'')))});
+   });
+ }
+ push({type:'retreat',player:playerKey,legal:myTurn&&!!side.active&&side.bench.length>0&&!state.turnActions.retreated,reason:!myTurn?turnReason:(!side.active?'バトル場にポケモンがいません':(!side.bench.length?'ベンチにポケモンがいないので、にげられません':(state.turnActions.retreated?'この番はもうにげたので、にげられません':'')))});
+ push({type:'endTurn',player:playerKey,legal:myTurn,reason:turnReason});
+ return moves;
+}
+function findLegalMove(state,move){
+ return legalMoves(state,move.player).find(function(m){
+   if(m.type!==move.type)return false;
+   if(move.type==='resolvePending')return true;
+   if(move.handIndex!=null&&m.handIndex!==move.handIndex)return false;
+   if(move.type==='attack'&&m.attackIndex!==move.attackIndex)return false;
+   if(move.type==='useAbility'&&(m.zone!==move.zone||m.idx!==move.idx))return false;
+   return true;
+ });
+}
+/* ---------- applyMove：検証してから状態を進める唯一の入口 ---------- */
+function applyMove(state,move){
+ if(!state||state!==S)return {ok:false,reason:'対象の対戦状態がありません'};
+ if(!move||MOVE_TYPES.indexOf(move.type)<0)return {ok:false,reason:'その行動は Move として定義されていません'};
+ var legal=findLegalMove(state,move);
+ if(!legal||!legal.legal)return {ok:false,reason:(legal&&legal.reason)||'今はその行動はできません'};
+ state.moveHistory.push({seq:state.moveHistory.length+1,matchId:state.matchId,matchPhase:state.matchPhase,type:move.type,player:move.player,handIndex:move.handIndex!=null?move.handIndex:null,cardName:move.cardName||legal.cardName||null,attackIndex:move.attackIndex!=null?move.attackIndex:null,attackName:legal.attackName||null,target:move.target||null,selection:(move.selection!=null&&typeof move.selection!=='object')?move.selection:(Array.isArray(move.selection)?move.selection.map(function(s){return (s&&typeof s==='object')?(s.name||s.prizePos!=null?s.prizePos:s):s}):null),turn:state.turn});
+ executeMove(move,legal);
+ snapshotBoard('move:'+move.type);
+ return {ok:true};
+}
+function executeMove(move,legal){
+ if(move.type==='resolvePending'){ completePending(move.selection); return; }
+ if(move.type==='setupPlace'){ doSetupPlaceAuto(move.handIndex); return; }
+ if(move.type==='setupFinish'){ finishPlacement(); return; }
+ if(move.player==='cpu'){ execCpuMove(move); return; }
+ selHand=move.handIndex;
+ if(move.type==='playBasic')doAction('playBasic');
+ else if(move.type==='evolve')doAction('evolve');
+ else if(move.type==='attachEnergy')startAttachSelection(move.handIndex);
+ else if(move.type==='playTrainer'){ var c=S.you.hand[move.handIndex]; doAction(c&&cardKind(c)==='stadium'?'stadium':'trainer'); }
+ else if(move.type==='useAbility'){ boardSel={zone:move.zone,idx:move.idx}; useAbility(); }
+ else if(move.type==='attack')execAttack(move.attackIndex);
+ else if(move.type==='retreat')startRetreat();
+ else if(move.type==='endTurn')execEndTurn();
+}
+function execCpuMove(move){
+ var c=S.cpu; if(!c)return;
+ if(move.type==='playBasic'){
+   pushUndo(); var card=c.hand.splice(move.handIndex,1)[0]; if(!card)return;
+   if(!c.active){c.active=mkPoke(card.name,c.ownTurns);addLog('cpu','相手 バトル場に '+card.name+' を出した')}
+   else{c.bench.push(mkPoke(card.name,c.ownTurns));addLog('cpu','相手 ベンチに '+card.name+' を出した')}
+   return;
+ }
+ if(move.type==='evolve'){
+   pushUndo(); var card2=c.hand.splice(move.handIndex,1)[0]; if(!card2)return; var d=pk(card2.name);
+   var tgt=allPokesOf(c).find(function(x){return x.p.name===d.evolvesFrom&&canEvolveNow(x.p,c)});
+   if(tgt){var kd=tgt.p.dmg,ke=tgt.p.energies;tgt.p.name=card2.name;tgt.p.maxhp=pk(card2.name).hp;tgt.p.hp=pk(card2.name).hp;tgt.p.dmg=kd;tgt.p.energies=ke;tgt.p.abilityUsed=false;tgt.p.enteredTurn=c.ownTurns;addLog('cpu','相手 '+d.evolvesFrom+' を '+card2.name+' に進化')}
+   return;
+ }
+ if(move.type==='attachEnergy'){
+   pushUndo(); var en=c.hand.splice(move.handIndex,1)[0]; if(!en)return;
+   var tgt2=(move.target&&move.target.zone==='bench')?c.bench[move.target.idx]:c.active;
+   if(tgt2){tgt2.energies.push(energyType(en.name));c.attachedTurn=true;addLog('cpu','相手 '+en.name+' を '+tgt2.name+' につけた')}
+   return;
+ }
+ if(move.type==='playTrainer'){
+   pushUndo(); var tc=c.hand.splice(move.handIndex,1)[0]; if(!tc)return; var k=cardKind(tc);
+   if(k==='stadium'){ if(S.stadium)addLog('sys','スタジアム「'+S.stadium+'」をトラッシュ'); S.stadium=tc.name; c.stadiumUsed=true; c.trash.push(tc); addLog('cpu','相手 '+tc.name+' を使った'); return; }
+   c.trash.push(tc); if(k==='supporter')c.supporterUsed=true;
+   addLog('cpu','相手 '+tc.name+' を使った'); applyTrainer(tc.name,'cpu'); return;
+ }
+ if(move.type==='attack'){ execCpuAttack(move.attackIndex); return; }
+}
+/* ---------- pendingSelection の解決（中央ディスパッチ：再開先は pending.resume / koQueue が持つ） ---------- */
+function startAttachSelection(handIndex){
+ var c=S.you.hand[handIndex]; if(!c)return;
+ selHand=handIndex; attachMode=true;
+ setPending({kind:'targetPokemon',purpose:'attachEnergy',responder:'you',handIndex:handIndex,min:1,max:1,
+   candidates:allPokesOf(S.you).map(function(x){return {value:x.zone+':'+x.idx,label:x.p.name+'（'+(x.zone==='active'?'バトル場':'ベンチ')+'）',zone:x.zone,idx:x.idx}})});
+ renderAll();
+}
+function completePending(selection){
+ var p=S.pending; if(!p)return;
+ if(p.kind==='targetPokemon'&&p.purpose==='attachEnergy'){
+   var sel=(selection&&selection.zone)?selection:(Array.isArray(selection)&&selection[0]&&typeof selection[0]==='object'?selection[0]:null);
+   if(!sel){clearPending();attachMode=false;renderAll();return}
+   var c=S.you.hand[p.handIndex];
+   var tgt=sel.zone==='active'?S.you.active:S.you.bench[sel.idx];
+   if(!c||c.kind!=='energy'||!tgt){clearPending();attachMode=false;selHand=-1;renderAll();return}
+   pushUndo();
+   S.you.hand.splice(p.handIndex,1); tgt.energies.push(energyType(c.name)); S.you.attachedTurn=true;
+   addLog('you','自分 '+c.name+' を '+tgt.name+'（'+(sel.zone==='active'?'バトル場':'ベンチ')+'）につけた（現在 '+tgt.energies.length+' 個）');
+   toast(c.name+' を '+tgt.name+' につけました');
+   clearPending(); attachMode=false; selHand=-1; renderAll(); updateStuck(); return;
+ }
+ if(p.kind==='extraDraw'){ var n=(Array.isArray(selection)?selection[0]:selection)||0; clearPending(); chooseCpuExtra(n); return; }
+ if(p.kind==='acknowledge'){ clearPending(); finishCpuMulligan(); return; }
+ if(p.kind==='prize'){
+   var positions=(selection||[]).map(function(s){return typeof s==='number'?s:s.prizePos});
+   takePrizesAtPositions(p.sideKey,positions);
+   if(S.koQueue.length)S.koQueue[0].prizesTaken=true;
+   clearPending(); renderAll(); resumeKOQueue(); return;
+ }
+ if(p.kind==='promote'){
+   var raw=(selection||[])[0]; var bi=typeof raw==='number'?raw:(raw&&raw.benchIndex!=null?raw.benchIndex:0);
+   var sd=sideOf(p.sideKey); var bp=sd.bench.splice(bi,1)[0];
+   if(bp){sd.active=bp;addLog(p.sideKey,(p.sideKey==='cpu'?'相手':'自分')+' ベンチから '+bp.name+' をバトル場に出した')}
+   if(S.koQueue.length)S.koQueue[0].promoted=true;
+   clearPending(); renderAll(); resumeKOQueue(); return;
+ }
+ if(p.kind==='costDiscard'&&p.purpose==='hyperBall'){
+   var idxs=(selection||[]).slice().sort(function(a,b){return b-a});
+   idxs.forEach(function(ix){ if(S.you.hand[ix])S.you.trash.push(S.you.hand.splice(ix,1)[0]); });
+   addLog('you','自分 ハイパーボールのコスト：手札'+idxs.length+'枚をトラッシュ（効果によるトラッシュ）');
+   var pokeIdxs=[]; S.you.deck.forEach(function(dc,ix2){ if(dc.kind==='pokemon')pokeIdxs.push(ix2); });
+   if(!pokeIdxs.length){ addLog('you','自分 ハイパーボール：山札にポケモンがなかった'); clearPending(); renderAll(); return; }
+   setPending({kind:'searchSelect',purpose:'hyperBall',responder:'you',min:0,max:1,resume:'hyperBallDone',
+     candidates:pokeIdxs.map(function(ix3){return {value:ix3,label:S.you.deck[ix3].name}})});
+   renderAll(); return;
+ }
+ if(p.kind==='searchSelect'&&p.purpose==='hyperBall'){
+   if(selection&&selection.length){ var di=selection[0]; var got=S.you.deck.splice(di,1)[0]; if(got){S.you.hand.push(got);addLog('you','自分 ハイパーボールで '+got.name+' を手札に加えた','public');} }
+   else addLog('you','自分 ハイパーボールで選んだポケモンは0枚');
+   shuffle(S.you.deck); clearPending(); renderAll(); updateStuck(); return;
+ }
+ if(p.kind==='searchSelect'&&p.purpose==='cyrano'){ clearPending(); finishExPicker(selection||[]); return; }
+ clearPending(); renderAll();
+}
+function resumeKOQueue(){ if(S&&S.koQueue.length)processKOQueue(S.koQueue[0].context); }
+/* ---------- サイド取得：必ず裏向きの位置ID（prizePos）で指定する。カードID／カード名では指定できない ---------- */
+function takePrizesAtPositions(takerKey,positions){
+ var taker=sideOf(takerKey);
+ var sorted=(positions||[]).slice().sort(function(a,b){return b-a});
+ var taken=[];
+ sorted.forEach(function(pos){ if(pos>=0&&pos<taker.prizes.length)taken.push(taker.prizes.splice(pos,1)[0]); });
+ taken.forEach(function(card){ taker.hand.push(card); });
+ if(taken.length)addLog('attack',(takerKey==='you'?'自分':'相手')+' はサイドを '+taken.length+' 枚取った（指定位置：'+(positions||[]).map(function(x){return '位置'+(x+1)}).join('・')+'）','public');
+ taken.forEach(function(card){ addLog('draw',(takerKey==='you'?'自分':'相手')+' サイドからドロー：'+card.name,takerKey==='you'?'private:you':'private:cpu'); });
+ return taken;
+}
+/* ---------- きぜつチェックポイント ----------
+   解決の途中ではきぜつさせない。ワザ解決後／ポケモンチェック後／その他の効果でHPが0になった時点の
+   3か所から呼ばれ、次の legalMoves 生成前に、たまった KO をまとめて処理する。
+   処理順：きぜつしたポケモンをトラッシュ → サイド取得（min(prizeValue, 残りサイド)）→ 入れ替え → 勝敗判定。 */
+function resolveKOCheckpoint(context){
+ if(!S||S.over)return true;
+ ['you','cpu'].forEach(function(k){ var sd=sideOf(k); if(sd.active&&sd.active.dmg>=sd.active.hp&&!S.koQueue.some(function(q){return q.sideKey===k}))S.koQueue.push({sideKey:k,context:context}); });
+ if(!S.koQueue.length){ finishKOProcessing(context); return true; }
+ return processKOQueue(context);
+}
+function processKOQueue(context){
+ while(S.koQueue.length){
+   var item=S.koQueue[0], koSide=sideOf(item.sideKey), takerKey=item.sideKey==='cpu'?'you':'cpu', taker=sideOf(takerKey);
+   var ko=koSide.active;
+   /* 注意：item.discarded 後は active が空なのが正常（サイド選択などで中断・再開するため）。
+      未処理なのに active が無い場合だけキューから落とす */
+   if(!item.discarded&&!ko){ S.koQueue.shift(); continue; }
+   if(!item.discarded){
+     item.discarded=true; item.koName=ko.name; item.prizeCount=Math.min(prizeValueOf(ko.name),taker.prizes.length);
+     koSide.trash.push({name:ko.name,kind:'pokemon'});
+     ko.energies.forEach(function(){ koSide.trash.push({name:'エネルギー（'+ko.name+'）',kind:'energy'}); });
+     koSide.active=null;
+     addLog('attack',(item.sideKey==='cpu'?'相手':'自分')+' の '+ko.name+' がきぜつ！（きぜつチェックポイントで処理）','public');
+   }
+   if(item.prizeCount>0&&!item.prizesTaken){
+     if(humanOperates(takerKey)){
+       setPending({kind:'prize',responder:takerKey,sideKey:takerKey,count:item.prizeCount,min:item.prizeCount,max:item.prizeCount,koName:item.koName,resume:'koQueue',
+         candidates:taker.prizes.map(function(_,i){return {value:i,prizePos:i,label:'サイド位置 '+(i+1)}})});
+       renderAll(); return false;
+     }
+     var view=projectView(S,takerKey); /* CPUはビュー内の位置IDだけから選ぶ（中身は知らない） */
+     var positions=view[takerKey].prizes.map(function(pp){return pp.prizePos}).slice(0,item.prizeCount);
+     takePrizesAtPositions(takerKey,positions); item.prizesTaken=true;
+   }
+   if(!koSide.active&&koSide.bench.length&&!item.promoted){
+     if(humanOperates(item.sideKey)){
+       setPending({kind:'promote',responder:item.sideKey,sideKey:item.sideKey,min:1,max:1,resume:'koQueue',
+         candidates:koSide.bench.map(function(bp,i){return {value:i,benchIndex:i,label:bp.name+'（HP残り '+(bp.hp-bp.dmg)+'）'}})});
+       renderAll(); return false;
+     }
+     var nb=koSide.bench.shift(); koSide.active=nb; item.promoted=true;
+     addLog(item.sideKey,(item.sideKey==='cpu'?'相手':'自分')+' ベンチから '+nb.name+' をバトル場に出した','public');
+   }
+   S.koQueue.shift();
+ }
+ snapshotBoard('koCheckpoint');
+ finishKOProcessing(context);
+ return true;
+}
+function finishKOProcessing(context){
+ if(!S||S.over)return;
+ if(evaluateWinLoss())return;
+ if(context==='playerAttack'){
+   addLog('sys','自分 ワザを使ったため、自分の番は終了する（自動で相手の番へ移ります）');
+   renderAll(); execEndTurn();
+ }else if(context==='cpuAttack'){
+   addLog('sys','相手 ワザを使ったため、相手の番は終了する');
+ }
+}
+/* ---------- 勝敗判定（公式の同時条件表）とタイブレーク ---------- */
+function evaluateWinLoss(){
+ if(!S||S.over)return false;
+ var youWin=0,youLose=0;
+ if(S.you.prizes.length===0)youWin++;   /* 自分がサイドを取り切った */
+ if(S.cpu.prizes.length===0)youLose++;  /* 相手がサイドを取り切った */
+ if(!S.cpu.active&&!S.cpu.bench.length)youWin++;  /* 相手がバトル場に出せない */
+ if(!S.you.active&&!S.you.bench.length)youLose++; /* 自分がバトル場に出せない */
+ if(S.matchPhase==='tiebreak'&&youWin===youLose){
+   /* タイブレーク：相手より残りサイドが少なくなった側の勝ち（場に出せない敗北・山札切れ敗北も有効） */
+   if(S.you.prizes.length<S.cpu.prizes.length)youWin++;
+   else if(S.cpu.prizes.length<S.you.prizes.length)youLose++;
+ }
+ if(youWin>youLose){ endGame('自分'); return true; }
+ if(youLose>youWin){ endGame('相手'); return true; }
+ if(youWin>0&&youWin===youLose){ handleDraw(); return true; }
+ return false;
+}
+function handleDraw(){
+ addLog('sys','勝敗条件が同数のため引き分け — タイブレークに入ります（準備を最初からやり直し、サイド6枚ずつ。相手より残りサイドが少なくなった側の勝ち）');
+ toast('引き分けです。タイブレークに入ります');
+ nextMatchCtx={preserveSeries:true,seriesId:S.seriesId,parentMatchId:S.matchId};
+ setTimeout(function(){ if(nextMatchCtx)newGame(); },1500);
+}
+function checkDeckOutAtTurnStart(sideKey){
+ var sd=sideOf(sideKey); if(sd.deck.length>0)return false;
+ addLog('sys',(sideKey==='you'?'自分':'相手')+' はターン開始時に山札からカードを引けなかった（山札切れ）ため敗北');
+ endGame(sideKey==='you'?'相手':'自分'); return true;
+}
+function pokemonCheck(){ if(S&&!S.over)resolveKOCheckpoint('pokemonCheck'); }
+/* ---------- 汎用選択ダイアログ（pendingSelection の表示専用） ---------- */
+var pendingUiBuilt=false,pendingUiId=null,pendingUiSel=[];
+function buildPendingDlg(){
+ if(pendingUiBuilt)return; pendingUiBuilt=true;
+ var wrap=document.createElement('div');
+ wrap.innerHTML='<dialog id="pendingDlg"><div class="dlg-in"><h3 class="rounded" id="pendingDlgTitle">選択してください</h3><p id="pendingDlgNote" style="margin:0;color:var(--muted);font-size:13px"></p><div class="opts" id="pendingDlgOpts"></div><p id="pendingDlgCount" style="font-weight:800;margin:10px 0 0"></p><div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end"><button class="btn primary" id="pendingDlgOk" type="button">決定</button></div></div></dialog>';
+ document.body.appendChild(wrap);
+ document.getElementById('pendingDlgOk').addEventListener('click',confirmPendingDlg);
+ document.getElementById('pendingDlg').addEventListener('cancel',function(e){e.preventDefault()});
+}
+function pendingDlgTitle(p){
+ if(p.kind==='prize')return 'サイドを取る：位置を選ぶ（'+(p.koName||'')+' のきぜつ）';
+ if(p.kind==='promote')return 'バトル場に出すポケモンを選ぶ';
+ if(p.kind==='costDiscard')return 'コスト：トラッシュする手札を選ぶ';
+ if(p.kind==='searchSelect')return p.purpose==='hyperBall'?'ハイパーボール：山札からポケモンを選ぶ':'カードを選ぶ';
+ return '選択してください';
+}
+function showPendingUI(){
+ var dlg=document.getElementById('pendingDlg');
+ if(!S||!S.pending||['prize','promote','costDiscard','searchSelect'].indexOf(S.pending.kind)<0||S.pending.purpose==='cyrano'||!humanOperates(S.pending.responder)||!S.setupComplete){
+   if(dlg&&dlg.open)dlg.close(); pendingUiId=null; return;
+ }
+ buildPendingDlg(); dlg=document.getElementById('pendingDlg');
+ var p=S.pending;
+ if(dlg.open&&pendingUiId===p.id)return;
+ pendingUiId=p.id; pendingUiSel=[];
+ document.getElementById('pendingDlgTitle').textContent=pendingDlgTitle(p);
+ document.getElementById('pendingDlgNote').textContent=p.kind==='prize'?'サイドは裏向きです。取る「位置」だけを指定します（中身は取った後に分かります）。':(p.min===p.max?p.min+'つ選んでください':'0〜'+p.max+'つ選べます');
+ renderPendingDlgOpts();
+ if(!dlg.open)dlg.showModal();
+}
+function renderPendingDlgOpts(){
+ var p=S.pending; if(!p)return; var box=document.getElementById('pendingDlgOpts'); box.innerHTML='';
+ (p.candidates||[]).forEach(function(cand){
+   var b=document.createElement('button'); b.type='button'; b.className='btn'+(pendingUiSel.indexOf(cand.value)>=0?' sel':''); b.textContent=cand.label;
+   b.addEventListener('click',function(){
+     var ix=pendingUiSel.indexOf(cand.value);
+     if(ix>=0)pendingUiSel.splice(ix,1);
+     else{ if(pendingUiSel.length>=p.max){toast('選べるのは'+p.max+'つまでです');return} pendingUiSel.push(cand.value); }
+     renderPendingDlgOpts();
+   });
+   box.appendChild(b);
+ });
+ document.getElementById('pendingDlgCount').textContent='選択中：'+pendingUiSel.length+' / '+p.max+(p.min>0?'（'+p.min+'つ必要です）':'');
+ document.getElementById('pendingDlgOk').disabled=pendingUiSel.length<p.min||pendingUiSel.length>p.max;
+}
+function confirmPendingDlg(){
+ var p=S.pending; if(!p)return; var sel=pendingUiSel.slice(); pendingUiId=null;
+ var dlg=document.getElementById('pendingDlg'); if(dlg&&dlg.open)dlg.close();
+ var r=applyMove(S,{type:'resolvePending',player:p.responder,selection:sel});
+ if(!r.ok){ toast(r.reason); showPendingUI(); }
+}
+/* ================= TURN CONTROLS（番を終える表示制御） ================= */
+function renderControls(){
+ var ub=document.getElementById('btnUndo'); if(ub)ub.disabled=!undoStack.length;
+ if(!S)return;
+ var oppTurn=mode==='cpu'&&S.setupComplete&&!S.over&&S.phase==='相手の番';
+ var endB=document.getElementById('btnEnd'); if(endB)endB.style.display=(oppTurn||!S.setupComplete||S.over)?'none':'';
+ var note=document.getElementById('oppTurnNote'); if(note)note.classList.toggle('hidden',!oppTurn);
+ var bar=document.getElementById('cpuActBar'); if(bar)bar.classList.toggle('idle',!oppTurn);
+ if(oppTurn)updateCpuAct();
+}
+function logClass(l){ if(l.kind==='draw')return 'draw'; if(l.kind==='you')return 'you'; if(l.kind==='cpu')return 'cpu'; if(l.kind==='sys')return 'sys'; return '' }
+function renderLog(){
+ var body=document.getElementById('logBody'); if(!body)return;
+ var filtered=visibleLogLines().filter(function(l){
+   if(logFilter==='all')return true; if(logFilter==='draw')return l.kind==='draw';
+   if(logFilter==='attack')return /ワザ|きぜつ|ダメージ|特性/.test(l.text);
+   if(logFilter==='you')return l.kind==='you'||(l.kind==='draw'&&/自分/.test(l.text));
+   if(logFilter==='cpu')return l.kind==='cpu'; return true;});
+ body.innerHTML=filtered.map(function(l){return '<div class="logline '+logClass(l)+(l.cancelled?' cancelled':'')+'"><span class="t">T'+l.turn+' #'+l.n+'</span><span class="ltxt">'+(l.cancelled?'（取消済み）':'')+esc(l.text)+'</span></div>'}).join('')||'<p style="color:var(--muted)">ログはまだありません。</p>';
+ body.scrollTop=body.scrollHeight;
+ var a=document.getElementById('stTurn'); if(a)a.textContent=S?S.turn:1;
+ var b=document.getElementById('stActions'); if(b)b.textContent=actionNo;
+ var c=document.getElementById('stDraws'); if(c)c.textContent=logLines.filter(function(l){return l.kind==='draw'}).length;
+ var d=document.getElementById('stKO'); if(d)d.textContent=logLines.filter(function(l){return /きぜつ/.test(l.text)}).length;
+}
+function formatLogLines(lines){
+ return lines.map(function(l){return '[Turn '+l.turn+'] #'+String(l.n).padStart(3,'0')+' '+(l.cancelled?'（取消済み）':'')+l.text}).join('\n');
+}
+function logText(){ return formatLogLines(logLines); }
+function logTextVisible(){ return formatLogLines(visibleLogLines()); }
+/* ================= RENDER ================= */
+function enHTML(list){return list.map(function(t){return '<span class="en '+t+'">'+TCHAR[t]+'</span>'}).join('')}
+function pokeHTML(p,bench,sideKey,zone,idx){
+ if(!p)return '<div class="slot-empty">'+(zone==='active'?'バトル場':'ベンチ')+'<br>空き</div>';
+ var d=pk(p.name);
+ var cls='poke '+(bench?'benchc':'');
+ var attrs=' data-side="'+sideKey+'" data-name="'+esc(p.name)+'" data-zone="'+zone+'" data-idx="'+idx+'"';
+ if(attachMode&&sideKey==='you'){cls+=' targetable'; attrs+=' data-attach="1"';}
+ else if(S&&isSetupPlacing()){
+   if(sideKey===placingKey()){cls+=' clickable'; attrs+=' data-unplace="1"';}
+ }
+ else if(sideKey==='you'){cls+=' clickable'; attrs+=' data-board="1"';
+   if(boardSel&&boardSel.zone===zone&&boardSel.idx===idx)cls+=' boardsel';}
+ return '<div class="'+cls+'"'+attrs+'>'
+  +(p.dmg>0?'<span class="dmg">'+p.dmg+'</span>':'')
+  +(p.abilityUsed&&d.abilityKind?'<span class="used">特性 使用済</span>':'')
+  +'<div class="pokename">'+esc(p.name)+'</div>'
+  +'<div class="pokehp">HP '+Math.max(0,p.hp-p.dmg)+'/'+p.maxhp+'</div>'
+  +'<div class="art" style="background:'+(TCOL[d.type]||'#888')+'">'+TCHAR[d.type]+'</div>'
+  +'<div class="energies">'+enHTML(p.energies)+'</div>'
+  +'</div>';
+}
+function benchHTML(side,sideKey){
+ var h=''; for(var i=0;i<5;i++){ if(side.bench[i])h+=pokeHTML(side.bench[i],true,sideKey,'bench',i); else h+='<div class="slot-empty">ベンチ<br>空き</div>'; }
+ return h;
+}
+function prizesHTML(side){
+ if(S&&!S.setupComplete){var h0=''; for(var i0=0;i0<6;i0++)h0+='<div class="prize notset" aria-hidden="true"></div>'; return h0;}
+ var h=''; for(var i=0;i<6;i++){h+='<div class="prize '+(i<side.prizes.length?'':'taken')+'" aria-hidden="true"></div>'} return h;
+}
+function isSetupPlacing(){
+ return S&&!S.setupComplete&&(S.setup.step==='placeYou'||S.setup.step==='placeCpu');
+}
+function displayHandSide(){
+ if(isSetupPlacing()&&S.setup.step==='placeCpu'&&mode==='solo')return {key:'cpu',side:S.cpu};
+ return {key:'you',side:S.you};
+}
+function canPlayHand(card,idx){
+ /* 合法判定はエンジン（legalMoves）に一本化。UIは結果を表示するだけ */
+ if(!S)return false;
+ var m=legalMoves(S,'you').find(function(x){return x.handIndex===idx&&(x.type==='playBasic'||x.type==='evolve'||x.type==='attachEnergy'||x.type==='playTrainer')});
+ return m?!!m.legal:false;
+}
+function getBoardPoke(sel){
+ if(!sel||!S)return null;
+ if(sel.zone==='active')return S.you.active;
+ return S.you.bench[sel.idx]||null;
+}
+/* トラッシュ置き場：空なら点線枠＋アイコン、1枚以上あれば最後に捨てられたカードをタイルとして表示 */
+function renderTrashBtn(btnId,side){
+ var btn=document.getElementById(btnId); if(!btn)return;
+ var n=side.trash.length;
+ if(!n){
+   btn.classList.remove('has');
+   btn.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg><span class="trashbadge zero">0</span>';
+ } else {
+   var last=side.trash[n-1];
+   btn.classList.add('has');
+   btn.innerHTML='<span class="trash-top" title="'+esc(last.name)+'">'+esc(last.name)+'</span><span class="trashbadge">'+n+'</span>';
+ }
+}
+function renderAll(){
+ if(!S)return;
+ document.getElementById('oppActive').innerHTML=pokeHTML(S.cpu.active,false,'cpu','active',0);
+ document.getElementById('myActive').innerHTML=pokeHTML(S.you.active,false,'you','active',0);
+ document.getElementById('oppBench').innerHTML=benchHTML(S.cpu,'cpu');
+ document.getElementById('myBench').innerHTML=benchHTML(S.you,'you');
+ document.getElementById('oppPrizes').innerHTML=prizesHTML(S.cpu);
+ document.getElementById('myPrizes').innerHTML=prizesHTML(S.you);
+ document.getElementById('oppDeckN').textContent=S.cpu.deck.length;
+ document.getElementById('myDeckN').textContent=S.you.deck.length;
+ renderTrashBtn('oppTrashBtn',S.cpu);
+ renderTrashBtn('myTrashBtn',S.you);
+ document.getElementById('stadiumName').textContent=S.stadium||'なし';
+ var ohc=document.getElementById('oppHandChip'); if(ohc)ohc.textContent='相手の手札 '+S.cpu.hand.length+'枚';
+ document.getElementById('turnPill').textContent=S.setupComplete?('ターン '+S.turn+' ・ '+(S.phase||'')):'対戦準備中';
+ renderSetupPanel();
+ /* 対戦準備中は操作していない側の盤面を表示しない（ポケバディ式：操作中の側だけを広く見せる）。
+    相手の配置は内部で処理し、対戦開始時に通常レイアウトへ切り替える */
+ var inSetup=!S.setupComplete;
+ var cpuOperating=isSetupPlacing()&&placingKey()==='cpu';
+ var elOppF=document.getElementById('oppField'), elMyF=document.getElementById('myField'),
+     elOppL=document.getElementById('oppSideLabel'), elMyL=document.getElementById('mySideLabel'),
+     elStad=document.getElementById('stadiumRow');
+ if(elOppF)elOppF.style.display=(inSetup&&!cpuOperating)?'none':'';
+ if(elOppL)elOppL.style.display=(inSetup&&!cpuOperating)?'none':'';
+ if(elMyF)elMyF.style.display=(inSetup&&cpuOperating)?'none':'';
+ if(elMyL)elMyL.style.display=(inSetup&&cpuOperating)?'none':'';
+ if(elStad)elStad.style.display=inSetup?'none':'';
+ var bc=document.getElementById('battleControls'); if(bc)bc.style.display=S.setupComplete?'':'none';
+ /* プレイヤー名・デッキ名は盤面に常時表示しない（右上の「⋯」対戦メニュー内で確認できる） */
+ var handEl=document.getElementById('hand');
+ var dh=displayHandSide();
+ var ht=document.getElementById('handTitle'); if(ht)ht.textContent=isSetupPlacing()&&dh.key==='cpu'?'相手の手札（1人回し：配置を操作中）':'あなたの手札';
+ document.getElementById('handCountLabel').textContent='（'+dh.side.hand.length+'枚）';
+ handEl.innerHTML=dh.side.hand.map(function(c,i){
+   var k=cardKind(c); var d=c.kind==='pokemon'?pk(c.name):null;
+   var kindLabel=c.kind==='pokemon'?(d.stage?d.stage:'たねポケモン'):c.kind==='energy'?'エネルギー':k==='supporter'?'サポート':k==='stadium'?'スタジアム':'グッズ';
+   var kindCol=c.kind==='pokemon'?TCOL[d.type]:c.kind==='energy'?TCOL[energyType(c.name)]:k==='supporter'?'#b45309':k==='stadium'?'#0f766e':'#64748b';
+   var txt=c.kind==='pokemon'?(d.ability||(d.attacks?d.attacks.map(function(a){return a.n+' '+a.dmg+(a.coinPlus?'+':'')}).join('／'):'')):c.kind==='energy'?'場のポケモン1匹につける（手貼りは1ターン1枚）':(TRAINER_TXT[c.name]||'使うとログに記録されます');
+   var artBg=c.kind==='pokemon'?TCOL[d.type]:TCOL[energyType(c.name)]||'#64748b';
+   var artChar=c.kind==='pokemon'?TCHAR[d.type]:c.kind==='energy'?TCHAR[energyType(c.name)]:k==='supporter'?'サ':k==='stadium'?'ス':'グ';
+   var legal=isSetupPlacing()?(c.kind==='pokemon'&&isBasicPokemon(c.name)):canPlayHand(c,i);
+   return '<button type="button" class="hcard '+(legal?'legal':'')+' '+(selHand===i?'selected':'')+'" data-hand="'+i+'">'
+    +'<span class="kind" style="background:'+kindCol+'">'+kindLabel+'</span>'
+    +'<div class="nm">'+esc(c.name)+'</div>'
+    +'<div class="art" style="background:'+artBg+'">'+artChar+'</div>'
+    +'<div class="txt">'+esc(txt)+'</div></button>';
+ }).join('')||'<p style="color:var(--muted)">'+(S.setupComplete?'手札がありません。番を終えて次のターンを進めてください（ドローはターン開始時に自動で行われます）。':'まだ手札は配られていません。コインで先攻・後攻を決めると手札が配られます。')+'</p>';
+ handEl.querySelectorAll('[data-hand]').forEach(function(el){el.addEventListener('click',function(){selectHand(parseInt(el.getAttribute('data-hand'),10))})});
+ /* attach targets: data-attach is actually emitted on the element (bug fix) */
+ document.querySelectorAll('[data-attach]').forEach(function(el){el.addEventListener('click',function(){attachTo(el)})});
+ /* setup: tapping a placed Pokemon returns it to hand */
+ document.querySelectorAll('[data-unplace]').forEach(function(el){el.addEventListener('click',function(){unplacePoke(el.getAttribute('data-zone'),parseInt(el.getAttribute('data-idx'),10))})});
+ /* battle: tapping your own Pokemon opens the command action sheet (own turn only, not while attaching) */
+ if(!attachMode){
+   document.querySelectorAll('[data-board]').forEach(function(el){el.addEventListener('click',function(){
+     if(!S.setupComplete||S.over)return;
+     if(S.phase!=='自分の番'){toast('コマンドは自分の番にだけ表示できます');return}
+     boardSel={zone:el.getAttribute('data-zone'),idx:parseInt(el.getAttribute('data-idx'),10)};
+     selHand=-1; renderAll(); openCmdSheet();
+   })});
+ }
+ renderActionBar(); if(sheetOpen)renderCmdSheet(); renderLog(); renderControls(); showPendingUI(); maybeShowTurnBanner();
+}
+function renderActionBar(){
+ /* 選択待ちの案内はレイアウト内に出さない。盤面上部に重なるフローティングヒント
+    （#pendHint）で示すため、表示・非表示で盤面や手札の高さは一切変わらない。
+    エネルギー付着など「盤面タップで対象を選ぶ」選択待ちはすべてこの仕組みに統一する */
+ var hint=document.getElementById('pendHint'),txt=document.getElementById('pendHintText');
+ if(!hint||!txt)return;
+ if(!attachMode||!S||!S.setupComplete||selHand<0||!S.you.hand[selHand]){hint.classList.add('hidden');return}
+ var c=S.you.hand[selHand];
+ txt.textContent=c.name+'：つける先のポケモンをタップ（青枠）';
+ hint.classList.remove('hidden');
+ /* NOTE: no arbitrary trash button — discarding happens only via card effects. */
+}
+/* ---------- Abilities ---------- */
+function abilityState(p,zone){
+ /* エンジン側の判定（abilityMoveState）に委譲する。UIはこの結果を表示するだけ */
+ if(!p)return {has:false};
+ return abilityMoveState(S,'you',p,zone);
+}
+/* ---------- Command action sheet: tap your Pokemon to see its commands ---------- */
+var sheetOpen=false, sheetBuilt=false;
+function buildSheet(){
+ if(sheetBuilt)return; sheetBuilt=true;
+ var wrap=document.createElement('div');
+ wrap.innerHTML='<div class="sheet-scrim" id="sheetScrim"></div>'
+  +'<div class="sheet" id="cmdSheet" role="dialog" aria-label="ポケモンのコマンド">'
+  +'<div class="sheet-head"><div><div class="sheet-name" id="sheetName"></div><div class="sheet-sub" id="sheetSub"></div></div>'
+  +'<button class="btn small" id="sheetClose" type="button">閉じる</button></div>'
+  +'<div id="sheetCmds"></div></div>';
+ document.body.appendChild(wrap);
+ document.getElementById('sheetClose').addEventListener('click',closeCmdSheet);
+ document.getElementById('sheetScrim').addEventListener('click',closeCmdSheet);
+}
+function openCmdSheet(){ buildSheet(); sheetOpen=true; var sh=document.getElementById('cmdSheet'),sc=document.getElementById('sheetScrim'); if(sh)sh.classList.add('open'); if(sc)sc.classList.add('show'); renderCmdSheet(); }
+function closeCmdSheet(){ sheetOpen=false; var sh=document.getElementById('cmdSheet'),sc=document.getElementById('sheetScrim'); if(sh)sh.classList.remove('open'); if(sc)sc.classList.remove('show'); }
+function cmdRowHTML(o){
+ var inner='<div class="cl"><div class="ct">'+esc(o.title)+'</div>'
+   +(o.desc?'<div class="cd">'+o.desc+'</div>':'')
+   +(o.reason?'<div class="reason">'+esc(o.reason)+'</div>':'')
+   +'</div>'+(o.right||'');
+ if(o.ok)return '<button type="button" class="cmdrow" data-cmd="'+o.act+'"'+(o.idx!=null?' data-i="'+o.idx+'"':'')+'>'+inner+'</button>';
+ return '<div class="cmdrow disabled" aria-disabled="true">'+inner+'</div>';
+}
+function renderCmdSheet(){
+ if(!sheetOpen)return;
+ var p=getBoardPoke(boardSel);
+ if(!p||!S||S.over){closeCmdSheet();return}
+ var d=pk(p.name); var zone=boardSel.zone;
+ document.getElementById('sheetName').textContent=p.name+'（'+(zone==='active'?'バトル場':'ベンチ')+'）';
+ document.getElementById('sheetSub').textContent='HP '+Math.max(0,p.hp-p.dmg)+'/'+p.maxhp+' ／ ついているエネルギー：'+(p.energies.length?p.energies.map(function(t){return TCHAR[t]}).join('・'):'なし');
+ var h='';
+ var st=abilityState(p,zone);
+ if(st.has){
+   h+='<div class="cmdsec">特性</div>'+cmdRowHTML({title:'特性を使う：'+(d.ability||'').split('：')[0],desc:esc(d.ability||''),ok:st.ok,reason:st.ok?'':st.why,act:'ability'});
+ } else if(d.ability){
+   h+='<div class="cmdsec">特性</div>'+cmdRowHTML({title:(d.ability||'').split('：')[0],desc:esc(d.ability)+'（ボタン操作は不要な常時／自動の特性です）',ok:false});
+ }
+ /* 手札にこのポケモンの進化カードがある場合：進化コマンドを出す。出た番は理由つきで選べない */
+ /* 実行可否と不可理由はすべてエンジン（legalMoves）由来。UIは表示するだけ */
+ var lm=legalMoves(S,'you');
+ var evoIdx=S.you.hand.findIndex(function(c){return c.kind==='pokemon'&&pk(c.name).evolvesFrom===p.name});
+ if(evoIdx>=0){
+   var evm=lm.find(function(m){return m.type==='evolve'&&m.handIndex===evoIdx});
+   h+='<div class="cmdsec">進化（手札）</div>'+cmdRowHTML({title:S.you.hand[evoIdx].name+' に進化する',desc:'手札の進化カードを使います',ok:!!(evm&&evm.legal),reason:evm?evm.reason:'',act:'evolveSheet',idx:evoIdx});
+ }
+ if(zone==='active'){
+   h+='<div class="cmdsec">ワザ</div>';
+   (d.attacks||[]).forEach(function(a,i){
+     var am=lm.find(function(m){return m.type==='attack'&&m.attackIndex===i});
+     var cost=a.cost.map(function(t){return '<span class="en '+t+'">'+TCHAR[t]+'</span>'}).join('');
+     var dmgTxt=a.dmg+(a.coinPlus?'+（ウラが出るまでコインを投げ、オモテ×50追加）':a.manYou?'+（おたがいのバトルポケモンのエネルギー数×30）':'');
+     h+=cmdRowHTML({title:a.n,desc:'ダメージ '+dmgTxt,ok:!!(am&&am.legal),reason:am?am.reason:'',act:'attack',idx:i,right:'<span class="costchips">'+cost+'</span>'});
+   });
+   h+='<div class="cmdsec">にげる</div>';
+   var rm=lm.find(function(m){return m.type==='retreat'});
+   h+=cmdRowHTML({title:'にげる',desc:'バトル場のポケモンとベンチのポケモンを入れ替えます（1ターンに1回まで）',ok:!!(rm&&rm.legal),reason:rm?rm.reason:'',act:'retreat'});
+ }
+ if(zone!=='active'&&!st.has&&!d.ability&&evoIdx<0){
+   h+='<p style="color:var(--muted);font-size:13px;margin:10px 0 0">このポケモンに今使えるコマンドはありません。ワザと「にげる」はバトル場のポケモンだけが使えます。</p>';
+ }
+ var box=document.getElementById('sheetCmds'); box.innerHTML=h;
+ box.querySelectorAll('[data-cmd]').forEach(function(b){ b.addEventListener('click',function(){
+   var act=b.getAttribute('data-cmd'); var r=null;
+   if(act==='ability'){ r=applyMove(S,{type:'useAbility',player:'you',zone:boardSel.zone,idx:boardSel.idx}); closeCmdSheet(); }
+   else if(act==='evolveSheet'){ var ei2=parseInt(b.getAttribute('data-i'),10); closeCmdSheet(); r=applyMove(S,{type:'evolve',player:'you',handIndex:ei2}); }
+   else if(act==='attack'){ var ai=parseInt(b.getAttribute('data-i'),10); closeCmdSheet(); r=applyMove(S,{type:'attack',player:'you',attackIndex:ai}); }
+   else if(act==='retreat'){ closeCmdSheet(); r=applyMove(S,{type:'retreat',player:'you'}); }
+   if(r&&!r.ok)toast(r.reason);
+   renderAll();
+ });});
+}
+function startRetreat(){
+ var y=S.you; if(!y.active||!y.bench.length){toast('入れ替えるベンチポケモンがいません');return}
+ if(S.turnActions.retreated){toast('この番はもうにげています');return}
+ openPicker('にげる：ベンチと入れ替え','バトル場に出すポケモンを選んでください',y.bench.map(function(p,i){return {label:p.name+'（HP残り '+(p.hp-p.dmg)+'）',value:i}}),function(v){
+   pushUndo();
+   var t=y.bench.splice(v,1)[0]; var old=y.active; y.active=t; y.bench.push(old); boardSel=null; S.turnActions.retreated=true;
+   addLog('you','自分 にげる：'+old.name+' → '+t.name+' をバトル場に出した'); renderAll();
+ });
+}
+function useAbility(){
+ var p=getBoardPoke(boardSel); if(!p)return;
+ var d=pk(p.name); var st=abilityState(p,boardSel.zone);
+ if(!st.ok){toast(st.why);return}
+ pushUndo();
+ if(d.abilityKind==='otsukai'){
+   p.abilityUsed=true; S.otsukaiUsed=true;
+   addLog('you','自分 特性「おつかいダッシュ」（'+p.name+'）：山札を2枚引く');
+   drawCards(S.you,'自分',2,'特性 おつかいダッシュ');
+ } else if(d.abilityKind==='midori'){
+   var gi=S.you.hand.findIndex(function(c){return c.kind==='energy'&&c.name==='基本草エネルギー'});
+   if(gi<0){toast('手札に基本草エネルギーがありません');return}
+   var en=S.you.hand.splice(gi,1)[0];
+   p.energies.push('grass'); p.abilityUsed=true;
+   addLog('you','自分 特性「みどりのまい」（'+p.name+'）：手札の'+en.name+'をこのポケモンにつけた');
+   drawCards(S.you,'自分',1,'特性 みどりのまい');
+ }
+ renderAll(); updateStuck();
+}
+function selectHand(i){
+ if(isSetupPlacing()){
+   var rs=applyMove(S,{type:'setupPlace',player:placingKey(),handIndex:i});
+   if(!rs.ok)toast(rs.reason);
+   return;
+ }
+ if(!S||!S.setupComplete||S.over)return;
+ if(mode==='cpu'&&S.phase!=='自分の番'){toast('相手の番です');return}
+ var c=S.you.hand[i]; if(!c)return;
+ selHand=i; boardSel=null;
+ /* タップ＝Move化して applyMove に渡す。合法でなければエンジンの理由をそのまま表示する */
+ var mv;
+ if(c.kind==='pokemon')mv={type:isBasicPokemon(c.name)?'playBasic':'evolve',player:'you',handIndex:i};
+ else if(c.kind==='energy')mv={type:'attachEnergy',player:'you',handIndex:i};
+ else mv={type:'playTrainer',player:'you',handIndex:i};
+ var r=applyMove(S,mv);
+ if(!r.ok){ toast(r.reason); selHand=-1; renderAll(); return; }
+ if(!attachMode)selHand=-1;
+ renderAll();
+}
+function toast(msg,ms){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},ms||2600)}
+/* ---------- ターン切り替わり中央バナー：phase の変化を検知して表示する（遷移経路に依存しない） ---------- */
+function showTurnBanner(){
+ var b=document.getElementById('turnBanner'); if(!b||!S)return;
+ var mine=S.phase==='自分の番';
+ document.getElementById('turnBannerMain').textContent=mine?'あなたのターン':'相手のターン';
+ document.getElementById('turnBannerSub').textContent='ターン '+S.turn;
+ b.classList.toggle('opp',!mine);
+ if(turnBannerTimer)clearTimeout(turnBannerTimer);
+ if(turnBannerHideTimer)clearTimeout(turnBannerHideTimer);
+ b.classList.remove('hidden'); b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+ turnBannerTimer=setTimeout(function(){ b.classList.remove('show'); turnBannerHideTimer=setTimeout(function(){ b.classList.add('hidden'); },220); },1300);
+}
+function maybeShowTurnBanner(){
+ if(!S||!S.setupComplete||S.over)return;
+ if(S.phase!=='自分の番'&&S.phase!=='相手の番')return;
+ if(S.phase===lastPhaseShown)return;
+ lastPhaseShown=S.phase; showTurnBanner();
+}
+/* ================= ACTIONS ================= */
+function doAction(act){
+ var y=S.you; var c=y.hand[selHand]; if(!c)return;
+ if(act==='cancelAttach'){attachMode=false;renderAll();return}
+ if(act==='playBasic'){
+   if(y.active&&y.bench.length>=5){toast('ベンチがいっぱいです（5匹まで）');return}
+   pushUndo();
+   y.hand.splice(selHand,1);
+   if(!y.active){y.active=mkPoke(c.name,y.ownTurns);addLog('you','自分 バトル場に '+c.name+' を出した')}
+   else{y.bench.push(mkPoke(c.name,y.ownTurns));addLog('you','自分 ベンチに '+c.name+' を出した')}
+   if(c.name==='パオジアン'&&S.stadium){addLog('you','自分 パオジアンの特性：スタジアム「'+S.stadium+'」をトラッシュ');S.stadium=null}
+   selHand=-1;renderAll();updateStuck();return;
+ }
+ if(act==='evolve'){
+   var d=pk(c.name); var all=[{p:y.active,where:'active'}].concat(y.bench.map(function(p,i){return {p:p,where:'bench'+i}}));
+   var tgt=all.find(function(x){return x.p&&x.p.name===d.evolvesFrom&&canEvolveNow(x.p,y)});
+   if(!tgt){
+     var anyTgt=all.some(function(x){return x.p&&x.p.name===d.evolvesFrom});
+     toast(anyTgt?'出したばかりなので進化できません（場に出た番は進化できません）':'進化元（'+d.evolvesFrom+'）が場にいません');return}
+   pushUndo();
+   y.hand.splice(selHand,1); var nd=pk(c.name);
+   var keepDmg=tgt.p.dmg, keepEn=tgt.p.energies;
+   tgt.p.name=c.name; tgt.p.maxhp=nd.hp; tgt.p.hp=nd.hp; tgt.p.dmg=keepDmg; tgt.p.energies=keepEn; tgt.p.abilityUsed=false; tgt.p.enteredTurn=y.ownTurns;
+   addLog('you','自分 '+d.evolvesFrom+' を '+c.name+' に進化（HP '+nd.hp+'）');
+   selHand=-1;renderAll();return;
+ }
+ if(act==='attach'){ if(y.attachedTurn){toast('エネルギーの手貼りは1ターンに1枚までです');return} if(!y.active&&!y.bench.length){toast('場にポケモンがいません');return} attachMode=true; renderAll(); return; }
+ if(act==='stadium'){
+   if(y.stadiumUsed){toast('スタジアムは1ターンに1枚まで');return}
+   pushUndo();
+   y.hand.splice(selHand,1); if(S.stadium)addLog('sys','スタジアム「'+S.stadium+'」をトラッシュ');
+   S.stadium=c.name; y.stadiumUsed=true; addLog('you','自分 スタジアム「'+c.name+'」を出した'); selHand=-1;renderAll();return;
+ }
+ if(act==='trainer'){
+   var k=cardKind(c);
+   if(k==='supporter'&&S.attackBanFor==='you'){toast('先攻の最初の番はサポートを使えません');return}
+   if(k==='supporter'&&y.supporterUsed){toast('サポートは1ターンに1枚まで');return}
+   pushUndo();
+   y.hand.splice(selHand,1); y.trash.push(c); if(k==='supporter')y.supporterUsed=true;
+   addLog('you','自分 '+c.name+' を使った');
+   applyTrainer(c.name,'you');
+   selHand=-1;renderAll();updateStuck();return;
+ }
+}
+function attachTo(el){
+ /* 対象選択は pendingSelection（targetPokemon）の解決として Move 化する。対象は位置（zone+idx）で解決する */
+ var zone=el.getAttribute('data-zone'); var idx=parseInt(el.getAttribute('data-idx'),10);
+ var r=applyMove(S,{type:'resolvePending',player:'you',selection:{zone:zone,idx:idx}});
+ if(!r.ok)toast(r.reason);
+}
+function drawCards(side,who,n,why){
+ for(var i=0;i<n;i++){ if(!side.deck.length){addLog('sys',who+' 山札切れ');break} var c=side.deck.pop(); side.hand.push(c); addLog('draw',who+' ドロー（'+(why||'通常')+'）：'+c.name); }
+}
+function applyTrainer(name,whoKey){
+ var side=whoKey==='you'?S.you:S.cpu, opp=whoKey==='you'?S.cpu:S.you, who=whoKey==='you'?'自分':'相手';
+ if(name==='ハイパーボール'){
+   if(whoKey==='you'){
+     /* コストのトラッシュは自動で捨てず、pendingSelection（costDiscard）で選ばせる。
+        支払い後にサーチ対象も pendingSelection（searchSelect）で選ぶ（completePending が再開する） */
+     setPending({kind:'costDiscard',purpose:'hyperBall',responder:'you',min:2,max:2,resume:'hyperBallSearch',
+       candidates:side.hand.map(function(hc,i){return {value:i,label:hc.name}})});
+     addLog('you','自分 ハイパーボール：コストとしてトラッシュする手札を2枚選んでください');
+     return;
+   }
+   var trashed=0; for(var i=side.hand.length-1;i>=0&&trashed<2;i--){side.trash.push(side.hand.splice(i,1)[0]);trashed++}
+   addLog(whoKey,who+' ハイパーボールのコスト：手札'+trashed+'枚をトラッシュ（効果によるトラッシュ）');
+   var idx=side.deck.findIndex(function(c){return c.kind==='pokemon'});
+   if(idx>=0){var got=side.deck.splice(idx,1)[0];side.hand.push(got);addLog(whoKey,who+' ハイパーボールで '+got.name+' を手札に加えた');shuffle(side.deck)}
+   return;
+ }
+ if(name==='アカマツ'){
+   var cnt=0; for(var e=0;e<side.deck.length&&cnt<2;){ if(side.deck[e].kind==='energy'){var en=side.deck.splice(e,1)[0]; var tgt=side.active||side.bench[0]; if(tgt){tgt.energies.push(energyType(en.name));addLog(whoKey,who+' アカマツ：'+en.name+' を '+(tgt.name)+' につけた');cnt++} else {side.hand.push(en);cnt++} } else e++; }
+   shuffle(side.deck); return;
+ }
+ if(name==='シアノ'){
+   if(whoKey==='you'){ openExPicker(side); return; }
+   var n2=0; for(var j=side.deck.length-1;j>=0&&n2<3;j--){var cc=side.deck[j]; if(cc.kind==='pokemon'&&/ex/.test(cc.name)){side.hand.push(side.deck.splice(j,1)[0]);addLog(whoKey,who+' シアノで '+cc.name+' を手札に加えた');n2++}}
+   if(!n2)addLog(whoKey,who+' シアノ：山札にexポケモンがなかった');
+   shuffle(side.deck); return;
+ }
+ if(name==='リーリエの決心'){ drawCards(side,who, side.prizes.length===6?8:6,'リーリエの決心'); return; }
+ if(name==='トウコ'){ var old=side.hand.splice(0); side.deck=shuffle(side.deck.concat(old)); addLog(whoKey,who+' トウコ：手札'+old.length+'枚を山札に戻した'); drawCards(side,who,5,'トウコ'); return; }
+ if(name==='ボスの指令'){ if(opp.bench.length){var t=opp.bench.shift(); var oldA=opp.active; opp.active=t; if(oldA)opp.bench.push(oldA); addLog(whoKey,who+' ボスの指令：相手のバトル場を '+t.name+' に入れ替えた')} else addLog(whoKey,who+' ボスの指令：相手のベンチが空のため入れ替えなし'); return; }
+ if(name==='スイッチ'||name==='グレートキャッチャーネット'){ return; }
+ if(name==='ポケパッド'||name==='なかよしポフィン'){
+   var want=name==='なかよしポフィン'?2:1, got2=0;
+   for(var q=side.deck.length-1;q>=0&&got2<want;q--){var pc=side.deck[q]; if(pc.kind==='pokemon'&&isBasicPokemon(pc.name)){ side.deck.splice(q,1); if(name==='なかよしポフィン'&&side.bench.length<5){side.bench.push(mkPoke(pc.name,side.ownTurns));addLog(whoKey,who+' '+name+'で '+pc.name+' をベンチに出した')} else {side.hand.push(pc);addLog(whoKey,who+' '+name+'で '+pc.name+' を手札に加えた')} got2++; }}
+   shuffle(side.deck); return;
+ }
+ addLog('sys','（仮置き）'+name+' の効果自動解決は次フェーズで実装します — 今回は効果なしで処理しました');
+}
+function energySufficient(p,atk){
+ var pool=p.energies.slice();
+ for(var i=0;i<atk.cost.length;i++){
+   var need=atk.cost[i]; var ix=-1;
+   if(need==='colorless'){ ix=pool.length?0:-1; }
+   else { ix=pool.indexOf(need); if(ix<0) return false; }
+   if(ix<0)return false; pool.splice(ix,1);
+ }
+ return true;
+}
+function calcAttackDamage(attackerSide,defSide,atk){
+ var d=pk(attackerSide.active.name); var dmg=atk.dmg; var notes=[];
+ if(atk.coinPlus){
+   var heads=0, flips=[];
+   while(true){ var h=rng()<0.5; flips.push(h?'オモテ':'ウラ'); if(h){heads++;} else break; }
+   dmg=200+heads*50;
+   notes.push('コイン：'+flips.join(' → ')+'（オモテ'+heads+'枚）');
+ }
+ if(atk.manYou){
+   var total=attackerSide.active.energies.length+(defSide.active?defSide.active.energies.length:0);
+   dmg=30+30*total; notes.push('おたがいのバトルポケモンのエネルギー合計 '+total+' 個');
+ }
+ if(attackerSide.active.name==='カプ・コケコex'&&atk.n==='サンダーコネクト'){dmg=60+20*attackerSide.bench.length; notes.push('ベンチ'+attackerSide.bench.length+'匹で計算')}
+ if(attackerSide.active.name==='タケルライコex'&&atk.n==='きょえんのつばさ'){dmg=70+70*(defSide.bench.length)}
+ var od=pk(defSide.active.name); var mult=1;
+ /* ワザのダメージ経路：弱点（×RULE_PARAMS.weakMult）と抵抗力（−RULE_PARAMS.resistValue）を適用する */
+ if(od.weak===d.type&&dmg>0){dmg*=RULE_PARAMS.weakMult;mult=RULE_PARAMS.weakMult;notes.push('弱点×'+RULE_PARAMS.weakMult)}
+ if(od.resist&&od.resist===d.type&&dmg>0){dmg=Math.max(0,dmg-RULE_PARAMS.resistValue);notes.push('抵抗力−'+RULE_PARAMS.resistValue)}
+ return {dmg:dmg,mult:mult,notes:notes};
+}
+/* 効果によるダメカン配置経路：弱点・抵抗力は適用しない。HPを0にしうるので、呼び出し側は直後に
+   きぜつチェックポイント（resolveKOCheckpoint）を必ず通すこと（解決途中ではきぜつさせない）。 */
+function placeDamageCounters(poke,count){ if(!poke||count<=0)return 0; var amt=count*10; poke.dmg+=amt; return amt; }
+function execAttack(atkIdx){
+ var y=S.you,o=S.cpu; if(!y.active||!o.active)return;
+ var d=pk(y.active.name); var atk=d.attacks[atkIdx]; if(!atk)return;
+ if(!energySufficient(y.active,atk)){toast('エネルギーが足りません：必要 '+atk.cost.map(function(t){return TCHAR[t]}).join('・'));return}
+ pushUndo();
+ var res=calcAttackDamage(y,o,atk);
+ o.active.dmg+=res.dmg;
+ addLog('attack','自分 '+y.active.name+' のワザ「'+atk.n+'」→ 相手 '+o.active.name+' に '+res.dmg+' ダメージ'+(res.notes.length?'（'+res.notes.join('／')+'）':''));
+ if(atk.coinPlus)toast('マシンガンコンボ：'+res.dmg+'ダメージ！');
+ S.turnActions.attacked=true;
+ /* きぜつはワザ解決の途中では処理しない。解決後のチェックポイントでまとめて処理し、
+    サイド取得／入れ替えの選択待ちが終わってから、ワザ使用による番終了へ進む（finishKOProcessing） */
+ resolveKOCheckpoint('playerAttack');
+ renderAll(); updateStuck();
+}
+function execCpuAttack(atkIdx){
+ var c=S.cpu,y=S.you; if(!c.active||!y.active)return;
+ var d=pk(c.active.name); var atk=d.attacks[atkIdx]; if(!atk||!energySufficient(c.active,atk))return;
+ pushUndo();
+ var res=calcAttackDamage(c,y,atk);
+ y.active.dmg+=res.dmg;
+ addLog('attack','相手 '+c.active.name+' のワザ「'+atk.n+'」→ 自分 '+y.active.name+' に '+res.dmg+' ダメージ'+(res.notes.length?'（'+res.notes.join('／')+'）':''));
+ resolveKOCheckpoint('cpuAttack');
+}
+function prizesForKO(name){ return prizeValueOf(name); }
+/* 旧 checkKO は廃止：きぜつ処理は resolveKOCheckpoint（きぜつチェックポイント）に一本化した */
+function endGame(winner){
+ if(S.over)return; S.over=true; var box=document.getElementById('winnerBox'); box.textContent='🏆 '+(winner==='自分'?'あなたの勝ち！':'相手の勝ち')+(S.matchPhase==='tiebreak'?'（タイブレーク決着）':'')+' — 完全プレイログは自動で保存されました（TOPの「対戦ログ履歴」からいつでも表示・コピーできます）'; box.classList.add('show');
+ addLog('sys','対戦終了：'+winner+' の勝利'+(S.matchPhase==='tiebreak'?'（タイブレーク）':''));
+ snapshotBoard('gameEnd');
+ saveMatchRecord(winner==='自分'?'you':'opp', true);
+}
+function updateStuck(){
+ var box=document.getElementById('stuckBox'); if(!S||!S.setupComplete||S.turn>3){box.className='stuck';return}
+ var y=S.you;
+ var kangInActive=!!y.active&&y.active.name==='メガガルーラex'&&!y.active.abilityUsed;
+ var ogerDraw=[y.active].concat(y.bench).some(function(p){return p&&p.name==='オーガポンex（みどりのめん）'&&!p.abilityUsed})&&y.hand.some(function(c){return c.name==='基本草エネルギー'});
+ var canDrawRoute = kangInActive||ogerDraw||y.hand.some(function(c){return /アカマツ|シアノ|リーリエ|ハイパーボール|ポケパッド|暗号マニア/.test(c.name)})||y.hand.some(function(c){return c.kind==='pokemon'&&c.name==='ニャースex'});
+ var canAttack=[y.active].concat(y.bench).some(function(p){return p&&pk(p.name).attacks.some(function(a){return energySufficient(p,a)&&a.dmg>0})});
+ box.classList.add('show');
+ if(!canDrawRoute&&!canAttack){box.className='stuck show bad';box.textContent='⚠ あなたの定義の「詰み」圏内：ターン'+S.turn+'時点で、ドロー手段も攻撃手段も見えていません（ガルーラ不在／オーガポン+草エネなし／サポート・ボールなし等を簡易判定）。'}
+ else{box.className='stuck show ok';box.textContent='詰み判定（〜3ターン）：ドロー手段 '+(canDrawRoute?'あり':'なし')+' ／ 攻撃手段 '+(canAttack?'あり':'なし')+' — どちらか一方でもあれば「3ターン動けない」には該当しません。'}
+}
+/* ================= TURN FLOW ================= */
+function execEndTurn(){
+ if(!S||S.over)return;
+ if(!S.setupComplete){toast('対戦準備が終わるまで番は終えられません');return}
+ if(mode==='cpu'&&S.phase==='相手の番')return; /* 相手の番はボタン自体が非表示。念のためのガード */
+ pushUndo();
+ if(S.attackBanFor==='you')S.attackBanFor=null;
+ selHand=-1; attachMode=false; boardSel=null; closeCmdSheet();
+ ensureCpuSetup(); renderAll();
+ pokemonCheck(); /* ポケモンチェック後のきぜつチェックポイント */
+ if(S.over){renderAll();return}
+ if(mode==='solo'){ addLog('sys','1人回し：相手の番（簡易自動ムーブで進行します）'); cpuTurn(true); }
+ else { addLog('sys','あなたの番が終了 — CPUの番'); cpuTurn(false); }
+}
+function cpuTurn(isSolo){
+ S.phase='相手の番'; S.turn++; lastCpuAction='CPUが考えています…'; renderAll();
+ var c=S.cpu,y=S.you; c.ownTurns++; var step=0; var mySeq=++cpuSeq;
+ /* CPUの判断は projectView（知りうる情報だけ）と legalMoves（そのビュー上での合法手）だけで行い、
+    実行は実状態への applyMove 経由にする。ビューに無い情報（相手の手札・山札順・裏向きサイドの中身）は判断に使えない */
+ function cpuLegal(){ return legalMoves(projectView(S,'cpu'),'cpu'); }
+ var steps=[
+  function(){ pushUndo(); if(checkDeckOutAtTurnStart('cpu'))return; drawCards(c,'相手',1,'ターン開始'); addLog('cpu','相手 ターン'+S.turn+' 開始') },
+  function(){ ensureCpuSetup();
+    var lm=cpuLegal();
+    var pb=lm.find(function(m){return m.type==='playBasic'&&m.legal});
+    if(pb)applyMove(S,{type:'playBasic',player:'cpu',handIndex:pb.handIndex});
+    var ev=cpuLegal().find(function(m){return m.type==='evolve'&&m.legal});
+    if(ev)applyMove(S,{type:'evolve',player:'cpu',handIndex:ev.handIndex});
+  },
+  function(){ var sm=cpuLegal().find(function(m){return m.type==='playTrainer'&&m.legal&&m.trainerKind==='supporter'}); if(sm)applyMove(S,{type:'playTrainer',player:'cpu',handIndex:sm.handIndex}); },
+  function(){ var am=cpuLegal().find(function(m){return m.type==='attachEnergy'&&m.legal}); if(am)applyMove(S,{type:'attachEnergy',player:'cpu',handIndex:am.handIndex,target:{zone:'active',idx:0}}); },
+  function(){
+    if(!c.active||!y.active){ addLog('cpu','相手 攻撃できなかった'); return; }
+    var atkMoves=cpuLegal().filter(function(m){return m.type==='attack'&&m.legal});
+    if(!atkMoves.length){ addLog('cpu','相手 ワザは使えなかった（エネルギー不足）'); return; }
+    var view=projectView(S,'cpu'); var va=view.cpu.active;
+    atkMoves.sort(function(a,b){ return (pk(va.name).attacks[b.attackIndex].dmg||0)-(pk(va.name).attacks[a.attackIndex].dmg||0); });
+    applyMove(S,{type:'attack',player:'cpu',attackIndex:atkMoves[0].attackIndex});
+  },
+  function(){
+    if(S.over){renderAll();return}
+    pushUndo();
+    pokemonCheck(); if(S.over){renderAll();return}
+    resetTurnFlags(c); resetTurnFlags(S.you); S.otsukaiUsed=false; S.turnActions={attacked:false,drawn:false,retreated:false};
+    S.you.ownTurns++;
+    S.phase='自分の番'; addLog('sys','相手の番が終了 — あなたのターン'+S.turn+'（特性・手貼り・サポートの使用回数をリセット）');
+    if(checkDeckOutAtTurnStart('you')){renderAll();return}
+    drawCards(S.you,'自分',1,'ターン開始'); renderAll(); updateStuck(); toast('あなたの番です（ターン開始ドロー1枚）');
+  }
+ ];
+ function run(){ if(mySeq!==cpuSeq)return; /* 「1手戻す」で取り消されたら残りのステップは実行しない */
+   if(S.pending){ setTimeout(run,500); return; } /* 選択待ち（サイド取得／入れ替え等）が終わるまで待つ */
+   if(step<steps.length){steps[step++](); renderAll(); setTimeout(run, mode==='cpu'?750:450);} }
+ run();
+}
+/* ================= PICKER DIALOG ================= */
+var pickerCb=null;
+function openPicker(title,note,options,cb){ var dlg=document.getElementById('picker'); document.getElementById('pickerTitle').textContent=title; document.getElementById('pickerNote').textContent=note||''; document.getElementById('coinBox').classList.add('hidden'); var box=document.getElementById('pickerOpts'); box.innerHTML=''; pickerCb=cb;
+ options.forEach(function(o,i){var b=document.createElement('button');b.type='button';b.className='btn';b.textContent=o.label;b.addEventListener('click',function(){dlg.close();if(pickerCb)pickerCb(o.value)});box.appendChild(b)});
+ dlg.showModal();
+}
+document.getElementById('pickerClose').addEventListener('click',function(){document.getElementById('picker').close()});
+document.getElementById('pendHintCancel').addEventListener('click',function(){
+ if(S&&S.pending&&S.pending.kind==='targetPokemon'){ clearPending(); }
+ attachMode=false; selHand=-1; renderAll();
+});
+/* コイン決定とマリガン／追加ドローのモーダルは、選択が終わるまで Esc で閉じない */
+['coinDlg','setupDlg'].forEach(function(id){ var d=document.getElementById(id); if(d)d.addEventListener('cancel',function(e){e.preventDefault()}); });
+/* ================= CYRANO EX PICKER ================= */
+var exSel=[], exDone=false;
+function openExPicker(side){
+ var dlg=document.getElementById('exPicker'); var box=document.getElementById('exPickerOpts');
+ var exCards=side.deck.filter(function(c){return c.kind==='pokemon'&&/ex/.test(c.name)});
+ exSel=[]; exDone=false;
+ /* サーチの対象選択も pendingSelection としてエンジンが保持する（使う側は山札全体を見て、選んだカードだけを相手に公開する） */
+ setPending({kind:'searchSelect',purpose:'cyrano',responder:'you',min:0,max:3,resume:'cyranoDone',
+   candidates:exCards.map(function(c){return {value:c.name,label:c.name}})});
+ renderAll();
+ function refresh(){
+   document.getElementById('exPickerCount').textContent='選択中：'+exSel.length+' / 3 枚（山札のexポケモンは '+exCards.length+' 枚）';
+   var btns=box.querySelectorAll('button');
+   btns.forEach(function(b,i){ b.classList.toggle('sel', exSel.indexOf(exCards[i])>=0); });
+ }
+ box.innerHTML='';
+ if(!exCards.length){ box.innerHTML='<p style="color:var(--muted);margin:0">山札にexポケモンがありません。</p>'; }
+ exCards.forEach(function(c){
+   var b=document.createElement('button'); b.type='button'; b.className='btn'; b.textContent=c.name;
+   b.addEventListener('click',function(){
+     var ix=exSel.indexOf(c);
+     if(ix>=0)exSel.splice(ix,1);
+     else{ if(exSel.length>=3){toast('選べるのは3枚までです');return} exSel.push(c); }
+     refresh();
+   });
+   box.appendChild(b);
+ });
+ refresh();
+ dlg.showModal();
+}
+function finishExPicker(chosen){
+ var side=S.you;
+ clearPending();
+ chosen.forEach(function(c){ var ix=side.deck.indexOf(c); if(ix>=0){ side.deck.splice(ix,1); side.hand.push(c); addLog('you','自分 シアノで '+c.name+' を手札に加えた','public'); } });
+ if(!chosen.length)addLog('you','自分 シアノで選んだexポケモンは0枚');
+ shuffle(side.deck); renderAll(); updateStuck();
+}
+document.getElementById('exPickerOk').addEventListener('click',function(){ exDone=true; var chosen=exSel.slice(); exSel=[]; document.getElementById('exPicker').close(); var r=applyMove(S,{type:'resolvePending',player:'you',selection:chosen}); if(!r.ok)finishExPicker(chosen); });
+document.getElementById('exPickerNone').addEventListener('click',function(){ exDone=true; exSel=[]; document.getElementById('exPicker').close(); var r=applyMove(S,{type:'resolvePending',player:'you',selection:[]}); if(!r.ok)finishExPicker([]); });
+document.getElementById('exPicker').addEventListener('close',function(){ if(exDone){exDone=false;return} exSel=[]; finishExPicker([]); });
+/* ================= REPLAY: MatchSeriesExport（対戦系列単位の自己完結パッケージ） =================
+   カード定義スナップショット＋ルールパラメータ＋デッキ（バージョン付きカード構成）＋RNGシード＋
+   受け入れ済み手の列（moves）＋イベント列＋盤面スナップショット（必須記録）を内包する。
+   空の端末に取り込めば、イベント列から同じ actions.txt をそのまま再現できる。 */
+function buildSeriesExport(){
+ return { format:'MatchSeriesExport', version:1, exportedAt:new Date().toISOString(),
+   seriesId:S?S.seriesId:null, matchId:S?S.matchId:null, matchPhase:S?S.matchPhase:null, parentMatchId:S?S.parentMatchId:null,
+   mode:mode,
+   decks:{ you:{deckId:battleCtx.myDeckId,ver:battleCtx.myVer,cards:getVersionCards(battleCtx.myDeckId,battleCtx.myVer)},
+           cpu:{deckId:battleCtx.oppDeckId,ver:battleCtx.oppVer,cards:getVersionCards(battleCtx.oppDeckId,battleCtx.oppVer)} },
+   cardDefs:JSON.parse(JSON.stringify(PK)), trainerTexts:JSON.parse(JSON.stringify(TRAINER_TXT)),
+   ruleParams:JSON.parse(JSON.stringify(RULE_PARAMS)),
+   rngSeed:S?S.rngSeed:null,
+   moves:S?S.moveHistory:[], events:logLines, boardSnapshots:boardSnapshots,
+   actionsText:logText() };
+}
+function importSeriesPackage(text){
+ var marker='# match-series-export';
+ var ix=text.indexOf(marker);
+ if(ix<0){ toast('再現パッケージが見つかりませんでした（# match-series-export がありません）'); return; }
+ var pkg=null;
+ try{ pkg=JSON.parse(text.slice(ix+marker.length).trim()); }catch(e){ toast('パッケージを読み込めませんでした（JSON形式が違います）'); return; }
+ if(!pkg||pkg.format!=='MatchSeriesExport'||!Array.isArray(pkg.events)){ toast('対応していないパッケージ形式です'); return; }
+ var reproduced=formatLogLines(pkg.events);
+ var same=reproduced===pkg.actionsText;
+ var header='# ポケカ1人回しシミュレーター 完全ログ（取込パッケージから再現）\n# series='+pkg.seriesId+' / phase='+pkg.matchPhase+' / moves='+(pkg.moves?pkg.moves.length:0)+' / snapshots='+(pkg.boardSnapshots?pkg.boardSnapshots.length:0)+' / rngSeed='+pkg.rngSeed+'\n';
+ downloadTextFile('actions.txt',header+reproduced);
+ toast((same?'再現しました：同じ actions.txt を生成し、ダウンロードを開始しました':'再現しましたが、元の actions.txt と差異がありました。ダウンロードを開始しました')+'。ファイルが見つからない場合は、ブラウザのダウンロード設定をご確認ください',5600);
+}
+/* ================= ログ保存／コピー（状態に依存しない実装） =================
+   保存：ファイル名に日時を含める。ダウンロードは Blob URL＋a要素の download 属性で、
+   ボタンのクリックハンドラ内から直接（ユーザー操作の文脈で）発火させる。
+   ただし埋め込み（iframe）環境ではブラウザがダウンロードを黙ってブロックすることがあり、
+   ページ側からは成否を検知できない。そのため成功を断定する文言は使わず「開始しました」と
+   案内し、確実に内容を取得できる代替手段として「テキストで表示」（全文をモーダル表示し、
+   全選択／コピーできる）を常備する。
+   コピー：テキストはDOMからではなく、エンジンが保持するイベント列（logLines）からクリックのたびに
+   再生成する。対戦終了後・actions.txt保存後・表示クリア後でも常に同じ手順でコピーできる。
+   クリップボードAPIが拒否される環境（iframe権限など）では、非表示textarea＋execCommand に落とす。 */
+function actionsFileName(){
+ var d=new Date(); function p2(n){return String(n).padStart(2,'0')}
+ return 'actions-'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'-'+p2(d.getHours())+p2(d.getMinutes())+p2(d.getSeconds())+'.txt';
+}
+function downloadTextFile(fname,text){
+ var blob=new Blob([text],{type:'text/plain;charset=utf-8'});
+ var url=URL.createObjectURL(blob);
+ var a=document.createElement('a');
+ a.href=url; a.download=fname; a.style.display='none';
+ document.body.appendChild(a);
+ a.click();
+ setTimeout(function(){ if(a.parentNode)a.parentNode.removeChild(a); URL.revokeObjectURL(url); },4000);
+}
+function notifyDownloaded(fname){
+ var msg='ダウンロードを開始しました：「'+fname+'」。通常はブラウザの「ダウンロード」フォルダに保存されます。ファイルが見つからない場合は、ログパネルの「テキストで表示」から全文を表示して保存してください。';
+ var note=document.getElementById('dlNote');
+ if(note){ note.textContent=msg; note.classList.remove('hidden'); }
+ toast(msg,6400);
+}
+/* ダウンロードされる actions.txt の全文（「テキストで表示」と同一内容にするため共通化） */
+function buildActionsFileText(){
+ var pkg=buildSeriesExport();
+ return '# ポケカ1人回しシミュレーター 完全ログ（対戦系列の自己完結パッケージ：カード定義・ルールパラメータ・RNGシード・受け入れ済み手の列・盤面スナップショット・イベント列を同梱）\n# mode='+(mode==='cpu'?'CPU対戦':'1人回し')+' / decks='+battleCtx.myDeckId+' ver.'+battleCtx.myVer+' vs '+battleCtx.oppDeckId+' ver.'+battleCtx.oppVer+' / turns='+(S?S.turn:0)+' / actions='+actionNo+' / series='+pkg.seriesId+' / phase='+pkg.matchPhase+'\n'+logText()+'\n\n# match-series-export\n'+JSON.stringify(pkg);
+}
+function openTextView(){
+ var dlg=document.getElementById('textDlg'); if(!dlg)return;
+ document.getElementById('textDlgBody').value=buildActionsFileText();
+ if(dlg.showModal){ if(!dlg.open)dlg.showModal(); } else { dlg.setAttribute('open',''); }
+}
+function selectAllTextDlg(){
+ var ta=document.getElementById('textDlgBody'); if(!ta)return;
+ ta.focus(); ta.select();
+ try{ ta.setSelectionRange(0,ta.value.length); }catch(e){}
+}
+function copyTextDlg(){
+ var ta=document.getElementById('textDlgBody'); if(!ta)return;
+ var txt=ta.value;
+ function done(ok){
+   if(ok)toast('コピーしました（'+txt.length+'文字）。メモ帳などに貼り付けて「.txt」で保存してください',4200);
+   else toast('コピーできませんでした：上の「全選択」を押してから、手動でコピーしてください',5200);
+ }
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+   navigator.clipboard.writeText(txt).then(function(){done(true)},function(){ selectAllTextDlg(); var ok=false; try{ ok=document.execCommand('copy'); }catch(e){ ok=false; } done(ok); });
+ } else { selectAllTextDlg(); var ok2=false; try{ ok2=document.execCommand('copy'); }catch(e){ ok2=false; } done(ok2); }
+}
+function fallbackCopyText(txt){
+ try{
+   var ta=document.createElement('textarea');
+   ta.value=txt; ta.setAttribute('readonly',''); ta.style.position='fixed'; ta.style.left='-9999px'; ta.style.top='0'; ta.style.opacity='0';
+   document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0,ta.value.length);
+   var ok=false; try{ ok=document.execCommand('copy'); }catch(e){ ok=false; }
+   document.body.removeChild(ta); return ok;
+ }catch(e){ return false; }
+}
+function copyLogToClipboard(){
+ var txt=logTextVisible(); /* 対戦中は公開範囲のみ、終了後は全ログ。いずれも logLines から再生成 */
+ if(!logLines.length||!txt){ toast('コピーできるログがまだありません（対戦を始めるとログが記録されます）',3600); return; }
+ function done(ok){
+   if(ok)toast('ログをコピーしました（'+visibleLogLines().length+'件）');
+   else toast('コピーできませんでした：このブラウザ／表示環境でクリップボードの利用が許可されませんでした。代わりにログパネルの「テキストで表示」から全文を表示してコピーしてください',5600);
+ }
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+   navigator.clipboard.writeText(txt).then(function(){done(true)},function(){ done(fallbackCopyText(txt)); });
+ } else { done(fallbackCopyText(txt)); }
+}
+/* 「テキストで表示」モーダルの配線（静的HTMLのダイアログ） */
+document.getElementById('textDlgClose').addEventListener('click',function(){ document.getElementById('textDlg').close(); });
+document.getElementById('textDlgSelectAll').addEventListener('click',selectAllTextDlg);
+document.getElementById('textDlgCopy').addEventListener('click',copyTextDlg);
+
+/* ================= LOG PANEL (built on demand) ================= */
+var logBuilt=false;
+function buildLogPanel(){
+ if(logBuilt)return; logBuilt=true;
+ var wrap=document.createElement('div');
+ wrap.innerHTML='<div class="logscrim" id="logScrim"></div>'
+  +'<aside class="log" id="logPanel" aria-label="プレイログ">'
+  +'<div class="loghead"><div class="loghead-row"><h2 class="rounded">完全プレイログ</h2>'
+  +'<button class="btn small" id="btnLogClose" type="button">閉じる</button></div>'
+  +'<p>全ドロー・全手札が既知の内部ログです。ポケバディのOCRでは復元できなかった「引いたカード」もカード名で残ります。特性の使用も記録されます。</p></div>'
+  +'<div class="logstats">'
+  +'<div class="stat"><b id="stTurn">1</b><span>ターン</span></div>'
+  +'<div class="stat"><b id="stActions">0</b><span>総行動数</span></div>'
+  +'<div class="stat"><b id="stDraws">0</b><span>ドロー枚数</span></div>'
+  +'<div class="stat"><b id="stKO">0</b><span>きぜつ</span></div></div>'
+  +'<div class="logtools">'
+  +'<button class="btn small primary" id="btnDl" type="button">actions.txt を保存</button>'
+  +'<button class="btn small" id="btnShowText" type="button">テキストで表示</button>'
+  +'<button class="btn small" id="btnCopy" type="button">ログをコピー</button>'
+  +'<button class="btn small" id="btnImportPkg" type="button">再現パッケージ取込</button>'
+  +'<button class="btn small" id="btnClearLog" type="button">表示クリア</button>'
+  +'<input type="file" id="pkgFile" accept=".txt,.json,text/plain" class="hidden"></div>'
+  +'<p id="dlNote" class="hidden" style="margin:0;padding:8px 14px;font-size:12.5px;font-weight:700;color:var(--accent);border-bottom:1px solid var(--line)"></p>'
+  +'<p style="margin:0;padding:8px 14px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line)">終了した対戦のログは、TOPの「対戦ログ履歴」に自動で保存されます（最新50件・この端末のブラウザ内のみ）。対戦途中でも、上のボタンからその時点までのログをコピー／表示できます。</p>'
+  +'<div class="logfilters" id="logFilters">'
+  +'<button class="chip on" data-f="all" type="button">すべて</button>'
+  +'<button class="chip" data-f="draw" type="button">ドロー</button>'
+  +'<button class="chip" data-f="attack" type="button">ワザ・特性・きぜつ</button>'
+  +'<button class="chip" data-f="you" type="button">自分</button>'
+  +'<button class="chip" data-f="cpu" type="button">相手</button></div>'
+  +'<div class="logbody" id="logBody"></div></aside>';
+ document.body.appendChild(wrap);
+ document.getElementById('btnLogClose').addEventListener('click',closeLogPanel);
+ document.getElementById('logScrim').addEventListener('click',closeLogPanel);
+ document.getElementById('btnDl').addEventListener('click',function(){
+   var fname=actionsFileName(); downloadTextFile(fname,buildActionsFileText()); notifyDownloaded(fname);
+ });
+ document.getElementById('btnShowText').addEventListener('click',function(){ openTextView(); });
+ var impBtn=document.getElementById('btnImportPkg');
+ if(impBtn)impBtn.addEventListener('click',function(){ var f=document.getElementById('pkgFile'); if(f)f.click(); });
+ var pkgFile=document.getElementById('pkgFile');
+ if(pkgFile)pkgFile.addEventListener('change',function(){
+   var file=pkgFile.files&&pkgFile.files[0]; if(!file)return;
+   var reader=new FileReader();
+   reader.onload=function(){ importSeriesPackage(String(reader.result||'')); pkgFile.value=''; };
+   reader.readAsText(file);
+ });
+ document.getElementById('btnCopy').addEventListener('click',function(){ copyLogToClipboard(); });
+ document.getElementById('btnClearLog').addEventListener('click',function(){document.getElementById('logBody').innerHTML='<p style="color:var(--muted)">表示をクリアしました（内部ログは保持され、保存には含まれます）。</p>'});
+ document.getElementById('logFilters').querySelectorAll('.chip').forEach(function(ch){ch.addEventListener('click',function(){document.querySelectorAll('#logFilters .chip').forEach(function(x){x.classList.remove('on')});ch.classList.add('on');logFilter=ch.getAttribute('data-f');renderLog()})});
+}
+function closeLogPanel(){var p=document.getElementById('logPanel'),s=document.getElementById('logScrim'); if(p)p.classList.remove('open'); if(s)s.classList.remove('show')}
+
+/* ================= WIRE UI (Phase1) ================= */
+document.querySelectorAll('[data-nav]').forEach(function(b){ b.addEventListener('click',function(){
+  var t=b.getAttribute('data-nav');
+  if(t==='home'){ renderDeckList(); showScreen('screenHome'); }
+  else if(t==='deck'){ renderDeckDetail(); showScreen('screenDeck'); }
+  else if(t==='back-editor'){ if(editing.deckId){ renderDeckDetail(); showScreen('screenDeck'); } else { renderDeckList(); showScreen('screenHome'); } }
+});});
+document.getElementById('btnNewDeck').addEventListener('click',function(){ openEditor(null); });
+document.getElementById('btnLogHistory').addEventListener('click',function(){ historyCurrentId=null; var det=document.getElementById('historyDetail'); if(det)det.classList.add('hidden'); renderHistoryList(); showScreen('screenHistory'); });
+document.getElementById('btnHistoryFromDeck').addEventListener('click',function(){ historyCurrentId=null; var det=document.getElementById('historyDetail'); if(det)det.classList.add('hidden'); renderHistoryList(); showScreen('screenHistory'); });
+document.getElementById('historyCopy').addEventListener('click',function(){ var r=currentHistoryRecord(); if(r)copyPlainText(recordFileText(r),'完全プレイログをコピーしました'); });
+document.getElementById('historySelectAll').addEventListener('click',function(){ var ta=document.getElementById('historyText'); if(!ta)return; ta.focus(); ta.select(); try{ ta.setSelectionRange(0,ta.value.length); }catch(e){} });
+document.getElementById('historyDownload').addEventListener('click',function(){ var r=currentHistoryRecord(); if(!r)return; var fname=actionsFileName(); downloadTextFile(fname,recordFileText(r)); toast('ダウンロードを開始しました：「'+fname+'」。ファイルが見つからない場合は、ダウンロードではなく上の「全文をコピー」を使ってください',5600); });
+document.getElementById('historyImportBtn').addEventListener('click',function(){ var f=document.getElementById('historyPkgFile'); if(f)f.click(); });
+document.getElementById('historyPkgFile').addEventListener('change',function(){
+  var file=this.files&&this.files[0]; if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(){ importSeriesPackage(String(reader.result||'')); };
+  reader.readAsText(file); this.value='';
+});
+document.getElementById('btnBackHome2').addEventListener('click',function(){
+  closeBattleMenu();
+  if(S&&!S.over&&!S.recordSaved){ S.recordSaved=true; pushHistoryRecord(buildHistoryRecord(null,false)); }
+  renderDeckDetail(); showScreen('screenDeck');
+});
+document.getElementById('playVerSel').addEventListener('change',function(){ currentVer=parseInt(this.value,10); renderDeckDetail(); });
+document.getElementById('practiceDeckSel').addEventListener('change',function(){ fillVerSelect(document.getElementById('practiceVerSel'),this.value,latestVer(getDeck(this.value))); });
+document.getElementById('btnSavePractice').addEventListener('click',function(){
+  store.practice[currentDeckId]={oppDeckId:document.getElementById('practiceDeckSel').value,oppVer:parseInt(document.getElementById('practiceVerSel').value,10)||1};
+  saveStore(); document.getElementById('practiceSaved').textContent='保存しました ✓'; toast('練習相手を保存しました');
+});
+document.getElementById('btnPlaySolo').addEventListener('click',function(){ currentVer=parseInt(document.getElementById('playVerSel').value,10)||currentVer; startSolo(); });
+document.getElementById('btnPlayCpu').addEventListener('click',function(){
+  currentVer=parseInt(document.getElementById('playVerSel').value,10)||currentVer;
+  document.getElementById('cpuSelectInfo').textContent='自分：'+deckName(currentDeckId)+' ver.'+currentVer;
+  var defOpp=currentDeckId==='palafin'?'basicbox':'palafin';
+  fillDeckSelect(document.getElementById('cpuOppDeckSel'),defOpp);
+  fillVerSelect(document.getElementById('cpuOppVerSel'),defOpp,latestVer(getDeck(defOpp)));
+  showScreen('screenCpuSelect');
+});
+document.getElementById('cpuOppDeckSel').addEventListener('change',function(){ fillVerSelect(document.getElementById('cpuOppVerSel'),this.value,latestVer(getDeck(this.value))); });
+document.getElementById('btnStartCpu').addEventListener('click',startCpuBattle);
+document.getElementById('btnEditDeck').addEventListener('click',function(){ openEditor(currentDeckId,currentVer); });
+/* editor wiring */
+document.querySelectorAll('#importTabs .chip').forEach(function(ch){ ch.addEventListener('click',function(){
+  document.querySelectorAll('#importTabs .chip').forEach(function(x){x.classList.remove('on')}); ch.classList.add('on');
+  ['search','code','text','copy'].forEach(function(t){ document.getElementById('tab-'+t).classList.toggle('hidden',t!==ch.getAttribute('data-tab')); });
+});});
+document.getElementById('cardSearch').addEventListener('input',function(){ renderSearch(this.value.trim()); });
+document.getElementById('copyDeckSel').addEventListener('change',function(){ fillVerSelect(document.getElementById('copyVerSel'),this.value,latestVer(getDeck(this.value))); });
+document.getElementById('btnDoCopy').addEventListener('click',function(){
+  editing.counts=countsToMap(getVersionCards(document.getElementById('copyDeckSel').value,parseInt(document.getElementById('copyVerSel').value,10)));
+  renderEditor(); toast('コピーしました');
+});
+document.getElementById('btnImportText').addEventListener('click',function(){
+  var r=parseTextList(document.getElementById('textIn').value);
+  document.getElementById('textWarn').textContent=r.warnings?r.warnings.join(' / '):'';
+  document.getElementById('textWarn').textContent=r.warnings.length?r.warnings.join(' ／ '):'';
+  renderEditor(); toast(r.added+'枚を読み込みました');
+});
+document.getElementById('btnExportCode').addEventListener('click',function(){
+  var code=btoa(unescape(encodeURIComponent(JSON.stringify(mapToCounts(editing.counts)))));
+  document.getElementById('codeOut').textContent=code;
+});
+document.getElementById('btnImportCode').addEventListener('click',function(){
+  try{ var arr=JSON.parse(decodeURIComponent(escape(atob(document.getElementById('codeIn').value.trim()))));
+    editing.counts={}; arr.forEach(function(c){ editing.counts[c.name]=c.count; }); renderEditor(); toast('コードを読み込みました');
+  }catch(e){ toast('コードを読み込めませんでした（形式が違います）'); }
+});
+document.getElementById('btnClearEdit').addEventListener('click',function(){ editing.counts={}; renderEditor(); });
+document.getElementById('btnSaveDeck').addEventListener('click',saveEditedDeck);
+/* battle wiring (kept from PoC) */
+function closeBattleMenu(){ var d=document.getElementById('battleMenu'); if(d&&d.open)d.close(); }
+document.getElementById('btnMenu').addEventListener('click',function(){
+  var d=document.getElementById('battleMenu'); if(!d)return;
+  var mp=document.getElementById('modePill'); if(mp)mp.textContent=(mode==='cpu'?'CPU対戦':'1人回し')+' ｜ '+deckName(battleCtx.myDeckId)+' ver.'+battleCtx.myVer+' vs '+deckName(battleCtx.oppDeckId)+' ver.'+battleCtx.oppVer;
+  var myM=document.getElementById('menuYou'); if(myM)myM.textContent='あなた（YOU）：'+deckName(battleCtx.myDeckId)+' ver.'+battleCtx.myVer;
+  var opM=document.getElementById('menuOpp'); if(opM)opM.textContent='相手（'+(mode==='cpu'?'CPU':'1人回し')+'）：'+deckName(battleCtx.oppDeckId)+' ver.'+battleCtx.oppVer;
+  var mf=document.getElementById('menuFirst');
+  if(mf)mf.textContent=S&&S.firstPlayer?('先攻：'+(S.firstPlayer==='you'?'あなた':'相手')+' ／ 後攻：'+(S.firstPlayer==='you'?'相手':'あなた')):'先攻・後攻：対戦準備で決定します';
+  var mt=document.getElementById('menuTurn');
+  if(mt)mt.textContent='現在の状態：'+document.getElementById('turnPill').textContent;
+  updateStuck();
+  if(!d.open)d.showModal();
+});
+document.getElementById('menuClose').addEventListener('click',closeBattleMenu);
+document.getElementById('btnUndo').addEventListener('click',doUndo);
+document.getElementById('btnLogOpen').addEventListener('click',function(){closeBattleMenu();buildLogPanel();document.getElementById('logPanel').classList.add('open');document.getElementById('logScrim').classList.add('show');renderLog()});
+document.getElementById('btnNew').addEventListener('click',function(){closeBattleMenu();newGame()});
+document.getElementById('btnEnd').addEventListener('click',function(){ var r=applyMove(S,{type:'endTurn',player:'you'}); if(!r.ok)toast(r.reason); });
+/* トラッシュ置き場：タップでそのプレイヤーのトラッシュ内容をタイル一覧オーバーレイで表示（公開情報なので相手側も同じ） */
+function openTrashDialog(key){
+  if(!S){toast('対戦が始まっていません');return}
+  var side=key==='you'?S.you:S.cpu;
+  var dlg=document.getElementById('trashDlg'); if(!dlg)return;
+  document.getElementById('trashDlgTitle').textContent=(key==='you'?'自分の':'相手の')+'トラッシュ（'+side.trash.length+'枚）';
+  var note=document.getElementById('trashDlgNote'), list=document.getElementById('trashDlgList');
+  if(!side.trash.length){
+    note.textContent='トラッシュは空です。カード効果やきぜつで捨てられたカードがここに入ります。';
+    list.innerHTML=''; list.classList.add('hidden');
+  }else{
+    note.textContent='トラッシュは公開情報です。カードタイルで表示しています（同名は ×N で集約）。';
+    list.innerHTML=handTilesHTML(side.trash.map(function(c){return c.name}));
+    list.classList.remove('hidden');
+  }
+  if(!dlg.open)dlg.showModal();
+}
+document.getElementById('myTrashBtn').addEventListener('click',function(){openTrashDialog('you')});
+document.getElementById('oppTrashBtn').addEventListener('click',function(){openTrashDialog('cpu')});
+document.getElementById('trashDlgClose').addEventListener('click',function(){var d=document.getElementById('trashDlg'); if(d&&d.open)d.close();});
+renderDeckList();
+showScreen('screenHome');
+
+</script>
+<!-- クラウド連携（Supabase）: 追加型モジュール。本体のロジックは変更していない。
+     js/config.js が未設定（空）の場合は何も起きず、従来どおりローカル動作する。 -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/cloud-sync.js"></script>
+</body>
+</html>
