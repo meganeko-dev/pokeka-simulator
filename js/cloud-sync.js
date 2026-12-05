@@ -63,6 +63,7 @@
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
         '<button class="btn primary" id="cloudLoginBtn" type="button" style="min-height:44px">ログイン</button>' +
         '<button class="btn" id="cloudSignupBtn" type="button" style="min-height:44px">新規登録</button>' +
+        '<button class="btn" id="cloudGoogleBtn" type="button" style="min-height:44px">Googleでログイン</button>' +
       '</div>' +
       '<p style="margin:8px 0 0;font-size:12.5px;color:var(--muted)">新規登録はメール確認が必要です（Supabase 側の設定に従います）。ログインすると、対戦終了時にログが自動でクラウドにも保存されます。未ログインでも今までどおりこの端末に保存されます。</p>' +
     '</div>' +
@@ -125,6 +126,15 @@
         statusEl.textContent = '確認メールを送信しました。メール内のリンクを開いてからログインしてください。';
       }
       renderAuth();
+    });
+  });
+  document.getElementById('cloudGoogleBtn').addEventListener('click', function () {
+    statusEl.textContent = 'Googleのログイン画面へ移動します…';
+    client.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin + window.location.pathname }
+    }).then(function (res) {
+      if (res.error) { statusEl.textContent = 'Googleログイン失敗：' + res.error.message; }
     });
   });
   document.getElementById('cloudLogoutBtn').addEventListener('click', function () {
