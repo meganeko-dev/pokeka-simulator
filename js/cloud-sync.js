@@ -17,6 +17,10 @@
   var client = window.supabase.createClient(cfg.url, cfg.anonKey);
   var session = null;
   var lastSyncMsg = '';
+  // パスワード再設定リンク（#...&type=recovery）で戻ってきた状態。
+  // supabase-js がハッシュを処理してセッションを張り、PASSWORD_RECOVERY
+  // イベントも発火する。どちらでも新しいパスワード設定欄を出す。
+  var passwordRecovery = /(?:^|[#&])type=recovery(?:&|$)/.test(window.location.hash || '');
 
   /* ---------------- ユーティリティ ---------------- */
   function esc(s) {
@@ -64,8 +68,18 @@
         '<button class="btn primary" id="cloudLoginBtn" type="button" style="min-height:44px">ログイン</button>' +
         '<button class="btn" id="cloudSignupBtn" type="button" style="min-height:44px">新規登録</button>' +
         '<button class="btn" id="cloudGoogleBtn" type="button" style="min-height:44px">Googleでログイン</button>' +
+        '<button class="btn" id="cloudResetBtn" type="button" style="min-height:44px">パスワードを忘れた場合</button>' +
       '</div>' +
-      '<p style="margin:8px 0 0;font-size:12.5px;color:var(--muted)">新規登録はメール確認が必要です（Supabase 側の設定に従います）。ログインすると、対戦終了時にログが自動でクラウドにも保存されます。未ログインでも今までどおりこの端末に保存されます。</p>' +
+      '<p style="margin:8px 0 0;font-size:12.5px;color:var(--muted)">新規登録はメール確認が必要です（Supabase 側の設定に従います）。ログインすると、対戦終了時にログが自動でクラウドにも保存されます。未ログインでも今までどおりこの端末に保存されます。パスワードを忘れた場合は、メールアドレスを入力して「パスワードを忘れた場合」を押すと再設定メールが届きます。</p>' +
+    '</div>' +
+    '<div id="cloudRecovery" class="hidden">' +
+      '<p style="margin:0 0 10px;font-size:13px">パスワード再設定リンクから戻りました。新しいパスワードを入力してください。</p>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<input type="password" id="cloudNewPassword" placeholder="新しいパスワード" autocomplete="new-password" ' +
+          'style="flex:1;min-width:200px;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel,#fff);color:inherit">' +
+        '<button class="btn primary" id="cloudSetPasswordBtn" type="button" style="min-height:44px">パスワードを設定する</button>' +
+      '</div>' +
+      '<p style="margin:8px 0 0;font-size:12.5px;color:var(--muted)">パスワードの長さ等の要件は Supabase 側の設定に従います（既定では6文字以上）。</p>' +
     '</div>' +
     '<div id="cloudLoggedIn" class="hidden">' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
@@ -81,9 +95,18 @@
   var statusEl = document.getElementById('cloudStatus');
   var loggedOutEl = document.getElementById('cloudLoggedOut');
   var loggedInEl = document.getElementById('cloudLoggedIn');
+  var recoveryEl = document.getElementById('cloudRecovery');
   var syncNoteEl = document.getElementById('cloudSyncNote');
 
   function renderAuth() {
+    if (passwordRecovery) {
+      statusEl.textContent = 'パスワードの再設定中です。新しいパスワードを設定してください。';
+      loggedOutEl.classList.add('hidden');
+      loggedInEl.classList.add('hidden');
+      recoveryEl.classList.remove('hidden');
+      return;
+    }
+    recoveryEl.classList.add('hidden');
     if (session && session.user) {
       statusEl.textContent = 'ログイン中：' + (session.user.email || session.user.id);
       loggedOutEl.classList.add('hidden');
@@ -137,6 +160,44 @@
       if (res.error) { statusEl.textContent = 'Googleログイン失敗：' + res.error.message; }
     });
   });
+  document.getElementById('cloudResetBtn').addEventListener('click', function () {
+    var email = creds().email;
+    if (!email) { statusEl.textContent = '再設定メールを送るため、メールアドレスを入力してください。'; return; }
+    statusEl.textContent = '再設定メールを送信中…';
+    client.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + window.location.pathname
+    }).then(function (res) {
+      if (res.error) { statusEl.textContent = '再設定メールの送信に失敗しました：' + res.error.message; return; }
+      statusEl.textContent = '再設定メールを送信しました。メール内のリンクを開くと、この画面で新しいパスワードを設定できます。';
+    }, function (err) {
+      statusEl.textContent = '再設定メールの送信に失敗しました：' + (err && err.message ? err.message : 'network error');
+    });
+  });
+  document.getElementById('cloudSetPasswordBtn').addEventListener('click', function () {
+    var pw = document.getElementById('cloudNewPassword').value || '';
+    if (!pw) { statusEl.textContent = '新しいパスワードを入力してください。'; return; }
+    if (!session || !session.user) {
+      statusEl.textContent = '再設定セッションが確認できません。再設定メールのリンクを開き直してください。';
+      return;
+    }
+    statusEl.textContent = 'パスワードを設定中…';
+    client.auth.updateUser({ password: pw }).then(function (res) {
+      if (res.error) {
+        statusEl.textContent = 'パスワードの設定に失敗しました：' + res.error.message +
+          '（長さ等の要件を満たしているか確認してください）';
+        return;
+      }
+      passwordRecovery = false;
+      document.getElementById('cloudNewPassword').value = '';
+      // 再設定用トークンをURLハッシュに残さない
+      try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) { /* 無視 */ }
+      renderAuth();
+      statusEl.textContent = 'パスワードを設定しました。' +
+        (session && session.user ? 'ログイン中：' + (session.user.email || session.user.id) : '新しいパスワードでログインしてください。');
+    }, function (err) {
+      statusEl.textContent = 'パスワードの設定に失敗しました：' + (err && err.message ? err.message : 'network error');
+    });
+  });
   document.getElementById('cloudLogoutBtn').addEventListener('click', function () {
     client.auth.signOut().then(function () {
       session = null;
@@ -148,7 +209,8 @@
     session = (res.data && res.data.session) || null;
     renderAuth();
   });
-  client.auth.onAuthStateChange(function (_event, s) {
+  client.auth.onAuthStateChange(function (event, s) {
+    if (event === 'PASSWORD_RECOVERY') passwordRecovery = true;
     session = s || null;
     renderAuth();
   });
