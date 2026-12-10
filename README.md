@@ -44,9 +44,11 @@ window.POKEKA_SUPABASE = {
 };
 ```
 
-`js/config.js` は `.gitignore` で除外されているため、GitHub には上がらない。
-（Publishable key はブラウザに公開される前提のキーで、実際のアクセス制御は RLS で行う。
-それでもプロジェクトごとに差し替える運用として、リポジトリには雛形だけを置く。）
+`js/config.js` は GitHub リポジトリに含めて push すること。Vercel は
+リポジトリの内容だけを配信するので、config.js がリポジトリに無いと
+公開版ではクラウド連携セクション自体が表示されず、ローカル保存のみになる。
+（Publishable key はブラウザに公開される前提のキーで、実際のアクセス制御は
+RLS で行う。Secret keys / service_role キーは絶対に入れない。）
 
 ### 3. GitHub に push する
 

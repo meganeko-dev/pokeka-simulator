@@ -1,0 +1,319 @@
+{
+  "examples": [
+    {
+      "effectProgram": {
+        "schemaVersion": 1,
+        "steps": [
+          {
+            "count": {
+              "kind": "fixed",
+              "value": 3
+            },
+            "op": "draw"
+          }
+        ]
+      },
+      "id": "8.1-draw-3",
+      "section": "8.1",
+      "title": "N枚ドローする"
+    },
+    {
+      "effectProgram": {
+        "schemaVersion": 1,
+        "steps": [
+          {
+            "bind": "toDiscard",
+            "count": {
+              "kind": "fixed",
+              "value": 2
+            },
+            "from": {
+              "owner": "self",
+              "zone": "hand"
+            },
+            "op": "chooseCards",
+            "selectionRequirement": "mandatoryIfCandidates",
+            "skipIfNoCandidates": true
+          },
+          {
+            "cards": "$toDiscard",
+            "op": "discard"
+          }
+        ]
+      },
+      "id": "8.1-discard-2-from-hand",
+      "section": "8.1",
+      "title": "手札をN枚捨てる（捨てるカードは本人が選ぶ）"
+    },
+    {
+      "effectProgram": {
+        "schemaVersion": 1,
+        "steps": [
+          {
+            "cards": {
+              "owner": "self",
+              "selection": "auto",
+              "zone": "hand"
+            },
+            "op": "moveCards",
+            "to": "deck"
+          },
+          {
+            "op": "shuffleDeck",
+            "owner": "self"
+          },
+          {
+            "count": {
+              "kind": "fixed",
+              "value": 5
+            },
+            "op": "draw"
+          }
+        ]
+      },
+      "id": "8.1-shuffle-hand-and-draw-5",
+      "section": "8.1",
+      "title": "手札をすべて山札に戻してシャッフルし、その後N枚引く"
+    },
+    {
+      "costs": [
+        {
+          "count": {
+            "kind": "fixed",
+            "value": 2
+          },
+          "excludeSourceCard": true,
+          "from": "hand",
+          "kind": "discardCards"
+        }
+      ],
+      "effectProgram": {
+        "schemaVersion": 1,
+        "steps": [
+          {
+            "bind": "found",
+            "count": {
+              "kind": "upTo",
+              "value": 1
+            },
+            "filter": {
+              "category": "pokemon"
+            },
+            "op": "searchDeck",
+            "selectionRequirement": "optional",
+            "skipIfNoCandidates": false
+          },
+          {
+            "cards": "$found",
+            "op": "revealCards"
+          },
+          {
+            "cards": "$found",
+            "op": "moveCards",
+            "to": "hand"
+          },
+          {
+            "op": "shuffleDeck",
+            "owner": "self"
+          }
+        ]
+      },
+      "id": "8.2-ultra-ball",
+      "kind": "trainer_effect",
+      "section": "8.2",
+      "title": "ハイパーボール"
+    },
+    {
+      "effectProgram": {
+        "schemaVersion": 1,
+        "steps": [
+          {
+            "bind": "found",
+            "count": {
+              "kind": "upTo",
+              "value": 3
+            },
+            "filter": {
+              "category": "pokemon",
+              "isPokemonEx": true
+            },
+            "op": "searchDeck",
+            "selectionRequirement": "optional",
+            "skipIfNoCandidates": false
+          },
+          {
+            "cards": "$found",
+            "op": "revealCards"
+          },
+          {
+            "cards": "$found",
+            "op": "moveCards",
+            "to": "hand"
+          },
+          {
+            "op": "shuffleDeck",
+            "owner": "self"
+          }
+        ]
+      },
+      "id": "8.3-cyrano",
+      "kind": "trainer_effect",
+      "section": "8.3",
+      "title": "シアノ"
+    },
+    {
+      "declaration": {
+        "filter": {
+          "category": "energy",
+          "subCategory": "basic"
+        },
+        "kind": "hasCardInZone",
+        "owner": "self",
+        "zone": "hand"
+      },
+      "effectProgram": {
+        "schemaVersion": 1,
+        "steps": [
+          {
+            "bind": "energy",
+            "count": {
+              "kind": "fixed",
+              "value": 1
+            },
+            "filter": {
+              "category": "energy",
+              "subCategory": "basic"
+            },
+            "from": {
+              "owner": "self",
+              "zone": "hand"
+            },
+            "op": "chooseCards",
+            "selectionRequirement": "mandatoryIfCandidates",
+            "skipIfNoCandidates": true
+          },
+          {
+            "bind": "receivers",
+            "op": "choosePokemon",
+            "target": {
+              "max": 1,
+              "min": 1,
+              "owner": "self",
+              "selection": "byActor",
+              "selectionRequirement": "mandatoryIfCandidates",
+              "skipIfNoCandidates": true,
+              "zone": "field"
+            }
+          },
+          {
+            "op": "forEach",
+            "items": "$receivers",
+            "bind": "receiver",
+            "steps": [
+              {
+                "op": "attachEnergy",
+                "cards": "$energy",
+                "toPokemon": "$receiver"
+              }
+            ]
+          },
+          {
+            "count": {
+              "kind": "fixed",
+              "value": 1
+            },
+            "op": "draw"
+          }
+        ]
+      },
+      "id": "8.4-ability-concept",
+      "kind": "ability",
+      "section": "8.4",
+      "title": "特性の概念例（基本エネルギーをつけて1枚引く）",
+      "trigger": {
+        "type": "activated"
+      },
+      "usageLimit": {
+        "max": 1,
+        "period": "turn",
+        "scope": "sourceInstance"
+      }
+    },
+    {
+      "costs": [
+        {
+          "energy": {
+            "count": 2,
+            "types": [
+              "any"
+            ]
+          },
+          "kind": "energy"
+        }
+      ],
+      "damage": {
+        "base": 120,
+        "formula": null
+      },
+      "effectProgram": {
+        "schemaVersion": 1,
+        "steps": [
+          {
+            "bind": "benchTargets",
+            "op": "chooseTarget",
+            "target": {
+              "max": 1,
+              "min": 1,
+              "owner": "opponent",
+              "selection": "byActor",
+              "selectionRequirement": "mandatoryIfCandidates",
+              "skipIfNoCandidates": true,
+              "zone": "bench"
+            }
+          },
+          {
+            "op": "forEach",
+            "items": "$benchTargets",
+            "bind": "benchTarget",
+            "steps": [
+              {
+                "op": "placeDamageCounters",
+                "toPokemon": "$benchTarget",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "id": "8.5-attack-damage-plus-bench-counters",
+      "kind": "attack",
+      "section": "8.5",
+      "title": "ワザのダメージ＋追加効果の例"
+    },
+    {
+      "effectProgram": {
+        "schemaVersion": 1,
+        "steps": [
+          {
+            "count": {
+              "kind": "fixed",
+              "value": 1
+            },
+            "op": "draw"
+          }
+        ]
+      },
+      "id": "review-on-prize-taken",
+      "kind": "ability",
+      "section": "review",
+      "title": "サイド取得後に誘発する効果の登録例（レビュー追加）",
+      "trigger": {
+        "type": "on_prize_taken",
+        "window": "afterPrizeTaken"
+      },
+      "usageLimit": null
+    }
+  ],
+  "schemaVersion": 1,
+  "source": "カードDB・効果処理設計書 v1.2.3 第8章のJSON例。選択を伴うステップには selectionRequirement と skipIfNoCandidates を明示し、選択結果は0件の場合も含め常にリストとして束縛する。最後の1件はレビューで追加されたサイド取得後トリガーの登録例。"
+}

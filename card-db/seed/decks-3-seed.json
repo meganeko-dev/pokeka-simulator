@@ -1,0 +1,6869 @@
+{
+ "schemaVersion": 1,
+ "seedId": "decks-3-initial",
+ "source": "ポケカシミュレーター初期登録3デッキ（Basic Box／イルカマンex／ドラパルトex）の固有名61種。元データは index.html の PK／TRAINER_TXT／効果処理コード。設計書 v1.2.4 の形式に沿い、項目単位の確定状態（fieldStatus）を付す。未記録項目は推測で補っていない。 2026-12-10 課題9: ファイアローexの進化連鎖を閉じるため、ヤヤコマ（M6-060）／ヒノヤコマ（M6-061）を出典つきで追加し、固有名は63種となった（この2種は内蔵デッキ未収録で進化ルート専用）。",
+ "decisions": "ユーザー決定 D1〜D6（2026-12-08）およびドロンチ修正・ファイアローex仮置き（2026-12-06）を反映。 2026-12-08に別ルート（公式カードDB／TCGdex）で未確認項目の照合を実施し、確認できた項目を出典付きで更新した（詳細は seed-verification-report.md）。にげるコストの例外2種（メガガルーラex=3、オーガポンex（みどりのめん）=1）は公式値に修正した。 2026-12-08追補: 誤りだった「ケイコウオ」定義を、ユーザーが確定した「アクアスラッシュ」の版であるナミイルカ（TCGdex SV6-034）に置き換え、イルカマン系統の進化元も「ナミイルカ」に修正した（にげる1も公式値のため例外扱い）。 2026-12-08 AST化ラウンド: 設計書 v1.2.5 の語彙追加に基づき、公式テキスト確認済みだった行動の effectProgram 化（27件）と継続効果の宣言化（4件）、ダメージ式の反映（2件）を実施した（詳細は ast-conversion-report.md）。マイティチェンジのみ、状態引き継ぎを伴う入れ替えプリミティブが不足しているため AST 化を見送った。",
+ "definitions": [
+  {
+   "definitionId": "mega-kangaskhan-ex",
+   "revision": 1,
+   "name": "メガガルーラex",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 300,
+   "types": [
+    "colorless"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 3,
+   "prizeValue": 3,
+   "weakness": {
+    "type": "fighting",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": true,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-none-official",
+    "stage": "confirmed-official",
+    "evolvesFrom": "confirmed-none-or-unconfirmed",
+    "retreatCost": "confirmed-official-d2-exception",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed",
+    "attackAdditionalEffects": "confirmed-official"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: 公式カードDB（M1S 080/063）で抵抗力なし・たね・にげる3を確認。にげるコストはD2の例外として公式値3に修正した。",
+   "actions": [
+    "mega-kangaskhan-ex#a1",
+    "mega-kangaskhan-ex#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "official-card-db",
+     "cardId": "48466",
+     "set": "M1S",
+     "localId": "080",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/48466/regu/all",
+     "fields": [
+      "resistance",
+      "stage",
+      "retreatCost",
+      "attackText"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "meowth-ex",
+   "revision": 1,
+   "name": "ニャースex",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 170,
+   "types": [
+    "colorless"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 1,
+   "prizeValue": 2,
+   "weakness": {
+    "type": "fighting",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": true,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-none-tcgdex",
+    "stage": "confirmed-tcgdex",
+    "evolvesFrom": "confirmed-none-tcgdex",
+    "retreatCost": "confirmed-official-d2-exception",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex M3-061（ムニキスゼロ）で抵抗力なし・たね・特性「おくのてキャッチ」を確認。seedのワザ2件は公式のワザ（しっぽをまく）と一致しないため、ワザ追加効果は未確認のまま。",
+   "actions": [
+    "meowth-ex#a1",
+    "meowth-ex#a3"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "M3-061",
+     "set": "M3",
+     "localId": "061",
+     "url": "https://api.tcgdex.net/v2/ja/cards/M3-061",
+     "fields": [
+      "resistance",
+      "stage",
+      "ability",
+      "attackText",
+      "retreatCost"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "latias-ex",
+   "revision": 1,
+   "name": "ラティアスex",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 210,
+   "types": [
+    "psychic"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 2,
+   "prizeValue": 2,
+   "weakness": {
+    "type": "dark",
+    "modifier": "x2"
+   },
+   "resistance": {
+    "type": "fighting",
+    "amount": -30
+   },
+   "isPokemonEx": true,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-tcgdex",
+    "stage": "confirmed-tcgdex",
+    "evolvesFrom": "confirmed-none-or-unconfirmed",
+    "retreatCost": "confirmed-official-d2-exception",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed",
+    "attackAdditionalEffects": "confirmed-tcgdex"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。 2026-12-08照合: TCGdex（SV7a-019 楽園ドラゴーナ）で確認。アプリのHP280・ドラゴン・ドラゴンスパーク（炎＋超／120）は、スカイラインを持つラティアスex（HP210・超、むげんのやいば超超無／200）とは別物で、メガラティアスex（M1S、HP280・ドラゴン・特性なし、ワザはひるがえす40／ミラージュインパルス300）とも一致しない。公式値に修正し、にげる2はD2の例外として記録。",
+   "actions": [
+    "latias-ex#a1",
+    "latias-ex#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV7a-019",
+     "set": "SV7a",
+     "localId": "019",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV7a-019",
+     "fields": [
+      "hp",
+      "types",
+      "weakness",
+      "resistance",
+      "stage",
+      "retreatCost",
+      "attackText",
+      "attackAdditionalEffect",
+      "ability"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "lillies-clefairy-ex",
+   "revision": 1,
+   "name": "リーリエのピッピex",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 190,
+   "types": [
+    "psychic"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 0,
+   "prizeValue": 2,
+   "weakness": {
+    "type": "metal",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": true,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-none-official",
+    "stage": "confirmed-official",
+    "evolvesFrom": "confirmed-none-or-unconfirmed",
+    "retreatCost": "user-decision-d2",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed-official",
+    "attackAdditionalEffects": "confirmed-official"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: 公式カードDB（SV9 033/100）で抵抗力なし・たね・特性「フェアリーゾーン」・ワザ「フルムーンロンド」のテキストを確認。",
+   "actions": [
+    "lillies-clefairy-ex#a1",
+    "lillies-clefairy-ex#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "official-card-db",
+     "cardId": "47041",
+     "set": "SV9",
+     "localId": "033",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/47041",
+     "fields": [
+      "resistance",
+      "stage",
+      "ability",
+      "attackText"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "ogerpon-teal-mask-ex",
+   "revision": 1,
+   "name": "オーガポンex（みどりのめん）",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 210,
+   "types": [
+    "grass"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 1,
+   "prizeValue": 2,
+   "weakness": {
+    "type": "fire",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": true,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-none-tcgdex",
+    "stage": "confirmed-tcgdex",
+    "evolvesFrom": "confirmed-none-or-unconfirmed",
+    "retreatCost": "confirmed-official-d2-exception",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed",
+    "attackAdditionalEffects": "confirmed-tcgdex"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV6-016（変幻の仮面）で抵抗力なし・たね・にげる1を確認。にげるコストはD2の例外として公式値1に修正した（アプリ内コメントの公式確認済み値とも一致）。 2026-12-09是正: エンジン接続（段階A）の照合で、prizeValue=1 と isPokemonEx=false が ex ポケモンのルール（サイド2枚）と自己申告（fieldStatus.prizeValue=confirmed-app-behavior、アプリの名前由来の既定値は2）にも反する記録ミスと判明したため、prizeValue=2／isPokemonEx=true に是正した。",
+   "actions": [
+    "ogerpon-teal-mask-ex#a1",
+    "ogerpon-teal-mask-ex#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV6-016",
+     "set": "SV6",
+     "localId": "016",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV6-016",
+     "fields": [
+      "resistance",
+      "stage",
+      "retreatCost",
+      "attackText"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "ogerpon-wellspring-mask-ex",
+   "revision": 1,
+   "name": "オーガポンex（いどのめん）",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 210,
+   "types": [
+    "water"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 0,
+   "prizeValue": 2,
+   "weakness": {
+    "type": "lightning",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": true,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-none-tcgdex",
+    "stage": "confirmed-tcgdex",
+    "evolvesFrom": "confirmed-none-or-unconfirmed",
+    "retreatCost": "user-decision-d2",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed-none-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV6-038（変幻の仮面）で抵抗力なし・たね・特性なしを確認。 2026-12-09是正: エンジン接続（段階A）の照合で、prizeValue=1 と isPokemonEx=false が ex ポケモンのルール（サイド2枚）と自己申告（fieldStatus.prizeValue=confirmed-app-behavior、アプリの名前由来の既定値は2）にも反する記録ミスと判明したため、prizeValue=2／isPokemonEx=true に是正した。",
+   "actions": [
+    "ogerpon-wellspring-mask-ex#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV6-038",
+     "set": "SV6",
+     "localId": "038",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV6-038",
+     "fields": [
+      "resistance",
+      "stage",
+      "ability",
+      "attackText"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "talonflame-ex",
+   "revision": 1,
+   "name": "ファイアローex",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "stage2",
+   "hp": 280,
+   "types": [
+    "colorless"
+   ],
+   "evolvesFrom": "ヒノヤコマ",
+   "retreatCost": 0,
+   "prizeValue": 2,
+   "weakness": {
+    "type": "lightning",
+    "modifier": "x2"
+   },
+   "resistance": {
+    "type": "fighting",
+    "amount": -30
+   },
+   "isPokemonEx": true,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-tcgdex",
+    "stage": "confirmed",
+    "evolvesFrom": "confirmed",
+    "retreatCost": "user-decision-d2",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08追補: TCGdex M6-062（ストームエメラルダ 062/076）で照合し、アプリ・seedの値が公式と全面的に食い違うことが確定したため公式値に修正した。HP260→280、抵抗力 闘-30 を追加、特性「エキサイトダイブ」を追加、ワザは「ツメできりさく110」「クローハント0」の2件を廃し「かぎづめハント（無色×2／150・山札から好きなカードを2枚まで手札に加える）」の1件に置き換えた。にげる0は公式と一致。",
+   "actions": [
+    "talonflame-ex#a2",
+    "talonflame-ex#a3"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "M6-062",
+     "set": "M6",
+     "localId": "062",
+     "url": "https://api.tcgdex.net/v2/ja/cards/M6-062",
+     "fields": [
+      "hp",
+      "resistance",
+      "stage",
+      "ability",
+      "attackText",
+      "retreatCost"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "koraidon-ex",
+   "revision": 1,
+   "name": "コライドンex",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 230,
+   "types": [
+    "fighting"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 0,
+   "prizeValue": 2,
+   "weakness": {
+    "type": "psychic",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": true,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-none-official",
+    "stage": "confirmed-official",
+    "evolvesFrom": "confirmed-none-or-unconfirmed",
+    "retreatCost": "user-decision-d2",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed-official",
+    "attackAdditionalEffects": "confirmed-official"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: 公式カードDB（SV1S 050/078）で抵抗力なし・たね・特性「ディノクライ」を確認。なお公式のワイルドインパクトは220ダメージで、seedの150とは異なる（ダメージ値は今回の照合対象外のため変更しない）。",
+   "actions": [
+    "koraidon-ex#a1",
+    "koraidon-ex#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "official-card-db",
+     "cardId": "42596",
+     "set": "SV1S",
+     "localId": "050",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/42596/regu/all",
+     "fields": [
+      "resistance",
+      "stage",
+      "ability",
+      "attackText"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "raging-bolt-ex",
+   "revision": 1,
+   "name": "タケルライコex",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 240,
+   "types": [
+    "dragon"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 3,
+   "prizeValue": 2,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": true,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-none-tcgdex",
+    "stage": "confirmed-tcgdex",
+    "evolvesFrom": "confirmed-none-tcgdex",
+    "retreatCost": "confirmed-official-d2-exception",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed-none-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV5K-053（ワイルドフォース）で抵抗力なし・たね・特性なしを確認。seedのワザ2件は公式のワザ（はじけるほうこう／きょくらいごう）と一致しないため、ワザ追加効果は未確認のまま。",
+   "actions": [
+    "raging-bolt-ex#a1",
+    "raging-bolt-ex#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV5K-053",
+     "set": "SV5K",
+     "localId": "053",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV5K-053",
+     "fields": [
+      "resistance",
+      "stage",
+      "ability",
+      "attackText",
+      "retreatCost"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "fezandipiti-ex",
+   "revision": 1,
+   "name": "キチキギスex",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 210,
+   "types": [
+    "dark"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 1,
+   "prizeValue": 2,
+   "weakness": {
+    "type": "fighting",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": true,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-none-official",
+    "stage": "confirmed-official",
+    "evolvesFrom": "confirmed-none-tcgdex",
+    "retreatCost": "confirmed-official-d2-exception",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed",
+    "attackAdditionalEffects": "confirmed-tcgdex"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: 公式カードDB（SV6a 038/064）で抵抗力なし・たねを確認。公式のワザ名は「クルーエルアロー」で、seedの「くるいえぐる」とは一致しないため、ワザ追加効果は未確認のまま。 2026-12-11照合: TCGdex SV6a-038で特性「さかてにとる」の公式テキストを確定した。誘発型ではなく、前の相手の番に自分のポケモンがきぜつしていたなら自分の番に1回使える起動型であり、この番すでに別の「さかてにとる」を使っていたなら使えない。",
+   "actions": [
+    "fezandipiti-ex#a1",
+    "fezandipiti-ex#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "official-card-db",
+     "cardId": "45913",
+     "set": "SV6a",
+     "localId": "038",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/45913",
+     "fields": [
+      "resistance",
+      "stage"
+     ]
+    },
+    {
+     "source": "tcgdex",
+     "cardId": "SV6a-038",
+     "set": "SV6a",
+     "localId": "038",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV6a-038",
+     "fields": [
+      "abilityText",
+      "attackText",
+      "retreatCost"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "chien-pao",
+   "revision": 1,
+   "name": "パオジアン",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 120,
+   "types": [
+    "water"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 1,
+   "prizeValue": 1,
+   "weakness": {
+    "type": "metal",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-none-tcgdex",
+    "stage": "confirmed-tcgdex",
+    "evolvesFrom": "confirmed-none-tcgdex",
+    "retreatCost": "confirmed-official-d2-exception",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed",
+    "attackAdditionalEffects": "confirmed-tcgdex"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV8-032（超電ブレイカー）で抵抗力なし・たねを確認。なお公式の特性名は「ゆきにしずめる」で、効果（手札からベンチに出したとき、場のスタジアムをトラッシュ）はseedの「わざわいのつるぎ」と同一だが名称が異なる。",
+   "actions": [
+    "chien-pao#a1",
+    "chien-pao#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV8-032",
+     "set": "SV8",
+     "localId": "032",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV8-032",
+     "fields": [
+      "resistance",
+      "stage",
+      "ability",
+      "attackText",
+      "retreatCost"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "tapu-koko-ex",
+   "revision": 1,
+   "name": "カプ・コケコex",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 200,
+   "types": [
+    "lightning"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 0,
+   "prizeValue": 2,
+   "weakness": {
+    "type": "fighting",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": true,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-none-official",
+    "stage": "confirmed-official",
+    "evolvesFrom": "confirmed-none-or-unconfirmed",
+    "retreatCost": "user-decision-d2",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed-none-official",
+    "attackAdditionalEffects": "confirmed-official"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: 公式カードDB（スタートデッキGenerations SVM 046/175、HP200）で抵抗力なし・たね・特性なしを確認。TCGdexにはSVM収録版が無いため公式DBを出典とする。",
+   "actions": [
+    "tapu-koko-ex#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "official-card-db",
+     "cardId": "46500",
+     "set": "SVM",
+     "localId": "046",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/46500",
+     "fields": [
+      "resistance",
+      "stage",
+      "ability",
+      "attackText"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "iron-leaves-ex",
+   "revision": 1,
+   "name": "テツノイサハex",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 220,
+   "types": [
+    "grass"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 1,
+   "prizeValue": 2,
+   "weakness": {
+    "type": "fire",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": true,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-none-tcgdex",
+    "stage": "confirmed-tcgdex",
+    "evolvesFrom": "confirmed-none-tcgdex",
+    "retreatCost": "confirmed-official-d2-exception",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV5M-016（サイバージャッジ）で抵抗力なし・たね・特性「ラピッドバーニア」を確認。seedのワザ2件は公式のワザ（プリズムエッジ）と一致しないため、ワザ追加効果は未確認のまま。",
+   "actions": [
+    "iron-leaves-ex#a1",
+    "iron-leaves-ex#a3"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV5M-016",
+     "set": "SV5M",
+     "localId": "016",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV5M-016",
+     "fields": [
+      "resistance",
+      "stage",
+      "ability",
+      "attackText",
+      "retreatCost"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "finizen",
+   "revision": 1,
+   "name": "ナミイルカ",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 70,
+   "types": [
+    "water"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 1,
+   "prizeValue": 1,
+   "weakness": {
+    "type": "lightning",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed-tcgdex",
+    "types": "confirmed-tcgdex",
+    "weakness": "confirmed-tcgdex",
+    "resistance": "confirmed-none-tcgdex",
+    "stage": "confirmed-tcgdex",
+    "evolvesFrom": "confirmed-none-or-unconfirmed",
+    "retreatCost": "confirmed-official-d2-exception",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed-none-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex"
+   },
+   "sourceNote": "2026-12-08置き換え: 従来の「ケイコウオ」（HP60・たいあたり水/10）は誤りだった。公式のイルカマン系統の進化元はナミイルカであり、ケイコウオはルミネオンへ進化する別種。ユーザーが知人の採用版を「アクアスラッシュ」の版と確定したため、TCGdex SV6-034（変幻の仮面）で全文を確認し、その値に置き換えた（HP70・水・たね・弱点 雷×2・抵抗力なし・にげる1・特性なし・アクアスラッシュ 水/30）。にげる1は公式確認済みのため D2 の例外として記録する。",
+   "actions": [
+    "finizen#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV6-034",
+     "set": "SV6",
+     "localId": "034",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV6-034",
+     "fields": [
+      "hp",
+      "types",
+      "weakness",
+      "resistance",
+      "stage",
+      "retreatCost",
+      "ability",
+      "attackText",
+      "attackAdditionalEffect"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "palafin-shift",
+   "revision": 1,
+   "name": "イルカマン（変化）",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "stage1",
+   "hp": 100,
+   "types": [
+    "water"
+   ],
+   "evolvesFrom": "ナミイルカ",
+   "retreatCost": 1,
+   "prizeValue": 1,
+   "weakness": {
+    "type": "lightning",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-none-tcgdex",
+    "stage": "confirmed",
+    "evolvesFrom": "confirmed",
+    "retreatCost": "confirmed-official-d2-exception",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV6-035（変幻の仮面）で抵抗力なし・特性「マイティチェンジ」を確認。公式の進化元は「ナミイルカ」で、seedの「ケイコウオ」とは異なる。公式のワザは「スプラッシュ」（水・無色／30）で、seedのアクアジェットとは一致しないため、ワザ追加効果は未確認のまま。 2026-12-08追補: 進化元は「ナミイルカ」に修正済み（ケイコウオ定義はナミイルカ SV6-034 に置き換えた）。 2026-12-08追補: TCGdex SV6-035で全文を確認。ワザは「スプラッシュ」（水＋無色／30、追加効果なし）で、seedのアクアジェット（水×2／70）とは名称・コスト・ダメージが不一致。にげる1も公式値のためD2の例外として記録。",
+   "actions": [
+    "palafin-shift#a1",
+    "palafin-shift#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV6-035",
+     "set": "SV6",
+     "localId": "035",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV6-035",
+     "fields": [
+      "resistance",
+      "ability",
+      "retreatCost",
+      "attackText",
+      "attackAdditionalEffect"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "palafin",
+   "revision": 1,
+   "name": "イルカマン",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "stage1",
+   "hp": 150,
+   "types": [
+    "water"
+   ],
+   "evolvesFrom": "ナミイルカ",
+   "retreatCost": 2,
+   "prizeValue": 1,
+   "weakness": {
+    "type": "lightning",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-none-tcgdex",
+    "stage": "confirmed",
+    "evolvesFrom": "confirmed",
+    "retreatCost": "confirmed-official-d2-exception",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed-none-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: HP150・水タイプ・弱点雷に一致する TCGdex M5-021 は抵抗力なし・特性なし。seedのジェットパンチ（水×2／80）に完全一致する収録版は特定できていないため、ワザ追加効果は未確認のまま。 2026-12-08追補: ユーザーが知人の採用版を SV5K-023（ワイルドフォース）と確定したため、TCGdex SV5K-023 で全文を確認し公式値に修正した。ワザは「ヴァンガードパンチ」（水／130、追加効果「このポケモンにも、のっているダメカンの数×10ダメージ」）と「ダブルアタック」（水＋無色＋無色／オモテの数×90、コイン2回）で、seedのジェットパンチ（水×2／80）に一致する公式版はない。にげる2も公式値のためD2の例外として記録。",
+   "actions": [
+    "palafin#a1",
+    "palafin#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV5K-023",
+     "set": "SV5K",
+     "localId": "023",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV5K-023",
+     "fields": [
+      "resistance",
+      "ability",
+      "retreatCost",
+      "attackText",
+      "attackAdditionalEffect"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "palafin-ex",
+   "revision": 1,
+   "name": "イルカマンex",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "stage1",
+   "hp": 340,
+   "types": [
+    "water"
+   ],
+   "evolvesFrom": "ナミイルカ",
+   "retreatCost": 2,
+   "prizeValue": 2,
+   "weakness": {
+    "type": "lightning",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": true,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-none-tcgdex",
+    "stage": "confirmed",
+    "evolvesFrom": "confirmed",
+    "retreatCost": "confirmed-official-d2-exception",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV6-036（変幻の仮面）で抵抗力なし・特性「マイティソウル」を確認。公式のワザは「ギガインパクト」（水1／250）で、seedのヒーロープレスとは名称・コストが一致しないため、ワザ追加効果は未確認のまま。 2026-12-08追補: TCGdex SV6-036で全文を確認。ワザは「ギガインパクト」（水×1／250、追加効果「次の自分の番、このポケモンはワザが使えない。」）で、seedのヒーロープレス（水×3）とは名称・コストが不一致。にげる2も公式値のためD2の例外として記録。",
+   "actions": [
+    "palafin-ex#a1",
+    "palafin-ex#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV6-036",
+     "set": "SV6",
+     "localId": "036",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV6-036",
+     "fields": [
+      "resistance",
+      "ability",
+      "retreatCost",
+      "attackText",
+      "attackAdditionalEffect"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "dunsparce",
+   "revision": 1,
+   "name": "ノコッチ",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 60,
+   "types": [
+    "colorless"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 0,
+   "prizeValue": 1,
+   "weakness": {
+    "type": "fighting",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed-tcgdex",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-none-tcgdex",
+    "stage": "confirmed-tcgdex",
+    "evolvesFrom": "confirmed-none-tcgdex",
+    "retreatCost": "user-decision-d2",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed-none-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: 公式の「ノコッチ」（Dunsparce）はHP50〜70、「ノココッチ」（Dudunsparce）は1進化HP140であり、seedの「たね・HP120・ころがる30」に一致する収録版は無い。特定できないため各項目は未確認のまま。 2026-12-08 特定ラウンド2: イルカマン練習用デッキの進化ラインは公式には ノコッチ（SV5K-056）→ノココッチ（SV5K-057）。アプリ／seed の「ノココッチ HP120・ころがる」はどの公式版とも一致しない。にげる0は公式値とも一致する（D2の記録はそのまま）。",
+   "actions": [
+    "dunsparce#a1",
+    "dunsparce#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV5K-056",
+     "set": "SV5K",
+     "localId": "056",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV5K-056",
+     "fields": [
+      "hp",
+      "resistance",
+      "stage",
+      "ability",
+      "attackText"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "dudunsparce",
+   "revision": 1,
+   "name": "ノココッチ",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "stage1",
+   "hp": 140,
+   "types": [
+    "colorless"
+   ],
+   "evolvesFrom": "ノコッチ",
+   "retreatCost": 3,
+   "prizeValue": 1,
+   "weakness": {
+    "type": "fighting",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed-tcgdex",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-none-tcgdex",
+    "stage": "confirmed",
+    "evolvesFrom": "confirmed",
+    "retreatCost": "confirmed-official-d2-exception",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: 公式のノココッチは1進化HP140（特性「にげあしドロー」を持つ版もある）で、seedのHP160・のしかかり80に一致する収録版は無い。特定できないため各項目は未確認のまま。 2026-12-08 特定ラウンド2: TCGdex SV5K-057 で全文確認。アプリ／seed の「ノココッチ（進化） HP160・のしかかり」はどの公式版とも一致しない。",
+   "actions": [
+    "dudunsparce#a1",
+    "dudunsparce#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV5K-057",
+     "set": "SV5K",
+     "localId": "057",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV5K-057",
+     "fields": [
+      "hp",
+      "resistance",
+      "stage",
+      "ability",
+      "attackText",
+      "retreatCost"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "budew",
+   "revision": 1,
+   "name": "スボミー",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 30,
+   "types": [
+    "grass"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 0,
+   "prizeValue": 1,
+   "weakness": {
+    "type": "fire",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-none-official",
+    "stage": "confirmed-official",
+    "evolvesFrom": "confirmed-none-or-unconfirmed",
+    "retreatCost": "user-decision-d2",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed-none-official",
+    "attackAdditionalEffects": "confirmed-tcgdex"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: 公式カードDB（SV8a 001/187）で抵抗力なし・たね・特性なしを確認。公式のワザ名は「むずむずかふん」で、seedの「いたずら」とは一致しないため、ワザ追加効果は未確認のまま。",
+   "actions": [
+    "budew#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "official-card-db",
+     "cardId": "46849",
+     "set": "SV8a",
+     "localId": "001",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/46849/regu/XY",
+     "fields": [
+      "resistance",
+      "stage",
+      "ability"
+     ]
+    },
+    {
+     "source": "tcgdex",
+     "cardId": "SV8a-001",
+     "set": "SV8a",
+     "localId": "001",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV8a-001",
+     "fields": [
+      "attackText"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "drakloak",
+   "revision": 1,
+   "name": "ドロンチ",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "stage1",
+   "hp": 90,
+   "types": [
+    "dragon"
+   ],
+   "evolvesFrom": "ドラメシヤ",
+   "retreatCost": 1,
+   "prizeValue": 1,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-none-tcgdex",
+    "stage": "confirmed-user-decision",
+    "evolvesFrom": "confirmed-user-decision",
+    "retreatCost": "confirmed-official-d2-exception",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV6-080（変幻の仮面）で抵抗力なし・特性「ていさつしれい」を確認。ていさつしれいはドラパルトexではなくドロンチの特性であり、seedの帰属を修正した。公式のワザは「リューズヘッド」で、seedのひっかくとは一致しないため、ワザ追加効果は未確認のまま。",
+   "actions": [
+    "drakloak#a1",
+    "drakloak#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV6-080",
+     "set": "SV6",
+     "localId": "080",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV6-080",
+     "fields": [
+      "resistance",
+      "ability",
+      "attackText",
+      "retreatCost"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "dreepy",
+   "revision": 1,
+   "name": "ドラメシヤ",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 70,
+   "types": [
+    "dragon"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 1,
+   "prizeValue": 1,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-none-tcgdex",
+    "stage": "confirmed-tcgdex",
+    "evolvesFrom": "confirmed-none-tcgdex",
+    "retreatCost": "confirmed-official-d2-exception",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed-none-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV6-079（変幻の仮面）で抵抗力なし・たね・特性なしを確認。公式のワザ（ちょっとうらむ／かみつく）はseedのたいあたりと一致しないため、ワザ追加効果は未確認のまま。",
+   "actions": [
+    "dreepy#a1",
+    "dreepy#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV6-079",
+     "set": "SV6",
+     "localId": "079",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV6-079",
+     "fields": [
+      "resistance",
+      "stage",
+      "ability",
+      "attackText",
+      "retreatCost"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "dragapult-ex",
+   "revision": 1,
+   "name": "ドラパルトex",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "stage2",
+   "hp": 320,
+   "types": [
+    "dragon"
+   ],
+   "evolvesFrom": "ドロンチ",
+   "retreatCost": 1,
+   "prizeValue": 2,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": true,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-none-tcgdex",
+    "stage": "confirmed",
+    "evolvesFrom": "confirmed",
+    "retreatCost": "confirmed-official-d2-exception",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed-none-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV6-081（変幻の仮面）で抵抗力なし・特性なしを確認。従来 seed にドラパルトexの特性として置かれていた「ていさつしれい」はドロンチ（SV6-080）の特性のため、行動定義をドロンチへ移し、ドラパルトex側は削除した。",
+   "actions": [
+    "dragapult-ex#a2",
+    "dragapult-ex#a3"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV6-081",
+     "set": "SV6",
+     "localId": "081",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV6-081",
+     "fields": [
+      "resistance",
+      "ability",
+      "attackText",
+      "retreatCost"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "pecharunt",
+   "revision": 1,
+   "name": "モモワロウ",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 80,
+   "types": [
+    "dark"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 1,
+   "prizeValue": 1,
+   "weakness": {
+    "type": "fighting",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-none-tcgdex",
+    "stage": "confirmed-tcgdex",
+    "evolvesFrom": "confirmed-none-or-unconfirmed",
+    "retreatCost": "confirmed-official-d2-exception",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-09照合: TCGdex日本語で非ex版は SV8-075（超電ブレイカー）／MC-490（スタートデッキ100）が同一値（HP80・特性もうどくしはい・ポイズンチェーン）、M2a-115（MEGAドリームex）は別値（さいごのくさり／もちラッシュ）、ex版はHP190。seedのHP110・どくしばり40に一致する版は無い。ドラパルトデッキのダメカン／どく戦術との適合と、同一値の版が2収録あることから SV8-075（MC-490と同一値）を採用。M2a-115は代替候補として残す。",
+   "actions": [
+    "pecharunt#a1",
+    "pecharunt#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV8-075",
+     "set": "SV8",
+     "localId": "075",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV8-075",
+     "fields": [
+      "resistance",
+      "stage",
+      "ability",
+      "attackText",
+      "retreatCost"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "munkidori",
+   "revision": 1,
+   "name": "マシマシラ",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 110,
+   "types": [
+    "psychic"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 1,
+   "prizeValue": 1,
+   "weakness": {
+    "type": "dark",
+    "modifier": "x2"
+   },
+   "resistance": {
+    "type": "fighting",
+    "amount": -30
+   },
+   "isPokemonEx": false,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-tcgdex",
+    "stage": "confirmed-tcgdex",
+    "evolvesFrom": "confirmed-none-tcgdex",
+    "retreatCost": "confirmed-official-d2-exception",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV6-055（変幻の仮面）で抵抗力（闘-30）・たね・特性「アドレナブレイン」を確認し、抵抗力を値として記録した。公式のワザは「サイコトリップ」（超・無色／60／こんらん）で、seedのサイコキネシスとは一致しないため、ワザ追加効果は未確認のまま。",
+   "actions": [
+    "munkidori#a1",
+    "munkidori#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV6-055",
+     "set": "SV6",
+     "localId": "055",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV6-055",
+     "fields": [
+      "resistance",
+      "stage",
+      "ability",
+      "attackText",
+      "retreatCost"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "moltres",
+   "revision": 1,
+   "name": "ファイヤー",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 120,
+   "types": [
+    "fire"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 1,
+   "prizeValue": 1,
+   "weakness": {
+    "type": "water",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed",
+    "types": "confirmed",
+    "weakness": "confirmed",
+    "resistance": "confirmed-none-tcgdex",
+    "stage": "confirmed-tcgdex",
+    "evolvesFrom": "confirmed-none-tcgdex",
+    "retreatCost": "confirmed-official-d2-exception",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed-none-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex"
+   },
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: HP120のファイヤーは複数存在し（SM7a-010、M2-014、M6a-006等）、seedのワザ構成（ほのおのつばさ炎1／30、フレアバーン炎・無色／90）に一致する収録版を特定できないため、抵抗力・特性は未確認のまま。 2026-12-08 特定ラウンド2: TCGdex M2-014 で全文確認。ドラパルトデッキでの役割（炎1個で みどりのめん オーガポンex を弱点で倒す）とも一致する: 「とうしのつばさ」は炎1／基本20、相手のバトルポケモンがexなら+90、弱点×2で220。アプリ／seed の「ほのおのつばさ30」「フレアバーン90」はどの公式版とも一致しない。",
+   "actions": [
+    "moltres#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "M2-014",
+     "set": "M2",
+     "localId": "014",
+     "url": "https://api.tcgdex.net/v2/ja/cards/M2-014",
+     "fields": [
+      "resistance",
+      "stage",
+      "ability",
+      "attackText",
+      "retreatCost"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "crispin",
+   "revision": 1,
+   "name": "アカマツ",
+   "category": "trainer",
+   "subCategory": "サポート",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed",
+    "officialText": "verified-tcgdex",
+    "effect": "draft"
+   },
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。 2026-12-10 公式照合（TCGdex SV7-097）で確定し、AST化した。アプリ要約・本体の名前分岐実装（山札から基本エネルギー2枚をバトル場へ付ける）は公式と異なる（異なるタイプ2枚まで／1枚は手札・残りを付着／相手に見せる／山札を切る）ため、カタログプログラム側を正として接続し、本体分岐より優先する。「ちがうタイプ」は searchDeck を2回に分け、2回目に excludeTypesOf（v1.2.9）を指定して表す。1枚目=手札用・2枚目=付着用という分割は、選べる結果の集合として公式テキストと等価。",
+   "actions": [
+    "crispin#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV7-097",
+     "set": "SV7",
+     "localId": "097",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV7-097",
+     "fields": [
+      "officialText",
+      "effect"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "cyrano",
+   "revision": 1,
+   "name": "シアノ",
+   "category": "trainer",
+   "subCategory": "サポート",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed",
+    "officialText": "app-recorded-summary",
+    "effect": "draft"
+   },
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
+   "actions": [
+    "cyrano#a1"
+   ]
+  },
+  {
+   "definitionId": "bosss-orders",
+   "revision": 1,
+   "name": "ボスの指令",
+   "category": "trainer",
+   "subCategory": "サポート",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed",
+    "officialText": "app-recorded-summary",
+    "effect": "draft"
+   },
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
+   "actions": [
+    "bosss-orders#a1"
+   ]
+  },
+  {
+   "definitionId": "cryptomaniacs-deciphering",
+   "revision": 1,
+   "name": "暗号マニアの解読",
+   "category": "trainer",
+   "subCategory": "サポート",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed",
+    "officialText": "confirmed-tcgdex",
+    "effect": "draft"
+   },
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。 2026-12-08照合: TCGdex SV5M-067 で公式テキストを確認。 2026-12-10: 行動側は公式テキスト確定・プログラム作成済みでエンジン接続済みのため、定義側の placeholder 表記（未接続時代の残り）を draft にそろえた。",
+   "actions": [
+    "cryptomaniacs-deciphering#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV5M-067",
+     "set": "SV5M",
+     "localId": "067",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV5M-067",
+     "fields": [
+      "officialText"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "ultra-ball",
+   "revision": 1,
+   "name": "ハイパーボール",
+   "category": "trainer",
+   "subCategory": "グッズ",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed",
+    "officialText": "app-recorded-summary",
+    "effect": "draft"
+   },
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
+   "actions": [
+    "ultra-ball#a1"
+   ]
+  },
+  {
+   "definitionId": "energy-switch",
+   "revision": 1,
+   "name": "エネルギーつけかえ",
+   "category": "trainer",
+   "subCategory": "グッズ",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed",
+    "officialText": "verified-tcgdex",
+    "effect": "draft"
+   },
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。 2026-12-10 公式照合（TCGdex M5-103）で確定し、AST化・接続した。使用条件（別のポケモンが必要）は宣言要件 countAtLeast（場のポケモン2匹以上）で表す。付け替え先に元のポケモン自身が選ばれた場合は、エンジン側 moveEnergy のガードで移動しない。",
+   "actions": [
+    "energy-switch#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "M5-103",
+     "set": "M5",
+     "localId": "103",
+     "url": "https://api.tcgdex.net/v2/ja/cards/M5-103",
+     "fields": [
+      "officialText",
+      "effect"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "night-stretcher",
+   "revision": 1,
+   "name": "夜のタンカ",
+   "category": "trainer",
+   "subCategory": "グッズ",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed",
+    "officialText": "verified-tcgdex",
+    "effect": "draft"
+   },
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。 2026-12-10 公式照合（TCGdex SV6a-056）で確定し、AST化・接続した。",
+   "actions": [
+    "night-stretcher#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV6a-056",
+     "set": "SV6a",
+     "localId": "056",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV6a-056",
+     "fields": [
+      "officialText",
+      "effect"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "glass-trumpet",
+   "revision": 1,
+   "name": "ガラスのラッパ",
+   "category": "trainer",
+   "subCategory": "グッズ",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed",
+    "officialText": "verified-tcgdex",
+    "effect": "draft"
+   },
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。 2026-12-10 公式照合（TCGdex SV7-089）で確定し、AST化・接続した。アプリ要約（ベンチの無色ポケモンに付ける）は公式と異なる（対象はベンチポケモン全般、使用条件は自分の場にテラスタルがいること）。テラスタル判定はエンジン側の既存データ（本体 PK の terastal 属性。現行デッキではオーガポンex（みどりのめん）のみ記録あり）に依存する。",
+   "actions": [
+    "glass-trumpet#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV7-089",
+     "set": "SV7",
+     "localId": "089",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV7-089",
+     "fields": [
+      "officialText",
+      "effect"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "special-red-card",
+   "revision": 1,
+   "name": "スペシャルレッドカード",
+   "category": "trainer",
+   "subCategory": "グッズ",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed",
+    "officialText": "verified-tcgdex",
+    "effect": "draft"
+   },
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。 2026-12-10 公式照合で特定した。公式カードは「スペシャルレッドカード」（M4-072。ほか M4-106／M-P-142 も同文）。アプリ・seed の旧カード名は誤記と判断し、2026-12-11 にアプリ内デッキ定義の追随とあわせて公式名へ改名した。アプリ要約の使用条件（相手の手札が3枚以上）は公式（相手のサイド残り3枚以下）と異なるため、公式を正とした。使用条件は宣言要件 not(countAtLeast（相手サイド, 4)) で表す。「手札を切って山札の下にもどす」は moveCards の deckBottom（v1.2.9）で表し、手札内での切り直し自体は観測可能な差を生まないため省略した。",
+   "actions": [
+    "special-red-card#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "M4-072",
+     "set": "M4",
+     "localId": "072",
+     "url": "https://api.tcgdex.net/v2/ja/cards/M4-072",
+     "fields": [
+      "officialText",
+      "effect"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "unfair-stamp",
+   "revision": 1,
+   "name": "アンフェアスタンプ",
+   "category": "trainer",
+   "subCategory": "グッズ",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": true,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed",
+    "officialText": "verified-tcgdex",
+    "effect": "draft"
+   },
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。 2026-12-11 公式照合（TCGdex SV5a-053）で確定した。アプリ要約の使用条件（相手のポケモンがきぜつした直後に使える）は公式（前の相手の番に、自分のポケモンがきぜつしていなければ使えない）と異なるため、公式を正とした。使用条件は宣言要件 pokemonKoedOnOpponentPrevTurn（v1.2.11）で表す。ポケモンチェック中のきぜつは「前の相手の番」のきぜつに当たらず、使用条件を満たさない（公式コラムの裁定）。 trigger は on_prize_taken から played_from_hand へ是正した。",
+   "actions": [
+    "unfair-stamp#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV5a-053",
+     "set": "SV5a",
+     "localId": "053",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV5a-053",
+     "fields": [
+      "officialText",
+      "effect"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "poke-pad",
+   "revision": 1,
+   "name": "ポケパッド",
+   "category": "trainer",
+   "subCategory": "グッズ",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed",
+    "officialText": "app-recorded-summary",
+    "effect": "draft"
+   },
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
+   "actions": [
+    "poke-pad#a1"
+   ]
+  },
+  {
+   "definitionId": "buddy-buddy-poffin",
+   "revision": 1,
+   "name": "なかよしポフィン",
+   "category": "trainer",
+   "subCategory": "グッズ",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed",
+    "officialText": "app-recorded-summary",
+    "effect": "draft"
+   },
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
+   "actions": [
+    "buddy-buddy-poffin#a1"
+   ]
+  },
+  {
+   "definitionId": "switch",
+   "revision": 1,
+   "name": "スイッチ",
+   "category": "trainer",
+   "subCategory": "グッズ",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed",
+    "officialText": "app-recorded-summary",
+    "effect": "draft"
+   },
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
+   "actions": [
+    "switch#a1"
+   ]
+  },
+  {
+   "definitionId": "air-balloon",
+   "revision": 1,
+   "name": "ふうせん",
+   "category": "trainer",
+   "subCategory": "どうぐ",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed",
+    "officialText": "verified-tcgdex",
+    "effect": "draft",
+    "continuousEffect": "confirmed-tcgdex"
+   },
+   "sourceNote": "継続効果を含むカード。D4 決定により継続効果は今回の seed では placeholder。 2026-12-08 継続効果ラウンド: 公式テキストを TCGdex SV11B-082 で確認し、継続効果を正式なデータに引き上げた。",
+   "actions": [
+    "air-balloon#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV11B-082",
+     "set": "SV11B",
+     "localId": "082",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV11B-082",
+     "fields": [
+      "officialText",
+      "continuousEffect"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "great-catch-net",
+   "revision": 1,
+   "name": "グレートキャッチャーネット",
+   "category": "trainer",
+   "subCategory": "グッズ",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed",
+    "officialText": "app-recorded-summary",
+    "effect": "draft"
+   },
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
+   "actions": [
+    "great-catch-net#a1"
+   ]
+  },
+  {
+   "definitionId": "lillies-determination",
+   "revision": 1,
+   "name": "リーリエの決心",
+   "category": "trainer",
+   "subCategory": "サポート",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed",
+    "officialText": "app-recorded-summary",
+    "effect": "draft"
+   },
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
+   "actions": [
+    "lillies-determination#a1"
+   ]
+  },
+  {
+   "definitionId": "hilda",
+   "revision": 1,
+   "name": "トウコ",
+   "category": "trainer",
+   "subCategory": "サポート",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed",
+    "officialText": "app-recorded-summary",
+    "effect": "draft"
+   },
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
+   "actions": [
+    "hilda#a1"
+   ]
+  },
+  {
+   "definitionId": "haidai",
+   "revision": 1,
+   "name": "ハイダイ",
+   "category": "trainer",
+   "subCategory": "サポート",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed",
+    "officialText": "verified-tcgdex",
+    "effect": "draft"
+   },
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。 2026-12-10 公式照合（TCGdex SV7-099。SV7-125／MC-720 も同文）で確定し、AST化・接続した。アプリ要約（トラッシュの水エネルギーを3枚ポケモンにつける）は公式と全く異なる誤りで、公式は手札2枚を山札の下に戻して4枚引くサポート。使用条件（手札2枚を戻せること）は宣言要件 countAtLeast（手札2枚）で表し、エンジン側では使用したカード自身を除いて数える。「好きな順番」は選択順を保って山札の下へ置くことで近似する。",
+   "actions": [
+    "haidai#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV7-099",
+     "set": "SV7",
+     "localId": "099",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV7-099",
+     "fields": [
+      "officialText",
+      "effect"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "surfing-beach",
+   "revision": 1,
+   "name": "なみのりビーチ",
+   "category": "trainer",
+   "subCategory": "スタジアム",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed",
+    "officialText": "verified-tcgdex",
+    "effect": "draft",
+    "continuousEffect": "confirmed-tcgdex"
+   },
+   "sourceNote": "継続効果を含むカード。D4 決定により継続効果は今回の seed では placeholder。 2026-12-08 継続効果ラウンド: 公式テキストを TCGdex M4-112 で確認し、seed の要約の誤り（にげる無償化ではない）を正したうえで継続効果を正式なデータに引き上げた。",
+   "actions": [
+    "surfing-beach#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "M4-112",
+     "set": "M4",
+     "localId": "112",
+     "url": "https://api.tcgdex.net/v2/ja/cards/M4-112",
+     "fields": [
+      "officialText",
+      "subCategory",
+      "continuousEffect"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "area-zero-underdepths",
+   "revision": 1,
+   "name": "ゼロの大空洞",
+   "category": "trainer",
+   "subCategory": "スタジアム",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed",
+    "officialText": "verified-tcgdex",
+    "effect": "draft",
+    "continuousEffect": "confirmed-tcgdex"
+   },
+   "sourceNote": "継続効果を含むカード。D4 決定により継続効果は今回の seed では placeholder。 2026-12-08 継続効果ラウンド: 公式テキストを TCGdex SV7-102 で確認し、継続効果を正式なデータに引き上げた。",
+   "actions": [
+    "area-zero-underdepths#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV7-102",
+     "set": "SV7",
+     "localId": "102",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV7-102",
+     "fields": [
+      "officialText",
+      "continuousEffect"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "crushing-hammer",
+   "revision": 1,
+   "name": "クラッシュハンマー",
+   "category": "trainer",
+   "subCategory": "グッズ",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed",
+    "officialText": "verified-tcgdex",
+    "effect": "draft"
+   },
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。 2026-12-10 公式照合（TCGdex M5-104）で確定し、AST化・接続した。アプリ要約（特殊エネルギーをトラッシュ）は公式と異なり、対象は特殊エネルギーに限らずすべてのエネルギー。",
+   "actions": [
+    "crushing-hammer#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "M5-104",
+     "set": "M5",
+     "localId": "104",
+     "url": "https://api.tcgdex.net/v2/ja/cards/M5-104",
+     "fields": [
+      "officialText",
+      "effect"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "rosas-encouragement",
+   "revision": 1,
+   "name": "メイのはげまし",
+   "category": "trainer",
+   "subCategory": "サポート",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed",
+    "officialText": "verified-tcgdex",
+    "effect": "draft"
+   },
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。 2026-12-10 公式照合（TCGdex M3-075。M3-107／M3-115 も同名）で確定し、AST化・接続した。アプリ要約（トラッシュからポケモンとエネルギーを手札に戻す）は公式と全く異なる誤り。公式にはサイド条件と「2進化ポケモン1匹に基本エネルギー2枚まで」という対象指定がある。",
+   "actions": [
+    "rosas-encouragement#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "M3-075",
+     "set": "M3",
+     "localId": "075",
+     "url": "https://api.tcgdex.net/v2/ja/cards/M3-075",
+     "fields": [
+      "officialText",
+      "effect"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "pal-pad",
+   "revision": 1,
+   "name": "ともだちてちょう",
+   "category": "trainer",
+   "subCategory": "グッズ",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed",
+    "officialText": "verified-tcgdex",
+    "effect": "draft"
+   },
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。 2026-12-10 公式照合（TCGdex SV1S-069）で確定し、AST化・接続した（アプリ要約は「2枚まで」の上限が抜けていた）。",
+   "actions": [
+    "pal-pad#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV1S-069",
+     "set": "SV1S",
+     "localId": "069",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV1S-069",
+     "fields": [
+      "officialText",
+      "effect"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "judge",
+   "revision": 1,
+   "name": "ジャッジマン",
+   "category": "trainer",
+   "subCategory": "サポート",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed",
+    "officialText": "app-recorded-summary",
+    "effect": "draft"
+   },
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
+   "actions": [
+    "judge#a1"
+   ]
+  },
+  {
+   "definitionId": "counter-catcher",
+   "revision": 1,
+   "name": "カウンターキャッチャー",
+   "category": "trainer",
+   "subCategory": "グッズ",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed-tcgdex",
+    "officialText": "confirmed-tcgdex",
+    "effect": "placeholder"
+   },
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。 2026-12-08照合: TCGdex SV4M-059 で分類（グッズ）と公式テキストを確認。",
+   "actions": [
+    "counter-catcher#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV4M-059",
+     "set": "SV4M",
+     "localId": "059",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV4M-059",
+     "fields": [
+      "subCategory",
+      "officialText"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "team-rockets-watchtower",
+   "revision": 1,
+   "name": "ロケット団の監視塔",
+   "category": "trainer",
+   "subCategory": "スタジアム",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed-tcgdex",
+    "officialText": "confirmed-tcgdex",
+    "effect": "placeholder",
+    "continuousEffect": "placeholder-decided-d4"
+   },
+   "sourceNote": "継続効果を含むカード。D4 決定により継続効果は今回の seed では placeholder。 2026-12-08照合: 公式名は「ロケット団の監視塔」（SV10 096/098、スタジアム）。TCGdex SV10-096 で分類と公式テキストを確認。2026-12-11 に公式名へ改名した。継続効果のAST化はD4により対象外。",
+   "actions": [
+    "team-rockets-watchtower#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV10-096",
+     "set": "SV10",
+     "localId": "096",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV10-096",
+     "fields": [
+      "subCategory",
+      "officialText"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "risky-ruins",
+   "revision": 1,
+   "name": "危ない廃墟",
+   "category": "trainer",
+   "subCategory": "スタジアム",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed-official",
+    "officialText": "confirmed-tcgdex",
+    "effect": "placeholder",
+    "continuousEffect": "placeholder-decided-d4"
+   },
+   "sourceNote": "継続効果を含むカード。D4 決定により継続効果は今回の seed では placeholder。 2026-12-08照合: 公式名は「危ない廃墟」（M1L 063/063、スタジアム）。公式カードDBの詳細ページとTCGdex M1L-063で分類とテキストを確認。2026-12-11 に公式名へ改名した。継続効果のAST化はD4により対象外。",
+   "actions": [
+    "risky-ruins#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "M1L-063",
+     "set": "M1L",
+     "localId": "063",
+     "url": "https://api.tcgdex.net/v2/ja/cards/M1L-063",
+     "fields": [
+      "subCategory",
+      "officialText"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "basic-grass-energy",
+   "revision": 1,
+   "name": "基本草エネルギー",
+   "category": "energy",
+   "subCategory": "基本エネルギー",
+   "stage": null,
+   "hp": null,
+   "types": [
+    "grass"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "types": "confirmed",
+    "subCategory": "confirmed"
+   },
+   "sourceNote": "基本エネルギー。種別はアプリ内の名前推定とも一致（pre-seed-cleanup C2）。",
+   "actions": []
+  },
+  {
+   "definitionId": "basic-psychic-energy",
+   "revision": 1,
+   "name": "基本超エネルギー",
+   "category": "energy",
+   "subCategory": "基本エネルギー",
+   "stage": null,
+   "hp": null,
+   "types": [
+    "psychic"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "types": "confirmed",
+    "subCategory": "confirmed"
+   },
+   "sourceNote": "基本エネルギー。種別はアプリ内の名前推定とも一致（pre-seed-cleanup C2）。",
+   "actions": []
+  },
+  {
+   "definitionId": "basic-fighting-energy",
+   "revision": 1,
+   "name": "基本闘エネルギー",
+   "category": "energy",
+   "subCategory": "基本エネルギー",
+   "stage": null,
+   "hp": null,
+   "types": [
+    "fighting"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "types": "confirmed",
+    "subCategory": "confirmed"
+   },
+   "sourceNote": "基本エネルギー。種別はアプリ内の名前推定とも一致（pre-seed-cleanup C2）。",
+   "actions": []
+  },
+  {
+   "definitionId": "basic-lightning-energy",
+   "revision": 1,
+   "name": "基本雷エネルギー",
+   "category": "energy",
+   "subCategory": "基本エネルギー",
+   "stage": null,
+   "hp": null,
+   "types": [
+    "lightning"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "types": "confirmed",
+    "subCategory": "confirmed"
+   },
+   "sourceNote": "基本エネルギー。種別はアプリ内の名前推定とも一致（pre-seed-cleanup C2）。",
+   "actions": []
+  },
+  {
+   "definitionId": "basic-water-energy",
+   "revision": 1,
+   "name": "基本水エネルギー",
+   "category": "energy",
+   "subCategory": "基本エネルギー",
+   "stage": null,
+   "hp": null,
+   "types": [
+    "water"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "types": "confirmed",
+    "subCategory": "confirmed"
+   },
+   "sourceNote": "基本エネルギー。種別はアプリ内の名前推定とも一致（pre-seed-cleanup C2）。",
+   "actions": []
+  },
+  {
+   "definitionId": "basic-fire-energy",
+   "revision": 1,
+   "name": "基本炎エネルギー",
+   "category": "energy",
+   "subCategory": "基本エネルギー",
+   "stage": null,
+   "hp": null,
+   "types": [
+    "fire"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "types": "confirmed",
+    "subCategory": "confirmed"
+   },
+   "sourceNote": "基本エネルギー。種別はアプリ内の名前推定とも一致（pre-seed-cleanup C2）。",
+   "actions": []
+  },
+  {
+   "definitionId": "basic-darkness-energy",
+   "revision": 1,
+   "name": "基本悪エネルギー",
+   "category": "energy",
+   "subCategory": "基本エネルギー",
+   "stage": null,
+   "hp": null,
+   "types": [
+    "darkness"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "types": "confirmed",
+    "subCategory": "confirmed"
+   },
+   "sourceNote": "基本エネルギー。種別はアプリ内の名前推定とも一致（pre-seed-cleanup C2）。",
+   "actions": []
+  },
+  {
+   "definitionId": "bubble-water-energy",
+   "revision": 1,
+   "name": "バブル水エネルギー",
+   "category": "energy",
+   "subCategory": "特殊エネルギー",
+   "stage": null,
+   "hp": null,
+   "types": [
+    "water"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "types": "confirmed",
+    "subCategory": "confirmed-user-decision-d6",
+    "energyEffect": "confirmed-tcgdex"
+   },
+   "sourceNote": "現行アプリでは基本水エネルギーに吸収されている（A4-11）。D6 決定により特殊エネルギーとして分離する。 2026-12-08照合: TCGdex M4-082 で特殊エネルギーの効果テキストを確認。 2026-12-10: エンジン側で付着エネルギーをカード名・定義ID付きレコードとして保持し、特殊状態の予防・回復を接続した。",
+   "actions": [
+    "bubble-water-energy#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "M4-082",
+     "set": "M4",
+     "localId": "082",
+     "url": "https://api.tcgdex.net/v2/ja/cards/M4-082",
+     "fields": [
+      "energyEffect"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "fletchling",
+   "revision": 1,
+   "name": "ヤヤコマ",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 60,
+   "types": [
+    "colorless"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 1,
+   "prizeValue": 1,
+   "weakness": {
+    "type": "lightning",
+    "modifier": "x2"
+   },
+   "resistance": {
+    "type": "fighting",
+    "amount": -30
+   },
+   "isPokemonEx": false,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed-tcgdex",
+    "types": "confirmed-tcgdex",
+    "weakness": "confirmed-tcgdex",
+    "resistance": "confirmed-tcgdex",
+    "stage": "confirmed-tcgdex",
+    "evolvesFrom": "confirmed-none-tcgdex",
+    "retreatCost": "confirmed-tcgdex",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed-none-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex"
+   },
+   "sourceNote": "2026-12-10追加（第3層・課題9）: ファイアローexの進化連鎖（ヤヤコマ→ヒノヤコマ→ファイアローex）を定義上で閉じるため、ファイアローex（M6-062）と同一拡張「ストームエメラルダ（M6）」の版を TCGdex 日本語で特定して登録した新規定義（アプリ内蔵デッキには未収録で、進化ルート専用）。HP60・無色・たね・弱点 雷×2・抵抗力 闘-30・にげる1・特性なし。にげる1は公式値であり、D2の既定（未記録=0）ではなく公式確認済みの値として記録する。",
+   "actions": [
+    "fletchling#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "M6-060",
+     "set": "M6",
+     "localId": "060",
+     "url": "https://api.tcgdex.net/v2/ja/cards/M6-060",
+     "fields": [
+      "hp",
+      "types",
+      "weakness",
+      "resistance",
+      "stage",
+      "retreatCost",
+      "ability",
+      "attackText",
+      "attackAdditionalEffect"
+     ]
+    }
+   ]
+  },
+  {
+   "definitionId": "fletchinder",
+   "revision": 1,
+   "name": "ヒノヤコマ",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "stage1",
+   "hp": 80,
+   "types": [
+    "colorless"
+   ],
+   "evolvesFrom": "ヤヤコマ",
+   "retreatCost": 0,
+   "prizeValue": 1,
+   "weakness": {
+    "type": "lightning",
+    "modifier": "x2"
+   },
+   "resistance": {
+    "type": "fighting",
+    "amount": -30
+   },
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed-tcgdex",
+    "types": "confirmed-tcgdex",
+    "weakness": "confirmed-tcgdex",
+    "resistance": "confirmed-tcgdex",
+    "stage": "confirmed-tcgdex",
+    "evolvesFrom": "confirmed-tcgdex",
+    "retreatCost": "confirmed-tcgdex",
+    "prizeValue": "confirmed-app-behavior",
+    "ability": "confirmed-none-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex"
+   },
+   "sourceNote": "2026-12-10追加（第3層・課題9）: ファイアローex（M6-062）の evolvesFrom「ヒノヤコマ」の参照先が存在せず進化ルートが閉じていた（2026-12-06決定の「進化不能の仮置き」）ため、同一拡張「ストームエメラルダ（M6）」の版を TCGdex 日本語で特定して登録した新規定義。HP80・無色・1進化（ヤヤコマから）・弱点 雷×2・抵抗力 闘-30・にげる0・特性なし。にげる0は公式値（TCGdex で確認済み）。",
+   "actions": [
+    "fletchinder#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "M6-061",
+     "set": "M6",
+     "localId": "061",
+     "url": "https://api.tcgdex.net/v2/ja/cards/M6-061",
+     "fields": [
+      "hp",
+      "types",
+      "weakness",
+      "resistance",
+      "stage",
+      "evolvesFrom",
+      "retreatCost",
+      "ability",
+      "attackText",
+      "attackAdditionalEffect"
+     ]
+    }
+   ]
+  }
+ ],
+ "actions": [
+  {
+   "id": "mega-kangaskhan-ex#a1",
+   "revision": 1,
+   "definitionId": "mega-kangaskhan-ex",
+   "sortOrder": 1,
+   "kind": "ability",
+   "name": "おつかいダッシュ",
+   "officialText": "おつかいダッシュ：バトル場にいるなら、自分の番に1回、山札を2枚引く。別の「おつかいダッシュ」を使った番は使えない",
+   "officialTextStatus": "app-recorded",
+   "trigger": {
+    "type": "activated"
+   },
+   "usageLimit": {
+    "max": 1,
+    "period": "turn",
+    "scope": "abilityName"
+   },
+   "declaration": {
+    "kind": "zoneIs",
+    "who": "source",
+    "zone": "active"
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "draw",
+      "count": {
+       "kind": "fixed",
+       "value": 2
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "アプリ内 abilityKind:'otsukai' の専用分岐をAST化（pre-seed-cleanup A2-5）。バトル場にいることが宣言要件。"
+  },
+  {
+   "id": "mega-kangaskhan-ex#a2",
+   "revision": 1,
+   "definitionId": "mega-kangaskhan-ex",
+   "sortOrder": 2,
+   "kind": "attack",
+   "name": "マシンガンコンボ",
+   "officialText": "ウラが出るまでコインを投げ、オモテの数×50ダメージ追加。",
+   "officialTextStatus": "verified-official",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 3,
+      "types": [
+       "colorless",
+       "colorless",
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 200,
+    "formula": {
+     "op": "coinFlipUntilTails",
+     "perHeads": 50
+    }
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-official-formula",
+   "sourceNote": "ワザの追加効果はアプリ内未記録かつ未実装。公式照合は未完了のため、ダメージのみを記録し追加効果の有無は未確認とする。 ダメージ変動式は D1 決定によりデータ側の式で記録（pre-seed-cleanup A1）。 追加効果はダメージ変動式そのものであり、D1の formula（coinFlipUntilTails）で記録済み。"
+  },
+  {
+   "id": "meowth-ex#a1",
+   "revision": 1,
+   "definitionId": "meowth-ex",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "しっぽをまく",
+   "officialText": "このポケモンと、ついているすべてのカードを、手札にもどす。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 3,
+      "types": [
+       "colorless",
+       "colorless",
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 60,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "moveCards",
+      "cards": {
+       "owner": "self",
+       "zone": "attached",
+       "selection": "auto",
+       "attachedTo": "source"
+      },
+      "to": "hand"
+     },
+     {
+      "op": "moveCards",
+      "cards": "$self",
+      "to": "hand"
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "2026-12-08 特定ラウンド2: TCGdex M3-061 で全文確認。公式のワザは「しっぽをまく」1件のみで、アプリの「とっしん」「ねこのて」は公式に存在しない。「ねこのて」は本パッチで削除し、a1を「しっぽをまく」に置き換えた。手札に戻す効果のAST化は残課題。 2026-12-08 AST化: 付着カード（attachedTo: source）を先に手札へ戻し、続いて本体（$self）を手札へ戻す。"
+  },
+  {
+   "id": "latias-ex#a1",
+   "revision": 1,
+   "definitionId": "latias-ex",
+   "sortOrder": 1,
+   "kind": "ability",
+   "name": "スカイライン",
+   "officialText": "このポケモンがいるかぎり、自分のたねポケモン全員のにげるためのエネルギーは、すべてなくなる。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "continuous"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": {
+      "owner": "self",
+      "selection": "auto",
+      "zone": "field",
+      "filter": {
+       "stage": "basic"
+      }
+     },
+     "modify": {
+      "field": "retreatCost",
+      "operation": "setToZero"
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ],
+   "effectStatus": "draft",
+   "sourceNote": "にげる変更の継続効果。D4 により今回の seed では placeholder（宣言のみ）。 2026-12-08: continuousEffects の表現を設計書 7.1 の ContinuousEffect 形式に正規化した。D4 の決定により、にげる変更の継続効果としては placeholder のまま（宣言のみ）。 2026-12-08 継続効果ラウンド: TCGdex SV7a-019 で公式テキストを確認し、D4 で placeholder にしていた継続効果を正式なデータに引き上げた。継続効果の宣言（7.1形式）は前ラウンドで正規化済みのものをそのまま使う。"
+  },
+  {
+   "id": "latias-ex#a2",
+   "revision": 1,
+   "definitionId": "latias-ex",
+   "sortOrder": 2,
+   "kind": "attack",
+   "name": "むげんのやいば",
+   "officialText": "次の自分の番、このポケモンはワザが使えない。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 3,
+      "types": [
+       "psychic",
+       "psychic",
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 200,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "addModifier",
+      "effect": {
+       "kind": "prohibition",
+       "appliesTo": "$self",
+       "modify": {
+        "field": "attackUsage",
+        "operation": "prohibit"
+       },
+       "duration": "untilEndOfNextTurn"
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "TCGdex SV7a-019 で公式テキストを確認（2026-12-08）。「次の自分の番はワザが使えない」のAST化は残課題。 2026-12-08 AST化: 「次の自分の番、このポケモンはワザが使えない」は、addModifier で自分自身への prohibition（attackUsage）を duration: untilEndOfNextTurn（v1.2.5で追加）まで登録する形で表す。"
+  },
+  {
+   "id": "lillies-clefairy-ex#a1",
+   "revision": 1,
+   "definitionId": "lillies-clefairy-ex",
+   "sortOrder": 1,
+   "kind": "ability",
+   "name": "フェアリーゾーン",
+   "officialText": "このポケモンがいるかぎり、相手の場のポケモン全員の弱点は、すべて超タイプになる。［弱点は「×2」で計算する。］",
+   "officialTextStatus": "verified-official",
+   "trigger": {
+    "type": "continuous"
+   },
+   "usageLimit": null,
+   "effectProgram": null,
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": {
+      "owner": "opponent",
+      "selection": "auto",
+      "zone": "field"
+     },
+     "modify": {
+      "field": "weakness",
+      "operation": "setToType",
+      "value": {
+       "type": "psychic",
+       "modifier": "x2"
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ],
+   "effectStatus": "draft",
+   "sourceNote": "アプリ内では特性名のみ記録され、内容は未記録。公式照合は未完了のため効果は推測で補わない。 公式テキストを確認（2026-12-08）。弱点変更の継続効果のAST化は未実施。 2026-12-08: 常時特性（弱点の変更）のため pipeline 化せず、設計書 7.1 の continuousEffects として宣言した（相手の場のポケモン全員の弱点を超タイプ×2に変更）。effectProgram は null のまま。"
+  },
+  {
+   "id": "lillies-clefairy-ex#a2",
+   "revision": 1,
+   "definitionId": "lillies-clefairy-ex",
+   "sortOrder": 2,
+   "kind": "attack",
+   "name": "フルムーンロンド",
+   "officialText": "おたがいのベンチポケモンの数×20ダメージ追加。",
+   "officialTextStatus": "verified-official",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 1,
+      "types": [
+       "psychic"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 20,
+    "formula": {
+     "op": "addPerCount",
+     "per": 20,
+     "count": {
+      "kind": "pokemonInZone",
+      "side": "both",
+      "zone": "bench"
+     }
+    }
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-official-formula",
+   "sourceNote": "ワザの追加効果はアプリ内未記録かつ未実装。公式照合は未完了のため、ダメージのみを記録し追加効果の有無は未確認とする。 公式テキストはダメージ変動（おたがいのベンチ数×20）。seedの damage には formula 未反映のため、テキスト確認済み・式の反映は残課題として記録する。 2026-12-08 式化: 未反映だったダメージ変動を damage.formula の addPerCount（おたがいのベンチ数 × 20）で表した。"
+  },
+  {
+   "id": "ogerpon-teal-mask-ex#a1",
+   "revision": 1,
+   "definitionId": "ogerpon-teal-mask-ex",
+   "sortOrder": 1,
+   "kind": "ability",
+   "name": "みどりのまい",
+   "officialText": "みどりのまい：自分の番に1回、手札から基本草エネルギーを1枚選び、このポケモンにつけ、その後、山札を1枚引く",
+   "officialTextStatus": "app-recorded",
+   "trigger": {
+    "type": "activated"
+   },
+   "usageLimit": {
+    "max": 1,
+    "period": "turn",
+    "scope": "sourceInstance"
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseCards",
+      "bind": "energy",
+      "count": {
+       "kind": "fixed",
+       "value": 1
+      },
+      "filter": {
+       "category": "energy",
+       "subCategory": "basic",
+       "types": [
+        "grass"
+       ]
+      },
+      "from": {
+       "owner": "self",
+       "zone": "hand"
+      },
+      "selectionRequirement": "mandatoryIfCandidates",
+      "skipIfNoCandidates": true
+     },
+     {
+      "op": "attachEnergy",
+      "cards": "$energy",
+      "toPokemon": "$self"
+     },
+     {
+      "op": "draw",
+      "count": {
+       "kind": "fixed",
+       "value": 1
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "アプリ内 abilityKind:'midori' の専用分岐をAST化（A2-6）。usageLimit の scope はアプリ文面「自分の番に1回」からの仮置きで、公式確認は未実施。attachEnergy の toPokemon:'$self' は自分自身を指す予約参照で、エンジン接続時に確定する。"
+  },
+  {
+   "id": "ogerpon-teal-mask-ex#a2",
+   "revision": 1,
+   "definitionId": "ogerpon-teal-mask-ex",
+   "sortOrder": 2,
+   "kind": "attack",
+   "name": "まんようしぐれ",
+   "officialText": "おたがいのバトルポケモンについているエネルギーの数×30ダメージ追加。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 3,
+      "types": [
+       "grass",
+       "grass",
+       "grass"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 30,
+    "formula": {
+     "op": "addPerCount",
+     "per": 30,
+     "count": {
+      "kind": "attachedEnergyOnActive",
+      "side": "both"
+     }
+    }
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-formula",
+   "sourceNote": "ワザの追加効果はアプリ内未記録かつ未実装。公式照合は未完了のため、ダメージのみを記録し追加効果の有無は未確認とする。 ダメージ変動式は D1 決定によりデータ側の式で記録（pre-seed-cleanup A1）。 追加効果はダメージ変動式そのものであり、D1の formula（addPerCount）で記録済み。"
+  },
+  {
+   "id": "ogerpon-wellspring-mask-ex#a1",
+   "revision": 1,
+   "definitionId": "ogerpon-wellspring-mask-ex",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "げきりゅうポンプ",
+   "officialText": "のぞむなら、このポケモンについているエネルギーを3個選び、山札にもどして切る。その場合、相手のベンチポケモン1匹にも、120ダメージ。［ベンチは弱点・抵抗力を計算しない。］",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 3,
+      "types": [
+       "water",
+       "water",
+       "water"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 100,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "optional",
+      "steps": [
+       {
+        "op": "chooseCards",
+        "bind": "returnedEnergy",
+        "from": {
+         "owner": "self",
+         "zone": "attached",
+         "attachedTo": "source"
+        },
+        "filter": {
+         "category": "energy"
+        },
+        "count": {
+         "kind": "fixed",
+         "value": 3
+        },
+        "selectionRequirement": "mandatoryExact",
+        "skipIfNoCandidates": true
+       },
+       {
+        "op": "moveCards",
+        "cards": "$returnedEnergy",
+        "to": "deck"
+       },
+       {
+        "op": "shuffleDeck",
+        "owner": "self"
+       },
+       {
+        "op": "choosePokemon",
+        "bind": "benchTargets",
+        "target": {
+         "min": 1,
+         "max": 1,
+         "owner": "opponent",
+         "selection": "byActor",
+         "selectionRequirement": "mandatoryIfCandidates",
+         "skipIfNoCandidates": true,
+         "zone": "bench"
+        }
+       },
+       {
+        "op": "forEach",
+        "items": "$benchTargets",
+        "bind": "benchTarget",
+        "steps": [
+         {
+          "op": "damage",
+          "toPokemon": "$benchTarget",
+          "amount": {
+           "kind": "fixed",
+           "value": 120
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "ワザの追加効果はアプリ内未記録かつ未実装。公式照合は未完了のため、ダメージのみを記録し追加効果の有無は未確認とする。 公式テキストを確認（2026-12-08）。エネルギー3個の山札戻し＋ベンチダメージのAST化は残課題。なお公式のコストは水・無色・無色で、seed（水×3）とは異なる。 2026-12-08 AST化: 「のぞむなら」の全体を optional で包む。エネルギー3個の山札戻し（このポケモンに付いているもの、attachedTo: source）を実行した場合のみ、相手ベンチ1匹へ damage 120（ベンチへのダメージは弱点・抵抗力を計算しない、7.3）。"
+  },
+  {
+   "id": "talonflame-ex#a2",
+   "revision": 1,
+   "definitionId": "talonflame-ex",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "かぎづめハント",
+   "officialText": "のぞむなら、自分の山札から好きなカードを2枚まで選び、手札に加える。そして山札を切る。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 2,
+      "types": [
+       "colorless",
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 150,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "searchDeck",
+      "bind": "found",
+      "count": {
+       "kind": "upTo",
+       "value": 2
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": false
+     },
+     {
+      "op": "moveCards",
+      "cards": "$found",
+      "to": "hand"
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "self"
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "TCGdex M6-062 で公式テキストを確認（2026-12-08）。山札から2枚まで手札に加える効果のAST化は残課題。 2026-12-08 AST化: フィルタ無しの searchDeck（好きなカード）で2枚まで選び、手札に加えて山札を切る。相手への公開は公式テキストに無いため revealCards は入れない。"
+  },
+  {
+   "id": "talonflame-ex#a3",
+   "revision": 1,
+   "definitionId": "talonflame-ex",
+   "sortOrder": 2,
+   "kind": "ability",
+   "name": "エキサイトダイブ",
+   "officialText": "自分の番に、このカードが手札にあり、自分の場に{C}タイプの「メガシンカex」がいるなら、1回使える。このカードをベンチに出す。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "activated"
+   },
+   "usageLimit": {
+    "max": 1,
+    "period": "turn",
+    "scope": "sourceInstance"
+   },
+   "declaration": {
+    "kind": "exists",
+    "target": {
+     "owner": "self",
+     "selection": "auto",
+     "zone": "field",
+     "filter": {
+      "types": [
+       "colorless"
+      ],
+      "isPokemonEx": true,
+      "nameIncludes": "メガ"
+     }
+    }
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "moveCards",
+      "cards": "$self",
+      "to": "bench"
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "TCGdex M6-062 で公式テキストを確認（2026-12-08）。AST化は未実施。手札からの発動条件（無色タイプのメガシンカexが場にいること）はトリガー条件として未モデル化。 2026-12-08 AST化: 宣言要件は「自分の場に無色タイプのメガシンカexがいること」を exists で表した。性能定義にメガシンカ専用フラグが無いため、判定は types: colorless + isPokemonEx + nameIncludes: メガ の組み合わせで表す。「このカードが手札にあること」は、手札から発動する特性として行動自体の前提とする。本体は moveCards でこのカードをベンチに出す。"
+  },
+  {
+   "id": "koraidon-ex#a1",
+   "revision": 1,
+   "definitionId": "koraidon-ex",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "ワイルドインパクト",
+   "officialText": "次の自分の番、このポケモンはワザが使えない。",
+   "officialTextStatus": "verified-official",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 3,
+      "types": [
+       "fighting",
+       "fighting",
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 150,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "addModifier",
+      "effect": {
+       "kind": "prohibition",
+       "appliesTo": "$self",
+       "modify": {
+        "field": "attackUsage",
+        "operation": "prohibit"
+       },
+       "duration": "untilEndOfNextTurn"
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-official-ast-created",
+   "sourceNote": "ワザの追加効果はアプリ内未記録かつ未実装。公式照合は未完了のため、ダメージのみを記録し追加効果の有無は未確認とする。 公式テキストを確認（2026-12-08）。「次の自分の番はワザが使えない」のAST化は残課題。 2026-12-08 AST化: 「次の自分の番、このポケモンはワザが使えない」は、addModifier で自分自身への prohibition（attackUsage）を duration: untilEndOfNextTurn（v1.2.5で追加）まで登録する形で表す。"
+  },
+  {
+   "id": "raging-bolt-ex#a1",
+   "revision": 1,
+   "definitionId": "raging-bolt-ex",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "はじけるほうこう",
+   "officialText": "自分の手札をすべてトラッシュし、山札を6枚引く。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 1,
+      "types": [
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 0,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "discard",
+      "cards": {
+       "owner": "self",
+       "zone": "hand",
+       "selection": "auto"
+      }
+     },
+     {
+      "op": "draw",
+      "count": {
+       "kind": "fixed",
+       "value": 6
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "2026-12-08 特定ラウンド2: TCGdex SV5K-053 で全文確認。公式のワザは「はじけるほうこう」「きょくらいごう」で、アプリの「きょえんのつばさ」「バーストロアー」は公式に存在しない。手札トラッシュ＋ドローのAST化は残課題。 2026-12-08 AST化: 手札すべてを discard（auto）し、山札を6枚引く。"
+  },
+  {
+   "id": "raging-bolt-ex#a2",
+   "revision": 1,
+   "definitionId": "raging-bolt-ex",
+   "sortOrder": 2,
+   "kind": "attack",
+   "name": "きょくらいごう",
+   "officialText": "自分の場のポケモンについている基本エネルギーを好きなだけトラッシュし、その枚数×70ダメージ。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 2,
+      "types": [
+       "lightning",
+       "fighting"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 0,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseCards",
+      "bind": "trashedEnergy",
+      "bindCount": "trashedCount",
+      "from": {
+       "owner": "self",
+       "zone": "attached"
+      },
+      "filter": {
+       "category": "energy",
+       "subCategory": "基本エネルギー"
+      },
+      "count": {
+       "kind": "any"
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": true
+     },
+     {
+      "op": "discard",
+      "cards": "$trashedEnergy"
+     },
+     {
+      "op": "damage",
+      "target": {
+       "owner": "opponent",
+       "selection": "auto",
+       "zone": "active"
+      },
+      "amount": {
+       "kind": "perBoundVariable",
+       "per": 70,
+       "ref": "trashedCount"
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "2026-12-08 特定ラウンド2: ダメージは「トラッシュした基本エネルギーの枚数×70」。数える対象がプレイヤーの選択で決まるため damage.formula の既存語彙では表せず、base=70＋公式テキストで記録し、式化は残課題とする。 2026-12-08 AST化: ダメージは解決時の選択（自分の場の基本エネルギーを好きなだけトラッシュ）で決まるため damage.formula では表せず、effectProgram の damage ステップで表す。選んだ枚数は bindCount（v1.2.5）で数値として束縛し、amount: perBoundVariable（×70）でダメージにする。damage.base は 70（旧記録は1枚あたりの値）から 0 に改めた（ダメージ全量をプログラム側で表すため）。"
+  },
+  {
+   "id": "fezandipiti-ex#a1",
+   "revision": 1,
+   "definitionId": "fezandipiti-ex",
+   "sortOrder": 1,
+   "kind": "ability",
+   "name": "さかてにとる",
+   "officialText": "前の相手の番に、自分のポケモンがきぜつしていたなら、自分の番に1回使える。自分の山札を3枚引く。この番、すでに別の「さかてにとる」を使っていたなら、この特性は使えない。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "activated"
+   },
+   "declaration": {
+    "kind": "pokemonKoedOnOpponentPrevTurn"
+   },
+   "usageLimit": {
+    "max": 1,
+    "period": "turn",
+    "scope": "abilityName"
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "draw",
+      "count": {
+       "kind": "fixed",
+       "value": 3
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "公式テキスト準拠（TCGdex SV6a-038、ナイトワンダラー）。従来のアプリ要約に基づく on_knocked_out 誘発型は誤りで、実際は起動型。使用条件「前の相手の番に、自分のポケモンがきぜつしていたなら」は宣言要件 pokemonKoedOnOpponentPrevTurn（設計書 v1.2.11）で表すため、ポケモンチェック中のきぜつでは使えない。使用回数は公式文末尾の「この番、すでに別の『さかてにとる』を使っていたなら、この特性は使えない」に基づき、個体ごとではなく特性名単位で自分の番に1回（usageLimit.scope: abilityName）。"
+  },
+  {
+   "id": "fezandipiti-ex#a2",
+   "revision": 1,
+   "definitionId": "fezandipiti-ex",
+   "sortOrder": 2,
+   "kind": "attack",
+   "name": "クルーエルアロー",
+   "officialText": "相手のポケモン1匹に、100ダメージ。［ベンチは弱点・抵抗力を計算しない。］",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 3,
+      "types": [
+       "colorless",
+       "colorless",
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 100,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseTarget",
+      "bind": "attackTarget",
+      "phase": "beforeDamage",
+      "target": {
+       "min": 1,
+       "max": 1,
+       "owner": "opponent",
+       "selection": "byActor",
+       "selectionRequirement": "mandatoryIfCandidates",
+       "skipIfNoCandidates": true,
+       "zone": "field"
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "2026-12-08 特定ラウンド2: TCGdex SV6a-038 で全文確認。公式名は「クルーエルアロー」で、対象は相手のポケモン1匹（ベンチ狙撃）。対象選択のAST化は残課題。 2026-12-08 AST化: このワザのダメージはバトルポケモン固定ではなく相手のポケモン1匹が対象のため、phase: beforeDamage の chooseTarget でダメージ対象（$attackTarget）を選ぶ形で表す。ダメージ量は damage 定義（100）のまま。"
+  },
+  {
+   "id": "chien-pao#a1",
+   "revision": 1,
+   "definitionId": "chien-pao",
+   "sortOrder": 1,
+   "kind": "ability",
+   "name": "ゆきにしずめる",
+   "officialText": "自分の番に、このカードを手札からベンチに出したとき、1回使える。場に出ているスタジアムをトラッシュする。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "on_play",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseCards",
+      "bind": "stadium",
+      "count": {
+       "kind": "fixed",
+       "value": 1
+      },
+      "filter": {
+       "category": "trainer",
+       "subCategory": "stadium"
+      },
+      "from": {
+       "owner": "both",
+       "zone": "field"
+      },
+      "selectionRequirement": "mandatoryIfCandidates",
+      "skipIfNoCandidates": true
+     },
+     {
+      "op": "discard",
+      "cards": "$stadium"
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "2026-12-08 特定ラウンド2: TCGdex SV8-032 で全文確認。公式の特性名は「ゆきにしずめる」（アプリ名「わざわいのつるぎ」は公式に存在しない）。効果（場のスタジアムをトラッシュ）は既存の効果プログラムと一致する。"
+  },
+  {
+   "id": "chien-pao#a2",
+   "revision": 1,
+   "definitionId": "chien-pao",
+   "sortOrder": 2,
+   "kind": "attack",
+   "name": "アイシクルループ",
+   "officialText": "このポケモンについているエネルギーを1個選び、手札にもどす。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 3,
+      "types": [
+       "water",
+       "water",
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 120,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseCards",
+      "bind": "returnedEnergy",
+      "from": {
+       "owner": "self",
+       "zone": "attached",
+       "attachedTo": "source"
+      },
+      "filter": {
+       "category": "energy"
+      },
+      "count": {
+       "kind": "fixed",
+       "value": 1
+      },
+      "selectionRequirement": "mandatoryIfCandidates",
+      "skipIfNoCandidates": true
+     },
+     {
+      "op": "moveCards",
+      "cards": "$returnedEnergy",
+      "to": "hand"
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "2026-12-08 特定ラウンド2: TCGdex SV8-032 で全文確認。公式のワザは「アイシクルループ」で、アプリの「つららおとし」は公式に存在しない。エネルギー回収のAST化は残課題。 2026-12-08 AST化: このポケモンに付いているエネルギー（attachedTo: source）から1個選んで手札に戻す。"
+  },
+  {
+   "id": "tapu-koko-ex#a1",
+   "revision": 1,
+   "definitionId": "tapu-koko-ex",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "サンダーコネクト",
+   "officialText": "自分のベンチポケモンの数×20ダメージ追加。",
+   "officialTextStatus": "verified-official",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 1,
+      "types": [
+       "lightning"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 60,
+    "formula": {
+     "op": "addPerCount",
+     "per": 20,
+     "count": {
+      "kind": "pokemonInZone",
+      "side": "self",
+      "zone": "bench"
+     }
+    }
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-official-formula",
+   "sourceNote": "ワザの追加効果はアプリ内未記録かつ未実装。公式照合は未完了のため、ダメージのみを記録し追加効果の有無は未確認とする。 ダメージ変動式は D1 決定によりデータ側の式で記録（pre-seed-cleanup A1）。 追加効果はダメージ変動式そのものであり、D1の formula（addPerCount）で記録済み。"
+  },
+  {
+   "id": "iron-leaves-ex#a1",
+   "revision": 1,
+   "definitionId": "iron-leaves-ex",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "プリズムエッジ",
+   "officialText": "次の自分の番、このポケモンはワザが使えない。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 3,
+      "types": [
+       "grass",
+       "grass",
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 180,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "addModifier",
+      "effect": {
+       "kind": "prohibition",
+       "appliesTo": "$self",
+       "modify": {
+        "field": "attackUsage",
+        "operation": "prohibit"
+       },
+       "duration": "untilEndOfNextTurn"
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "2026-12-08 特定ラウンド2: TCGdex SV5M-016 で全文確認。公式のワザは「プリズムエッジ」1件のみで、アプリの「ベジテーションチャージ」「ブレードスプリント」は公式に存在しない。「ブレードスプリント」は本パッチで削除した。「次番ワザ不可」のAST化は残課題。 2026-12-08 AST化: 「次の自分の番、このポケモンはワザが使えない」は、addModifier で自分自身への prohibition（attackUsage）を duration: untilEndOfNextTurn（v1.2.5で追加）まで登録する形で表す。"
+  },
+  {
+   "id": "finizen#a1",
+   "revision": 1,
+   "definitionId": "finizen",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "アクアスラッシュ",
+   "officialText": "次の自分の番、このポケモンはワザが使えない。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 1,
+      "types": [
+       "water"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 30,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "addModifier",
+      "effect": {
+       "kind": "prohibition",
+       "appliesTo": "$self",
+       "modify": {
+        "field": "attackUsage",
+        "operation": "prohibit"
+       },
+       "duration": "untilEndOfNextTurn"
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "TCGdex SV6-034 で公式テキストを確認（2026-12-08）。「次の自分の番はワザが使えない」のAST化は残課題。 2026-12-08 AST化: 「次の自分の番、このポケモンはワザが使えない」は、addModifier で自分自身への prohibition（attackUsage）を duration: untilEndOfNextTurn（v1.2.5で追加）まで登録する形で表す。"
+  },
+  {
+   "id": "palafin-shift#a1",
+   "revision": 1,
+   "definitionId": "palafin-shift",
+   "sortOrder": 1,
+   "kind": "ability",
+   "name": "マイティチェンジ",
+   "officialText": "自分の番に、このポケモンがバトル場からベンチにもどったとき、1回使える。自分の山札から「イルカマンex」を1枚選び、このカードと入れ替える（ついているカード・ダメカン・特殊状態・効果などは、すべて引きつぐ）。入れ替えたなら、このカードは山札にもどす。そして山札を切る。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "on_return_to_bench",
+    "window": "immediate"
+   },
+   "usageLimit": {
+    "max": 1,
+    "period": "turn",
+    "scope": "sourceInstance"
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "searchDeck",
+      "filter": {
+       "name": "イルカマンex"
+      },
+      "count": {
+       "kind": "upTo",
+       "value": 1
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": false,
+      "bind": "foundEx"
+     },
+     {
+      "op": "swapWithDeckCard",
+      "pokemon": "$self",
+      "card": "$foundEx"
+     },
+     {
+      "op": "shuffleDeck"
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "アプリ内では特性名のみ記録され、内容は未記録。公式照合は未完了のため効果は推測で補わない。 公式テキストを確認（2026-12-08）。入れ替え処理のAST化は残課題。 2026-12-08 AST化ラウンド: AST化は見送った。場のポケモンと山札のカードを、ついているカード・ダメカン・特殊状態・効果をすべて引き継いで入れ替える処理は、既存プリミティブの組み合わせでは表せない（searchDeck + moveCards では引き継ぎの意味論が再現できない）。不足しているプリミティブ候補は「場のポケモンと山札内カードの入れ替え（状態引き継ぎ）」であり、追加の是非は設計レビュー事項として残す。 2026-12-09 マイティチェンジ実装: 公式テキスト（TCGdex SV6-035／SV8a-045 で再確認）は「バトル場からベンチにもどったとき」の誘発型であり、従来の trigger.type: \"activated\" は誤りだったため、設計書 v1.2.8 で追加した trigger 種別 on_return_to_bench（window: immediate）に正した。あわせて同版で追加した専用プリミティブ swapWithDeckCard（場のポケモンと山札内カードの入れ替え。ついているカード・ダメカン・特殊状態・効果・経過ターンを引き継ぎ、進化前のカードは場に残る）で effectProgram を作成した: searchDeck（イルカマンex を1枚まで）→ swapWithDeckCard → shuffleDeck。使用回数は usageLimit（ターン／発生源個体で1回）の台帳で判定する。エンジン接続済み（カタログインタプリタ＋誘発検出。作業報告: mighty-change-report.md）。"
+  },
+  {
+   "id": "palafin-shift#a2",
+   "revision": 1,
+   "definitionId": "palafin-shift",
+   "sortOrder": 2,
+   "kind": "attack",
+   "name": "スプラッシュ",
+   "officialText": null,
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 2,
+      "types": [
+       "water",
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 30,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-none-tcgdex",
+   "sourceNote": "公式（TCGdex SV6-035）で確認。ワザ名・コスト・ダメージを公式値に修正。追加効果なしを確認済み。"
+  },
+  {
+   "id": "palafin#a1",
+   "revision": 1,
+   "definitionId": "palafin",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "ヴァンガードパンチ",
+   "officialText": "このポケモンにも、のっているダメカンの数×10ダメージ。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 1,
+      "types": [
+       "water"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 130,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "damage",
+      "toPokemon": "$self",
+      "amount": {
+       "kind": "perDamageCounters",
+       "per": 10
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "公式（TCGdex SV5K-023）で確認。ワザ名・コスト・ダメージ・追加効果テキストを公式値に修正。反動（自分へのダメカン数×10ダメージ）のAST化は未実施。 2026-12-08 AST化: 反動は damage ステップの amount: perDamageCounters（v1.2.5で追加）で表す（対象＝自分にのっているダメカンの数 × 10）。"
+  },
+  {
+   "id": "palafin#a2",
+   "revision": 1,
+   "definitionId": "palafin",
+   "sortOrder": 2,
+   "kind": "attack",
+   "name": "ダブルアタック",
+   "officialText": "コインを2回投げ、オモテの数×90ダメージ。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 3,
+      "types": [
+       "water",
+       "colorless",
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 0,
+    "formula": {
+     "op": "coinFlipTimes",
+     "flips": 2,
+     "perHeads": 90
+    }
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-none-tcgdex",
+   "sourceNote": "公式（TCGdex SV5K-023）で確認。固定回数コイン式は従来の語彙（coinFlipUntilTails）では表せないため、damage.formula に coinFlipTimes（flips 2・perHeads 90）を追加して記録した（設計書3.4・バリデータにも追加）。ダメージ以外の追加効果はない。"
+  },
+  {
+   "id": "palafin-ex#a1",
+   "revision": 1,
+   "definitionId": "palafin-ex",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "ギガインパクト",
+   "officialText": "次の自分の番、このポケモンはワザが使えない。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 1,
+      "types": [
+       "water"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 250,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "addModifier",
+      "effect": {
+       "kind": "prohibition",
+       "appliesTo": "$self",
+       "modify": {
+        "field": "attackUsage",
+        "operation": "prohibit"
+       },
+       "duration": "untilEndOfNextTurn"
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "公式（TCGdex SV6-036）で確認。ワザ名・コスト・追加効果テキストを公式値に修正。追加効果のAST化は未実施。 2026-12-08 AST化: 「次の自分の番、このポケモンはワザが使えない」は、addModifier で自分自身への prohibition（attackUsage）を duration: untilEndOfNextTurn（v1.2.5で追加）まで登録する形で表す。"
+  },
+  {
+   "id": "dunsparce#a1",
+   "revision": 1,
+   "definitionId": "dunsparce",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "かじる",
+   "officialText": null,
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 1,
+      "types": [
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 10,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-none-tcgdex",
+   "sourceNote": "2026-12-08 特定ラウンド2: TCGdex SV5K-056 で確認。追加効果なし。"
+  },
+  {
+   "id": "dunsparce#a2",
+   "revision": 1,
+   "definitionId": "dunsparce",
+   "sortOrder": 2,
+   "kind": "attack",
+   "name": "あなをほる",
+   "officialText": "コインを1回投げオモテなら、次の相手の番、このポケモンはワザのダメージや効果を受けない。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 2,
+      "types": [
+       "colorless",
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 30,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "coinFlip",
+      "count": {
+       "kind": "fixed",
+       "value": 1
+      },
+      "bind": "flip"
+     },
+     {
+      "op": "if",
+      "when": {
+       "kind": "coinHeads",
+       "ref": "flip"
+      },
+      "steps": [
+       {
+        "op": "addModifier",
+        "effect": {
+         "kind": "replacement",
+         "appliesTo": "$self",
+         "replaces": {
+          "event": "attackDamageOrEffect",
+          "handlerProgram": {
+           "schemaVersion": 1,
+           "steps": []
+          }
+         },
+         "duration": "untilEndOfOpponentTurn"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "2026-12-08 特定ラウンド2: TCGdex SV5K-056 で全文確認。コインによる回避のAST化は残課題。 2026-12-08 AST化: コインがオモテなら、次の相手の番まで、ワザのダメージや効果を置換効果（replacement、handlerProgram は空＝事象を無効化）として受けないことを addModifier で登録する。"
+  },
+  {
+   "id": "dudunsparce#a1",
+   "revision": 1,
+   "definitionId": "dudunsparce",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "ランドクラッシュ",
+   "officialText": null,
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 3,
+      "types": [
+       "colorless",
+       "colorless",
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 90,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-none-tcgdex",
+   "sourceNote": "2026-12-08 特定ラウンド2: TCGdex SV5K-057 で確認。追加効果なし。"
+  },
+  {
+   "id": "dudunsparce#a2",
+   "revision": 1,
+   "definitionId": "dudunsparce",
+   "sortOrder": 2,
+   "kind": "ability",
+   "name": "にげあしドロー",
+   "officialText": "自分の番に1回使える。自分の山札を3枚引く。その後、このポケモンと、ついているすべてのカードを、山札にもどして切る。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "activated"
+   },
+   "usageLimit": {
+    "max": 1,
+    "period": "turn",
+    "scope": "sourceInstance"
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "draw",
+      "count": {
+       "kind": "fixed",
+       "value": 3
+      }
+     },
+     {
+      "op": "moveCards",
+      "cards": {
+       "owner": "self",
+       "zone": "attached",
+       "selection": "auto",
+       "attachedTo": "source"
+      },
+      "to": "deck"
+     },
+     {
+      "op": "moveCards",
+      "cards": "$self",
+      "to": "deck"
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "self"
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "2026-12-08 特定ラウンド2: TCGdex SV5K-057 で公式テキストを確認。AST化は未実施。 2026-12-08 AST化: draw 3 → 付着カード（attachedTo: source）→ 本体（$self）の順に山札へ戻し、shuffleDeck する。"
+  },
+  {
+   "id": "budew#a1",
+   "revision": 1,
+   "definitionId": "budew",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "むずむずかふん",
+   "officialText": "次の相手の番、相手は手札からグッズを出して使えない。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [],
+   "damage": {
+    "base": 10,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "addModifier",
+      "effect": {
+       "kind": "prohibition",
+       "appliesTo": {
+        "owner": "opponent",
+        "selection": "auto",
+        "zone": "hand",
+        "filter": {
+         "category": "trainer",
+         "subCategory": "グッズ"
+        }
+       },
+       "modify": {
+        "field": "cardPlay",
+        "operation": "prohibit"
+       },
+       "duration": "untilEndOfOpponentTurn"
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "2026-12-08 特定ラウンド2: TCGdex SV8a-001 で全文確認。公式のワザは「むずむずかふん」（エネルギー不要／10ダメージ＋グッズロック）で、アプリの「いたずら」は公式に存在しない。グッズロックのAST化は残課題。 2026-12-08 AST化: 次の相手の番、相手が手札からグッズを出して使えないことを、prohibition の継続効果として addModifier で登録する。"
+  },
+  {
+   "id": "drakloak#a1",
+   "revision": 1,
+   "definitionId": "drakloak",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "リューズヘッド",
+   "officialText": null,
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 2,
+      "types": [
+       "fire",
+       "psychic"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 70,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-none-tcgdex",
+   "sourceNote": "2026-12-08 特定ラウンド2: TCGdex SV6-080 で確認。公式のワザは「リューズヘッド」（炎＋超／70、追加効果なし）で、アプリの「ひっかく」は公式に存在しない。"
+  },
+  {
+   "id": "dreepy#a1",
+   "revision": 1,
+   "definitionId": "dreepy",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "ちょっとうらむ",
+   "officialText": null,
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 1,
+      "types": [
+       "psychic"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 10,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-none-tcgdex",
+   "sourceNote": "2026-12-08 特定ラウンド2: TCGdex SV6-079 で確認。公式のワザは「ちょっとうらむ」「かみつく」で、アプリの「たいあたり」は公式に存在しない。いずれも追加効果なし。"
+  },
+  {
+   "id": "dreepy#a2",
+   "revision": 1,
+   "definitionId": "dreepy",
+   "sortOrder": 2,
+   "kind": "attack",
+   "name": "かみつく",
+   "officialText": null,
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 2,
+      "types": [
+       "fire",
+       "psychic"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 40,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-none-tcgdex",
+   "sourceNote": "2026-12-08 特定ラウンド2: TCGdex SV6-079 で確認。追加効果なし。"
+  },
+  {
+   "id": "dragapult-ex#a2",
+   "revision": 1,
+   "definitionId": "dragapult-ex",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "ジェットヘッド",
+   "officialText": null,
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 1,
+      "types": [
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 70,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-none-tcgdex",
+   "sourceNote": "2026-12-08 特定ラウンド2: TCGdex SV6-081 で確認。ジェットヘッドは無色1／70、追加効果なし。seed のコスト（炎）は公式と異なるため無色に修正した。"
+  },
+  {
+   "id": "dragapult-ex#a3",
+   "revision": 1,
+   "definitionId": "dragapult-ex",
+   "sortOrder": 2,
+   "kind": "attack",
+   "name": "ファントムダイブ",
+   "officialText": "ダメカン6個を、相手のベンチポケモンに好きなようにのせる。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 2,
+      "types": [
+       "fire",
+       "psychic"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 200,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "repeat",
+      "times": 6,
+      "steps": [
+       {
+        "op": "choosePokemon",
+        "bind": "counterTargets",
+        "target": {
+         "min": 1,
+         "max": 1,
+         "owner": "opponent",
+         "selection": "byActor",
+         "selectionRequirement": "mandatoryIfCandidates",
+         "skipIfNoCandidates": true,
+         "zone": "bench"
+        }
+       },
+       {
+        "op": "forEach",
+        "items": "$counterTargets",
+        "bind": "counterTarget",
+        "steps": [
+         {
+          "op": "placeDamageCounters",
+          "toPokemon": "$counterTarget",
+          "value": 1
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "公式サイトの拡張パック紹介で「ベンチポケモンにもダメカン6個を好きなようにのせる」ことを確認。ダメカン配分の選択を表すASTは未確定のため effectProgram は空とし、配列表現は残課題。 公式テキストを確認（2026-12-08）。ダメカン配分のAST化は残課題。 2026-12-08 AST化: ダメカンの配分は「ベンチ1匹を選んで1個のせる」を repeat で6回繰り返す形で表す（同じポケモンへの重ね置きも選べる）。相手ベンチが0匹なら choosePokemon が読み飛ばされ、その回は置けない。"
+  },
+  {
+   "id": "pecharunt#a1",
+   "revision": 1,
+   "definitionId": "pecharunt",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "ポイズンチェーン",
+   "officialText": "相手のバトルポケモンをどくにする。次の相手の番、このワザを受けたポケモンは、にげられない。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 2,
+      "types": [
+       "darkness",
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 10,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "applyCondition",
+      "condition": "poisoned",
+      "target": {
+       "owner": "opponent",
+       "selection": "auto",
+       "zone": "active"
+      }
+     },
+     {
+      "op": "addModifier",
+      "effect": {
+       "kind": "prohibition",
+       "appliesTo": {
+        "owner": "opponent",
+        "selection": "auto",
+        "zone": "active"
+       },
+       "modify": {
+        "field": "retreat",
+        "operation": "prohibit"
+       },
+       "duration": "untilEndOfOpponentTurn"
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "2026-12-09照合: TCGdex SV8-075（MC-490と同一値）で全文確認。公式のワザは「ポイズンチェーン」（悪＋無色／10、どく＋次番にげられない）で、アプリの「どくしばり」は公式に存在しない。どくは applyCondition（設計書の特殊状態語彙に poisoned あり）で表す。にげられないは禁止の継続効果（modify.field: retreat は新規語彙。設計書は禁止の対象に「にげることができない」を挙げている）で表す。"
+  },
+  {
+   "id": "pecharunt#a2",
+   "revision": 1,
+   "definitionId": "pecharunt",
+   "sortOrder": 2,
+   "kind": "ability",
+   "name": "もうどくしはい",
+   "officialText": "このポケモンがバトル場にいるかぎり、相手のどくのポケモンは、どくでのせるダメカンの数が5個多くなる。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "continuous"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "sourceZone": "active",
+     "appliesTo": {
+      "owner": "opponent",
+      "selection": "auto",
+      "zone": "active",
+      "filter": {
+       "hasCondition": "poisoned"
+      }
+     },
+     "modify": {
+      "field": "checkupDamageCounters",
+      "operation": "add",
+      "value": {
+       "condition": "poisoned",
+       "amount": 5
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ],
+   "effectStatus": "draft",
+   "sourceNote": "2026-12-09照合: TCGdex SV8-075（MC-490と同一値）で全文確認。どくダメカン数＋5の継続効果は、どく限定・バトル場限定の適用範囲を表す語彙（条件付き継続効果の対象絞り込み）が無いため、マイティチェンジと同じく近似せず宣言を見送り、テキスト確認済み・AST化は未実施とする。 2026-12-09 どく実装: 設計書 v1.2.7 で語彙を追加し（sourceZone、フィルタ hasCondition、modify.field: checkupDamageCounters）、継続効果として宣言した。エンジン側も特殊状態（どく）とポケモンチェックへのレジストリ接続を実装済み（作業報告: poison-implementation-report.md）。"
+  },
+  {
+   "id": "munkidori#a1",
+   "revision": 1,
+   "definitionId": "munkidori",
+   "sortOrder": 1,
+   "kind": "ability",
+   "name": "アドレナブレイン",
+   "officialText": "このポケモンに悪エネルギーがついているなら、自分の番に1回使える。自分の場のポケモン1匹にのっているダメカンを3個まで選び、相手の場のポケモン1匹にのせ替える。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "activated"
+   },
+   "usageLimit": {
+    "max": 1,
+    "period": "turn",
+    "scope": "sourceInstance"
+   },
+   "declaration": {
+    "kind": "attachedEnergy",
+    "filter": {
+     "types": [
+      "darkness"
+     ]
+    },
+    "atLeast": 1
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "choosePokemon",
+      "bind": "sourcePokemon",
+      "target": {
+       "min": 1,
+       "max": 1,
+       "owner": "self",
+       "selection": "byActor",
+       "selectionRequirement": "mandatoryIfCandidates",
+       "skipIfNoCandidates": true,
+       "zone": "field",
+       "filter": {
+        "hasDamage": true
+       }
+      }
+     },
+     {
+      "op": "choosePokemon",
+      "bind": "destPokemon",
+      "target": {
+       "min": 1,
+       "max": 1,
+       "owner": "opponent",
+       "selection": "byActor",
+       "selectionRequirement": "mandatoryIfCandidates",
+       "skipIfNoCandidates": true,
+       "zone": "field"
+      }
+     },
+     {
+      "op": "chooseNumber",
+      "bind": "counterCount",
+      "min": 0,
+      "max": 3,
+      "selectionRequirement": "mandatoryExact",
+      "skipIfNoCandidates": false
+     },
+     {
+      "op": "forEach",
+      "items": "$sourcePokemon",
+      "bind": "src",
+      "steps": [
+       {
+        "op": "heal",
+        "toPokemon": "$src",
+        "count": {
+         "kind": "variable",
+         "ref": "counterCount"
+        }
+       }
+      ]
+     },
+     {
+      "op": "forEach",
+      "items": "$destPokemon",
+      "bind": "dst",
+      "steps": [
+       {
+        "op": "placeDamageCounters",
+        "toPokemon": "$dst",
+        "count": {
+         "kind": "variable",
+         "ref": "counterCount"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "アプリ内では特性名のみ記録され、内容は未記録。公式照合は未完了のため効果は推測で補わない。 公式テキストを確認（2026-12-08）。ダメカンのせ替えのAST化は残課題。公式テキスト中のエネルギー表記はTCGdexの原文では [D]。 2026-12-08 AST化: 宣言要件は悪エネルギー付着（attachedEnergy）。のせ替えは、移動元から heal（ダメカン除去）し、移動先へ placeDamageCounters する組み合わせで表す。個数は chooseNumber（0〜3）で数値として束縛する。移動元にのっているダメカンより多い数を選んだ場合の頭打ちは、解決時処理としてエンジン側で行う。"
+  },
+  {
+   "id": "munkidori#a2",
+   "revision": 1,
+   "definitionId": "munkidori",
+   "sortOrder": 2,
+   "kind": "attack",
+   "name": "サイコトリップ",
+   "officialText": "相手のバトルポケモンをこんらんにする。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 2,
+      "types": [
+       "psychic",
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 60,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "applyCondition",
+      "condition": "confused",
+      "target": {
+       "owner": "opponent",
+       "selection": "auto",
+       "zone": "active"
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "2026-12-08 特定ラウンド2: TCGdex SV6-055 で全文確認。公式のワザは「サイコトリップ」で、アプリの「サイコキネシス」は公式に存在しない。こんらんのAST化は残課題。 2026-12-08 AST化: 相手のバトルポケモンをこんらんにする。特殊状態名の語彙（confused）は v1.2.5 で明記した。"
+  },
+  {
+   "id": "moltres#a1",
+   "revision": 1,
+   "definitionId": "moltres",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "とうしのつばさ",
+   "officialText": "相手のバトルポケモンが「ポケモンex」なら、90ダメージ追加。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 1,
+      "types": [
+       "fire"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 20,
+    "formula": {
+     "op": "addIfCondition",
+     "amount": 90,
+     "condition": {
+      "kind": "exists",
+      "target": {
+       "owner": "opponent",
+       "selection": "auto",
+       "zone": "active",
+       "filter": {
+        "isPokemonEx": true
+       }
+      }
+     }
+    }
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-formula",
+   "sourceNote": "2026-12-08 特定ラウンド2: ダメージは基本20＋（相手のバトルポケモンがexなら90追加）。条件分岐は damage.formula の既存語彙では表せず、base=20＋公式テキストで記録し、式化は残課題とする。 2026-12-08 式化: 条件分岐の加算は damage.formula の addIfCondition（v1.2.5で追加）で表した（相手のバトルポケモンがポケモンexなら+90）。"
+  },
+  {
+   "id": "crispin#a1",
+   "revision": 1,
+   "definitionId": "crispin",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "自分の山札から、それぞれちがうタイプの基本エネルギーを2枚まで選び、相手に見せて、どちらか1枚を手札に加え、残りのエネルギーを自分のポケモンにつける。そして山札を切る。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "searchDeck",
+      "bind": "handCard",
+      "count": {
+       "kind": "upTo",
+       "value": 1
+      },
+      "filter": {
+       "category": "energy",
+       "subCategory": "基本エネルギー"
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": false
+     },
+     {
+      "op": "searchDeck",
+      "bind": "attachCard",
+      "count": {
+       "kind": "upTo",
+       "value": 1
+      },
+      "filter": {
+       "category": "energy",
+       "subCategory": "基本エネルギー"
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": false,
+      "excludeTypesOf": "$handCard"
+     },
+     {
+      "op": "revealCards",
+      "cards": [
+       "$handCard",
+       "$attachCard"
+      ]
+     },
+     {
+      "op": "moveCards",
+      "cards": "$handCard",
+      "to": "hand"
+     },
+     {
+      "op": "forEach",
+      "items": "$attachCard",
+      "bind": "energy",
+      "steps": [
+       {
+        "op": "choosePokemon",
+        "bind": "receivers",
+        "target": {
+         "min": 1,
+         "max": 1,
+         "owner": "self",
+         "selection": "byActor",
+         "selectionRequirement": "mandatoryIfCandidates",
+         "skipIfNoCandidates": true,
+         "zone": "field"
+        }
+       },
+       {
+        "op": "forEach",
+        "items": "$receivers",
+        "bind": "receiver",
+        "steps": [
+         {
+          "op": "attachEnergy",
+          "cards": [
+           "$energy"
+          ],
+          "toPokemon": "$receiver"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "self"
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "基本エネルギー2枚までの付着先配分（好きなようにつける）を表す配分選択ステップが未確定のため、プログラムは未作成。現行アプリには名前分岐の実装がある。 2026-12-10 公式照合（TCGdex SV7-097）で確定し、AST化した。アプリ要約・本体の名前分岐実装（山札から基本エネルギー2枚をバトル場へ付ける）は公式と異なる（異なるタイプ2枚まで／1枚は手札・残りを付着／相手に見せる／山札を切る）ため、カタログプログラム側を正として接続し、本体分岐より優先する。「ちがうタイプ」は searchDeck を2回に分け、2回目に excludeTypesOf（v1.2.9）を指定して表す。1枚目=手札用・2枚目=付着用という分割は、選べる結果の集合として公式テキストと等価。"
+  },
+  {
+   "id": "cyrano#a1",
+   "revision": 1,
+   "definitionId": "cyrano",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "サポート：自分の山札からexポケモンを3枚まで選び、手札に加える。その後、山札を切る",
+   "officialTextStatus": "app-recorded-summary",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "searchDeck",
+      "bind": "found",
+      "count": {
+       "kind": "upTo",
+       "value": 3
+      },
+      "filter": {
+       "category": "pokemon",
+       "isPokemonEx": true
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": false
+     },
+     {
+      "op": "revealCards",
+      "cards": "$found"
+     },
+     {
+      "op": "moveCards",
+      "cards": "$found",
+      "to": "hand"
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "self"
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "設計書8.3と同一形。"
+  },
+  {
+   "id": "bosss-orders#a1",
+   "revision": 1,
+   "definitionId": "bosss-orders",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "サポート：相手のベンチポケモンを1匹選び、バトル場と入れ替える",
+   "officialTextStatus": "app-recorded-summary",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseTarget",
+      "bind": "target",
+      "target": {
+       "min": 1,
+       "max": 1,
+       "owner": "opponent",
+       "selection": "byActor",
+       "selectionRequirement": "mandatoryIfCandidates",
+       "skipIfNoCandidates": true,
+       "zone": "bench"
+      }
+     },
+     {
+      "op": "switchActive",
+      "withPokemon": "$target"
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "アプリ文面準拠。"
+  },
+  {
+   "id": "cryptomaniacs-deciphering#a1",
+   "revision": 1,
+   "definitionId": "cryptomaniacs-deciphering",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "自分の山札から好きなカードを2枚選ぶ。残りの山札を切り、選んだカードを好きな順番に入れ替えて、山札の上にもどす。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "searchDeck",
+      "bind": "chosen",
+      "count": {
+       "kind": "fixed",
+       "value": 2
+      },
+      "selectionRequirement": "mandatoryIfCandidates",
+      "skipIfNoCandidates": false
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "self"
+     },
+     {
+      "op": "moveCards",
+      "cards": "$chosen",
+      "to": "deckTop"
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "アプリ内では「仮置き・効果なし」と明記されたプレースホルダ。公式テキストは未照合。 公式テキストを確認（2026-12-08）。現行アプリの「仮置き・効果なし」とは別に、seedへ公式テキストを記録した。AST化は未実施。 2026-12-08 AST化: searchDeck で2枚を選び（候補0件でも山札確認は省略しない）、残りの山札を shuffleDeck し、選んだカードを moveCards で山札の上（deckTop）に戻す。並べ替えの順序は選択した順序で表す。"
+  },
+  {
+   "id": "ultra-ball#a1",
+   "revision": 1,
+   "definitionId": "ultra-ball",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "グッズ：手札を2枚トラッシュし、ポケモンを1匹手札に加える",
+   "officialTextStatus": "app-recorded-summary",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "discardCards",
+     "count": {
+      "kind": "fixed",
+      "value": 2
+     },
+     "from": "hand",
+     "excludeSourceCard": true
+    }
+   ],
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "searchDeck",
+      "bind": "found",
+      "count": {
+       "kind": "upTo",
+       "value": 1
+      },
+      "filter": {
+       "category": "pokemon"
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": false
+     },
+     {
+      "op": "revealCards",
+      "cards": "$found"
+     },
+     {
+      "op": "moveCards",
+      "cards": "$found",
+      "to": "hand"
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "self"
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "設計書8.2と同一形。コストは宣言時コストとして分離。"
+  },
+  {
+   "id": "energy-switch#a1",
+   "revision": 1,
+   "definitionId": "energy-switch",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "自分の場のポケモンについている基本エネルギーを1個選び、自分の別のポケモンにつけ替える。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseCards",
+      "bind": "energy",
+      "from": {
+       "owner": "self",
+       "zone": "attached"
+      },
+      "filter": {
+       "category": "energy",
+       "subCategory": "基本エネルギー"
+      },
+      "count": {
+       "kind": "fixed",
+       "value": 1
+      },
+      "selectionRequirement": "mandatoryIfCandidates",
+      "skipIfNoCandidates": true
+     },
+     {
+      "op": "forEach",
+      "items": "$energy",
+      "bind": "e",
+      "steps": [
+       {
+        "op": "choosePokemon",
+        "bind": "targets",
+        "target": {
+         "min": 1,
+         "max": 1,
+         "owner": "self",
+         "selection": "byActor",
+         "selectionRequirement": "mandatoryIfCandidates",
+         "skipIfNoCandidates": true,
+         "zone": "field"
+        }
+       },
+       {
+        "op": "forEach",
+        "items": "$targets",
+        "bind": "target",
+        "steps": [
+         {
+          "op": "moveEnergy",
+          "cards": [
+           "$e"
+          ],
+          "toPokemon": "$target"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "アプリ内に説明文はあるが、現行コードでは仮置き・効果なしとして処理される。AST化は効果の細部確定後に行う。 2026-12-10 公式照合（TCGdex M5-103）で確定し、AST化・接続した。使用条件（別のポケモンが必要）は宣言要件 countAtLeast（場のポケモン2匹以上）で表す。付け替え先に元のポケモン自身が選ばれた場合は、エンジン側 moveEnergy のガードで移動しない。",
+   "declaration": {
+    "kind": "countAtLeast",
+    "target": {
+     "owner": "self",
+     "selection": "auto",
+     "zone": "field"
+    },
+    "value": 2
+   }
+  },
+  {
+   "id": "night-stretcher#a1",
+   "revision": 1,
+   "definitionId": "night-stretcher",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "自分のトラッシュからポケモンまたは基本エネルギーを1枚選び、相手に見せて、手札に加える。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseCards",
+      "bind": "found",
+      "from": {
+       "owner": "self",
+       "zone": "discard"
+      },
+      "filter": {
+       "or": [
+        {
+         "category": "pokemon"
+        },
+        {
+         "category": "energy",
+         "subCategory": "基本エネルギー"
+        }
+       ]
+      },
+      "count": {
+       "kind": "fixed",
+       "value": 1
+      },
+      "selectionRequirement": "mandatoryIfCandidates",
+      "skipIfNoCandidates": true
+     },
+     {
+      "op": "revealCards",
+      "cards": "$found"
+     },
+     {
+      "op": "moveCards",
+      "cards": "$found",
+      "to": "hand"
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "アプリ内に説明文はあるが、現行コードでは仮置き・効果なしとして処理される。AST化は効果の細部確定後に行う。 2026-12-10 公式照合（TCGdex SV6a-056）で確定し、AST化・接続した。"
+  },
+  {
+   "id": "glass-trumpet#a1",
+   "revision": 1,
+   "definitionId": "glass-trumpet",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "このカードは、自分の場に「テラスタル」のポケモンがいるときにしか使えない。自分のベンチのポケモンを2匹まで選び、トラッシュから基本エネルギーを1枚ずつつける。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "choosePokemon",
+      "bind": "targets",
+      "target": {
+       "min": 0,
+       "max": 2,
+       "owner": "self",
+       "selection": "byActor",
+       "selectionRequirement": "optional",
+       "skipIfNoCandidates": true,
+       "zone": "bench"
+      }
+     },
+     {
+      "op": "forEach",
+      "items": "$targets",
+      "bind": "target",
+      "steps": [
+       {
+        "op": "chooseCards",
+        "bind": "energy",
+        "from": {
+         "owner": "self",
+         "zone": "discard"
+        },
+        "filter": {
+         "category": "energy",
+         "subCategory": "基本エネルギー"
+        },
+        "count": {
+         "kind": "fixed",
+         "value": 1
+        },
+        "selectionRequirement": "mandatoryIfCandidates",
+        "skipIfNoCandidates": true
+       },
+       {
+        "op": "forEach",
+        "items": "$energy",
+        "bind": "e",
+        "steps": [
+         {
+          "op": "attachEnergy",
+          "cards": [
+           "$e"
+          ],
+          "toPokemon": "$target"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "アプリ内に説明文はあるが、現行コードでは仮置き・効果なしとして処理される。AST化は効果の細部確定後に行う。 2026-12-10 公式照合（TCGdex SV7-089）で確定し、AST化・接続した。アプリ要約（ベンチの無色ポケモンに付ける）は公式と異なる（対象はベンチポケモン全般、使用条件は自分の場にテラスタルがいること）。テラスタル判定はエンジン側の既存データ（本体 PK の terastal 属性。現行デッキではオーガポンex（みどりのめん）のみ記録あり）に依存する。",
+   "declaration": {
+    "kind": "exists",
+    "target": {
+     "owner": "self",
+     "selection": "auto",
+     "zone": "field",
+     "filter": {
+      "isTerastal": true
+     }
+    }
+   }
+  },
+  {
+   "id": "special-red-card#a1",
+   "revision": 1,
+   "definitionId": "special-red-card",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "このカードは、相手のサイドの残り枚数が3枚以下のときにしか使えない。相手は相手自身の手札をすべてウラにして切り、山札の下にもどす。その後、相手は山札を3枚引く。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "moveCards",
+      "cards": {
+       "owner": "opponent",
+       "zone": "hand",
+       "selection": "auto"
+      },
+      "to": "deckBottom"
+     },
+     {
+      "op": "draw",
+      "owner": "opponent",
+      "count": {
+       "kind": "fixed",
+       "value": 3
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "アプリ内に説明文はあるが、現行コードでは仮置き・効果なしとして処理される。AST化は効果の細部確定後に行う。 2026-12-10 公式照合で特定した。公式カードは「スペシャルレッドカード」（M4-072。ほか M4-106／M-P-142 も同文）。アプリ・seed の旧カード名は誤記と判断し、2026-12-11 にアプリ内デッキ定義の追随とあわせて公式名へ改名した。アプリ要約の使用条件（相手の手札が3枚以上）は公式（相手のサイド残り3枚以下）と異なるため、公式を正とした。使用条件は宣言要件 not(countAtLeast（相手サイド, 4)) で表す。「手札を切って山札の下にもどす」は moveCards の deckBottom（v1.2.9）で表し、手札内での切り直し自体は観測可能な差を生まないため省略した。",
+   "declaration": {
+    "kind": "not",
+    "item": {
+     "kind": "countAtLeast",
+     "target": {
+      "owner": "opponent",
+      "selection": "auto",
+      "zone": "prizes"
+     },
+     "value": 4
+    }
+   }
+  },
+  {
+   "id": "unfair-stamp#a1",
+   "revision": 1,
+   "definitionId": "unfair-stamp",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "このカードは、前の相手の番に、自分のポケモンがきぜつしていなければ使えない。おたがいのプレイヤーは、それぞれ手札をすべて山札にもどして切る。その後、自分は5枚、相手は2枚、山札を引く。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "declaration": {
+    "kind": "pokemonKoedOnOpponentPrevTurn"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "moveCards",
+      "cards": {
+       "owner": "self",
+       "zone": "hand",
+       "selection": "auto"
+      },
+      "to": "deck"
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "self"
+     },
+     {
+      "op": "moveCards",
+      "cards": {
+       "owner": "opponent",
+       "zone": "hand",
+       "selection": "auto"
+      },
+      "to": "deck"
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "opponent"
+     },
+     {
+      "op": "draw",
+      "owner": "opponent",
+      "count": {
+       "kind": "fixed",
+       "value": 2
+      }
+     },
+     {
+      "op": "draw",
+      "count": {
+       "kind": "fixed",
+       "value": 5
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "公式テキスト準拠（TCGdex SV5a-053）。使用条件「前の相手の番に、自分のポケモンがきぜつしていなければ使えない」は宣言要件 pokemonKoedOnOpponentPrevTurn（v1.2.11）で表す。"
+  },
+  {
+   "id": "poke-pad#a1",
+   "revision": 1,
+   "definitionId": "poke-pad",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "グッズ：たねポケモンを1匹手札に加える",
+   "officialTextStatus": "app-recorded-summary",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "searchDeck",
+      "bind": "found",
+      "count": {
+       "kind": "upTo",
+       "value": 1
+      },
+      "filter": {
+       "category": "pokemon",
+       "isBasicPokemon": true
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": false
+     },
+     {
+      "op": "revealCards",
+      "cards": "$found"
+     },
+     {
+      "op": "moveCards",
+      "cards": "$found",
+      "to": "hand"
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "self"
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "アプリ文面準拠。"
+  },
+  {
+   "id": "buddy-buddy-poffin#a1",
+   "revision": 1,
+   "definitionId": "buddy-buddy-poffin",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "グッズ：HP70以下のたねポケモンを2匹までベンチに出す",
+   "officialTextStatus": "app-recorded-summary",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "searchDeck",
+      "bind": "found",
+      "count": {
+       "kind": "upTo",
+       "value": 2
+      },
+      "filter": {
+       "category": "pokemon",
+       "isBasicPokemon": true
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": false
+     },
+     {
+      "op": "moveCards",
+      "cards": "$found",
+      "to": "bench"
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "self"
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "HP70以下の条件は FilterExpr に HP 条件が無く未表現。ベンチ上限との整合はエンジン側の残課題。"
+  },
+  {
+   "id": "switch#a1",
+   "revision": 1,
+   "definitionId": "switch",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "グッズ：バトル場とベンチを入れ替える",
+   "officialTextStatus": "app-recorded-summary",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseTarget",
+      "bind": "target",
+      "target": {
+       "min": 1,
+       "max": 1,
+       "owner": "self",
+       "selection": "byActor",
+       "selectionRequirement": "mandatoryIfCandidates",
+       "skipIfNoCandidates": true,
+       "zone": "bench"
+      }
+     },
+     {
+      "op": "switchActive",
+      "withPokemon": "$target"
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "D5 決定により本来の効果を行動定義化。現行アプリでは効果が発動しない（即return）点と食い違う。"
+  },
+  {
+   "id": "air-balloon#a1",
+   "revision": 1,
+   "definitionId": "air-balloon",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "このカードをつけているポケモンは、にげるためのエネルギーが2個ぶん少なくなる。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "continuous"
+   },
+   "usageLimit": null,
+   "effectProgram": null,
+   "effectStatus": "draft",
+   "sourceNote": "アプリ内に説明文はあるが、現行コードでは仮置き・効果なしとして処理される。AST化は効果の細部確定後に行う。 2026-12-08 継続効果ラウンド: TCGdex SV11B-082／M2a-165 で公式テキストを確認（両収録とも同文）。seed の要約（「にげるエネルギーが少なくなる」）は量の情報が欠けていたため公式値2個ぶんに確定させた。継続効果として $host（つけているポケモン）への retreatCost の add(-2) で表す。実効にげるコストは0未満にならない（設計書7.1の適用規則）。",
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": "$host",
+     "modify": {
+      "field": "retreatCost",
+      "operation": "add",
+      "value": -2
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
+  },
+  {
+   "id": "great-catch-net#a1",
+   "revision": 1,
+   "definitionId": "great-catch-net",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "グッズ：相手のベンチポケモンをバトル場に出す",
+   "officialTextStatus": "app-recorded-summary",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseTarget",
+      "bind": "target",
+      "target": {
+       "min": 1,
+       "max": 1,
+       "owner": "opponent",
+       "selection": "byActor",
+       "selectionRequirement": "mandatoryIfCandidates",
+       "skipIfNoCandidates": true,
+       "zone": "bench"
+      }
+     },
+     {
+      "op": "switchActive",
+      "withPokemon": "$target"
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "D5 決定により本来の効果を行動定義化。現行アプリでは効果が発動しない（即return）点と食い違う。対象の細部（ex限定等）は公式照合未完了。"
+  },
+  {
+   "id": "lillies-determination#a1",
+   "revision": 1,
+   "definitionId": "lillies-determination",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "サポート：山札を6枚引く（サイドが6枚なら8枚）",
+   "officialTextStatus": "app-recorded-summary",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "draw",
+      "count": {
+       "kind": "fixed",
+       "value": 6
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "「サイドが6枚なら8枚」の条件は条件式の語彙に無く未表現（棚卸し指摘）。基本の6枚のみ記録。"
+  },
+  {
+   "id": "hilda#a1",
+   "revision": 1,
+   "definitionId": "hilda",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "サポート：手札をすべて山札に戻し、5枚引く",
+   "officialTextStatus": "app-recorded-summary",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "moveCards",
+      "cards": {
+       "owner": "self",
+       "zone": "hand",
+       "selection": "auto"
+      },
+      "to": "deck"
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "self"
+     },
+     {
+      "op": "draw",
+      "count": {
+       "kind": "fixed",
+       "value": 5
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "アプリ文面準拠（シャッフルは現行コード実装に合わせる）。"
+  },
+  {
+   "id": "haidai#a1",
+   "revision": 1,
+   "definitionId": "haidai",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "自分の手札を2枚選び、好きな順番に入れ替えて、山札の下にもどす。その後、山札を4枚引く。（自分の手札を2枚もどせないなら、このカードは使えない。）",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseCards",
+      "bind": "returned",
+      "from": {
+       "owner": "self",
+       "zone": "hand"
+      },
+      "count": {
+       "kind": "fixed",
+       "value": 2
+      },
+      "selectionRequirement": "mandatoryExact",
+      "skipIfNoCandidates": true
+     },
+     {
+      "op": "moveCards",
+      "cards": "$returned",
+      "to": "deckBottom"
+     },
+     {
+      "op": "draw",
+      "count": {
+       "kind": "fixed",
+       "value": 4
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "アプリ内に説明文はあるが、現行コードでは仮置き・効果なしとして処理される。AST化は効果の細部確定後に行う。 2026-12-10 公式照合（TCGdex SV7-099。SV7-125／MC-720 も同文）で確定し、AST化・接続した。アプリ要約（トラッシュの水エネルギーを3枚ポケモンにつける）は公式と全く異なる誤りで、公式は手札2枚を山札の下に戻して4枚引くサポート。使用条件（手札2枚を戻せること）は宣言要件 countAtLeast（手札2枚）で表し、エンジン側では使用したカード自身を除いて数える。「好きな順番」は選択順を保って山札の下へ置くことで近似する。",
+   "declaration": {
+    "kind": "countAtLeast",
+    "target": {
+     "owner": "self",
+     "selection": "auto",
+     "zone": "hand"
+    },
+    "value": 2
+   }
+  },
+  {
+   "id": "surfing-beach#a1",
+   "revision": 1,
+   "definitionId": "surfing-beach",
+   "sortOrder": 1,
+   "kind": "stadium_effect",
+   "name": null,
+   "officialText": "おたがいのプレイヤーは、自分の番ごとに1回、自分のバトル場の水ポケモンを、ベンチの水ポケモンと入れ替えてよい。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": null,
+   "effectStatus": "draft",
+   "sourceNote": "アプリ内に説明文はあるが、現行コードでは仮置き・効果なしとして処理される。AST化は効果の細部確定後に行う。 2026-12-08 継続効果ラウンド: TCGdex M1S-062／M4-112 で公式テキストを確認したところ、seed の要約（「水ポケモンのにげるエネルギーがなくなる」）は公式と異なる誤りだった。正しくは、場にある間おたがいのバトル場の水ポケモンに「番ごとに1回、ベンチの水ポケモンと入れ替えてよい」という任意アクションを付与する効果であり、にげるコストの変更ではない。継続効果として modify.field=grantedAction（v1.2.6で追加）で表す。分類スタジアムは M4-112 で確認（M1S-062 は TCGdex 側で trainerType が Item と誤記されている）。",
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": {
+      "owner": "both",
+      "selection": "auto",
+      "zone": "active",
+      "filter": {
+       "types": [
+        "water"
+       ]
+      }
+     },
+     "modify": {
+      "field": "grantedAction",
+      "operation": "add",
+      "value": {
+       "action": "switchActiveWithBench",
+       "optional": true,
+       "usageLimit": {
+        "max": 1,
+        "period": "turn",
+        "scope": "player"
+       },
+       "benchTarget": {
+        "zone": "bench",
+        "filter": {
+         "types": [
+          "water"
+         ]
+        }
+       }
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
+  },
+  {
+   "id": "area-zero-underdepths#a1",
+   "revision": 1,
+   "definitionId": "area-zero-underdepths",
+   "sortOrder": 1,
+   "kind": "stadium_effect",
+   "name": null,
+   "officialText": "自分の場に「テラスタル」のポケモンがいるプレイヤーが、ベンチに出せるポケモンの数は8匹になる。（このカードがトラッシュされたときか、自分の場に「テラスタル」のポケモンがいなくなったとき、ベンチが5匹になるまでトラッシュする。おたがいにトラッシュするなら、このカードの持ち主から行う。）",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": null,
+   "effectStatus": "draft",
+   "sourceNote": "アプリ内に説明文はあるが、現行コードでは仮置き・効果なしとして処理される。AST化は効果の細部確定後に行う。 2026-12-08 継続効果ラウンド: TCGdex SV7-102 で公式テキストを確認し、継続効果を正式なデータに引き上げた。ベンチ上限は modify.field=benchLimit の set(8)（v1.2.6で追加）で表し、「自分の場にテラスタルがいる」条件は ContinuousEffect.condition（v1.2.6で追加。評価対象プレイヤーごとに判定する）で表す。後段の「上限が下がったときベンチが5匹になるまでトラッシュする（持ち主から）」は継続効果の宣言だけでは表せないため、エンジン側の上限低下時処理が必要な残課題として設計書12章に記録する。",
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": {
+      "owner": "both",
+      "selection": "auto",
+      "zone": "field"
+     },
+     "condition": {
+      "kind": "exists",
+      "target": {
+       "owner": "self",
+       "selection": "auto",
+       "zone": "field",
+       "filter": {
+        "isTerastal": true
+       }
+      }
+     },
+     "modify": {
+      "field": "benchLimit",
+      "operation": "set",
+      "value": 8
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
+  },
+  {
+   "id": "crushing-hammer#a1",
+   "revision": 1,
+   "definitionId": "crushing-hammer",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "コインを1回投げオモテなら、相手の場のポケモンについているエネルギーを1個選び、トラッシュする。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "coinFlip",
+      "bind": "flip",
+      "count": {
+       "kind": "fixed",
+       "value": 1
+      }
+     },
+     {
+      "op": "if",
+      "when": {
+       "kind": "coinHeads",
+       "ref": "flip"
+      },
+      "steps": [
+       {
+        "op": "chooseCards",
+        "bind": "energies",
+        "from": {
+         "owner": "opponent",
+         "zone": "attached"
+        },
+        "filter": {
+         "category": "energy"
+        },
+        "count": {
+         "kind": "fixed",
+         "value": 1
+        },
+        "selectionRequirement": "mandatoryIfCandidates",
+        "skipIfNoCandidates": true
+       },
+       {
+        "op": "discard",
+        "cards": "$energies"
+       }
+      ]
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "アプリ内に説明文はあるが、現行コードでは仮置き・効果なしとして処理される。AST化は効果の細部確定後に行う。 2026-12-10 公式照合（TCGdex M5-104）で確定し、AST化・接続した。アプリ要約（特殊エネルギーをトラッシュ）は公式と異なり、対象は特殊エネルギーに限らずすべてのエネルギー。"
+  },
+  {
+   "id": "rosas-encouragement#a1",
+   "revision": 1,
+   "definitionId": "rosas-encouragement",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "このカードは、自分のサイドの残り枚数が、相手のサイドの残り枚数より多いときにしか使えない。自分のトラッシュから基本エネルギーを2枚まで選び、自分の2進化ポケモン1匹につける。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "choosePokemon",
+      "bind": "receivers",
+      "target": {
+       "min": 1,
+       "max": 1,
+       "owner": "self",
+       "selection": "byActor",
+       "selectionRequirement": "mandatoryIfCandidates",
+       "skipIfNoCandidates": true,
+       "zone": "field",
+       "filter": {
+        "stage": "stage2"
+       }
+      }
+     },
+     {
+      "op": "chooseCards",
+      "bind": "energies",
+      "from": {
+       "owner": "self",
+       "zone": "discard"
+      },
+      "filter": {
+       "category": "energy",
+       "subCategory": "基本エネルギー"
+      },
+      "count": {
+       "kind": "upTo",
+       "value": 2
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": true
+     },
+     {
+      "op": "forEach",
+      "items": "$receivers",
+      "bind": "receiver",
+      "steps": [
+       {
+        "op": "forEach",
+        "items": "$energies",
+        "bind": "energy",
+        "steps": [
+         {
+          "op": "attachEnergy",
+          "cards": [
+           "$energy"
+          ],
+          "toPokemon": "$receiver"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "アプリ内に説明文はあるが、現行コードでは仮置き・効果なしとして処理される。AST化は効果の細部確定後に行う。 2026-12-10 公式照合（TCGdex M3-075。M3-107／M3-115 も同名）で確定し、AST化・接続した。アプリ要約（トラッシュからポケモンとエネルギーを手札に戻す）は公式と全く異なる誤り。公式にはサイド条件と「2進化ポケモン1匹に基本エネルギー2枚まで」という対象指定がある。",
+   "declaration": {
+    "kind": "countCompare",
+    "left": {
+     "owner": "self",
+     "selection": "auto",
+     "zone": "prizes"
+    },
+    "right": {
+     "owner": "opponent",
+     "selection": "auto",
+     "zone": "prizes"
+    },
+    "comparison": "gt"
+   }
+  },
+  {
+   "id": "pal-pad#a1",
+   "revision": 1,
+   "definitionId": "pal-pad",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "自分のトラッシュからサポートを2枚まで選び、相手に見せて、山札にもどして切る。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseCards",
+      "bind": "found",
+      "from": {
+       "owner": "self",
+       "zone": "discard"
+      },
+      "filter": {
+       "category": "trainer",
+       "subCategory": "サポート"
+      },
+      "count": {
+       "kind": "upTo",
+       "value": 2
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": true
+     },
+     {
+      "op": "revealCards",
+      "cards": "$found"
+     },
+     {
+      "op": "moveCards",
+      "cards": "$found",
+      "to": "deck"
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "self"
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "アプリ内に説明文はあるが、現行コードでは仮置き・効果なしとして処理される。AST化は効果の細部確定後に行う。 2026-12-10 公式照合（TCGdex SV1S-069）で確定し、AST化・接続した（アプリ要約は「2枚まで」の上限が抜けていた）。"
+  },
+  {
+   "id": "judge#a1",
+   "revision": 1,
+   "definitionId": "judge",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "サポート：おたがいの手札を山札に戻し、自分は4枚、相手は4枚引く",
+   "officialTextStatus": "app-recorded-summary",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "moveCards",
+      "cards": {
+       "owner": "self",
+       "zone": "hand",
+       "selection": "auto"
+      },
+      "to": "deck"
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "self"
+     },
+     {
+      "op": "moveCards",
+      "cards": {
+       "owner": "opponent",
+       "zone": "hand",
+       "selection": "auto"
+      },
+      "to": "deck"
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "opponent"
+     },
+     {
+      "op": "draw",
+      "owner": "opponent",
+      "count": {
+       "kind": "fixed",
+       "value": 4
+      }
+     },
+     {
+      "op": "draw",
+      "count": {
+       "kind": "fixed",
+       "value": 4
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "アプリ文面準拠。相手側の moveCards/draw への owner 指定はエンジン接続時に確定する。"
+  },
+  {
+   "id": "counter-catcher#a1",
+   "revision": 1,
+   "definitionId": "counter-catcher",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "このカードは、自分のサイドの残り枚数が、相手のサイドの残り枚数より多いときにしか使えない。相手のベンチポケモンを1匹選び、バトルポケモンと入れ替える。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "declaration": {
+    "kind": "countCompare",
+    "left": {
+     "owner": "self",
+     "selection": "auto",
+     "zone": "prizes"
+    },
+    "right": {
+     "owner": "opponent",
+     "selection": "auto",
+     "zone": "prizes"
+    },
+    "comparison": "gt"
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseTarget",
+      "bind": "target",
+      "target": {
+       "min": 1,
+       "max": 1,
+       "owner": "opponent",
+       "selection": "byActor",
+       "selectionRequirement": "mandatoryIfCandidates",
+       "skipIfNoCandidates": true,
+       "zone": "bench"
+      }
+     },
+     {
+      "op": "switchActive",
+      "withPokemon": "$target"
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "アプリ内に説明文が無く、現行コードにも実装が無い。公式照合は未完了のため推測で補わない。 公式テキストを確認（2026-12-08）。AST化は未実施。 2026-12-08 AST化: 使用条件は countCompare（自分の残りサイド > 相手の残りサイド、v1.2.5で追加）を宣言要件とし、本体はボスの指令と同じ chooseTarget + switchActive で表す。"
+  },
+  {
+   "id": "team-rockets-watchtower#a1",
+   "revision": 1,
+   "definitionId": "team-rockets-watchtower",
+   "sortOrder": 1,
+   "kind": "stadium_effect",
+   "name": null,
+   "officialText": "おたがいの場の無色ポケモン全員の特性は、すべてなくなる。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": null,
+   "continuousEffects": [
+    {
+     "kind": "prohibition",
+     "appliesTo": {
+      "owner": "both",
+      "selection": "auto",
+      "zone": "field",
+      "filter": {
+       "types": [
+        "colorless"
+       ]
+      }
+     },
+     "modify": {
+      "field": "ability",
+      "operation": "negate"
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ],
+   "effectStatus": "draft",
+   "sourceNote": "アプリ内に説明文が無く、現行コードにも実装が無い。公式照合は未完了のため推測で補わない。 公式テキストを確認（2026-12-08）。TCGdex原文のタイプ表記は [C]。継続効果のためAST化はD4により対象外。 2026-12-08: 継続効果のため pipeline 化せず、設計書 7.1 の continuousEffects として宣言した（おたがいの場の無色ポケモンの特性を無効化）。effectProgram は null のまま。"
+  },
+  {
+   "id": "risky-ruins#a1",
+   "revision": 1,
+   "definitionId": "risky-ruins",
+   "sortOrder": 1,
+   "kind": "stadium_effect",
+   "name": null,
+   "officialText": "おたがいのプレイヤーは、それぞれ、自分の番に、たねポケモン（悪ポケモンをのぞく）をベンチに出すたび、そのポケモンにダメカンを2個のせる。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "on_play",
+    "window": "immediate",
+    "subject": {
+     "owner": "both",
+     "selection": "auto",
+     "zone": "bench",
+     "filter": {
+      "isBasicPokemon": true,
+      "not": {
+       "types": [
+        "dark"
+       ]
+      }
+     }
+    }
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "placeDamageCounters",
+      "toPokemon": "$eventTarget",
+      "value": 2
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "アプリ内に説明文が無く、現行コードにも実装が無い。公式照合は未完了のため推測で補わない。 公式テキストを確認（2026-12-08）。対象外となるタイプは公式Q&Aで悪タイプと確認。継続効果のためAST化はD4により対象外。 2026-12-08 AST化: スタジアムの誘発効果として、trigger に subject（v1.2.5で追加）を付け、イベント主体（ベンチに出た、悪タイプでない たねポケモン）を $eventTarget としてダメカン2個をのせる。「自分の番に」は on_play イベントの発生側で決まる。"
+  },
+  {
+   "id": "bubble-water-energy#a1",
+   "revision": 1,
+   "definitionId": "bubble-water-energy",
+   "sortOrder": 1,
+   "kind": "energy_effect",
+   "name": null,
+   "officialText": "このカードは、ポケモンについているかぎり、水エネルギー1個ぶんとしてはたらく。このカードをつけている水ポケモンは、特殊状態にならず、受けている特殊状態は、すべて回復する。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "continuous"
+   },
+   "usageLimit": null,
+   "effectProgram": null,
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": "$host",
+     "modify": {
+      "field": "energyProvision",
+      "operation": "countsAs",
+      "value": {
+       "types": [
+        "water"
+       ],
+       "count": 1
+      }
+     },
+     "duration": "whileSourceInPlay"
+    },
+    {
+     "kind": "prohibition",
+     "appliesTo": "$host",
+     "modify": {
+      "field": "specialConditions",
+      "operation": "preventAndRemove"
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ],
+   "effectStatus": "draft",
+   "sourceNote": "D6 決定により特殊エネルギーとして energy_effect を持たせる。効果内容は公式照合が済むまで未確認。 公式テキストを確認（2026-12-08）。TCGdex原文のタイプ表記は [W]。特殊状態への耐性のAST化は未実施。 2026-12-08: 継続効果のため pipeline 化せず、設計書 7.1 の continuousEffects として宣言した（水エネルギー1個分として働くことと、付着先の特殊状態の防止・回復）。$host は付着先のポケモンを指す。effectProgram は null のまま。 2026-12-10: preventAndRemove 宣言をエンジンの特殊状態付与入口と、付着時の既存特殊状態の回復に接続した。"
+  },
+  {
+   "id": "meowth-ex#a3",
+   "revision": 1,
+   "definitionId": "meowth-ex",
+   "sortOrder": 3,
+   "kind": "ability",
+   "name": "おくのてキャッチ",
+   "officialText": "自分の番に、このカードを手札からベンチに出したとき、1回使える。自分の山札からサポートを1枚選び、相手に見せて、手札に加える。そして山札を切る。この番、名前に「おくのて」とつく特性を使っていたなら、この特性は使えない。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "on_play",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "declaration": {
+    "kind": "not",
+    "item": {
+     "kind": "abilityUsedThisTurn",
+     "nameIncludes": "おくのて"
+    }
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "searchDeck",
+      "bind": "found",
+      "count": {
+       "kind": "upTo",
+       "value": 1
+      },
+      "filter": {
+       "category": "trainer",
+       "subCategory": "サポート"
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": false
+     },
+     {
+      "op": "revealCards",
+      "cards": "$found"
+     },
+     {
+      "op": "moveCards",
+      "cards": "$found",
+      "to": "hand"
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "self"
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "TCGdex M3-061 で公式テキストを確認（2026-12-08）。AST化は未実施（テキスト確認済み・AST化は残課題）。 2026-12-08 AST化: 本体はシアノと同じ searchDeck → revealCards → moveCards → shuffleDeck。「この番、名前に『おくのて』とつく特性を使っていたなら使えない」は、宣言要件として abilityUsedThisTurn（v1.2.5で追加）の否定で表す。"
+  },
+  {
+   "id": "koraidon-ex#a2",
+   "revision": 1,
+   "definitionId": "koraidon-ex",
+   "sortOrder": 2,
+   "kind": "ability",
+   "name": "ディノクライ",
+   "officialText": "自分の番に1回使えて、使ったなら、番は終わる。自分のトラッシュから「基本エネルギー」を2枚まで選び、自分のタイプのたねポケモンに好きなようにつける。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "activated"
+   },
+   "usageLimit": {
+    "max": 1,
+    "period": "turn",
+    "scope": "sourceInstance"
+   },
+   "endsTurn": true,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseCards",
+      "bind": "energies",
+      "from": {
+       "owner": "self",
+       "zone": "discard"
+      },
+      "filter": {
+       "category": "energy",
+       "subCategory": "基本エネルギー"
+      },
+      "count": {
+       "kind": "upTo",
+       "value": 2
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": true
+     },
+     {
+      "op": "forEach",
+      "items": "$energies",
+      "bind": "energy",
+      "steps": [
+       {
+        "op": "choosePokemon",
+        "bind": "receivers",
+        "target": {
+         "min": 1,
+         "max": 1,
+         "owner": "self",
+         "selection": "byActor",
+         "selectionRequirement": "mandatoryIfCandidates",
+         "skipIfNoCandidates": true,
+         "zone": "field",
+         "filter": {
+          "types": [
+           "fighting"
+          ],
+          "isBasicPokemon": true
+         }
+        }
+       },
+       {
+        "op": "forEach",
+        "items": "$receivers",
+        "bind": "receiver",
+        "steps": [
+         {
+          "op": "attachEnergy",
+          "cards": [
+           "$energy"
+          ],
+          "toPokemon": "$receiver"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "公式カードDB SV1S 050/078 でテキストを確認（2026-12-08）。AST化は未実施。なお公式テキストのエネルギー種別は「基本エネルギー」で、対象は自分の闘タイプのたねポケモン。 2026-12-08 AST化: トラッシュから基本エネルギーを2枚まで選び、エネルギーごとに付け先（自分の闘タイプの たねポケモン）を選んで付ける形で「好きなようにつける」を表す。「使ったなら番は終わる」は行動の性質として endsTurn: true（v1.2.5）で表す。"
+  },
+  {
+   "id": "iron-leaves-ex#a3",
+   "revision": 1,
+   "definitionId": "iron-leaves-ex",
+   "sortOrder": 3,
+   "kind": "ability",
+   "name": "ラピッドバーニア",
+   "officialText": "自分の番に、このカードを手札からベンチに出したとき、1回使える。このポケモンをバトルポケモンと入れ替える。入れ替えた場合、自分の場のポケモンについているエネルギーを好きなだけ選び、このポケモンにつけ替える。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "on_play",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "switchActive",
+      "withPokemon": "$self"
+     },
+     {
+      "op": "chooseCards",
+      "bind": "energies",
+      "from": {
+       "owner": "self",
+       "zone": "attached"
+      },
+      "filter": {
+       "category": "energy"
+      },
+      "count": {
+       "kind": "any"
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": true
+     },
+     {
+      "op": "forEach",
+      "items": "$energies",
+      "bind": "energy",
+      "steps": [
+       {
+        "op": "moveEnergy",
+        "cards": [
+         "$energy"
+        ],
+        "toPokemon": "$self"
+       }
+      ]
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "TCGdex SV5M-016 で公式テキストを確認（2026-12-08）。AST化は未実施（テキスト確認済み・AST化は残課題）。 2026-12-08 AST化: switchActive でこのポケモンをバトル場へ出し、自分の場のポケモンについているエネルギーを好きなだけ（count: any、v1.2.5で追加）選んで moveEnergy でこのポケモンへつけ替える。"
+  },
+  {
+   "id": "palafin-ex#a2",
+   "revision": 1,
+   "definitionId": "palafin-ex",
+   "sortOrder": 2,
+   "kind": "ability",
+   "name": "マイティソウル",
+   "officialText": "このカードは、「イルカマン」の特性「マイティチェンジ」の効果によってしか場に出せない。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "continuous"
+   },
+   "usageLimit": null,
+   "effectProgram": null,
+   "continuousEffects": [
+    {
+     "kind": "prohibition",
+     "appliesTo": "$self",
+     "modify": {
+      "field": "putIntoPlay",
+      "operation": "onlyViaNamedEffect",
+      "value": {
+       "abilityName": "マイティチェンジ"
+      }
+     },
+     "duration": "permanent"
+    }
+   ],
+   "effectStatus": "draft",
+   "sourceNote": "TCGdex SV6-036 で公式テキストを確認（2026-12-08）。場に出す経路の制限であり、AST化は未実施。 2026-12-08: 場に出す経路の制限であり、解決時処理のパイプラインではないため、設計書 7.1 の continuousEffects（prohibition）として宣言した。effectProgram は null のまま。 2026-12-09 マイティソウル接続: 表現は継続効果の宣言（prohibition / putIntoPlay / onlyViaNamedEffect）のままとし、エンジン側でこの宣言を参照して、イルカマンex への進化の合法手を禁止するよう接続した（カタログ legalMoves ラップ。場に出す経路はマイティチェンジの swapWithDeckCard のみ。作業報告: mighty-change-report.md）。"
+  },
+  {
+   "id": "drakloak#a2",
+   "revision": 1,
+   "definitionId": "drakloak",
+   "sortOrder": 2,
+   "kind": "ability",
+   "name": "ていさつしれい",
+   "officialText": "自分の番に1回使える。自分の山札を上から2枚見て、どちらか1枚を選び、手札に加える。残りのカードは、山札の下にもどす。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "activated"
+   },
+   "usageLimit": {
+    "max": 1,
+    "period": "turn",
+    "scope": "sourceInstance"
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "lookAtDeck",
+      "count": {
+       "kind": "fixed",
+       "value": 2
+      },
+      "pick": {
+       "count": {
+        "kind": "fixed",
+        "value": 1
+       },
+       "to": "hand"
+      },
+      "remainder": "deckBottom",
+      "selectionRequirement": "mandatoryIfCandidates",
+      "skipIfNoCandidates": true
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "TCGdex SV6-080 で公式テキストを確認（2026-12-08）。AST化は未実施（テキスト確認済み・AST化は残課題）。 2026-12-08 AST化: lookAtDeck の行き先指定（pick / remainder、v1.2.5）で「上から2枚見て、どちらか1枚を手札に加え、残りを山札の下に戻す」を表す。"
+  },
+  {
+   "id": "fletchling#a1",
+   "revision": 1,
+   "definitionId": "fletchling",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "ふいをつく",
+   "officialText": "コインを1回投げウラなら、このワザは失敗。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 1,
+      "types": [
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 0,
+    "formula": {
+     "op": "coinFlipTimes",
+     "flips": 1,
+     "perHeads": 30
+    }
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-formula",
+   "sourceNote": "2026-12-10追加（第3層・課題9）: TCGdex M6-060 で全文確認。「コインを1回投げウラなら、このワザは失敗」は、ダメージ以外の追加効果を持たないワザのため、damage.formula の coinFlipTimes（flips 1・perHeads 30、base 0）で表す。オモテ=30ダメージ、ウラ=ダメージ0となり、「ワザは失敗」と観測可能な挙動が一致する（ダブルアタックと同じ式化の前例）。"
+  },
+  {
+   "id": "fletchinder#a1",
+   "revision": 1,
+   "definitionId": "fletchinder",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "わしづかみ",
+   "officialText": "次の相手の番、このワザを受けたポケモンは、にげられない。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 2,
+      "types": [
+       "colorless",
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 40,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "addModifier",
+      "effect": {
+       "kind": "prohibition",
+       "appliesTo": {
+        "owner": "opponent",
+        "selection": "auto",
+        "zone": "active"
+       },
+       "modify": {
+        "field": "retreat",
+        "operation": "prohibit"
+       },
+       "duration": "untilEndOfOpponentTurn"
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "2026-12-10追加（第3層・課題9）: TCGdex M6-061 で全文確認。「次の相手の番、このワザを受けたポケモンは、にげられない」は、ポイズンチェーン（モモワロウ）と同じ形で、相手のバトルポケモンへの prohibition（modify.field: retreat）を duration: untilEndOfOpponentTurn で登録するASTで表す。"
+  }
+ ]
+}

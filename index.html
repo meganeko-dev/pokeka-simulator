@@ -862,33 +862,39 @@ var PK={
  /* 公式確認済み: たね/HP300/無色/弱点闘×2/にげる3/メガシンカex(きぜつ時サイド3枚)
     特性おつかいダッシュ / ワザはマシンガンコンボのみ */
  'メガガルーラex':{hp:300,type:'colorless',weak:'fighting',ability:'おつかいダッシュ：バトル場にいるなら、自分の番に1回、山札を2枚引く。別の「おつかいダッシュ」を使った番は使えない',abilityKind:'otsukai',attacks:[{n:'マシンガンコンボ',cost:['colorless','colorless','colorless'],dmg:200,coinPlus:true}]},
- 'ニャースex':{hp:170,type:'colorless',weak:'fighting',ability:'',attacks:[{n:'とっしん',cost:['colorless'],dmg:30},{n:'ねこのて',cost:['colorless','colorless'],dmg:60}]},
- 'ラティアスex':{hp:280,type:'dragon',weak:null,ability:'スカイライン：このポケモンがいる限り、自分のたねポケモンのにげるエネルギーはすべてなくなる（常時・自動）',attacks:[{n:'ドラゴンスパーク',cost:['fire','psychic'],dmg:120}]},
+ 'ニャースex':{hp:170,type:'colorless',weak:'fighting',ability:'おくのてキャッチ：自分の番に、このカードを手札からベンチに出したとき、1回使える。自分の山札からサポートを1枚選び、相手に見せて、手札に加える。そして山札を切る（現状は仮置き・効果なし）',attacks:[{n:'しっぽをまく',cost:['colorless','colorless','colorless'],dmg:60}]},
+ 'ラティアスex':{hp:210,type:'psychic',weak:'dark',ability:'スカイライン：このポケモンがいる限り、自分のたねポケモンのにげるエネルギーはすべてなくなる（常時・自動）',attacks:[{n:'むげんのやいば',cost:['psychic','psychic','colorless'],dmg:200}]},
  'リーリエのピッピex':{hp:190,type:'psychic',weak:'metal',ability:'フェアリーゾーン',attacks:[{n:'フルムーンロンド',cost:['psychic'],dmg:20}]},
  /* 公式確認済み: たね/HP210/草/テラスタル/弱点炎×2/にげる1
     特性みどりのまい / ワザまんようしぐれ 草草草 30+ */
  'オーガポンex（みどりのめん）':{hp:210,type:'grass',weak:'fire',terastal:true,ability:'みどりのまい：自分の番に1回、手札から基本草エネルギーを1枚選び、このポケモンにつけ、その後、山札を1枚引く',abilityKind:'midori',attacks:[{n:'まんようしぐれ',cost:['grass','grass','grass'],dmg:30,manYou:true}]},
  'オーガポンex（いどのめん）':{hp:210,type:'water',weak:'lightning',ability:'',attacks:[{n:'げきりゅうポンプ',cost:['water','water','water'],dmg:100}]},
- 'ファイアローex':{hp:260,type:'colorless',weak:'lightning',stage:'2進化',evolvesFrom:'ヒノヤコマ',ability:'',attacks:[{n:'ツメできりさく',cost:['colorless','colorless'],dmg:110},{n:'クローハント',cost:['colorless'],dmg:0}]},
+ 'ファイアローex':{hp:280,type:'colorless',weak:'lightning',stage:'2進化',evolvesFrom:'ヒノヤコマ',ability:'エキサイトダイブ：自分の番に、このカードが手札にあり、自分の場に無色タイプの「メガシンカex」がいるなら、1回使える。このカードをベンチに出す',attacks:[{n:'かぎづめハント',cost:['colorless','colorless'],dmg:150}]},
+ /* 公式確認済み（課題9・2026-12-10、TCGdex M6）: ファイアローexの進化連鎖。
+    ヤヤコマ M6-060 たね/HP60/無色/弱点雷×2/抵抗闘-30/にげる1、
+    ヒノヤコマ M6-061 1進化/HP80/無色/弱点雷×2/抵抗闘-30/にげる0。
+    通常はカタログ（seed）から再構築されるため、これはフォールバック値 */
+ 'ヤヤコマ':{hp:60,type:'colorless',weak:'lightning',ability:'',attacks:[{n:'ふいをつく',cost:['colorless'],dmg:30}]},
+ 'ヒノヤコマ':{hp:80,type:'colorless',weak:'lightning',stage:'1進化',evolvesFrom:'ヤヤコマ',ability:'',attacks:[{n:'わしづかみ',cost:['colorless','colorless'],dmg:40}]},
  'コライドンex':{hp:230,type:'fighting',weak:'psychic',ability:'',attacks:[{n:'ワイルドインパクト',cost:['fighting','fighting','colorless'],dmg:150}]},
- 'タケルライコex':{hp:240,type:'dragon',weak:null,ability:'',attacks:[{n:'きょえんのつばさ',cost:['lightning','water','fighting'],dmg:70},{n:'バーストロアー',cost:['lightning','lightning','fighting'],dmg:240}]},
- 'キチキギスex':{hp:210,type:'dark',weak:'fighting',ability:'さかてにとる：自分のポケモンがきぜつした時、山札を3枚引く（自動処理は次フェーズ・現状は仮置き）',attacks:[{n:'くるいえぐる',cost:['psychic','colorless','colorless'],dmg:100}]},
- 'パオジアン':{hp:120,type:'water',weak:'metal',ability:'わざわいのつるぎ：場に出た時、スタジアムをトラッシュする（自動）',attacks:[{n:'つららおとし',cost:['water','colorless'],dmg:60}]},
+ 'タケルライコex':{hp:240,type:'dragon',weak:null,ability:'',attacks:[{n:'はじけるほうこう',cost:['colorless'],dmg:0},{n:'きょくらいごう',cost:['lightning','fighting'],dmg:70}]},
+ 'キチキギスex':{hp:210,type:'dark',weak:'fighting',ability:'さかてにとる：前の相手の番に、自分のポケモンがきぜつしていたなら、自分の番に1回使える。自分の山札を3枚引く。この番、すでに別の「さかてにとる」を使っていたなら、この特性は使えない。',attacks:[{n:'クルーエルアロー',cost:['colorless','colorless','colorless'],dmg:100}]},
+ 'パオジアン':{hp:120,type:'water',weak:'metal',ability:'ゆきにしずめる：場に出た時、スタジアムをトラッシュする（自動）',attacks:[{n:'アイシクルループ',cost:['water','water','colorless'],dmg:120}]},
  'カプ・コケコex':{hp:200,type:'lightning',weak:'fighting',ability:'',attacks:[{n:'サンダーコネクト',cost:['lightning'],dmg:60}]},
- 'テツノイサハex':{hp:220,type:'grass',weak:'fire',ability:'',attacks:[{n:'ベジテーションチャージ',cost:['grass','colorless'],dmg:60},{n:'ブレードスプリント',cost:['grass','grass'],dmg:130}]},
- 'ケイコウオ':{hp:60,type:'water',weak:'lightning',attacks:[{n:'たいあたり',cost:['water'],dmg:10}]},
- 'イルカマン（変化）':{hp:100,type:'water',weak:'lightning',stage:'1進化',evolvesFrom:'ケイコウオ',ability:'マイティチェンジ',attacks:[{n:'アクアジェット',cost:['water','water'],dmg:70}]},
- 'イルカマン':{hp:150,type:'water',weak:'lightning',stage:'1進化',evolvesFrom:'ケイコウオ',attacks:[{n:'ジェットパンチ',cost:['water','water'],dmg:80}]},
- 'イルカマンex':{hp:340,type:'water',weak:'lightning',stage:'1進化',evolvesFrom:'ケイコウオ',attacks:[{n:'ヒーロープレス',cost:['water','water','water'],dmg:250}]},
- 'ノココッチ':{hp:120,type:'colorless',weak:'fighting',attacks:[{n:'ころがる',cost:['colorless'],dmg:30}]},
- 'ノココッチ（進化）':{hp:160,type:'colorless',weak:'fighting',stage:'1進化',evolvesFrom:'ノココッチ',ability:'',attacks:[{n:'のしかかり',cost:['colorless','colorless'],dmg:80}]},
- 'スボミー':{hp:30,type:'grass',weak:'fire',attacks:[{n:'いたずら',cost:['grass'],dmg:0}]},
- 'ドロンチ':{hp:90,type:'dragon',weak:null,attacks:[{n:'ひっかく',cost:['fire'],dmg:20}]},
- 'ドラメシヤ':{hp:70,type:'dragon',weak:null,attacks:[{n:'たいあたり',cost:['colorless'],dmg:10}]},
- 'ドラパルトex':{hp:320,type:'dragon',weak:null,stage:'2進化',evolvesFrom:'ドロンチ',attacks:[{n:'ジェットヘッド',cost:['fire'],dmg:70},{n:'ファントムダイブ',cost:['fire','psychic'],dmg:200}]},
- 'モモワロウ':{hp:110,type:'dark',weak:'fighting',attacks:[{n:'どくしばり',cost:['dark'],dmg:40}]},
- 'マシマシラ':{hp:110,type:'psychic',weak:'dark',ability:'アドレナブレイン',attacks:[{n:'サイコキネシス',cost:['psychic'],dmg:60}]},
- 'ファイヤー':{hp:120,type:'fire',weak:'water',attacks:[{n:'ほのおのつばさ',cost:['fire'],dmg:30},{n:'フレアバーン',cost:['fire','colorless'],dmg:90}]}
+ 'テツノイサハex':{hp:220,type:'grass',weak:'fire',ability:'ラピッドバーニア：自分の番に、このカードを手札からベンチに出したとき、1回使える。このポケモンをバトルポケモンと入れ替える。入れ替えた場合、自分の場のポケモンについているエネルギーを好きなだけ選び、このポケモンにつけ替える（現状は仮置き・効果なし）',attacks:[{n:'プリズムエッジ',cost:['grass','grass','colorless'],dmg:180}]},
+ 'ナミイルカ':{hp:70,type:'water',weak:'lightning',attacks:[{n:'アクアスラッシュ',cost:['water'],dmg:30}]},
+ 'イルカマン（変化）':{hp:100,type:'water',weak:'lightning',stage:'1進化',evolvesFrom:'ナミイルカ',ability:'マイティチェンジ',attacks:[{n:'スプラッシュ',cost:['water','colorless'],dmg:30}]},
+ 'イルカマン':{hp:150,type:'water',weak:'lightning',stage:'1進化',evolvesFrom:'ナミイルカ',attacks:[{n:'ヴァンガードパンチ',cost:['water'],dmg:130},{n:'ダブルアタック',cost:['water','colorless','colorless'],dmg:0,coinTimes:2,coinPerHeads:90}]},
+ 'イルカマンex':{hp:340,type:'water',weak:'lightning',stage:'1進化',evolvesFrom:'ナミイルカ',attacks:[{n:'ギガインパクト',cost:['water'],dmg:250}]},
+ 'ノコッチ':{hp:60,type:'colorless',weak:'fighting',attacks:[{n:'かじる',cost:['colorless'],dmg:10},{n:'あなをほる',cost:['colorless','colorless'],dmg:30}]},
+ 'ノココッチ':{hp:140,type:'colorless',weak:'fighting',stage:'1進化',evolvesFrom:'ノコッチ',ability:'にげあしドロー：自分の番に1回使える。自分の山札を3枚引く。その後、このポケモンと、ついているすべてのカードを、山札にもどして切る（現状は仮置き・効果なし）',attacks:[{n:'ランドクラッシュ',cost:['colorless','colorless','colorless'],dmg:90}]},
+ 'スボミー':{hp:30,type:'grass',weak:'fire',attacks:[{n:'むずむずかふん',cost:[],dmg:10}]},
+ 'ドロンチ':{hp:90,type:'dragon',weak:null,attacks:[{n:'リューズヘッド',cost:['fire','psychic'],dmg:70}]},
+ 'ドラメシヤ':{hp:70,type:'dragon',weak:null,attacks:[{n:'ちょっとうらむ',cost:['psychic'],dmg:10},{n:'かみつく',cost:['fire','psychic'],dmg:40}]},
+ 'ドラパルトex':{hp:320,type:'dragon',weak:null,stage:'2進化',evolvesFrom:'ドロンチ',attacks:[{n:'ジェットヘッド',cost:['colorless'],dmg:70},{n:'ファントムダイブ',cost:['fire','psychic'],dmg:200}]},
+ 'モモワロウ':{hp:80,type:'dark',weak:'fighting',ability:'もうどくしはい：このポケモンがバトル場にいるかぎり、相手のどくのポケモンは、どくでのせるダメカンの数が5個多くなる',attacks:[{n:'ポイズンチェーン',cost:['dark','colorless'],dmg:10}]},
+ 'マシマシラ':{hp:110,type:'psychic',weak:'dark',ability:'アドレナブレイン',attacks:[{n:'サイコトリップ',cost:['psychic','colorless'],dmg:60}]},
+ 'ファイヤー':{hp:120,type:'fire',weak:'water',attacks:[{n:'とうしのつばさ',cost:['fire'],dmg:20}]}
 };
 function pk(n){return PK[n]||{hp:100,type:'colorless',prizeValue:1,resist:null,attacks:[{n:'こうげき',cost:['colorless'],dmg:30}]}}
 /* ===== Layer2: カードデータ値（prizeValue／弱点倍率／抵抗力）はカードDB側の値として保持する =====
@@ -901,18 +907,18 @@ Object.keys(PK).forEach(function(n){var d=PK[n];
 function prizeValueOf(name){var d=pk(name);return d.prizeValue||1}
 var RULE_PARAMS={weakMult:2,resistValue:30,prizeCount:6,openingHand:7,benchMax:5};
 var TRAINER_TXT={
- 'アカマツ':'サポート：自分の山札から基本エネルギーを2枚まで選び、ポケモンに好きなようにつける','シアノ':'サポート：自分の山札からexポケモンを3枚まで選び、手札に加える。その後、山札を切る',
+ 'アカマツ':'サポート：自分の山札から、それぞれちがうタイプの基本エネルギーを2枚まで選び、相手に見せて、どちらか1枚を手札に加え、残りのエネルギーを自分のポケモンにつける。そして山札を切る','シアノ':'サポート：自分の山札からexポケモンを3枚まで選び、手札に加える。その後、山札を切る',
  'ボスの指令':'サポート：相手のベンチポケモンを1匹選び、バトル場と入れ替える','暗号マニアの解読':'サポート：（仮置き・効果なし）効果の自動解決は次フェーズで実装します',
  'ハイパーボール':'グッズ：手札を2枚トラッシュし、ポケモンを1匹手札に加える',
- 'エネルギーつけかえ':'グッズ：自分のポケモンについている基本エネルギーを1個、別のポケモンにつけ替える','夜のタンカ':'グッズ：トラッシュのポケモン／基本エネルギーを1枚、手札に戻す',
- 'ガラスのラッパ':'グッズ：ベンチの無色ポケモンにトラッシュの基本エネルギーをつける','特性レッドカード':'グッズ：相手の手札が3枚以上なら、相手は手札を山札に戻して3枚引く',
- 'アンフェアスタンプ':'ACE SPEC：相手のポケモンがきぜつした直後に使える。相手は手札を山札に戻して2枚、自分は5枚引く',
+ 'エネルギーつけかえ':'グッズ：自分の場のポケモンについている基本エネルギーを1個選び、自分の別のポケモンにつけ替える','夜のタンカ':'グッズ：自分のトラッシュからポケモンまたは基本エネルギーを1枚選び、相手に見せて、手札に加える',
+ 'ガラスのラッパ':'グッズ：このカードは、自分の場に「テラスタル」のポケモンがいるときにしか使えない。自分のベンチのポケモンを2匹まで選び、トラッシュから基本エネルギーを1枚ずつつける','スペシャルレッドカード':'グッズ：このカードは、相手のサイドの残り枚数が3枚以下のときにしか使えない。相手は相手自身の手札をすべてウラにして切り、山札の下にもどす。その後、相手は山札を3枚引く',
+ 'アンフェアスタンプ':'ACE SPEC：前の相手の番に、自分のポケモンがきぜつしていなければ使えない。おたがいの手札をすべて山札にもどして切る。その後、自分は5枚、相手は2枚引く',
  'ポケパッド':'グッズ：たねポケモンを1匹手札に加える','なかよしポフィン':'グッズ：HP70以下のたねポケモンを2匹までベンチに出す',
- 'スイッチ':'グッズ：バトル場とベンチを入れ替える','ふうせん':'どうぐ：にげるエネルギーが少なくなる','グレートキャッチャーネット':'グッズ：相手のベンチポケモンをバトル場に出す',
- 'リーリエの決心':'サポート：山札を6枚引く（サイドが6枚なら8枚）','トウコ':'サポート：手札をすべて山札に戻し、5枚引く','ハイダイ':'サポート：トラッシュの水エネルギーを3枚、ポケモンにつける',
+ 'スイッチ':'グッズ：バトル場とベンチを入れ替える','ふうせん':'どうぐ：このカードをつけているポケモンは、にげるためのエネルギーが2個ぶん少なくなる','グレートキャッチャーネット':'グッズ：相手のベンチポケモンをバトル場に出す',
+ 'リーリエの決心':'サポート：山札を6枚引く（サイドが6枚なら8枚）','トウコ':'サポート：手札をすべて山札に戻し、5枚引く','ハイダイ':'サポート：自分の手札を2枚選び、好きな順番に入れ替えて、山札の下にもどす。その後、山札を4枚引く。（自分の手札を2枚もどせないなら、このカードは使えない。）',
  'なみのりビーチ':'スタジアム：水ポケモンのにげるエネルギーがなくなる','ゼロの大空洞':'スタジアム：ベンチに出せる数が8匹になる（テラスタルがいる時）',
- 'クラッシュハンマー':'グッズ：コインでオモテなら、相手のポケモンについた特殊エネルギーをトラッシュ','メイのはげまし':'サポート：トラッシュからポケモンとエネルギーを手札に戻す',
- '夜のタンカ2':'グッズ','ともだちてちょう':'グッズ：トラッシュのサポートを山札に戻す','ジャッジマン':'サポート：おたがいの手札を山札に戻し、自分は4枚、相手は4枚引く'};
+ 'クラッシュハンマー':'グッズ：コインを1回投げオモテなら、相手の場のポケモンについているエネルギーを1個選び、トラッシュする','メイのはげまし':'サポート：このカードは、自分のサイドの残り枚数が、相手のサイドの残り枚数より多いときにしか使えない。自分のトラッシュから基本エネルギーを2枚まで選び、自分の2進化ポケモン1匹につける',
+ '夜のタンカ2':'グッズ','ともだちてちょう':'グッズ：自分のトラッシュからサポートを2枚まで選び、相手に見せて、山札にもどして切る','ジャッジマン':'サポート：おたがいの手札を山札に戻し、自分は4枚、相手は4枚引く'};
 function rep(n,c){var a=[];for(var i=0;i<c;i++)a.push({name:n,kind:PK[n]?'pokemon':'trainer'});return a}
 function repE(n,c){var a=[];for(var i=0;i<c;i++)a.push({name:n,kind:'energy'});return a}
 /* Basic Box採用リスト: サポートは アカマツ/シアノ/ボスの指令/暗号マニアの解読 のみ */
@@ -921,16 +927,16 @@ var MY_DECK=[].concat(
  rep('ファイアローex',1),rep('オーガポンex（いどのめん）',1),rep('コライドンex',1),rep('タケルライコex',1),rep('キチキギスex',1),
  rep('パオジアン',1),rep('カプ・コケコex',1),rep('テツノイサハex',1),
  rep('アカマツ',4),rep('シアノ',2),rep('ボスの指令',2),rep('暗号マニアの解読',1),
- rep('ハイパーボール',4),rep('エネルギーつけかえ',4),rep('夜のタンカ',2),rep('ガラスのラッパ',1),rep('特性レッドカード',1),rep('アンフェアスタンプ',1),rep('ゼロの大空洞',3),
+ rep('ハイパーボール',4),rep('エネルギーつけかえ',4),rep('夜のタンカ',2),rep('ガラスのラッパ',1),rep('スペシャルレッドカード',1),rep('アンフェアスタンプ',1),rep('ゼロの大空洞',3),
  repE('基本草エネルギー',6),repE('基本超エネルギー',3),repE('基本闘エネルギー',2),repE('基本雷エネルギー',2),repE('基本水エネルギー',1));
 var PALAFIN_DECK=[].concat(
- rep('ケイコウオ',4),rep('イルカマン（変化）',3),rep('イルカマン',1),rep('イルカマンex',3),rep('ノココッチ',3),rep('ノココッチ（進化）',3),rep('キチキギスex',1),rep('スボミー',1),
+ rep('ナミイルカ',4),rep('イルカマン（変化）',3),rep('イルカマン',1),rep('イルカマンex',3),rep('ノコッチ',3),rep('ノココッチ',3),rep('キチキギスex',1),rep('スボミー',1),
  rep('ポケパッド',4),rep('なかよしポフィン',4),rep('ハイパーボール',3),rep('スイッチ',4),rep('グレートキャッチャーネット',1),rep('アンフェアスタンプ',1),rep('ふうせん',3),
  rep('リーリエの決心',4),rep('トウコ',3),rep('ハイダイ',2),rep('なみのりビーチ',3),repE('基本水エネルギー',8),repE('バブル水エネルギー',1));
 var DRAPA_DECK=[].concat(
  rep('ドラメシヤ',4),rep('ドロンチ',4),rep('ドラパルトex',3),rep('スボミー',2),rep('ニャースex',1),rep('キチキギスex',1),rep('マシマシラ',2),rep('ファイヤー',1),rep('ラティアスex',1),rep('モモワロウ',1),
  rep('リーリエの決心',4),rep('ボスの指令',3),rep('ジャッジマン',1),rep('メイのはげまし',1),
- rep('ハイパーボール',3),rep('なかよしポフィン',4),rep('クラッシュハンマー',4),rep('エネルギーつけかえ',2),rep('夜のタンカ',3),rep('ポケパッド',2),rep('カウンターキャッチャー',2),rep('ともだちてちょう',1),rep('チームロケットの監視塔',1),rep('リスキールイン',1),
+ rep('ハイパーボール',3),rep('なかよしポフィン',4),rep('クラッシュハンマー',4),rep('エネルギーつけかえ',2),rep('夜のタンカ',3),rep('ポケパッド',2),rep('カウンターキャッチャー',2),rep('アンフェアスタンプ',1),rep('ロケット団の監視塔',1),rep('危ない廃墟',1),
  repE('基本炎エネルギー',3),repE('基本超エネルギー',3),repE('基本悪エネルギー',2));
 function cardKind(card){
  if(card.kind==='pokemon')return 'pokemon'; if(card.kind==='energy')return 'energy';
@@ -939,6 +945,25 @@ function cardKind(card){
  return 'item';
 }
 function energyType(name){ if(/草/.test(name))return 'grass'; if(/超/.test(name))return 'psychic'; if(/闘/.test(name))return 'fighting'; if(/雷/.test(name))return 'lightning'; if(/水|バブル/.test(name))return 'water'; if(/炎/.test(name))return 'fire'; if(/悪/.test(name))return 'dark'; if(/鋼/.test(name))return 'metal'; return 'colorless'; }
+/* 付着エネルギーは、タイプだけでなくカード名と定義IDを持つレコードで保持する。
+   旧データや検証コードがタイプ文字列を直接入れた場合も、以下のヘルパーで読み替える。 */
+function basicEnergyNameForType(type){return '基本'+(TCHAR[type]||'')+'エネルギー'}
+function makeAttachedEnergy(card){
+ if(!card)return {name:basicEnergyNameForType('colorless'),definitionId:null,type:'colorless'};
+ if(typeof card==='object'&&card.name)return {name:card.name,definitionId:card.definitionId||null,type:card.type||energyType(card.name)};
+ if(typeof card==='string'&&/エネルギー/.test(card))return {name:card,definitionId:null,type:energyType(card)};
+ var type=String(card||'colorless'); return {name:basicEnergyNameForType(type),definitionId:null,type:type};
+}
+function attachedEnergyType(e){
+ if(!e)return 'colorless';
+ if(typeof e==='string')return /エネルギー/.test(e)?energyType(e):e;
+ return e.type||energyType(e.name||'');
+}
+function attachedEnergyName(e){
+ if(!e)return 'エネルギー';
+ if(typeof e==='string')return /エネルギー/.test(e)?e:basicEnergyNameForType(e);
+ return e.name||basicEnergyNameForType(attachedEnergyType(e));
+}
 function isBasicPokemon(name){var d=pk(name);return !d.stage}
 /* ===== Layer2: シード付きRNG（リプレイ再現のため、乱数は必ず rng() 経由。状態は S.rngState に保持しスナップショット／書き出しに含める） ===== */
 var _rngState=987654321;
@@ -1305,10 +1330,10 @@ function saveEditedDeck(){
   renderDeckList(); renderDeckDetail(); showScreen('screenDeck');
 }
 
-function newSide(deckArr){return {deck:shuffle(deckArr.map(function(c){return {name:c.name,kind:c.kind}})),hand:[],active:null,bench:[],prizes:[],trash:[],attachedTurn:false,supporterUsed:false,stadiumUsed:false,ownTurns:0}}
+function newSide(deckArr){return {deck:shuffle(deckArr.map(function(c){return {name:c.name,kind:c.kind}})),hand:[],active:null,bench:[],prizes:[],trash:[],attachedTurn:false,supporterUsed:false,stadiumUsed:false,ownTurns:0,koDuringOpponentTurnAtOwnTurns:null}}
 /* enteredTurn = そのポケモンが場に出た「持ち主の何番目の番か」。進化できるのは enteredTurn < 持ち主の現在の番数 の時だけ。
    準備で出したポケモンは enteredTurn=1 なので、持ち主の最初の番（ownTurns=1）では進化できない。進化したら enteredTurn を現在の番に更新し、その番の再進化も防ぐ */
-function mkPoke(name,enteredTurn){var d=pk(name);return {name:name,hp:d.hp,maxhp:d.hp,dmg:0,energies:[],abilityUsed:false,enteredTurn:(enteredTurn==null?1:enteredTurn)}}
+function mkPoke(name,enteredTurn){var d=pk(name);return {name:name,hp:d.hp,maxhp:d.hp,dmg:0,energies:[],abilityUsed:false,enteredTurn:(enteredTurn==null?1:enteredTurn),conditions:[]}}
 function canEvolveNow(p,side){return !!p&&p.enteredTurn<side.ownTurns}
 function resetTurnFlags(side){
  side.attachedTurn=false;side.supporterUsed=false;side.stadiumUsed=false;
@@ -1533,7 +1558,7 @@ function startPlacement(){
  addLog('sys','準備 配置フェイズ：まず自分がバトル場とベンチにポケモンを置く');
  renderAll();
 }
-var CPU_ACTIVE_PRIORITY={'ケイコウオ':100,'ドラメシヤ':95,'メガガルーラex':90,'ノココッチ':70,'ニャースex':65,'スボミー':5};
+var CPU_ACTIVE_PRIORITY={'ナミイルカ':100,'ドラメシヤ':95,'メガガルーラex':90,'ノコッチ':70,'ニャースex':65,'スボミー':5};
 function cpuActiveScore(name){
  if(CPU_ACTIVE_PRIORITY[name]!=null)return CPU_ACTIVE_PRIORITY[name];
  var d=pk(name); var s=d.hp/10; if(/ex/.test(name))s+=20; if(d.evolvesFrom)s-=30; return s;
@@ -1640,7 +1665,7 @@ function cpuFirstTurn(){
  if(checkDeckOutAtTurnStart('cpu')){renderAll();return}
  drawCards(c,'相手',1,'ターン開始');
  var ei=c.hand.findIndex(function(x){return x.kind==='energy'});
- if(ei>=0&&c.active){ var ar=applyMove(S,{type:'attachEnergy',player:'cpu',handIndex:ei,target:{zone:'active',idx:0}}); if(!ar.ok){var en=c.hand.splice(ei,1)[0]; c.active.energies.push(energyType(en.name)); c.attachedTurn=true; addLog('cpu','相手 '+en.name+' を '+c.active.name+' につけた')} }
+ if(ei>=0&&c.active){ var ar=applyMove(S,{type:'attachEnergy',player:'cpu',handIndex:ei,target:{zone:'active',idx:0}}); if(!ar.ok){var en=c.hand.splice(ei,1)[0]; c.active.energies.push(makeAttachedEnergy(en)); c.attachedTurn=true; addLog('cpu','相手 '+en.name+' を '+c.active.name+' につけた')} }
  resetTurnFlags(c); resetTurnFlags(S.you); S.otsukaiUsed=false; S.turnActions={attacked:false,drawn:false,retreated:false};
  S.attackBanFor=null;
  S.you.ownTurns++;
@@ -1710,9 +1735,34 @@ function doUndo(){
      という種別は構造的に存在しない（ドローとトラッシュはカード効果・ルール処理の結果としてのみ発生する）。
    - UIは legalMoves の判定（実行可否と不可理由）を表示するだけ。実行は applyMove が検証してから進める。
    - 選択待ちは S.pending（応答者・候補・最小/最大・再開先）をエンジンが保持し、UIはそれを表示するだけ。 */
-var MOVE_TYPES=['setupPlace','setupFinish','playBasic','evolve','attachEnergy','playTrainer','useAbility','attack','retreat','endTurn','resolvePending'];
+var MOVE_TYPES=['setupPlace','setupFinish','playBasic','evolve','attachEnergy','playTrainer','useAbility','useHandAbility','attachTool','useGrantedAction','attack','retreat','endTurn','resolvePending'];
 function sideOfKey(state,key){return key==='you'?state.you:state.cpu}
 function isTurnOf(state,playerKey){return (playerKey==='you'&&state.phase==='自分の番')||(playerKey==='cpu'&&state.phase==='相手の番')}
+/* ---------- 「前の相手の番に、自分のポケモンがきぜつした」状態フラグ（一般機構） ----------
+   アンフェアスタンプの使用条件や「前の相手の番に自分のポケモンがきぜつしていたら
+   ダメージ+n」のワザが参照する、プレイヤーごとの公開状態。
+   - 記録: 相手の番の間に自分のポケモンがきぜつしたとき、きぜつ処理の時点で
+     side.koDuringOpponentTurnAtOwnTurns に「記録時点の自分の ownTurns」を入れる。
+     自分の番のきぜつ（反動・自傷等）は記録しない。複数きぜつしても記録は1つ。
+   - ポケモンチェック中のきぜつは記録しない。チェックは番と番の間に行われ、
+     「前の相手の番」のきぜつには当たらない（公式コラムの裁定：どく・やけどの
+     ダメカンでポケモンチェック中にきぜつした場合はアンフェアスタンプを使えない）。
+   - 有効期間: 記録の直後の自分の番だけ。自分の番では ownTurns が記録時より
+     1つ進んでいるため、「記録値 === ownTurns-1 かつ自分の番」で判定でき、
+     次の自分の番（ownTurns がさらに進む）では自動的に失効する。明示的な
+     リセット処理は不要で、undo のスナップショットにもそのまま含まれる。
+   - きぜつは公開情報のため、projectView には両サイド分を含める。 */
+function recordPokemonKo(koSideKey,fromCheckup){
+ if(!S||fromCheckup)return;
+ if(isTurnOf(S,koSideKey))return; /* 自分の番のきぜつは対象外 */
+ var side=sideOf(koSideKey);
+ side.koDuringOpponentTurnAtOwnTurns=side.ownTurns;
+}
+function koedOnOpponentPrevTurn(state,playerKey){
+ if(!state||!isTurnOf(state,playerKey))return false;
+ var side=sideOfKey(state,playerKey);
+ return !!side&&side.koDuringOpponentTurnAtOwnTurns!=null&&side.koDuringOpponentTurnAtOwnTurns===side.ownTurns-1;
+}
 function humanOperates(key){return key==='you'||mode==='solo'}
 function allPokesOf(side){var out=[];if(side.active)out.push({p:side.active,zone:'active',idx:0});side.bench.forEach(function(p,i){if(p)out.push({p:p,zone:'bench',idx:i})});return out}
 function abilityMoveState(state,playerKey,p,zone){
@@ -1752,7 +1802,8 @@ function projectSideForViewer(side,viewerKey,sideKey,state){
    prizes: side.prizes.map(function(_,i){return {prizePos:i}}), /* 裏向き：位置IDのみ。中身は含めない */
    prizesCount: side.prizes.length,
    trash: clone(side.trash), /* トラッシュは公開情報 */
-   attachedTurn: side.attachedTurn, supporterUsed: side.supporterUsed, stadiumUsed: side.stadiumUsed, ownTurns: side.ownTurns
+   attachedTurn: side.attachedTurn, supporterUsed: side.supporterUsed, stadiumUsed: side.stadiumUsed, ownTurns: side.ownTurns,
+   koDuringOpponentTurnAtOwnTurns: side.koDuringOpponentTurnAtOwnTurns /* きぜつは公開情報。両サイド分を渡す */
  };
 }
 function projectView(state,viewerKey){
@@ -1842,6 +1893,8 @@ function findLegalMove(state,move){
    if(move.handIndex!=null&&m.handIndex!==move.handIndex)return false;
    if(move.type==='attack'&&m.attackIndex!==move.attackIndex)return false;
    if(move.type==='useAbility'&&(m.zone!==move.zone||m.idx!==move.idx))return false;
+   if(move.type==='attachTool'&&(m.targetZone!==move.targetZone||m.targetIdx!==move.targetIdx))return false;
+   if(move.type==='useGrantedAction'&&(m.targetIdx!==move.targetIdx||m.action!==move.action))return false;
    return true;
  });
 }
@@ -1882,13 +1935,13 @@ function execCpuMove(move){
  if(move.type==='evolve'){
    pushUndo(); var card2=c.hand.splice(move.handIndex,1)[0]; if(!card2)return; var d=pk(card2.name);
    var tgt=allPokesOf(c).find(function(x){return x.p.name===d.evolvesFrom&&canEvolveNow(x.p,c)});
-   if(tgt){var kd=tgt.p.dmg,ke=tgt.p.energies;tgt.p.name=card2.name;tgt.p.maxhp=pk(card2.name).hp;tgt.p.hp=pk(card2.name).hp;tgt.p.dmg=kd;tgt.p.energies=ke;tgt.p.abilityUsed=false;tgt.p.enteredTurn=c.ownTurns;addLog('cpu','相手 '+d.evolvesFrom+' を '+card2.name+' に進化')}
+   if(tgt){var kd=tgt.p.dmg,ke=tgt.p.energies;tgt.p.name=card2.name;tgt.p.maxhp=pk(card2.name).hp;tgt.p.hp=pk(card2.name).hp;tgt.p.dmg=kd;tgt.p.energies=ke;tgt.p.abilityUsed=false;tgt.p.enteredTurn=c.ownTurns;tgt.p.conditions=[];addLog('cpu','相手 '+d.evolvesFrom+' を '+card2.name+' に進化（特殊状態は回復）')}
    return;
  }
  if(move.type==='attachEnergy'){
    pushUndo(); var en=c.hand.splice(move.handIndex,1)[0]; if(!en)return;
    var tgt2=(move.target&&move.target.zone==='bench')?c.bench[move.target.idx]:c.active;
-   if(tgt2){tgt2.energies.push(energyType(en.name));c.attachedTurn=true;addLog('cpu','相手 '+en.name+' を '+tgt2.name+' につけた')}
+   if(tgt2){tgt2.energies.push(makeAttachedEnergy(en));c.attachedTurn=true;addLog('cpu','相手 '+en.name+' を '+tgt2.name+' につけた')}
    return;
  }
  if(move.type==='playTrainer'){
@@ -1916,7 +1969,7 @@ function completePending(selection){
    var tgt=sel.zone==='active'?S.you.active:S.you.bench[sel.idx];
    if(!c||c.kind!=='energy'||!tgt){clearPending();attachMode=false;selHand=-1;renderAll();return}
    pushUndo();
-   S.you.hand.splice(p.handIndex,1); tgt.energies.push(energyType(c.name)); S.you.attachedTurn=true;
+   S.you.hand.splice(p.handIndex,1); tgt.energies.push(makeAttachedEnergy(c)); S.you.attachedTurn=true;
    addLog('you','自分 '+c.name+' を '+tgt.name+'（'+(sel.zone==='active'?'バトル場':'ベンチ')+'）につけた（現在 '+tgt.energies.length+' 個）');
    toast(c.name+' を '+tgt.name+' につけました');
    clearPending(); attachMode=false; selHand=-1; renderAll(); updateStuck(); return;
@@ -1972,7 +2025,7 @@ function takePrizesAtPositions(takerKey,positions){
    処理順：きぜつしたポケモンをトラッシュ → サイド取得（min(prizeValue, 残りサイド)）→ 入れ替え → 勝敗判定。 */
 function resolveKOCheckpoint(context){
  if(!S||S.over)return true;
- ['you','cpu'].forEach(function(k){ var sd=sideOf(k); if(sd.active&&sd.active.dmg>=sd.active.hp&&!S.koQueue.some(function(q){return q.sideKey===k}))S.koQueue.push({sideKey:k,context:context}); });
+ ['you','cpu'].forEach(function(k){ var sd=sideOf(k); if(sd.active&&sd.active.dmg>=sd.active.hp&&!S.koQueue.some(function(q){return q.sideKey===k}))S.koQueue.push({sideKey:k,context:context,fromCheckup:context==='pokemonCheck'}); });
  if(!S.koQueue.length){ finishKOProcessing(context); return true; }
  return processKOQueue(context);
 }
@@ -1986,8 +2039,10 @@ function processKOQueue(context){
    if(!item.discarded){
      item.discarded=true; item.koName=ko.name; item.prizeCount=Math.min(prizeValueOf(ko.name),taker.prizes.length);
      koSide.trash.push({name:ko.name,kind:'pokemon'});
-     ko.energies.forEach(function(){ koSide.trash.push({name:'エネルギー（'+ko.name+'）',kind:'energy'}); });
+     ko.energies.forEach(function(e){ koSide.trash.push({name:attachedEnergyName(e),kind:'energy'}); });
+     if(ko.tool)koSide.trash.push({name:ko.tool.name,kind:'trainer'});
      koSide.active=null;
+     recordPokemonKo(item.sideKey,item.fromCheckup);
      addLog('attack',(item.sideKey==='cpu'?'相手':'自分')+' の '+ko.name+' がきぜつ！（きぜつチェックポイントで処理）','public');
    }
    if(item.prizeCount>0&&!item.prizesTaken){
@@ -2138,7 +2193,7 @@ function formatLogLines(lines){
 function logText(){ return formatLogLines(logLines); }
 function logTextVisible(){ return formatLogLines(visibleLogLines()); }
 /* ================= RENDER ================= */
-function enHTML(list){return list.map(function(t){return '<span class="en '+t+'">'+TCHAR[t]+'</span>'}).join('')}
+function enHTML(list){return list.map(function(e){var t=attachedEnergyType(e);return '<span class="en '+t+'" title="'+esc(attachedEnergyName(e))+'">'+TCHAR[t]+'</span>'}).join('')}
 function pokeHTML(p,bench,sideKey,zone,idx){
  if(!p)return '<div class="slot-empty">'+(zone==='active'?'バトル場':'ベンチ')+'<br>空き</div>';
  var d=pk(p.name);
@@ -2153,6 +2208,8 @@ function pokeHTML(p,bench,sideKey,zone,idx){
  return '<div class="'+cls+'"'+attrs+'>'
   +(p.dmg>0?'<span class="dmg">'+p.dmg+'</span>':'')
   +(p.abilityUsed&&d.abilityKind?'<span class="used">特性 使用済</span>':'')
+  +(p.tool?'<span class="used" style="background:#0369a1">どうぐ：'+esc(p.tool.name)+'</span>':'')
+  +((p.conditions&&p.conditions.length)?'<span class="used" style="background:#6d28a8">'+p.conditions.map(function(cn){return {poisoned:'どく',burned:'やけど',asleep:'ねむり',paralyzed:'まひ',confused:'こんらん'}[cn]||cn}).join('・')+'</span>':'')
   +'<div class="pokename">'+esc(p.name)+'</div>'
   +'<div class="pokehp">HP '+Math.max(0,p.hp-p.dmg)+'/'+p.maxhp+'</div>'
   +'<div class="art" style="background:'+(TCOL[d.type]||'#888')+'">'+TCHAR[d.type]+'</div>'
@@ -2160,7 +2217,7 @@ function pokeHTML(p,bench,sideKey,zone,idx){
   +'</div>';
 }
 function benchHTML(side,sideKey){
- var h=''; for(var i=0;i<5;i++){ if(side.bench[i])h+=pokeHTML(side.bench[i],true,sideKey,'bench',i); else h+='<div class="slot-empty">ベンチ<br>空き</div>'; }
+ var h=''; var slots=Math.max(5,side.bench.length); for(var i=0;i<slots;i++){ if(side.bench[i])h+=pokeHTML(side.bench[i],true,sideKey,'bench',i); else h+='<div class="slot-empty">ベンチ<br>空き</div>'; }
  return h;
 }
 function prizesHTML(side){
@@ -2310,7 +2367,7 @@ function renderCmdSheet(){
  if(!p||!S||S.over){closeCmdSheet();return}
  var d=pk(p.name); var zone=boardSel.zone;
  document.getElementById('sheetName').textContent=p.name+'（'+(zone==='active'?'バトル場':'ベンチ')+'）';
- document.getElementById('sheetSub').textContent='HP '+Math.max(0,p.hp-p.dmg)+'/'+p.maxhp+' ／ ついているエネルギー：'+(p.energies.length?p.energies.map(function(t){return TCHAR[t]}).join('・'):'なし');
+ document.getElementById('sheetSub').textContent='HP '+Math.max(0,p.hp-p.dmg)+'/'+p.maxhp+' ／ ついているエネルギー：'+(p.energies.length?p.energies.map(function(e){return attachedEnergyName(e)}).join('・'):'なし');
  var h='';
  var st=abilityState(p,zone);
  if(st.has){
@@ -2331,7 +2388,7 @@ function renderCmdSheet(){
    (d.attacks||[]).forEach(function(a,i){
      var am=lm.find(function(m){return m.type==='attack'&&m.attackIndex===i});
      var cost=a.cost.map(function(t){return '<span class="en '+t+'">'+TCHAR[t]+'</span>'}).join('');
-     var dmgTxt=a.dmg+(a.coinPlus?'+（ウラが出るまでコインを投げ、オモテ×50追加）':a.manYou?'+（おたがいのバトルポケモンのエネルギー数×30）':'');
+     var dmgTxt=a.dmg+(a.formula?'（カタログのダメージ式で計算）':a.coinPlus?'+（ウラが出るまでコインを投げ、オモテ×50追加）':a.coinTimes?'（コインを'+a.coinTimes+'回投げ、オモテ×'+a.coinPerHeads+'ダメージ）':a.manYou?'+（おたがいのバトルポケモンのエネルギー数×30）':'');
      h+=cmdRowHTML({title:a.n,desc:'ダメージ '+dmgTxt,ok:!!(am&&am.legal),reason:am?am.reason:'',act:'attack',idx:i,right:'<span class="costchips">'+cost+'</span>'});
    });
    h+='<div class="cmdsec">にげる</div>';
@@ -2357,7 +2414,12 @@ function startRetreat(){
  if(S.turnActions.retreated){toast('この番はもうにげています');return}
  openPicker('にげる：ベンチと入れ替え','バトル場に出すポケモンを選んでください',y.bench.map(function(p,i){return {label:p.name+'（HP残り '+(p.hp-p.dmg)+'）',value:i}}),function(v){
    pushUndo();
-   var t=y.bench.splice(v,1)[0]; var old=y.active; y.active=t; y.bench.push(old); boardSel=null; S.turnActions.retreated=true;
+   var t=y.bench.splice(v,1)[0]; var old=y.active;
+   /* 段階C接続: カタログのにげるコスト（継続効果適用後）分のエネルギーをトラッシュする */
+   var rcost=window.catalogRetreatCost?window.catalogRetreatCost(S,'you',old):0;
+   for(var ri=0;ri<rcost&&old.energies.length;ri++){ var paidEnergy=old.energies.pop(); y.trash.push({name:attachedEnergyName(paidEnergy),kind:'energy'}); }
+   if(rcost)addLog('you','自分 にげるコストとして '+old.name+' のエネルギーを '+rcost+' 個トラッシュ（カタログのにげるコスト）');
+   y.active=t; y.bench.push(old); boardSel=null; S.turnActions.retreated=true;
    addLog('you','自分 にげる：'+old.name+' → '+t.name+' をバトル場に出した'); renderAll();
  });
 }
@@ -2374,7 +2436,7 @@ function useAbility(){
    var gi=S.you.hand.findIndex(function(c){return c.kind==='energy'&&c.name==='基本草エネルギー'});
    if(gi<0){toast('手札に基本草エネルギーがありません');return}
    var en=S.you.hand.splice(gi,1)[0];
-   p.energies.push('grass'); p.abilityUsed=true;
+   p.energies.push(makeAttachedEnergy(en)); p.abilityUsed=true;
    addLog('you','自分 特性「みどりのまい」（'+p.name+'）：手札の'+en.name+'をこのポケモンにつけた');
    drawCards(S.you,'自分',1,'特性 みどりのまい');
  }
@@ -2424,7 +2486,7 @@ function doAction(act){
  var y=S.you; var c=y.hand[selHand]; if(!c)return;
  if(act==='cancelAttach'){attachMode=false;renderAll();return}
  if(act==='playBasic'){
-   if(y.active&&y.bench.length>=5){toast('ベンチがいっぱいです（5匹まで）');return}
+   if(y.active&&y.bench.length>=(window.catalogBenchLimit?window.catalogBenchLimit(S,'you'):5)){toast('ベンチがいっぱいです（上限まで出ています）');return}
    pushUndo();
    y.hand.splice(selHand,1);
    if(!y.active){y.active=mkPoke(c.name,y.ownTurns);addLog('you','自分 バトル場に '+c.name+' を出した')}
@@ -2441,8 +2503,8 @@ function doAction(act){
    pushUndo();
    y.hand.splice(selHand,1); var nd=pk(c.name);
    var keepDmg=tgt.p.dmg, keepEn=tgt.p.energies;
-   tgt.p.name=c.name; tgt.p.maxhp=nd.hp; tgt.p.hp=nd.hp; tgt.p.dmg=keepDmg; tgt.p.energies=keepEn; tgt.p.abilityUsed=false; tgt.p.enteredTurn=y.ownTurns;
-   addLog('you','自分 '+d.evolvesFrom+' を '+c.name+' に進化（HP '+nd.hp+'）');
+   tgt.p.name=c.name; tgt.p.maxhp=nd.hp; tgt.p.hp=nd.hp; tgt.p.dmg=keepDmg; tgt.p.energies=keepEn; tgt.p.abilityUsed=false; tgt.p.enteredTurn=y.ownTurns; tgt.p.conditions=[];
+   addLog('you','自分 '+d.evolvesFrom+' を '+c.name+' に進化（HP '+nd.hp+'・特殊状態は回復）');
    selHand=-1;renderAll();return;
  }
  if(act==='attach'){ if(y.attachedTurn){toast('エネルギーの手貼りは1ターンに1枚までです');return} if(!y.active&&!y.bench.length){toast('場にポケモンがいません');return} attachMode=true; renderAll(); return; }
@@ -2490,7 +2552,7 @@ function applyTrainer(name,whoKey){
    return;
  }
  if(name==='アカマツ'){
-   var cnt=0; for(var e=0;e<side.deck.length&&cnt<2;){ if(side.deck[e].kind==='energy'){var en=side.deck.splice(e,1)[0]; var tgt=side.active||side.bench[0]; if(tgt){tgt.energies.push(energyType(en.name));addLog(whoKey,who+' アカマツ：'+en.name+' を '+(tgt.name)+' につけた');cnt++} else {side.hand.push(en);cnt++} } else e++; }
+   var cnt=0; for(var e=0;e<side.deck.length&&cnt<2;){ if(side.deck[e].kind==='energy'){var en=side.deck.splice(e,1)[0]; var tgt=side.active||side.bench[0]; if(tgt){tgt.energies.push(makeAttachedEnergy(en));addLog(whoKey,who+' アカマツ：'+en.name+' を '+(tgt.name)+' につけた');cnt++} else {side.hand.push(en);cnt++} } else e++; }
    shuffle(side.deck); return;
  }
  if(name==='シアノ'){
@@ -2511,7 +2573,7 @@ function applyTrainer(name,whoKey){
  addLog('sys','（仮置き）'+name+' の効果自動解決は次フェーズで実装します — 今回は効果なしで処理しました');
 }
 function energySufficient(p,atk){
- var pool=p.energies.slice();
+ var pool=p.energies.map(attachedEnergyType);
  for(var i=0;i<atk.cost.length;i++){
    var need=atk.cost[i]; var ix=-1;
    if(need==='colorless'){ ix=pool.length?0:-1; }
@@ -2522,22 +2584,24 @@ function energySufficient(p,atk){
 }
 function calcAttackDamage(attackerSide,defSide,atk){
  var d=pk(attackerSide.active.name); var dmg=atk.dmg; var notes=[];
- if(atk.coinPlus){
-   var heads=0, flips=[];
-   while(true){ var h=rng()<0.5; flips.push(h?'オモテ':'ウラ'); if(h){heads++;} else break; }
-   dmg=200+heads*50;
-   notes.push('コイン：'+flips.join(' → ')+'（オモテ'+heads+'枚）');
+ /* 段階B接続（第3層）: ダメージの動的部分はカタログの damage.formula をデータ駆動で評価する
+    （js/catalog-engine.js の evalCatalogDamageFormula）。カプ・コケコex／タケルライコex等の
+    名前特例分岐と、旧「きょえんのつばさ」分岐は廃止した。 */
+ if(atk.formula&&window.evalCatalogDamageFormula){
+   var fr=window.evalCatalogDamageFormula(atk.formula, atk.dmg, attackerSide, defSide);
+   dmg=fr.dmg; fr.notes.forEach(function(n){notes.push(n)});
  }
- if(atk.manYou){
-   var total=attackerSide.active.energies.length+(defSide.active?defSide.active.energies.length:0);
-   dmg=30+30*total; notes.push('おたがいのバトルポケモンのエネルギー合計 '+total+' 個');
- }
- if(attackerSide.active.name==='カプ・コケコex'&&atk.n==='サンダーコネクト'){dmg=60+20*attackerSide.bench.length; notes.push('ベンチ'+attackerSide.bench.length+'匹で計算')}
- if(attackerSide.active.name==='タケルライコex'&&atk.n==='きょえんのつばさ'){dmg=70+70*(defSide.bench.length)}
  var od=pk(defSide.active.name); var mult=1;
+ var atkType=d.type;
+ /* フェアリーゾーン（カタログ継続効果）: 弱点判定に使うタイプの上書き */
+ if(window.catalogWeaknessOverrideType){
+   var defKey=(defSide===S.cpu)?'cpu':'you';
+   var ov=window.catalogWeaknessOverrideType(defKey, attackerSide.active);
+   if(ov){atkType=ov;notes.push('フェアリーゾーンにより弱点判定タイプが '+ov+' に上書き（カタログ継続効果）')}
+ }
  /* ワザのダメージ経路：弱点（×RULE_PARAMS.weakMult）と抵抗力（−RULE_PARAMS.resistValue）を適用する */
- if(od.weak===d.type&&dmg>0){dmg*=RULE_PARAMS.weakMult;mult=RULE_PARAMS.weakMult;notes.push('弱点×'+RULE_PARAMS.weakMult)}
- if(od.resist&&od.resist===d.type&&dmg>0){dmg=Math.max(0,dmg-RULE_PARAMS.resistValue);notes.push('抵抗力−'+RULE_PARAMS.resistValue)}
+ if(od.weak===atkType&&dmg>0){dmg*=RULE_PARAMS.weakMult;mult=RULE_PARAMS.weakMult;notes.push('弱点×'+RULE_PARAMS.weakMult)}
+ if(od.resist&&od.resist===atkType&&dmg>0){dmg=Math.max(0,dmg-RULE_PARAMS.resistValue);notes.push('抵抗力−'+RULE_PARAMS.resistValue)}
  return {dmg:dmg,mult:mult,notes:notes};
 }
 /* 効果によるダメカン配置経路：弱点・抵抗力は適用しない。HPを0にしうるので、呼び出し側は直後に
@@ -2552,6 +2616,7 @@ function execAttack(atkIdx){
  o.active.dmg+=res.dmg;
  addLog('attack','自分 '+y.active.name+' のワザ「'+atk.n+'」→ 相手 '+o.active.name+' に '+res.dmg+' ダメージ'+(res.notes.length?'（'+res.notes.join('／')+'）':''));
  if(atk.coinPlus)toast('マシンガンコンボ：'+res.dmg+'ダメージ！');
+ if(window.catalogOnAttackResolved)window.catalogOnAttackResolved('you',atk);
  S.turnActions.attacked=true;
  /* きぜつはワザ解決の途中では処理しない。解決後のチェックポイントでまとめて処理し、
     サイド取得／入れ替えの選択待ちが終わってから、ワザ使用による番終了へ進む（finishKOProcessing） */
@@ -2565,6 +2630,7 @@ function execCpuAttack(atkIdx){
  var res=calcAttackDamage(c,y,atk);
  y.active.dmg+=res.dmg;
  addLog('attack','相手 '+c.active.name+' のワザ「'+atk.n+'」→ 自分 '+y.active.name+' に '+res.dmg+' ダメージ'+(res.notes.length?'（'+res.notes.join('／')+'）':''));
+ if(window.catalogOnAttackResolved)window.catalogOnAttackResolved('cpu',atk);
  resolveKOCheckpoint('cpuAttack');
 }
 function prizesForKO(name){ return prizeValueOf(name); }
@@ -2614,6 +2680,35 @@ function cpuTurn(isSolo){
     if(pb)applyMove(S,{type:'playBasic',player:'cpu',handIndex:pb.handIndex});
     var ev=cpuLegal().find(function(m){return m.type==='evolve'&&m.legal});
     if(ev)applyMove(S,{type:'evolve',player:'cpu',handIndex:ev.handIndex});
+  },
+  function(){ /* 手札から使う特性（エキサイトダイブ等）: 合法なら使う（カタログ接続。単純な方針として、条件を満たしベンチに空きがある＝legalMoves が合法と判定したときに使う） */
+    var hm=cpuLegal().find(function(m){return m.type==='useHandAbility'&&m.legal});
+    if(hm)applyMove(S,{type:'useHandAbility',player:'cpu',handIndex:hm.handIndex});
+  },
+  function(){ /* さかてにとる: 前の相手の番に自分のポケモンがきぜつしていた場合だけ合法になるため、合法なら使う */
+    var fm=cpuLegal().find(function(m){return m.type==='useAbility'&&m.legal&&m.cardName==='キチキギスex'});
+    if(fm)applyMove(S,{type:'useAbility',player:'cpu',zone:fm.zone,idx:fm.idx});
+  },
+  function(){ /* スタジアムの付与アクション（なみのりビーチ等）: 対象候補のうち残りHPが最大のベンチを選び、
+       バトル場がダメージを受けている、またはバトル場はワザを使えないが対象は使える場合に使う */
+    var gmoves=cpuLegal().filter(function(m){return m.type==='useGrantedAction'&&m.legal});
+    if(!gmoves.length)return;
+    var view=projectView(S,'cpu'); var va=view.cpu.active; if(!va)return;
+    var best=null,bestRemain=-1;
+    gmoves.forEach(function(m){ var bp=view.cpu.bench[m.targetIdx]; if(!bp)return; var remain=bp.hp-bp.dmg; if(remain>bestRemain){best=m;bestRemain=remain;} });
+    if(!best)return;
+    var target=view.cpu.bench[best.targetIdx];
+    var activeCanAttack=pk(va.name).attacks.some(function(a){return energySufficient(va,a)});
+    var targetCanAttack=target&&pk(target.name).attacks.some(function(a){return energySufficient(target,a)});
+    if(va.dmg>0||(!activeCanAttack&&targetCanAttack))applyMove(S,{type:'useGrantedAction',player:'cpu',action:best.action,targetIdx:best.targetIdx});
+  },
+  function(){ /* ポケモンのどうぐ: 合法な対象（バトル場→ベンチの順）へ付ける。複数枚ある場合は対象を変えて続けて付ける */
+    for(var guard=0;guard<10;guard++){
+      var tm=cpuLegal().find(function(m){return m.type==='attachTool'&&m.legal});
+      if(!tm)return;
+      var tr=applyMove(S,{type:'attachTool',player:'cpu',handIndex:tm.handIndex,targetZone:tm.targetZone,targetIdx:tm.targetIdx});
+      if(!tr.ok)return;
+    }
   },
   function(){ var sm=cpuLegal().find(function(m){return m.type==='playTrainer'&&m.legal&&m.trainerKind==='supporter'}); if(sm)applyMove(S,{type:'playTrainer',player:'cpu',handIndex:sm.handIndex}); },
   function(){ var am=cpuLegal().find(function(m){return m.type==='attachEnergy'&&m.legal}); if(am)applyMove(S,{type:'attachEnergy',player:'cpu',handIndex:am.handIndex,target:{zone:'active',idx:0}}); },
@@ -2975,5 +3070,7 @@ showScreen('screenHome');
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js"></script>
 <script src="js/cloud-sync.js"></script>
+<script src="js/catalog-snapshot.js"></script>
+<script src="js/catalog-engine.js"></script>
 </body>
 </html>

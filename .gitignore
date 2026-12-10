@@ -1,5 +1,8 @@
-# Supabase 接続設定（プロジェクトごとに差し替えるため除外。雛形は js/config.example.js）
-js/config.js
+# Supabase 接続設定 js/config.js は除外しない。
+# Vercel は GitHub リポジトリの内容だけを配信するため、config.js が
+# リポジトリに無いと公開版でクラウド連携が無効になる。
+# Publishable key はブラウザ公開前提のキーで、アクセス制御は RLS で行う。
+# Secret keys / service_role キーは config.js にも絶対に入れない。
 
 # OS / エディタ
 .DS_Store
