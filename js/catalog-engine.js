@@ -589,7 +589,7 @@ window.legalMoves=function(state, playerKey){
       }else if(m.legal){ m.catalogRetreatCost=cost; }
       if(side.active.noRetreat){
         m.legal=false;
-        m.reason='ワザの効果で、このポケモンはにげられません（カタログ：ポイズンチェーン）';
+        m.reason='ワザの効果で、このポケモンはにげられません'+(side.active.noRetreatSource?'（カタログ：'+side.active.noRetreatSource+'）':'（カタログ効果）');
       }
       if(hasCondition(side.active,'asleep')||hasCondition(side.active,'paralyzed')){
         m.legal=false;
@@ -644,7 +644,7 @@ window.drawCards=function(side, who, n, why){
     sidePokesArr(side).forEach(function(p){
       if(p.atkBannedNext){ p.atkBanned=true; p.atkBannedNext=false; }
       else if(p.atkBanned){ p.atkBanned=false; }
-      /* ポイズンチェーンの「次の相手の番、にげられない」も同じ寿命管理 */
+      /* 「次の相手の番、にげられない」（ポイズンチェーン／すすりなく等）も同じ寿命管理 */
       if(p.noRetreatNext){ p.noRetreat=true; p.noRetreatNext=false; }
       else if(p.noRetreat){ p.noRetreat=false; }
     });
@@ -1418,13 +1418,13 @@ clog(''+ctx.sourcePoke.name+' は次の自分の番にワザが使えない（�
 S.catalogItemBan={side:oppKeyOf(ctx.actorKey), stage:0};
 clog('相手は次の自分の番、グッズが使えない（カタログ効果）');
 }else if(mod.field==='retreat'&&mod.operation==='prohibit'){
-/* ポイズンチェーン: ワザを受けたポケモンは、次の相手の番にげられない。
+/* にげる禁止（ポイズンチェーン／すすりなく／わしづかみ等）: ワザを受けたポケモンは、次の相手の番にげられない。
    対象はワザを受けた個体（攻撃時点で捕捉した targetPoke）を優先する */
 var atR=e.appliesTo||{};
 var kR=atR.owner==='opponent'?oppKeyOf(ctx.actorKey):ctx.actorKey;
 var aR=(ctx.targetPoke&&locatePoke(ctx.targetPoke))?ctx.targetPoke:sideOfKey(S,kR).active;
 if(aR&&attackEffectPrevented(ctx, aR)){ clog(''+aR.name+' はワザの効果を受けないため、にげる禁止は適用されない（カタログ：置換／予防効果）'); }
-else if(aR){ aR.noRetreatNext=true; clog(''+aR.name+' は次の相手の番、にげられない（カタログ効果）'); }
+else if(aR){ aR.noRetreatNext=true; aR.noRetreatSource=ctx.actionName||null; clog(''+aR.name+' は次の相手の番、にげられない（カタログ効果）'); }
 }
 return null;
 }

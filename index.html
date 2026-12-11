@@ -526,8 +526,11 @@
   #screenBattle .poke .dmg{top:-3px;right:-3px}
   #screenBattle .poke .used{bottom:3px;left:4px}
   #screenBattle .slot-empty{width:var(--tile-w);height:var(--tile-h)}
-  #screenBattle .bench{display:grid;grid-template-columns:repeat(5,var(--btile-w));justify-content:center;gap:6px;margin:0;flex:none;flex-wrap:unset}
-  #screenBattle .bench .slot-empty{width:var(--btile-w);height:var(--btile-h)}
+  /* ベンチ行は総幅・高さとも固定（5匹時の寸法が基準）。ゼロの大空洞で6〜8匹になっても
+     2行目へ折り返さず、列数（--bench-n、描画時にJSが設定）だけ増やしてタイルを縮小し
+     1行に収める。盤面中央や相手バトル場への侵食を防ぐ（2026-12-11実機指摘の是正）。 */
+  #screenBattle .bench{--bench-gap:6px;display:grid;grid-template-columns:repeat(var(--bench-n,5),1fr);width:calc(5*var(--btile-w) + 4*var(--bench-gap));max-width:100%;height:var(--btile-h);align-items:center;justify-content:center;gap:var(--bench-gap);margin:0 auto;flex:none;flex-wrap:unset}
+  #screenBattle .bench .poke.benchc,#screenBattle .bench .slot-empty{width:100%;height:auto;aspect-ratio:0.716;max-height:var(--btile-h);min-width:0}
   #oppBench{margin:0}
   /* --- スタジアム: 中央の細い固定枠 --- */
   #screenBattle .stadium{height:30px;margin:2px 0;padding:0 10px;flex:none;overflow:hidden;white-space:nowrap;font-size:12px}
@@ -565,7 +568,7 @@
     #screenBattle .board{padding:16px 20px}
     #screenBattle .sidefield{gap:9px}
     .field-top{gap:12px}
-    #screenBattle .bench{gap:9px}
+    #screenBattle .bench{--bench-gap:9px}
     #screenBattle .poke .pokename{font-size:13.5px}
     #screenBattle .poke.benchc .pokename{font-size:11.5px}
     #screenBattle .poke .pokehp{font-size:11px}
@@ -868,7 +871,9 @@ var PK={
  /* 公式確認済み: たね/HP210/草/テラスタル/弱点炎×2/にげる1
     特性みどりのまい / ワザまんようしぐれ 草草草 30+ */
  'オーガポンex（みどりのめん）':{hp:210,type:'grass',weak:'fire',terastal:true,ability:'みどりのまい：自分の番に1回、手札から基本草エネルギーを1枚選び、このポケモンにつけ、その後、山札を1枚引く',abilityKind:'midori',attacks:[{n:'まんようしぐれ',cost:['grass','grass','grass'],dmg:30,manYou:true}]},
- 'オーガポンex（いどのめん）':{hp:210,type:'water',weak:'lightning',ability:'',attacks:[{n:'げきりゅうポンプ',cost:['water','water','water'],dmg:100}]},
+ /* 公式確認済み（2026-12-11是正、TCGdex SV6-038）: すすりなく 無/20 次番にげられない、
+    げきりゅうポンプ 水無無/100 任意でエネ3個山札戻し→ベンチ1匹に120 */
+ 'オーガポンex（いどのめん）':{hp:210,type:'water',weak:'lightning',ability:'',attacks:[{n:'すすりなく',cost:['colorless'],dmg:20},{n:'げきりゅうポンプ',cost:['water','colorless','colorless'],dmg:100}]},
  'ファイアローex':{hp:280,type:'colorless',weak:'lightning',stage:'2進化',evolvesFrom:'ヒノヤコマ',ability:'エキサイトダイブ：自分の番に、このカードが手札にあり、自分の場に無色タイプの「メガシンカex」がいるなら、1回使える。このカードをベンチに出す',attacks:[{n:'かぎづめハント',cost:['colorless','colorless'],dmg:150}]},
  /* 公式確認済み（課題9・2026-12-10、TCGdex M6）: ファイアローexの進化連鎖。
     ヤヤコマ M6-060 たね/HP60/無色/弱点雷×2/抵抗闘-30/にげる1、
@@ -2259,8 +2264,12 @@ function renderAll(){
  if(!S)return;
  document.getElementById('oppActive').innerHTML=pokeHTML(S.cpu.active,false,'cpu','active',0);
  document.getElementById('myActive').innerHTML=pokeHTML(S.you.active,false,'you','active',0);
- document.getElementById('oppBench').innerHTML=benchHTML(S.cpu,'cpu');
- document.getElementById('myBench').innerHTML=benchHTML(S.you,'you');
+ var obEl=document.getElementById('oppBench'), mbEl=document.getElementById('myBench');
+ obEl.innerHTML=benchHTML(S.cpu,'cpu');
+ mbEl.innerHTML=benchHTML(S.you,'you');
+ /* ベンチ6〜8匹（ゼロの大空洞）でも1行に収めるため列数をCSSへ渡す */
+ if(obEl.style.setProperty)obEl.style.setProperty('--bench-n',Math.max(5,S.cpu.bench.length));
+ if(mbEl.style.setProperty)mbEl.style.setProperty('--bench-n',Math.max(5,S.you.bench.length));
  document.getElementById('oppPrizes').innerHTML=prizesHTML(S.cpu);
  document.getElementById('myPrizes').innerHTML=prizesHTML(S.you);
  document.getElementById('oppDeckN').textContent=S.cpu.deck.length;

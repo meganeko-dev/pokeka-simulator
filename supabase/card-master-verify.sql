@@ -5,14 +5,14 @@
 --         全行 pass = true なら、release 2026.12.1 が draft のまま
 --         （未公開で）正しく投入されています。公開は行いません。
 -- 期待値の出典: catalog-seed-v1.sql ヘッダー
---   printings 45 / definitions 63 / definition_revisions 63 /
---   action_revisions 77 / release_items 63
---   catalog_hash 7f4d6b10874fe09d8ff30b3e5d28e302191f576249d94906c16c8ef7b496104e
+--   printings 46 / definitions 63 / definition_revisions 63 /
+--   action_revisions 78 / release_items 63
+--   catalog_hash e9037f3befaa390e8f83704c9354ecb096e7cbca6cad1331817f4efa7fc7c7da
 -- ============================================================
 
 select check_name, expected, actual, (expected = actual) as pass
 from (
-  select 'card_printings 件数' as check_name, '45' as expected,
+  select 'card_printings 件数' as check_name, '46' as expected,
          (select count(*)::text from public.card_printings) as actual
   union all
   select 'card_definitions 件数', '63',
@@ -21,7 +21,7 @@ from (
   select 'card_definition_revisions 件数', '63',
          (select count(*)::text from public.card_definition_revisions)
   union all
-  select 'card_action_revisions 件数', '77',
+  select 'card_action_revisions 件数', '78',
          (select count(*)::text from public.card_action_revisions)
   union all
   select 'release_items 件数 (2026.12.1)', '63',
@@ -43,7 +43,7 @@ from (
                     where id = '2026.12.1'), '(release 行なし)')
   union all
   select 'catalog_hash',
-         '7f4d6b10874fe09d8ff30b3e5d28e302191f576249d94906c16c8ef7b496104e',
+         'e9037f3befaa390e8f83704c9354ecb096e7cbca6cad1331817f4efa7fc7c7da',
          coalesce((select catalog_hash from public.card_catalog_releases
                     where id = '2026.12.1'), '(release 行なし)')
 ) as checks;
