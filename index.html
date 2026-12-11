@@ -527,10 +527,13 @@
   #screenBattle .poke .used{bottom:3px;left:4px}
   #screenBattle .slot-empty{width:var(--tile-w);height:var(--tile-h)}
   /* ベンチ行は総幅・高さとも固定（5匹時の寸法が基準）。ゼロの大空洞で6〜8匹になっても
-     2行目へ折り返さず、列数（--bench-n、描画時にJSが設定）だけ増やしてタイルを縮小し
-     1行に収める。盤面中央や相手バトル場への侵食を防ぐ（2026-12-11実機指摘の是正）。 */
-  #screenBattle .bench{--bench-gap:6px;display:grid;grid-template-columns:repeat(var(--bench-n,5),1fr);width:calc(5*var(--btile-w) + 4*var(--bench-gap));max-width:100%;height:var(--btile-h);align-items:center;justify-content:center;gap:var(--bench-gap);margin:0 auto;flex:none;flex-wrap:unset}
-  #screenBattle .bench .poke.benchc,#screenBattle .bench .slot-empty{width:100%;height:auto;aspect-ratio:0.716;max-height:var(--btile-h);min-width:0}
+     2行目へ折り返さず、flexでタイルを縮小し1行に収める。盤面中央や手札エリアへの
+     侵食を防ぐ（2026-12-11／12-12実機指摘の是正）。
+     注意: grid-template-columns:repeat(var(--bench-n),1fr) 方式は実機（ワイド画面）で
+     列数が反映されず6匹目が折り返したため、repeat()にカスタムプロパティを使わない
+     flex方式に変更した。5匹時は各タイル幅がちょうど--btile-wになる。 */
+  #screenBattle .bench{--bench-gap:6px;display:flex;flex-wrap:nowrap;width:calc(5*var(--btile-w) + 4*var(--bench-gap));max-width:100%;height:var(--btile-h);align-items:center;justify-content:center;gap:var(--bench-gap);margin:0 auto;flex:none}
+  #screenBattle .bench .poke.benchc,#screenBattle .bench .slot-empty{flex:1 1 0;width:auto;height:auto;aspect-ratio:0.716;max-height:var(--btile-h);min-width:0}
   #oppBench{margin:0}
   /* --- スタジアム: 中央の細い固定枠 --- */
   #screenBattle .stadium{height:30px;margin:2px 0;padding:0 10px;flex:none;overflow:hidden;white-space:nowrap;font-size:12px}
@@ -2267,9 +2270,7 @@ function renderAll(){
  var obEl=document.getElementById('oppBench'), mbEl=document.getElementById('myBench');
  obEl.innerHTML=benchHTML(S.cpu,'cpu');
  mbEl.innerHTML=benchHTML(S.you,'you');
- /* ベンチ6〜8匹（ゼロの大空洞）でも1行に収めるため列数をCSSへ渡す */
- if(obEl.style.setProperty)obEl.style.setProperty('--bench-n',Math.max(5,S.cpu.bench.length));
- if(mbEl.style.setProperty)mbEl.style.setProperty('--bench-n',Math.max(5,S.you.bench.length));
+ /* ベンチ6〜8匹（ゼロの大空洞）でも1行に収まるのはCSS側のflex縮小による（JS設定不要） */
  document.getElementById('oppPrizes').innerHTML=prizesHTML(S.cpu);
  document.getElementById('myPrizes').innerHTML=prizesHTML(S.you);
  document.getElementById('oppDeckN').textContent=S.cpu.deck.length;
