@@ -5,30 +5,30 @@
 --         全行 pass = true なら、release 2026.12.1 が draft のまま
 --         （未公開で）正しく投入されています。公開は行いません。
 -- 期待値の出典: catalog-seed-v1.sql ヘッダー
---   printings 56 / definitions 71 / definition_revisions 71 /
---   action_revisions 90 / release_items 71
---   catalog_hash 4519db6b840a51d5aab003fbf97eeab16544eefa5485d6a6adb1b1d40187305b
+--   printings 69 / definitions 84 / definition_revisions 84 /
+--   action_revisions 106 / release_items 84
+--   catalog_hash 20fa6871cb40742dd776060de178631688d6e9f418618a6d0a7a2d7c0784dd62
 -- ============================================================
 
 select check_name, expected, actual, (expected = actual) as pass
 from (
-  select 'card_printings 件数' as check_name, '56' as expected,
+  select 'card_printings 件数' as check_name, '69' as expected,
          (select count(*)::text from public.card_printings) as actual
   union all
-  select 'card_definitions 件数', '71',
+  select 'card_definitions 件数', '84',
          (select count(*)::text from public.card_definitions)
   union all
-  select 'card_definition_revisions 件数', '71',
+  select 'card_definition_revisions 件数', '84',
          (select count(*)::text from public.card_definition_revisions)
   union all
-  select 'card_action_revisions 件数', '90',
+  select 'card_action_revisions 件数', '106',
          (select count(*)::text from public.card_action_revisions)
   union all
-  select 'release_items 件数 (2026.12.1)', '71',
+  select 'release_items 件数 (2026.12.1)', '84',
          (select count(*)::text from public.card_catalog_release_items
            where release_id = '2026.12.1')
   union all
-  select 'release definition_count', '71',
+  select 'release definition_count', '84',
          coalesce((select definition_count::text
                      from public.card_catalog_releases
                     where id = '2026.12.1'), '(release 行なし)')
@@ -43,7 +43,7 @@ from (
                     where id = '2026.12.1'), '(release 行なし)')
   union all
   select 'catalog_hash',
-         '4519db6b840a51d5aab003fbf97eeab16544eefa5485d6a6adb1b1d40187305b',
+         '20fa6871cb40742dd776060de178631688d6e9f418618a6d0a7a2d7c0784dd62',
          coalesce((select catalog_hash from public.card_catalog_releases
                     where id = '2026.12.1'), '(release 行なし)')
 ) as checks;

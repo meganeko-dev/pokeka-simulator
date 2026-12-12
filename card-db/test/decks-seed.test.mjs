@@ -8,20 +8,23 @@ const defByName = (n) => seed.definitions.find((d) => d.name === n);
 const actionByName = (defName, actName) =>
   seed.actions.find((a) => a.definitionId === defByName(defName).definitionId && a.name === actName);
 
-test("seed全体（71種）がバリデータを通過する", () => {
+test("seed全体（84種）がバリデータを通過する", () => {
   const r = validateCardSeedFile(seed);
   assert.equal(r.ok, true, JSON.stringify(r.errors, null, 1));
 });
 
-test("種数の内訳が棚卸しと一致する（ポケモン32／トレーナーズ31／エネルギー8）", () => {
+test("種数の内訳が棚卸しと一致する（ポケモン37／トレーナーズ39／エネルギー8）", () => {
   // ポケモンは当初の26種に、課題9（2026-12-10）で進化連鎖用に追加した
   // ヤヤコマ／ヒノヤコマの2種を加えた28種。
   // 2026-12-12 の環境上位デッキ（ドラパルトex最新型）対応で、ポケモン4種
   // （アチャモ／ワカシャモ／バシャーモex／イーユイ）とトレーナーズ4種
   // （ふしぎなアメ／シークレットボックス／リーリエのしんじゅ／ジャミングタワー）を加えた。
-  assert.equal(seed.definitions.length, 71);
-  assert.equal(seed.definitions.filter((d) => d.category === "pokemon").length, 32);
-  assert.equal(seed.definitions.filter((d) => d.category === "trainer").length, 31);
+  // 同日のメガルカリオex対応で、ポケモン5種（リオル／メガルカリオex／ソルロック／ルナトーン／メレシー）と
+  // トレーナーズ8種（ファイトゴング／パワープロテイン／ヒーローマント／ギリー／ミツルの思いやり／
+  // グラビティーマウンテン／伝説の溶岩洞（左）／伝説の溶岩洞（右））を加えた。
+  assert.equal(seed.definitions.length, 84);
+  assert.equal(seed.definitions.filter((d) => d.category === "pokemon").length, 37);
+  assert.equal(seed.definitions.filter((d) => d.category === "trainer").length, 39);
   assert.equal(seed.definitions.filter((d) => d.category === "energy").length, 8);
 });
 
@@ -32,7 +35,8 @@ test("D1: ダメージ変動式が formula で記録され、customHandler は�
   // 課題9（2026-12-10）でヤヤコマ「ふいをつく」（coinFlipTimes flips 1）を加え7件。
   // コライドンex MC版是正（2026-12-12）で「ひひいろのキバ」（addIfCondition）を加え8件。
   // 2026-12-12 にワカシャモ「にどげり」（coinFlipTimes）とイーユイ「グラウンドメルト」（addIfCondition）を加え10件。
-  assert.equal(formulas.length, 10);
+  // 同日のメガルカリオex対応でメレシー「カウンタージュエル」（addIfCondition）を加え11件。
+  assert.equal(formulas.length, 11);
   assert.equal(seed.actions.some((a) => a.customHandler), false);
   assert.deepEqual(actionByName("カプ・コケコex", "サンダーコネクト").damage, {
     base: 60,
@@ -87,7 +91,7 @@ test("D2: にげるコストは原則0（無し）。例外は公式値で記録
   // 課題9（2026-12-10）で追加した2種は、最初から公式値で登録したため
   // fieldStatus は confirmed-tcgdex（D2例外の扱いとは区別する）。
   // 2026-12-12 追加分も最初から公式値（バシャーモexは販売店2件の一致）で登録した。
-  const officialNew = { "ヤヤコマ": 1, "ヒノヤコマ": 0, "アチャモ": 1, "ワカシャモ": 2, "イーユイ": 1, "バシャーモex": 2 };
+  const officialNew = { "ヤヤコマ": 1, "ヒノヤコマ": 0, "アチャモ": 1, "ワカシャモ": 2, "イーユイ": 1, "バシャーモex": 2, "リオル": 2, "メガルカリオex": 2, "ソルロック": 1, "ルナトーン": 1, "メレシー": 1 };
   for (const d of seed.definitions.filter((x) => x.category === "pokemon")) {
     if (d.name in officialNew) {
       assert.equal(d.retreatCost, officialNew[d.name], d.name);
@@ -165,7 +169,8 @@ test("公式照合（2026-12-08）: 抵抗力は22種で確定し、マシマシ
   const poke = seed.definitions.filter((x) => x.category === "pokemon");
   // 当初26種全種に、課題9で追加した2種（どちらも抵抗力 闘-30 で確定）を加え28種。
   // 2026-12-12 追加の4種（いずれも抵抗力なしで確定）を加え32種。
-  assert.equal(poke.filter((d) => d.fieldStatus.resistance !== "unconfirmed").length, 32);
+  // 同日のメガルカリオex対応の5種（いずれも抵抗力なし）を加え37種。
+  assert.equal(poke.filter((d) => d.fieldStatus.resistance !== "unconfirmed").length, 37);
   assert.deepEqual(defByName("マシマシラ").resistance, { type: "fighting", amount: -30 });
   for (const d of poke.filter((x) => x.fieldStatus.resistance.startsWith("confirmed-none"))) {
     assert.equal(d.resistance, null, d.name);
@@ -214,7 +219,8 @@ test("公式照合（2026-12-08）: 確定した定義には出典（verificatio
   // 2026-12-12 にポケモンいれかえ（M2-102）を公式照合し 47。
   // 2026-12-12 に大漁ネット（M4-073、旧名グレートキャッチャーネット）を公式照合し 48。
   // 2026-12-12 に環境上位デッキ対応の8種（いずれも出典つき）を加え 56。
-  assert.equal(withSources.length, 56);
+  // 同日のメガルカリオex対応の13種（出典つき）を加え 69。
+  assert.equal(withSources.length, 69);
   for (const d of withSources) {
     // 販売店の記載（shop-*）は、公式ページにテキストが無いカードの補助出典としてだけ認め、
     // その場合も公式カード検索の出典を併記する（バシャーモex）。

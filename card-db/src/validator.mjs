@@ -129,6 +129,8 @@ const CONDITION_KINDS = new Set([
   "attachedEnergy",
   "coinHeads",
   "variableAtLeast",
+  // owner 側のサイドの残り枚数が value 枚以下か（2026-12-12 追加。例：メレシー「カウンタージュエル」）。
+  "prizesRemainingAtMost",
   "and",
   "or",
   "not",
@@ -409,6 +411,14 @@ export function validateConditionExpr(condition, path = "when") {
       // 省略時は原因を問わない（アンフェアスタンプ／さかてにとる）。
       if (condition.cause !== undefined && condition.cause !== "attackDamage") {
         addError(errors, `${path}.cause`, "condition-cause", `pokemonKoedOnOpponentPrevTurn.cause は attackDamage のみ指定できる（実際: ${String(condition.cause)}）`);
+      }
+      break;
+    case "prizesRemainingAtMost":
+      if (condition.owner !== "self" && condition.owner !== "opponent") {
+        addError(errors, `${path}.owner`, "condition-owner", `prizesRemainingAtMost.owner は self / opponent のいずれかでなければならない（実際: ${String(condition.owner)}）`);
+      }
+      if (!Number.isInteger(condition.value) || condition.value < 0) {
+        addError(errors, `${path}.value`, "condition-value", "prizesRemainingAtMost.value は0以上の整数でなければならない");
       }
       break;
     case "hasCardInZone":
@@ -1377,6 +1387,7 @@ export function validateSeedFile(seed, path = "seed") {
 export const DEFINITION_CATEGORIES = new Set(["pokemon", "trainer", "energy"]);
 export const ACTION_KINDS = new Set(["ability", "attack", "trainer_effect", "stadium_effect", "tool_effect", "energy_effect"]);
 
+function normalizeSubCategoryForCheck(sub) { return sub === "stadium" ? "スタジアム" : sub; }
 export function validateCardSeedFile(seed, path = "cardSeed") {
   const errors = [];
   if (!isPlainObject(seed)) {
@@ -1461,10 +1472,35 @@ export function validateCardSeedFile(seed, path = "cardSeed") {
         addError(errors, `${p}.damage.base`, "damage-base", "damage.base は0以上の数でなければならない");
       } else {
         errors.push(...validateDamageFormula(action.damage.formula, `${p}.damage.formula`).errors);
+        // 弱点・抵抗力を計算しないワザ（2026-12-12 追加。例：ソルロック「コスモビーム」）。
+        if (action.damage.ignoreWeaknessResistance !== undefined && typeof action.damage.ignoreWeaknessResistance !== "boolean") {
+          addError(errors, `${p}.damage.ignoreWeaknessResistance`, "damage-ignore-wr", "damage.ignoreWeaknessResistance は真偽値でなければならない");
+        }
       }
+    }
+    // 条件を満たさなければ「このワザは失敗」（2026-12-12 追加）。ワザにだけ置ける。
+    if (action.attackFailsUnless !== undefined) {
+      if (action.kind !== "attack") {
+        addError(errors, `${p}.attackFailsUnless`, "attack-fails-unless-kind", "attackFailsUnless はワザ（kind: attack）にだけ置ける");
+      }
+      errors.push(...validateConditionExpr(action.attackFailsUnless, `${p}.attackFailsUnless`).errors);
     }
     if (action.customHandler !== undefined && action.customHandler !== null) {
       addError(errors, `${p}.customHandler`, "custom-handler-forbidden-in-seed", "このseedでは customHandler を使わない（D1: 式で表せるものは formula で持つ）");
+    }
+  });
+  // 2枚1組のスタジアム（2026-12-12 追加。例：伝説の溶岩洞）。相方の定義が実在し、相互に指し合うこと。
+  seed.definitions.forEach((def, i) => {
+    if (!isPlainObject(def) || def.combinedStadium === undefined) return;
+    const cs = def.combinedStadium;
+    const p = `${path}.definitions[${i}].combinedStadium`;
+    if (!isPlainObject(cs) || typeof cs.name !== "string" || typeof cs.partner !== "string") {
+      addError(errors, p, "combined-stadium-shape", "combinedStadium は { name, partner } でなければならない");
+      return;
+    }
+    const partner = seed.definitions.find((d) => isPlainObject(d) && d.name === cs.partner);
+    if (!partner || normalizeSubCategoryForCheck(def.subCategory) !== "スタジアム" || !partner.combinedStadium || partner.combinedStadium.partner !== def.name || partner.combinedStadium.name !== cs.name) {
+      addError(errors, p, "combined-stadium-partner", `combinedStadium の相方（${cs.partner}）が、同じ name で相互に指し合うスタジアムとして存在しない`);
     }
   });
   // 定義側の actions 参照が実在するか

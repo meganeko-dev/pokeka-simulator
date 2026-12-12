@@ -2542,7 +2542,11 @@ function legalMoves(state,playerKey){
      var ban=state.attackBanFor===playerKey;
      push({type:'playTrainer',player:playerKey,handIndex:i,cardName:c.name,trainerKind:k,legal:myTurn&&!side.supporterUsed&&!ban,reason:!myTurn?turnReason:(ban?'先攻の最初の番はサポートを使えません':(side.supporterUsed?'サポートは1ターンに1枚までです':''))});
    }else if(k==='stadium'){
-     push({type:'playTrainer',player:playerKey,handIndex:i,cardName:c.name,trainerKind:k,legal:myTurn&&!side.stadiumUsed,reason:!myTurn?turnReason:(side.stadiumUsed?'スタジアムは1ターンに1枚までです':'')});
+     var csL=combinedStadiumOf(c.name), stWhy='';
+     if(side.stadiumUsed)stWhy='スタジアムは1ターンに1枚までです';
+     else if(state.stadium&&stadiumDisplayName(state.stadium)===stadiumDisplayName(c.name))stWhy='同じ名前のスタジアムは場に出せません';
+     else if(csL&&!side.hand.some(function(h){return h.name===csL.partner}))stWhy='1枚だけでは出せません（手札の「'+csL.partner+'」と組み合わせて出します）';
+     push({type:'playTrainer',player:playerKey,handIndex:i,cardName:c.name,trainerKind:k,legal:myTurn&&!stWhy,reason:!myTurn?turnReason:stWhy});
    }else{
      var extra='';
      if(c.name==='ハイパーボール'&&side.hand.length<3)extra='コストとしてトラッシュする手札が2枚必要です';
@@ -2641,7 +2645,7 @@ function execAutoMove(move){
  }
  if(move.type==='playTrainer'){
    pushUndo(); var tc=c.hand.splice(move.handIndex,1)[0]; if(!tc)return; var k=cardKind(tc);
-   if(k==='stadium'){ if(S.stadium){ addLog('sys','スタジアム「'+S.stadium+'」をトラッシュ'); trashStadiumToOwner(); } S.stadium=tc.name; S.stadiumOwner=sideKey; c.stadiumUsed=true; addLog(sideKey,who+' スタジアム「'+tc.name+'」を出した'); return; }
+   if(k==='stadium'){ placeStadium(c,sideKey,tc); return; }
    c.trash.push(tc); if(k==='supporter')c.supporterUsed=true;
    addLog(sideKey,who+' '+tc.name+' を使った');
    __autoTrainerSide=sideKey;
@@ -2777,6 +2781,7 @@ function takePrizesAtPositions(takerKey,positions){
    処理順：きぜつしたポケモンをトラッシュ → サイド取得（min(prizeValue, 残りサイド)）→ 入れ替え → 勝敗判定。 */
 function resolveKOCheckpoint(context){
  if(!S||S.over)return true;
+ if(window.catalogRefreshMaxHp)window.catalogRefreshMaxHp(S); /* 最大HPの修正（ヒーローマント・グラビティーマウンテン）を反映してから判定 */
  ['you','cpu'].forEach(function(k){ var sd=sideOf(k); if(sd.active&&sd.active.dmg>=sd.active.hp&&!S.koQueue.some(function(q){return q.sideKey===k}))S.koQueue.push({sideKey:k,context:context,fromCheckup:context==='pokemonCheck',cause:(context==='playerAttack'||context==='cpuAttack')?'attackDamage':null}); });
  if(!S.koQueue.length){ finishKOProcessing(context); return true; }
  return processKOQueue(context);
@@ -3302,9 +3307,10 @@ function doAction(act){
  if(act==='attach'){ if(y.attachedTurn){toast('エネルギーの手貼りは1ターンに1枚までです');return} if(!y.active&&!y.bench.length){toast('場にポケモンがいません');return} attachMode=true; renderAll(); return; }
  if(act==='stadium'){
    if(y.stadiumUsed){toast('スタジアムは1ターンに1枚まで');return}
+   var stLm=legalMoves(S,'you').find(function(m){return m.type==='playTrainer'&&m.handIndex===selHand});
+   if(stLm&&!stLm.legal){ toast(stLm.reason); return; }
    pushUndo();
-   y.hand.splice(selHand,1); if(S.stadium){ addLog('sys','スタジアム「'+S.stadium+'」をトラッシュ'); trashStadiumToOwner(); }
-   S.stadium=c.name; S.stadiumOwner='you'; y.stadiumUsed=true; addLog('you','自分 スタジアム「'+c.name+'」を出した'); selHand=-1;renderAll();return;
+   y.hand.splice(selHand,1); placeStadium(y,'you',c); selHand=-1;renderAll();return;
  }
  if(act==='trainer'){
    var k=cardKind(c);
@@ -3358,8 +3364,22 @@ function doRareCandy(whoKey,opt){
 function trashStadiumToOwner(){
  if(!S||!S.stadium)return;
  var owner=S.stadiumOwner&&S[S.stadiumOwner];
- if(owner)owner.trash.push({name:S.stadium,kind:'trainer'});
- S.stadium=null; S.stadiumOwner=null;
+ if(owner){ owner.trash.push({name:S.stadium,kind:'trainer'}); if(S.stadiumPartner)owner.trash.push({name:S.stadiumPartner,kind:'trainer'}); }
+ S.stadium=null; S.stadiumOwner=null; S.stadiumPartner=null;
+}
+/* 2枚1組のスタジアム（伝説の溶岩洞など。定義の combinedStadium）。場での名前は組の名前 */
+function combinedStadiumOf(name){
+ var d=(typeof CATALOG_SNAPSHOT!=='undefined'&&CATALOG_SNAPSHOT.definitions)?CATALOG_SNAPSHOT.definitions.find(function(x){return x.name===name}):null;
+ return d&&d.combinedStadium?d.combinedStadium:null;
+}
+function stadiumDisplayName(name){ var cs=name&&combinedStadiumOf(name); return cs?cs.name:name; }
+/* スタジアムを出す（自動側・人間側共通）。手札からはすでに取り除いた状態で呼ぶ。2枚1組なら相方も手札から出す */
+function placeStadium(side,sideKey,card){
+ if(S.stadium){ addLog('sys','スタジアム「'+stadiumDisplayName(S.stadium)+'」をトラッシュ'); trashStadiumToOwner(); }
+ var cs=combinedStadiumOf(card.name), partner=null;
+ if(cs){ var pi=side.hand.findIndex(function(h){return h.name===cs.partner}); if(pi>=0){ side.hand.splice(pi,1); partner=cs.partner; } }
+ S.stadium=card.name; S.stadiumOwner=sideKey; S.stadiumPartner=partner; side.stadiumUsed=true;
+ addLog(sideKey,(sideKey==='cpu'?'相手':'自分')+' スタジアム「'+stadiumDisplayName(card.name)+'」を出した'+(partner?'（'+card.name+'と'+partner+'を組み合わせた）':''));
 }
 function applyTrainer(name,whoKey){
  if(name==='ふしぎなアメ'){
@@ -3458,6 +3478,9 @@ function energySufficient(p,atk){
 }
 function calcAttackDamage(attackerSide,defSide,atk){
  var d=pk(attackerSide.active.name); var dmg=atk.dmg; var notes=[];
+ var attKeyC=(attackerSide===S.cpu)?'cpu':'you';
+ /* 「このワザは失敗」（ソルロック「コスモビーム」等。カタログの attackFailsUnless） */
+ if(window.catalogAttackFails&&window.catalogAttackFails(S,attKeyC,atk))return {dmg:0,mult:1,notes:['条件を満たさないため、ワザは失敗'],failed:true};
  /* 段階B接続（第3層）: ダメージの動的部分はカタログの damage.formula をデータ駆動で評価する
     （js/catalog-engine.js の evalCatalogDamageFormula）。カプ・コケコex／タケルライコex等の
     名前特例分岐と、旧「きょえんのつばさ」分岐は廃止した。 */
@@ -3466,16 +3489,22 @@ function calcAttackDamage(attackerSide,defSide,atk){
    dmg=fr.dmg; fr.notes.forEach(function(n){notes.push(n)});
  }
  var od=pk(defSide.active.name); var mult=1;
- var atkType=d.type;
+ var atkType=d.type, atkTypeOv=null;
+ /* 攻撃側の効果による加算（パワープロテイン等）は弱点計算の前 */
+ var bonusC=window.catalogDamageBonus?window.catalogDamageBonus(S,attKeyC,attackerSide.active,'active'):0;
+ if(bonusC&&dmg>0){dmg+=bonusC;notes.push('ダメージ+'+bonusC)}
+ if(window.catalogAttackMeta&&window.catalogAttackMeta(atk).ignoreWR){notes.push('弱点・抵抗力を計算しない');return {dmg:dmg,mult:1,notes:notes};}
  /* フェアリーゾーン（カタログ継続効果）: 弱点判定に使うタイプの上書き */
  if(window.catalogWeaknessOverrideType){
    var defKey=(defSide===S.cpu)?'cpu':'you';
    var ov=window.catalogWeaknessOverrideType(defKey, attackerSide.active);
-   if(ov){atkType=ov;notes.push('フェアリーゾーンにより弱点判定タイプが '+ov+' に上書き')}
+   if(ov){atkType=ov;atkTypeOv=ov;notes.push('フェアリーゾーンにより弱点判定タイプが '+ov+' に上書き')}
  }
- /* ワザのダメージ経路：弱点（×RULE_PARAMS.weakMult）と抵抗力（−RULE_PARAMS.resistValue）を適用する */
- if(od.weak===atkType&&dmg>0){dmg*=RULE_PARAMS.weakMult;mult=RULE_PARAMS.weakMult;notes.push('弱点×'+RULE_PARAMS.weakMult)}
- if(od.resist&&od.resist===atkType&&dmg>0){dmg=Math.max(0,dmg-RULE_PARAMS.resistValue);notes.push('抵抗力−'+RULE_PARAMS.resistValue)}
+ /* ワザのダメージ経路：弱点（×RULE_PARAMS.weakMult）と抵抗力（−RULE_PARAMS.resistValue）を適用する。
+    攻撃側のタイプは場での実効タイプ（メレシー「ダブルタイプ」） */
+ var wrC=window.catalogWeakResist?window.catalogWeakResist(S,attackerSide.active,defSide.active,atkTypeOv):{weak:od.weak===atkType,resist:!!od.resist&&od.resist===atkType};
+ if(wrC.weak&&dmg>0){dmg*=RULE_PARAMS.weakMult;mult=RULE_PARAMS.weakMult;notes.push('弱点×'+RULE_PARAMS.weakMult)}
+ if(wrC.resist&&dmg>0){dmg=Math.max(0,dmg-RULE_PARAMS.resistValue);notes.push('抵抗力−'+RULE_PARAMS.resistValue)}
  return {dmg:dmg,mult:mult,notes:notes};
 }
 /* 効果によるダメカン配置経路：弱点・抵抗力は適用しない。HPを0にしうるので、呼び出し側は直後に
@@ -3668,10 +3697,15 @@ function cpuEstDamage(view,playerKey,atk,attacker,target,targetZone){
    dmg=70*Math.min(needN,avail);
  }
  if(targetZone==='bench'&&target&&pk(target.name).terastal)dmg=0; /* テラスタルはベンチでワザダメージ無効 */
+ if(window.catalogAttackFails&&window.catalogAttackFails(view,playerKey,atk))return 0;
  if(targetZone==='active'&&target&&dmg>0){
-   var od=pk(target.name), atkType=pk(attacker.name).type;
-   if(od.weak===atkType)dmg*=RULE_PARAMS.weakMult;
-   if(od.resist===atkType)dmg=Math.max(0,dmg-RULE_PARAMS.resistValue);
+   dmg+=window.catalogDamageBonus?window.catalogDamageBonus(view,playerKey,attacker,'active'):0;
+   if(!(window.catalogAttackMeta&&window.catalogAttackMeta(atk).ignoreWR)){
+     var wrE=window.catalogWeakResist?window.catalogWeakResist(view,attacker,target,null):null;
+     var od=pk(target.name), atkType=pk(attacker.name).type;
+     if(wrE?wrE.weak:od.weak===atkType)dmg*=RULE_PARAMS.weakMult;
+     if(wrE?wrE.resist:od.resist===atkType)dmg=Math.max(0,dmg-RULE_PARAMS.resistValue);
+   }
  }
  return dmg;
 }
@@ -3745,6 +3779,12 @@ function cpuSupporterScore(view,playerKey,name,legal){
     return (hasStage2&&hasTrashEnergy)?85:-1;
   }
   case 'ボスの指令': return cpuGustTarget(view,playerKey,legal)?95:-1;
+  case 'ギリー': return deck<=5?-1:55; /* サポートとスタジアムを合計3枚まで */
+  case 'ミツルの思いやり': {
+    /* 大きく傷ついたメガシンカexを全回復する（エネルギーは手札に戻る）。サイド3枚を守る価値で判断 */
+    var hurtMega=cpuFieldOf(side).some(function(x){ return /^メガ/.test(x.p.name)&&/ex$/.test(x.p.name)&&x.p.dmg>=Math.max(120,x.p.hp*0.5); });
+    return hurtMega?72:-1;
+  }
   default: return 30;
  }
 }
@@ -3788,6 +3828,13 @@ function cpuItemScore(view,playerKey,name,legal){
     var rcLegal=legal.some(function(m){return m.type==='playTrainer'&&m.cardName==='ふしぎなアメ'&&m.legal});
     return rcLegal?90:-1;
   }
+  case 'ファイトゴング': return deck>=4?(benchSpace>0?62:45):-1;
+  case 'パワープロテイン': {
+    /* この番に闘ポケモンでワザを使えるときだけ（攻撃前に使う） */
+    var ppTypes=side.active&&window.catalogPokeTypes?window.catalogPokeTypes(side.active,view):[];
+    var canAtk=legal.some(function(m){return m.type==='attack'&&m.legal});
+    return (ppTypes.indexOf('fighting')>=0&&canAtk)?60:-1;
+  }
   case 'シークレットボックス': {
     /* 手札3枚をコストに4種を集める。手札が十分あり、山札にトレーナーズが残っているとき */
     return (hand>=5&&deck>=8)?55:((hand>=4&&hand<=5&&deck>=8)?35:-1);
@@ -3810,6 +3857,16 @@ function cpuStadiumScore(view,playerKey,name){
     var oppColorless=cpuFieldOf(opp).some(function(x){return pk(x.p.name).type==='colorless'&&pk(x.p.name).ability});
     var ownColorless=cpuFieldOf(side).some(function(x){return pk(x.p.name).type==='colorless'&&pk(x.p.name).ability});
     return oppColorless?(ownColorless?35:70):-1;
+  }
+  case 'グラビティーマウンテン': {
+    var oppS2=cpuFieldOf(opp).filter(function(x){return pk(x.p.name).stage==='2進化'}).length;
+    var ownS2=cpuFieldOf(side).filter(function(x){return pk(x.p.name).stage==='2進化'}).length;
+    return oppS2>ownS2?60:-1;
+  }
+  case '伝説の溶岩洞（左）': case '伝説の溶岩洞（右）': {
+    /* 進化ポケモンの特性をなくす。相手の方が進化ポケモンの特性に頼っているときだけ */
+    function evoAb(sd){ return cpuFieldOf(sd).filter(function(x){return !isBasicPokemon(x.p.name)&&pk(x.p.name).ability}).length; }
+    return evoAb(opp)>evoAb(side)?65:-1;
   }
   case 'ジャミングタワー': {
     /* 相手のどうぐを止めたいときだけ。自分のどうぐの方が多ければ出さない */
@@ -3898,6 +3955,7 @@ function cpuChooseAction(view,legal,playerKey,blocked){
      var rc=window.catalogRetreatCost?window.catalogRetreatCost(view,playerKey,target):0;
      var sc=rc*30+(mm.targetZone==='active'?40:0)+prizeValueOf(target.name)*10;
      if(mm.cardName==='リーリエのしんじゅ')sc=/リーリエの/.test(target.name)?(80+(mm.targetZone==='active'?40:0)):-1;
+     if(mm.cardName==='ヒーローマント')sc=prizeValueOf(target.name)*40+(mm.targetZone==='active'?50:0)+(pk(target.name).hp>=250?20:0);
      if(window.toolEffectsNegated&&window.toolEffectsNegated(view))sc=-1; /* ジャミングタワー下では効果が無い */
      if(sc>bestToolScore){bestToolScore=sc;bestTool=mm;}
    });

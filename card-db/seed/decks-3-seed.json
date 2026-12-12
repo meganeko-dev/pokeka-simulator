@@ -3705,6 +3705,757 @@
    ],
    "regulationMarksNote": "2026-12-12 TCGdex（ja）SV6-100・SV10-132・SV8a-181・M2a-222（いずれも H）。",
    "sourceNote": "2026-12-12 環境上位デッキ（ドラパルトex最新型）対応で追加。"
+  },
+  {
+   "definitionId": "riolu",
+   "revision": 1,
+   "name": "リオル",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 80,
+   "types": [
+    "fighting"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 2,
+   "prizeValue": 1,
+   "weakness": {
+    "type": "psychic",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed-tcgdex",
+    "types": "confirmed-tcgdex",
+    "weakness": "confirmed-tcgdex",
+    "resistance": "confirmed-tcgdex",
+    "stage": "confirmed-tcgdex",
+    "evolvesFrom": "confirmed-tcgdex",
+    "retreatCost": "confirmed-tcgdex",
+    "ability": "confirmed-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex",
+    "prizeValue": "confirmed-rule"
+   },
+   "actions": [
+    "riolu#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "M1L-028",
+     "set": "M1L",
+     "localId": "028",
+     "url": "https://api.tcgdex.net/v2/ja/cards/M1L-028",
+     "fields": [
+      "hp",
+      "stage",
+      "retreatCost",
+      "attackText",
+      "weakness"
+     ],
+     "regulationMark": "I"
+    },
+    {
+     "source": "official-card-db",
+     "cardId": "47761",
+     "set": "M1L",
+     "localId": "028",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/47761/regu/all",
+     "fields": [
+      "attackText"
+     ],
+     "regulationMark": "I"
+    }
+   ],
+   "regulationMarks": [
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）M1L-028（I）。同名のリオルは MC-379（H・パンチ）・M7-044（うしろげり）など別カードがあり、メガルカリオex（M1L）と同じ拡張パックのかそくづき版を採用した。",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。"
+  },
+  {
+   "definitionId": "mega-lucario-ex",
+   "revision": 1,
+   "name": "メガルカリオex",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "stage1",
+   "hp": 340,
+   "types": [
+    "fighting"
+   ],
+   "evolvesFrom": "リオル",
+   "retreatCost": 2,
+   "prizeValue": 3,
+   "weakness": {
+    "type": "psychic",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": true,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed-tcgdex",
+    "types": "confirmed-tcgdex",
+    "weakness": "confirmed-tcgdex",
+    "resistance": "confirmed-tcgdex",
+    "stage": "confirmed-tcgdex",
+    "evolvesFrom": "confirmed-tcgdex",
+    "retreatCost": "confirmed-tcgdex",
+    "ability": "confirmed-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex",
+    "prizeValue": "confirmed-rule"
+   },
+   "actions": [
+    "mega-lucario-ex#a1",
+    "mega-lucario-ex#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "M1L-029",
+     "set": "M1L",
+     "localId": "029",
+     "url": "https://api.tcgdex.net/v2/ja/cards/M1L-029",
+     "fields": [
+      "hp",
+      "stage",
+      "evolvesFrom",
+      "retreatCost",
+      "attackText",
+      "weakness"
+     ],
+     "regulationMark": "I"
+    },
+    {
+     "source": "official-card-db",
+     "cardId": "47762",
+     "set": "M1L",
+     "localId": "029",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/47762/regu/all",
+     "fields": [
+      "attackText",
+      "prizeRule"
+     ],
+     "regulationMark": "I"
+    }
+   ],
+   "regulationMarks": [
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）M1L-029・078・088・092・M2a-092・228（いずれも I）。",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。メガシンカexがきぜつしたとき相手はサイドを3枚とる（公式の特別なルール）ため prizeValue 3。"
+  },
+  {
+   "definitionId": "solrock",
+   "revision": 1,
+   "name": "ソルロック",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 110,
+   "types": [
+    "fighting"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 1,
+   "prizeValue": 1,
+   "weakness": {
+    "type": "grass",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed-tcgdex",
+    "types": "confirmed-tcgdex",
+    "weakness": "confirmed-tcgdex",
+    "resistance": "confirmed-tcgdex",
+    "stage": "confirmed-tcgdex",
+    "evolvesFrom": "confirmed-tcgdex",
+    "retreatCost": "confirmed-tcgdex",
+    "ability": "confirmed-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex",
+    "prizeValue": "confirmed-rule"
+   },
+   "actions": [
+    "solrock#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "M1L-027",
+     "set": "M1L",
+     "localId": "027",
+     "url": "https://api.tcgdex.net/v2/ja/cards/M1L-027",
+     "fields": [
+      "hp",
+      "stage",
+      "retreatCost",
+      "attackText",
+      "weakness"
+     ],
+     "regulationMark": "I"
+    }
+   ],
+   "regulationMarks": [
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）M1L-027・M2a-087・MC-372（いずれも I）。",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。"
+  },
+  {
+   "definitionId": "lunatone",
+   "revision": 1,
+   "name": "ルナトーン",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 110,
+   "types": [
+    "fighting"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 1,
+   "prizeValue": 1,
+   "weakness": {
+    "type": "grass",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed-tcgdex",
+    "types": "confirmed-tcgdex",
+    "weakness": "confirmed-tcgdex",
+    "resistance": "confirmed-tcgdex",
+    "stage": "confirmed-tcgdex",
+    "evolvesFrom": "confirmed-tcgdex",
+    "retreatCost": "confirmed-tcgdex",
+    "ability": "confirmed-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex",
+    "prizeValue": "confirmed-rule"
+   },
+   "actions": [
+    "lunatone#a1",
+    "lunatone#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "M1L-026",
+     "set": "M1L",
+     "localId": "026",
+     "url": "https://api.tcgdex.net/v2/ja/cards/M1L-026",
+     "fields": [
+      "hp",
+      "stage",
+      "retreatCost",
+      "ability",
+      "attackText",
+      "weakness"
+     ],
+     "regulationMark": "I"
+    }
+   ],
+   "regulationMarks": [
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）M1L-026・M2a-086・MC-371（いずれも I）。",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。"
+  },
+  {
+   "definitionId": "carbink",
+   "revision": 1,
+   "name": "メレシー",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 90,
+   "types": [
+    "fighting"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 1,
+   "prizeValue": 1,
+   "weakness": {
+    "type": "grass",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed-tcgdex",
+    "types": "confirmed-tcgdex",
+    "weakness": "confirmed-tcgdex",
+    "resistance": "confirmed-tcgdex",
+    "stage": "confirmed-tcgdex",
+    "evolvesFrom": "confirmed-tcgdex",
+    "retreatCost": "confirmed-tcgdex",
+    "ability": "confirmed-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex",
+    "prizeValue": "confirmed-rule"
+   },
+   "actions": [
+    "carbink#a1",
+    "carbink#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "MC-400",
+     "set": "MC",
+     "localId": "400",
+     "url": "https://api.tcgdex.net/v2/ja/cards/MC-400",
+     "fields": [
+      "hp",
+      "stage",
+      "retreatCost",
+      "ability",
+      "attackText",
+      "weakness"
+     ],
+     "regulationMark": "J"
+    },
+    {
+     "source": "official-card-db",
+     "cardId": "49116",
+     "set": "MC",
+     "localId": "400",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/49116/regu/all",
+     "fields": [
+      "ability",
+      "attackText"
+     ],
+     "regulationMark": "J"
+    }
+   ],
+   "regulationMarks": [
+    "J"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）MC-400・MC-752（いずれも J）。",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。"
+  },
+  {
+   "definitionId": "fighting-gong",
+   "revision": 1,
+   "name": "ファイトゴング",
+   "category": "trainer",
+   "subCategory": "グッズ",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed-tcgdex",
+    "officialText": "verified-tcgdex",
+    "effect": "draft"
+   },
+   "actions": [
+    "fighting-gong#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "M2a-155",
+     "set": "M2a",
+     "localId": "155",
+     "url": "https://api.tcgdex.net/v2/ja/cards/M2a-155",
+     "fields": [
+      "officialText"
+     ],
+     "regulationMark": "I"
+    }
+   ],
+   "regulationMarks": [
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）M1L-059・082・M2a-155・MC-654（いずれも I）。",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。"
+  },
+  {
+   "definitionId": "premium-power-pro",
+   "revision": 1,
+   "name": "パワープロテイン",
+   "category": "trainer",
+   "subCategory": "グッズ",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed-tcgdex",
+    "officialText": "verified-tcgdex",
+    "effect": "draft"
+   },
+   "actions": [
+    "premium-power-pro#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "M2a-154",
+     "set": "M2a",
+     "localId": "154",
+     "url": "https://api.tcgdex.net/v2/ja/cards/M2a-154",
+     "fields": [
+      "officialText"
+     ],
+     "regulationMark": "I"
+    }
+   ],
+   "regulationMarks": [
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）M1L-058・081・M-P-069・M2a-154・MC-652（いずれも I）。",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。"
+  },
+  {
+   "definitionId": "hero-cape",
+   "revision": 1,
+   "name": "ヒーローマント",
+   "category": "trainer",
+   "subCategory": "どうぐ",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": true,
+   "deckLimit": 1,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed-tcgdex",
+    "officialText": "verified-tcgdex",
+    "effect": "draft"
+   },
+   "actions": [
+    "hero-cape#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "MC-687",
+     "set": "MC",
+     "localId": "687",
+     "url": "https://api.tcgdex.net/v2/ja/cards/MC-687",
+     "fields": [
+      "officialText"
+     ],
+     "regulationMark": "H"
+    }
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）SV5M-064・MC-687（いずれも H）。ACE SPEC。",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。"
+  },
+  {
+   "definitionId": "gilly",
+   "revision": 1,
+   "name": "ギリー",
+   "category": "trainer",
+   "subCategory": "サポート",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed-tcgdex",
+    "officialText": "verified-tcgdex",
+    "effect": "draft"
+   },
+   "actions": [
+    "gilly#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "M6-068",
+     "set": "M6",
+     "localId": "068",
+     "url": "https://api.tcgdex.net/v2/ja/cards/M6-068",
+     "fields": [
+      "officialText"
+     ],
+     "regulationMark": "J"
+    }
+   ],
+   "regulationMarks": [
+    "J"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）M6-068・101・111（いずれも J）。",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。"
+  },
+  {
+   "definitionId": "wallys-compassion",
+   "revision": 1,
+   "name": "ミツルの思いやり",
+   "category": "trainer",
+   "subCategory": "サポート",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed-tcgdex",
+    "officialText": "verified-tcgdex",
+    "effect": "draft"
+   },
+   "actions": [
+    "wallys-compassion#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "M1S-060",
+     "set": "M1S",
+     "localId": "060",
+     "url": "https://api.tcgdex.net/v2/ja/cards/M1S-060",
+     "fields": [
+      "officialText"
+     ],
+     "regulationMark": "I"
+    }
+   ],
+   "regulationMarks": [
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）M1S-060・085・091・M-P-076（いずれも I）。",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。"
+  },
+  {
+   "definitionId": "gravity-mountain",
+   "revision": 1,
+   "name": "グラビティーマウンテン",
+   "category": "trainer",
+   "subCategory": "スタジアム",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed-tcgdex",
+    "officialText": "verified-tcgdex",
+    "effect": "draft"
+   },
+   "actions": [
+    "gravity-mountain#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV8-106",
+     "set": "SV8",
+     "localId": "106",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV8-106",
+     "fields": [
+      "officialText"
+     ],
+     "regulationMark": "H"
+    }
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）SV8-106・138・M2a-183（いずれも H）。",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。"
+  },
+  {
+   "definitionId": "legendary-lava-cave-left",
+   "revision": 1,
+   "name": "伝説の溶岩洞（左）",
+   "category": "trainer",
+   "subCategory": "スタジアム",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed-tcgdex",
+    "officialText": "verified-tcgdex",
+    "effect": "draft"
+   },
+   "actions": [
+    "legendary-lava-cave-left#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "official-card-db",
+     "cardId": "50411",
+     "set": "M6",
+     "localId": "075",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/50411/regu/all",
+     "fields": [
+      "officialText",
+      "combinedRule"
+     ],
+     "regulationMark": "J"
+    },
+    {
+     "source": "tcgdex",
+     "cardId": "M6-075",
+     "set": "M6",
+     "localId": "075",
+     "url": "https://api.tcgdex.net/v2/ja/cards/M6-075",
+     "fields": [
+      "officialText"
+     ],
+     "regulationMark": "J"
+    }
+   ],
+   "regulationMarks": [
+    "J"
+   ],
+   "regulationMarksNote": "2026-12-12 公式カード検索（cardID 50411、M6 075/076）と TCGdex（ja）M6-075・076（J）。組み合わせの特別なルールは公式カード検索の記載による。",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。",
+   "combinedStadium": {
+    "name": "伝説の溶岩洞",
+    "partner": "伝説の溶岩洞（右）"
+   }
+  },
+  {
+   "definitionId": "legendary-lava-cave-right",
+   "revision": 1,
+   "name": "伝説の溶岩洞（右）",
+   "category": "trainer",
+   "subCategory": "スタジアム",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed-tcgdex",
+    "officialText": "verified-tcgdex",
+    "effect": "draft"
+   },
+   "actions": [
+    "legendary-lava-cave-right#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "official-card-db",
+     "cardId": "50411",
+     "set": "M6",
+     "localId": "076",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/50411/regu/all",
+     "fields": [
+      "officialText",
+      "combinedRule"
+     ],
+     "regulationMark": "J"
+    },
+    {
+     "source": "tcgdex",
+     "cardId": "M6-076",
+     "set": "M6",
+     "localId": "076",
+     "url": "https://api.tcgdex.net/v2/ja/cards/M6-076",
+     "fields": [
+      "officialText"
+     ],
+     "regulationMark": "J"
+    }
+   ],
+   "regulationMarks": [
+    "J"
+   ],
+   "regulationMarksNote": "2026-12-12 公式カード検索（cardID 50411、M6 075/076）と TCGdex（ja）M6-075・076（J）。組み合わせの特別なルールは公式カード検索の記載による。",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。",
+   "combinedStadium": {
+    "name": "伝説の溶岩洞",
+    "partner": "伝説の溶岩洞（左）"
+   }
   }
  ],
  "actions": [
@@ -8414,6 +9165,841 @@
    ],
    "effectStatus": "draft",
    "sourceNote": "2026-12-12 環境上位デッキ（ドラパルトex最新型）対応で追加。継続効果として、おたがいの場のポケモンについているどうぐの効果を無効化する（toolEffects の negate）。どうぐ自体は付いたまま残る。"
+  },
+  {
+   "id": "riolu#a1",
+   "revision": 1,
+   "definitionId": "riolu",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "かそくづき",
+   "officialText": "次の自分の番、このポケモンは「かそくづき」が使えない。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 1,
+      "types": [
+       "fighting"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 30,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "addModifier",
+      "effect": {
+       "kind": "prohibition",
+       "appliesTo": "$self",
+       "modify": {
+        "field": "attackUsage",
+        "operation": "prohibit",
+        "value": {
+         "attackName": "かそくづき"
+        }
+       },
+       "duration": "untilEndOfNextTurn"
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。ワザ名指定の使用禁止（ドラパルトex「ファントムダイブ」等と同じ attackUsage.value.attackName）。"
+  },
+  {
+   "id": "mega-lucario-ex#a1",
+   "revision": 1,
+   "definitionId": "mega-lucario-ex",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "はどうづき",
+   "officialText": "自分のトラッシュから「基本[F]エネルギー」を3枚まで選び、ベンチポケモンに好きなようにつける。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 1,
+      "types": [
+       "fighting"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 130,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseCards",
+      "bind": "energy",
+      "count": {
+       "kind": "upTo",
+       "value": 3
+      },
+      "filter": {
+       "category": "energy",
+       "subCategory": "基本エネルギー",
+       "types": [
+        "fighting"
+       ]
+      },
+      "from": {
+       "owner": "self",
+       "zone": "discard"
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": true
+     },
+     {
+      "op": "forEach",
+      "items": "$energy",
+      "bind": "e",
+      "steps": [
+       {
+        "op": "choosePokemon",
+        "bind": "targets",
+        "target": {
+         "min": 1,
+         "max": 1,
+         "owner": "self",
+         "zone": "bench",
+         "selection": "byActor",
+         "selectionRequirement": "mandatoryIfCandidates",
+         "skipIfNoCandidates": true
+        }
+       },
+       {
+        "op": "forEach",
+        "items": "$targets",
+        "bind": "target",
+        "steps": [
+         {
+          "op": "attachEnergy",
+          "cards": [
+           "$e"
+          ],
+          "toPokemon": "$target"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。TCGdex の M1L 版は記号が欠落して「基本エネルギー」と表示されるが、公式カード検索の画像・M2a 版の表記から「基本[F]エネルギー」。好きなようにつける＝1枚ずつ付け先を選ぶ（ガラスのラッパと同じ形）。"
+  },
+  {
+   "id": "mega-lucario-ex#a2",
+   "revision": 1,
+   "definitionId": "mega-lucario-ex",
+   "sortOrder": 2,
+   "kind": "attack",
+   "name": "メガブレイブ",
+   "officialText": "次の自分の番、このポケモンは「メガブレイブ」が使えない。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 2,
+      "types": [
+       "fighting",
+       "fighting"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 270,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "addModifier",
+      "effect": {
+       "kind": "prohibition",
+       "appliesTo": "$self",
+       "modify": {
+        "field": "attackUsage",
+        "operation": "prohibit",
+        "value": {
+         "attackName": "メガブレイブ"
+        }
+       },
+       "duration": "untilEndOfNextTurn"
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。"
+  },
+  {
+   "id": "solrock#a1",
+   "revision": 1,
+   "definitionId": "solrock",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "コスモビーム",
+   "officialText": "自分のベンチに「ルナトーン」がいないなら、このワザは失敗。このワザのダメージは弱点・抵抗力を計算しない。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 1,
+      "types": [
+       "fighting"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 70,
+    "formula": null,
+    "ignoreWeaknessResistance": true
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。失敗条件は attackFailsUnless（満たさなければダメージも効果も無い）、弱点・抵抗力の無視は damage.ignoreWeaknessResistance で表す。",
+   "attackFailsUnless": {
+    "kind": "exists",
+    "target": {
+     "owner": "self",
+     "zone": "bench",
+     "filter": {
+      "name": "ルナトーン"
+     },
+     "selection": "auto"
+    }
+   }
+  },
+  {
+   "id": "lunatone#a1",
+   "revision": 1,
+   "definitionId": "lunatone",
+   "sortOrder": 1,
+   "kind": "ability",
+   "name": "ルナサイクル",
+   "officialText": "自分の場に「ソルロック」がいて、自分の番に、自分の手札から「基本[F]エネルギー」を1枚トラッシュするなら、1回使える。自分の山札を3枚引く。この特性は別の「ルナサイクル」を使った番は使えない。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "activated"
+   },
+   "declaration": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "exists",
+      "target": {
+       "owner": "self",
+       "zone": "field",
+       "filter": {
+        "name": "ソルロック"
+       },
+       "selection": "auto"
+      }
+     },
+     {
+      "kind": "hasCardInZone",
+      "owner": "self",
+      "zone": "hand",
+      "filter": {
+       "category": "energy",
+       "subCategory": "基本エネルギー",
+       "types": [
+        "fighting"
+       ]
+      }
+     }
+    ]
+   },
+   "usageLimit": {
+    "max": 1,
+    "period": "turn",
+    "scope": "abilityName"
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseCards",
+      "bind": "cost",
+      "count": {
+       "kind": "fixed",
+       "value": 1
+      },
+      "filter": {
+       "category": "energy",
+       "subCategory": "基本エネルギー",
+       "types": [
+        "fighting"
+       ]
+      },
+      "from": {
+       "owner": "self",
+       "zone": "hand"
+      },
+      "selectionRequirement": "mandatoryIfCandidates",
+      "skipIfNoCandidates": true
+     },
+     {
+      "op": "discard",
+      "cards": "$cost"
+     },
+     {
+      "op": "draw",
+      "count": {
+       "kind": "fixed",
+       "value": 3
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。使用条件（場にソルロック・手札に基本闘エネルギー）は宣言要件、手札1枚のトラッシュは効果の先頭で行う。「別のルナサイクルを使った番は使えない」は特性名単位の使用制限（さかてにとると同じ）。"
+  },
+  {
+   "id": "lunatone#a2",
+   "revision": 1,
+   "definitionId": "lunatone",
+   "sortOrder": 2,
+   "kind": "attack",
+   "name": "パワージェム",
+   "officialText": null,
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 2,
+      "types": [
+       "fighting",
+       "fighting"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 50,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-none-tcgdex",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。"
+  },
+  {
+   "id": "carbink#a1",
+   "revision": 1,
+   "definitionId": "carbink",
+   "sortOrder": 1,
+   "kind": "ability",
+   "name": "ダブルタイプ",
+   "officialText": "このポケモンは、場にいるかぎり[F]と[P]の2つのタイプになる。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "continuous"
+   },
+   "usageLimit": null,
+   "effectProgram": null,
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": "$self",
+     "modify": {
+      "field": "types",
+      "operation": "set",
+      "value": {
+       "types": [
+        "fighting",
+        "psychic"
+       ]
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ],
+   "effectStatus": "draft",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。場にいるかぎりのタイプ変更（types を set）。弱点・抵抗力の計算とタイプ指定の効果に使う。"
+  },
+  {
+   "id": "carbink#a2",
+   "revision": 1,
+   "definitionId": "carbink",
+   "sortOrder": 2,
+   "kind": "attack",
+   "name": "カウンタージュエル",
+   "officialText": "相手のサイドの残り枚数が2枚以下なら、100ダメージ追加。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 3,
+      "types": [
+       "fighting",
+       "fighting",
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 70,
+    "formula": {
+     "op": "addIfCondition",
+     "amount": 100,
+     "condition": {
+      "kind": "prizesRemainingAtMost",
+      "owner": "opponent",
+      "value": 2
+     }
+    }
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。"
+  },
+  {
+   "id": "fighting-gong#a1",
+   "revision": 1,
+   "definitionId": "fighting-gong",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "自分の山札から[F]タイプのたねポケモンまたは「基本[F]エネルギー」を1枚選び、相手に見せて、手札に加える。そして山札を切る。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "searchDeck",
+      "bind": "card",
+      "count": {
+       "kind": "upTo",
+       "value": 1
+      },
+      "filter": {
+       "or": [
+        {
+         "category": "pokemon",
+         "isBasicPokemon": true,
+         "types": [
+          "fighting"
+         ]
+        },
+        {
+         "category": "energy",
+         "subCategory": "基本エネルギー",
+         "types": [
+          "fighting"
+         ]
+        }
+       ]
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": false
+     },
+     {
+      "op": "revealCards",
+      "cards": "$card"
+     },
+     {
+      "op": "moveCards",
+      "cards": "$card",
+      "to": "hand"
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "self"
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。M1L 版は TCGdex で記号が欠落しているため、M2a-155／MC-654 の表記を正とした。"
+  },
+  {
+   "id": "premium-power-pro#a1",
+   "revision": 1,
+   "definitionId": "premium-power-pro",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "この番、自分の[F]ポケモンが使うワザの、相手のバトルポケモンへのダメージは「+30」される。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "addModifier",
+      "effect": {
+       "kind": "modifier",
+       "appliesTo": {
+        "owner": "self",
+        "selection": "auto",
+        "zone": "field",
+        "filter": {
+         "types": [
+          "fighting"
+         ]
+        }
+       },
+       "modify": {
+        "field": "damage",
+        "operation": "add",
+        "value": {
+         "amount": 30,
+         "target": "opponentActive"
+        }
+       },
+       "damageStage": "attackerPreWeakness",
+       "duration": "untilEndOfTurn"
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。この番だけの与ダメージ修正（弱点計算の前に加える。damageStage: attackerPreWeakness）。対象は相手のバトルポケモンへのダメージだけ。"
+  },
+  {
+   "id": "hero-cape#a1",
+   "revision": 1,
+   "definitionId": "hero-cape",
+   "sortOrder": 1,
+   "kind": "tool_effect",
+   "name": null,
+   "officialText": "このカードをつけているポケモンの最大HPは「＋100」される。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "continuous"
+   },
+   "usageLimit": null,
+   "effectProgram": null,
+   "effectStatus": "draft",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。付けているポケモンの最大HPの修正（maxHp add）。ジャミングタワー下では無効。",
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": "$host",
+     "modify": {
+      "field": "maxHp",
+      "operation": "add",
+      "value": {
+       "amount": 100
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
+  },
+  {
+   "id": "gilly#a1",
+   "revision": 1,
+   "definitionId": "gilly",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "自分の山札からサポートとスタジアムを合計3枚まで選び、相手に見せて、手札に加える。そして山札を切る。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "searchDeck",
+      "bind": "cards",
+      "count": {
+       "kind": "upTo",
+       "value": 3
+      },
+      "filter": {
+       "or": [
+        {
+         "category": "trainer",
+         "subCategory": "サポート"
+        },
+        {
+         "category": "trainer",
+         "subCategory": "スタジアム"
+        }
+       ]
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": false
+     },
+     {
+      "op": "revealCards",
+      "cards": "$cards"
+     },
+     {
+      "op": "moveCards",
+      "cards": "$cards",
+      "to": "hand"
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "self"
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。"
+  },
+  {
+   "id": "wallys-compassion#a1",
+   "revision": 1,
+   "definitionId": "wallys-compassion",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "自分の「メガシンカex」1匹のHPを、すべて回復する。その後、回復したポケモンについているエネルギーを、すべて手札にもどす。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "choosePokemon",
+      "bind": "targets",
+      "target": {
+       "min": 1,
+       "max": 1,
+       "owner": "self",
+       "zone": "field",
+       "selection": "byActor",
+       "selectionRequirement": "mandatoryIfCandidates",
+       "skipIfNoCandidates": true,
+       "filter": {
+        "nameIncludes": "メガ",
+        "isPokemonEx": true
+       }
+      }
+     },
+     {
+      "op": "forEach",
+      "items": "$targets",
+      "bind": "t",
+      "steps": [
+       {
+        "op": "heal",
+        "toPokemon": "$t",
+        "count": {
+         "kind": "any"
+        }
+       },
+       {
+        "op": "moveCards",
+        "cards": {
+         "owner": "self",
+         "zone": "attached",
+         "selection": "auto",
+         "attachedTo": "$t",
+         "filter": {
+          "category": "energy"
+         }
+        },
+        "to": "hand"
+       }
+      ]
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。「メガシンカex」は名前が「メガ」で始まるポケモンex（メガガルーラex・メガルカリオex）で判定する。HPをすべて回復は heal の count.kind any（すべて）。自分の場にメガシンカexがいなければ効果が無いため、使用条件（宣言要件）とした。",
+   "declaration": {
+    "kind": "exists",
+    "target": {
+     "owner": "self",
+     "zone": "field",
+     "selection": "auto",
+     "filter": {
+      "nameIncludes": "メガ",
+      "isPokemonEx": true
+     }
+    }
+   }
+  },
+  {
+   "id": "gravity-mountain#a1",
+   "revision": 1,
+   "definitionId": "gravity-mountain",
+   "sortOrder": 1,
+   "kind": "stadium_effect",
+   "name": null,
+   "officialText": "おたがいの場の2進化ポケモン全員の最大HPは、それぞれ「-30」される。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": null,
+   "effectStatus": "draft",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。",
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": {
+      "owner": "both",
+      "selection": "auto",
+      "zone": "field",
+      "filter": {
+       "stage": "stage2"
+      }
+     },
+     "modify": {
+      "field": "maxHp",
+      "operation": "add",
+      "value": {
+       "amount": -30
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
+  },
+  {
+   "id": "legendary-lava-cave-left#a1",
+   "revision": 1,
+   "definitionId": "legendary-lava-cave-left",
+   "sortOrder": 1,
+   "kind": "stadium_effect",
+   "name": null,
+   "officialText": "おたがいの場の進化ポケモン全員は、特性がすべてなくなる。 このカードは1枚だけでは出せず、自分の手札から2種類の「伝説の溶岩洞」を組み合わせて、1枚のスタジアムとして場に出す。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": null,
+   "effectStatus": "draft",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。2枚1組のスタジアム（左 M6-075／右 M6-076）。出すときは手札の左右1枚ずつを組み合わせ、場では1枚のスタジアム「伝説の溶岩洞」として扱う（場を離れるときは2枚とも持ち主のトラッシュへ）。組み合わせの規則は定義の combinedStadium で宣言し、エンジンが処理する。",
+   "continuousEffects": [
+    {
+     "kind": "prohibition",
+     "appliesTo": {
+      "owner": "both",
+      "selection": "auto",
+      "zone": "field",
+      "filter": {
+       "isBasicPokemon": false
+      }
+     },
+     "modify": {
+      "field": "ability",
+      "operation": "negate"
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
+  },
+  {
+   "id": "legendary-lava-cave-right#a1",
+   "revision": 1,
+   "definitionId": "legendary-lava-cave-right",
+   "sortOrder": 1,
+   "kind": "stadium_effect",
+   "name": null,
+   "officialText": "おたがいの場の進化ポケモン全員は、特性がすべてなくなる。 このカードは1枚だけでは出せず、自分の手札から2種類の「伝説の溶岩洞」を組み合わせて、1枚のスタジアムとして場に出す。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": null,
+   "effectStatus": "draft",
+   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。2枚1組のスタジアム（左 M6-075／右 M6-076）。出すときは手札の左右1枚ずつを組み合わせ、場では1枚のスタジアム「伝説の溶岩洞」として扱う（場を離れるときは2枚とも持ち主のトラッシュへ）。組み合わせの規則は定義の combinedStadium で宣言し、エンジンが処理する。",
+   "continuousEffects": [
+    {
+     "kind": "prohibition",
+     "appliesTo": {
+      "owner": "both",
+      "selection": "auto",
+      "zone": "field",
+      "filter": {
+       "isBasicPokemon": false
+      }
+     },
+     "modify": {
+      "field": "ability",
+      "operation": "negate"
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
   }
  ]
 }

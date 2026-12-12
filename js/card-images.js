@@ -13,7 +13,8 @@
    残り1件「グレートキャッチャーネット」は公式名が「大漁ネット」と判明した（2026-12-12、
    ユーザー確認）ため、公式 M4 073/083 の画像を追加し、63件すべてに画像がある。
    あわせてカプ・コケコexを SV3a-019（別ワザ）から SVM 046/175 公式画像に差し替えた。
-   2026-12-12追補2: 環境上位デッキ（ドラパルトex最新型）対応の8種を公式画像で追加し（HTTP 200確認）、71件すべてに画像がある。 */
+   2026-12-12追補2: 環境上位デッキ（ドラパルトex最新型）対応の8種を公式画像で追加し（HTTP 200確認）、71件すべてに画像がある。
+   2026-12-12追補3: メガルカリオex対応の13種を公式画像で追加（伝説の溶岩洞は左右で1枚の公式画像を共用）。84件すべてに画像がある。 */
 window.CARD_IMAGE_BASE={
  "メガガルーラex":"https://www.pokemon-card.com/assets/images/card_images/large/M1S/048466_P_MGARURAEX.jpg" /* M1S-080 公式 */,
  "ニャースex":"https://www.pokemon-card.com/assets/images/card_images/large/M3/049694_P_NIXYASUEX.jpg" /* M3-061 公式 */,
@@ -65,6 +66,19 @@ window.CARD_IMAGE_BASE={
  "シークレットボックス":"https://www.pokemon-card.com/assets/images/card_images/large/SV6/045783_T_SHIKURETTOBOKKUSU.jpg" /* SV6-092 公式（2026-12-12 環境上位デッキ対応） */,
  "リーリエのしんじゅ":"https://www.pokemon-card.com/assets/images/card_images/large/SV9/047101_T_RIRIENOSHINJIXYU.jpg" /* SV9-093 公式（2026-12-12 環境上位デッキ対応） */,
  "ジャミングタワー":"https://www.pokemon-card.com/assets/images/card_images/large/SV6/045791_T_JIXYAMINGUTAWA.jpg" /* SV6-100 公式（2026-12-12 環境上位デッキ対応） */,
+ "リオル":"https://www.pokemon-card.com/assets/images/card_images/large/M1L/047761_P_RIORU.jpg" /* M1L-028 公式（2026-12-12 メガルカリオex対応） */,
+ "メガルカリオex":"https://www.pokemon-card.com/assets/images/card_images/large/M1L/047762_P_MRUKARIOEX.jpg" /* M1L-029 公式（2026-12-12 メガルカリオex対応） */,
+ "ソルロック":"https://www.pokemon-card.com/assets/images/card_images/large/M1L/047760_P_SORUROKKU.jpg" /* M1L-027 公式（2026-12-12 メガルカリオex対応） */,
+ "ルナトーン":"https://www.pokemon-card.com/assets/images/card_images/large/M1L/047759_P_RUNATON.jpg" /* M1L-026 公式（2026-12-12 メガルカリオex対応） */,
+ "メレシー":"https://www.pokemon-card.com/assets/images/card_images/large/MC/049116_P_MERESHI.jpg" /* MC-400 公式（2026-12-12 メガルカリオex対応） */,
+ "ファイトゴング":"https://www.pokemon-card.com/assets/images/card_images/large/M2a/048677_T_FUAITOGONGU.jpg" /* M2a-155 公式（2026-12-12 メガルカリオex対応） */,
+ "パワープロテイン":"https://www.pokemon-card.com/assets/images/card_images/large/M2a/048676_T_PAWAPUROTEIN.jpg" /* M2a-154 公式（2026-12-12 メガルカリオex対応） */,
+ "ヒーローマント":"https://www.pokemon-card.com/assets/images/card_images/large/MC/049403_T_HIROMANTO.jpg" /* MC-687 公式（2026-12-12 メガルカリオex対応） */,
+ "ギリー":"https://www.pokemon-card.com/assets/images/card_images/large/M6/050406_T_GIRI.jpg" /* M6-068 公式（2026-12-12 メガルカリオex対応） */,
+ "ミツルの思いやり":"https://www.pokemon-card.com/assets/images/card_images/large/M1S/047856_T_MITSURUNOOMOIYARI.jpg" /* M1S-060 公式（2026-12-12 メガルカリオex対応） */,
+ "グラビティーマウンテン":"https://www.pokemon-card.com/assets/images/card_images/large/SV8/046446_T_GURABITEIMAUNTEN.jpg" /* SV8-106 公式（2026-12-12 メガルカリオex対応） */,
+ "伝説の溶岩洞（左）":"https://www.pokemon-card.com/assets/images/card_images/large/M6/050411_T_DENSETSUNOYOUGANDOU.jpg" /* M6-075 公式（2026-12-12 メガルカリオex対応） */,
+ "伝説の溶岩洞（右）":"https://www.pokemon-card.com/assets/images/card_images/large/M6/050411_T_DENSETSUNOYOUGANDOU.jpg" /* M6-076 公式（2026-12-12 メガルカリオex対応） */,
  "トウコ":"https://www.pokemon-card.com/assets/images/card_images/large/SV11W/047707_T_TOUKO.jpg" /* SV11W-085 公式 */,
  "ハイダイ":"https://assets.tcgdex.net/ja/SV/SV7/099" /* SV7-099 */,
  "なみのりビーチ":"https://www.pokemon-card.com/assets/images/card_images/large/M4/050211_T_NAMINORIBICHI.jpg" /* M4-112 公式 */,
