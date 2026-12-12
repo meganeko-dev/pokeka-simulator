@@ -1,6 +1,6 @@
 // 1試合の実行（設計メモ 第3・4・6・8・15節）。
 // 実行環境は試合ごとに新しく作る（engine-host.mjs の createEngine）。
-import { createEngine, runIn } from "./engine-host.mjs";
+import { createEngine, runIn, sha256 } from "./engine-host.mjs";
 import { installSetupHelpers, runSetup, setNewGameSeed, tiebreakSeed } from "./setup.mjs";
 
 export const DEFAULT_LIMITS = {
@@ -245,6 +245,8 @@ export function playMatch(cfg) {
   out.timerCalls = ctrl.timerCalls;
   out.legacyTrainer = T.legacy;
   out.ms = Date.now() - t0;
-  if (cfg.keepLog) out.log = Array.from(win.logLines, (l) => l.text); // 実行環境の配列ではなく、こちら側の配列にする
+  const fullLog = Array.from(win.logLines || [], (l) => l.text); // 実行環境の配列ではなく、こちら側の配列にする
+  out.logHash = sha256(fullLog.join("\n")); // 再生のときにログ全体の一致を確かめる
+  if (cfg.keepLog) out.log = fullLog;
   return out;
 }

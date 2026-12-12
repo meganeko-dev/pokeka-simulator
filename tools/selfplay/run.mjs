@@ -128,6 +128,7 @@ function forcedFailure(job, kind, last, crashed) {
 }
 
 function appendLedger(root, row) {
+  for (const cell of row) if (/[|\r\n]/.test(String(cell))) die("台帳に書く値に「|」や改行は使えない: " + cell);
   const file = path.join(root, "docs", "experiments", "ledger.md");
   if (!fs.existsSync(file)) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -171,7 +172,7 @@ async function runExperiment(args) {
   const ready = await pool.start();
   const git = gitInfo(root);
   const meta = {
-    experimentId: expId, cliVersion: CLI_VERSION, command: process.argv.slice(2).join(" "), startedAt: new Date().toISOString(),
+    experimentId: expId, cliVersion: CLI_VERSION, argv: process.argv.slice(2), startedAt: new Date().toISOString(),
     engineCommit: git.commit, worktreeDirty: git.dirty, catalogHash: ready.catalogHash, engineSourceHash: ready.sourceHash,
     decks: { A: { id: deckA.id, version: deckA.version, fileHash: deckA.fileHash }, B: { id: deckB.id, version: deckB.version, fileHash: deckB.fileHash } },
     policies: { A: { id: policyA.id, fileHash: policyA.fileHash }, B: { id: policyB.id, fileHash: policyB.fileHash } },
@@ -204,17 +205,16 @@ async function runExperiment(args) {
     }
     peakRss = Math.max(peakRss, process.memoryUsage().rss);
     const seg0 = out.segments[0] || {};
-    const lastSeg = out.segments[out.segments.length - 1] || {};
     const winnerDeck = out.winner ? ((out.winner === "you") === aIsYou ? "A" : "B") : null;
     const row = {
       experimentId: expId, gameId: j.gameId, pairId: j.pairId, seed: j.seed, variant: j.variant,
-      deckA: deckA.id, deckB: deckB.id, deckAside: j.deckAside, deckAfirst: lastSeg.firstPlayer ? lastSeg.firstPlayer === j.deckAside : null,
+      deckA: deckA.id, deckB: deckB.id, deckAside: j.deckAside, deckAfirst: seg0.firstPlayer ? seg0.firstPlayer === j.deckAside : null, // 本戦の区間の先攻（区間ごとの値は segments）
       policyA: policyA.id, policyB: policyB.id, lookaheadA: lookA, lookaheadB: lookB,
       firstForced: j.first, coinWinner: seg0.coinWinner || null, firstPlayer: seg0.firstPlayer || null,
       status: out.status, winnerSide: out.winner, winnerDeck, reasons: out.reasons, primary: out.primary, tiebreaks: out.tiebreaks,
       turns: out.turns, actions: out.actions, failure: out.failure,
       segments: out.segments.map((s) => ({ index: s.index, seed: s.seed, coinWinner: s.coinWinner, firstPlayer: s.firstPlayer, mulligans: s.mulligans, extra: s.extra, placement: s.placement, turns: s.turns, prizeLog: s.prizeLog, result: s.result })),
-      moveTypes: out.moveTypes, legacyTrainer: out.legacyTrainer, ms: out.ms,
+      moveTypes: out.moveTypes, legacyTrainer: out.legacyTrainer, logHash: out.logHash || null, ms: out.ms,
     };
     rows.push(row);
     fs.appendFileSync(gamesFile, JSON.stringify(row) + "\n");
@@ -270,15 +270,56 @@ async function runReplay(args) {
   });
   const logFile = path.join(dir, `replay-${row.gameId}.log`);
   fs.writeFileSync(logFile, (out.log || out.failureLog || []).join("\n"));
-  const same = out.status === row.status && out.winner === row.winnerSide && out.turns === row.turns;
-  console.log(JSON.stringify({ gameId: row.gameId, recorded: { status: row.status, winner: row.winnerSide, turns: row.turns }, replayed: { status: out.status, winner: out.winner, turns: out.turns, failure: out.failure }, sameResult: same, log: logFile }, null, 1));
+  const same = out.status === row.status && out.winner === row.winnerSide && out.turns === row.turns && (!row.logHash || out.logHash === row.logHash);
+  console.log(JSON.stringify({ gameId: row.gameId, recorded: { status: row.status, winner: row.winnerSide, turns: row.turns }, replayed: { status: out.status, winner: out.winner, turns: out.turns, failure: out.failure }, sameLog: row.logHash ? out.logHash === row.logHash : null, sameResult: same, log: logFile }, null, 1));
 }
 
 function runCompare(args) {
   const [fx, fy] = [args.compare, args._[0]];
   if (!fx || !fy) die("--compare <Xのgames.jsonl> <Yのgames.jsonl>");
   const read = (f) => fs.readFileSync(f, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
-  console.log(JSON.stringify(pairedDiff(read(fx), read(fy)), null, 1));
+  const readMeta = (f) => { const m = path.join(path.dirname(path.resolve(f)), "meta.json"); return fs.existsSync(m) ? JSON.parse(fs.readFileSync(m, "utf8")) : null; };
+  const X = read(fx), Y = read(fy), mx = readMeta(fx), my = readMeta(fy);
+  const problems = [];
+  // 比べてよい条件か（同じシード・同じデッキ・同じ入れ替え方式・同じエンジンとカタログ）
+  if (!mx || !my) problems.push("meta.json が見つからない");
+  else {
+    const same = (label, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) problems.push(`${label} が違う（X: ${JSON.stringify(a)} / Y: ${JSON.stringify(b)}）`); };
+    same("シード範囲", [mx.seedStart, mx.pairs, mx.games], [my.seedStart, my.pairs, my.games]);
+    same("デッキ", [mx.decks.A, mx.decks.B], [my.decks.A, my.decks.B]);
+    same("入れ替え方式", [mx.swap, mx.first], [my.swap, my.first]);
+    same("エンジンのソース", mx.engineSourceHash, my.engineSourceHash);
+    same("カタログ", mx.catalogHash, my.catalogHash);
+    same("停止条件", mx.limits, my.limits);
+  }
+  // 行ごとの対応（試合IDで突き合わせ、シード・デッキ・入れ替えの番号が同じこと）
+  const byId = new Map(Y.map((r) => [r.gameId, r]));
+  if (X.length !== Y.length) problems.push(`試合数が違う（X: ${X.length} / Y: ${Y.length}）`);
+  let rowMismatch = 0;
+  for (const r of X) {
+    const o = byId.get(r.gameId);
+    if (!o || o.seed !== r.seed || o.deckA !== r.deckA || o.deckB !== r.deckB || o.variant !== r.variant || o.deckAside !== r.deckAside || o.firstForced !== r.firstForced) rowMismatch++;
+  }
+  if (rowMismatch) problems.push(`試合の条件が対応しない行が ${rowMismatch} 行ある`);
+  if (problems.length) {
+    console.error("比べる条件が一致しない:\n  " + problems.join("\n  "));
+    if (!args.force) die("条件が違う結果は比べない（そのまま比べるときは --force）");
+  }
+  // 方針として違ってよいもの（比べたいもの）を表示する
+  const what = mx && my ? { policies: { X: mx.policies, Y: my.policies }, lookahead: { X: mx.lookahead, Y: my.lookahead } } : null;
+  const rates = (rows) => ({
+    games: rows.length,
+    failed: rows.filter((r) => r.status !== "ok").length,
+    failureRate: rows.length ? rows.filter((r) => r.status !== "ok").length / rows.length : 0,
+    draws: rows.filter((r) => r.status === "ok" && r.winnerDeck === null).length,
+  });
+  console.log(JSON.stringify({
+    compared: what,
+    conditionsMatch: problems.length === 0,
+    X: rates(X), Y: rates(Y),
+    note: "失敗と引き分けは組スコアの分母から外れる。失敗率が X と Y で違う場合、差に偏りが入る（ゲートCの条件）",
+    ...pairedDiff(X, Y),
+  }, null, 1));
 }
 
 const args = parseArgs(process.argv.slice(2));

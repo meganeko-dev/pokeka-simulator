@@ -1,4 +1,5 @@
 // 画面なし自己対戦CLI（tools/selfplay）の不変条件テスト。
+// シードは動作確認用の範囲（11〜9,999）だけを使う（docs/experiments/ledger.md）。
 // 設計: docs/selfplay-cli-design-2026-12-13.md 第10節・第15節
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -41,12 +42,12 @@ function setupEngine(seed, first, decks = { you: DRAPA, cpu: BOX }) {
 const SAMPLE = [];
 for (let i = 0; i < 8; i++) {
   const swap = i % 2 === 1;
-  SAMPLE.push(match(31000 + i, swap ? { decks: { you: BOX, cpu: DRAPA }, first: i % 4 < 2 ? "you" : "cpu" } : { first: i % 4 < 2 ? "cpu" : "you" }));
+  SAMPLE.push(match(1100 + i, swap ? { decks: { you: BOX, cpu: DRAPA }, first: i % 4 < 2 ? "you" : "cpu" } : { first: i % 4 < 2 ? "cpu" : "you" }));
 }
 const TURNS = SAMPLE.flatMap((r) => r.turnTrace);
 
 test("10試合が完走し、すべて終わり方が記録される", () => {
-  const rs = [...SAMPLE, match(32000), match(32001)];
+  const rs = [...SAMPLE, match(1200), match(1201)];
   for (const r of rs) {
     assert.equal(r.status, "ok", JSON.stringify(r.failure));
     assert.ok(["prizes", "noPokemon", "deckOut", "tiebreakPrizes", "draw"].includes(r.primary), r.primary);
@@ -72,7 +73,7 @@ test("ターン開始ドローは各番に1回（先攻 you の1ターン目は�
     if (t.over) assert.ok(t.startDraws <= expected, JSON.stringify(t));
     else assert.equal(t.startDraws, expected, JSON.stringify(t));
   }
-  const { win } = setupEngine(33000, "you");
+  const { win } = setupEngine(1300, "you");
   const draws = win.logLines.filter((l) => /ドロー（ターン開始）/.test(l.text)).length;
   assert.equal(draws, 1, "先攻 you は準備の最後に1枚引く");
 });
@@ -90,13 +91,19 @@ test("ownTurns と S.turn が本番と同じ規則で進む", () => {
 test("準備の直後、サイドは両者6枚、手札の枚数が正しい", () => {
   for (let s = 0; s < 12; s++) {
     const first = s % 2 ? "you" : "cpu";
-    const { win, setup } = setupEngine(34000 + s, first);
+    const { win } = setupEngine(1400 + s, first);
+    const texts = win.logLines.map((l) => l.text);
     for (const k of ["you", "cpu"]) {
       const sd = win.S[k];
+      const who = k === "you" ? "自分" : "相手";
       assert.equal(sd.prizes.length, 6);
       const placed = 1 + sd.bench.length;
       const drawnAtStart = k === "you" && first === "you" ? 1 : 0;
-      assert.equal(sd.hand.length, 7 + setup.extra[k] - placed + drawnAtStart, `${k} seed=${34000 + s}`);
+      // マリガンの追加ドローのうち、その側が最後に引き直したあとに引いたものだけが手札に残る
+      // （追加ドローのあとで自分もマリガンすると、引いたカードは山札に戻る）
+      const lastRedraw = texts.lastIndexOf(`準備 マリガン引き直し完了（${who}）`);
+      const extraKept = texts.filter((t, i) => i > lastRedraw && t.startsWith(`${who} ドロー（マリガン追加ドロー）`)).length;
+      assert.equal(sd.hand.length, 7 + extraKept - placed + drawnAtStart, `${k} seed=${1400 + s}`);
       assert.equal(sd.hand.length + sd.deck.length + sd.prizes.length + placed, 60);
     }
   }
@@ -112,7 +119,7 @@ test("you 側の配置の規則（__spPlaceLikeCpu）は本番の cpuPlace と�
         __cpu: { id: "__cpu", name: "c", versions: [{ ver: 1, cards: decks.cpu.cards }] },
       };
       runIn(win, "getDeck=function(id){return window.__spDecks[id]||null}; mode='cpu'; battleCtx={mode:'cpu',myDeckId:'__you',myVer:1,oppDeckId:'__cpu',oppVer:1};");
-      setNewGameSeed(ctrl, 35000 + s);
+      setNewGameSeed(ctrl, 1500 + s);
       win.newGame();
       win.S.autoSides = { you: true, cpu: true };
       win.doCoinFlip();
@@ -127,7 +134,7 @@ test("you 側の配置の規則（__spPlaceLikeCpu）は本番の cpuPlace と�
       win.S.cpu = JSON.parse(snap);
       win.__spPlaceLikeCpu("cpu");
       const viaHelper = JSON.stringify({ a: win.S.cpu.active.name, b: win.S.cpu.bench.map((p) => p.name), h: win.S.cpu.hand.map((c) => c.name) });
-      assert.equal(viaHelper, viaCpuPlace, `seed=${35000 + s}`);
+      assert.equal(viaHelper, viaCpuPlace, `seed=${1500 + s}`);
     }
   }
 });
@@ -136,7 +143,7 @@ test("人間が操作する you 側：ワザを使った番も、番を終えた
   const ENERGY = ["基本草エネルギー", "基本炎エネルギー", "基本水エネルギー", "基本雷エネルギー", "基本超エネルギー", "基本闘エネルギー", "基本悪エネルギー"];
   // 番を終える
   {
-    const { win } = setupEngine(36000, "cpu");
+    const { win } = setupEngine(1600, "cpu");
     let cpuTurns = 0;
     win.cpuTurn = () => { cpuTurns++; };
     win.S.autoSides = { you: false, cpu: true };
@@ -149,7 +156,7 @@ test("人間が操作する you 側：ワザを使った番も、番を終えた
   // ワザを使う（選択待ちが出ない場面を探す）
   let checked = 0;
   for (let s = 0; s < 30 && checked < 3; s++) {
-    const { win, ctrl } = setupEngine(36100 + s, "cpu");
+    const { win, ctrl } = setupEngine(1700 + s, "cpu");
     const drain = () => { for (let i = 0; i < 500 && ctrl.queue.length; i++) { const q = ctrl.queue; ctrl.queue = []; q.forEach((f) => f()); } };
     let cpuTurns = 0;
     win.cpuTurn = () => { cpuTurns++; };
@@ -165,7 +172,7 @@ test("人間が操作する you 側：ワザを使った番も、番を終えた
     const r = win.applyMove(S, { type: "attack", player: "you", attackIndex: atk.attackIndex });
     drain(); // ワザの解決の一部はタイマーで進む
     if (!r.ok || S.pending || S.over) continue; // 効果の選択待ちが出る場面・試合が終わった場面は対象外
-    assert.equal(win.__spTrace.checkups - c0, 1, `seed=${36100 + s}`);
+    assert.equal(win.__spTrace.checkups - c0, 1, `seed=${1700 + s}`);
     assert.equal(cpuTurns, 1, "人間の番の終わりに cpu の番が1回だけ始まる");
     checked++;
   }
@@ -173,21 +180,21 @@ test("人間が操作する you 側：ワザを使った番も、番を終えた
 });
 
 test("同じシード・同じ条件なら、試合のログ全体が一致する", () => {
-  const a = match(37000, { keepLog: true, traceTurns: false });
-  const b = match(37000, { keepLog: true, traceTurns: false });
+  const a = match(1800, { keepLog: true, traceTurns: false });
+  const b = match(1800, { keepLog: true, traceTurns: false });
   assert.equal(a.status, "ok");
   assert.deepEqual(a.log, b.log);
   assert.equal(a.winner, b.winner);
 });
 
 test("上限を超えた試合は、理由付きの失敗として記録される", () => {
-  const r1 = match(38000, { limits: { actionLimit: 5 } });
+  const r1 = match(1900, { limits: { actionLimit: 5 } });
   assert.equal(r1.status, "failed");
   assert.equal(r1.failure.reason, "actionLimit");
   assert.ok(r1.failureLog.length > 0 && r1.failureBoard);
-  const r2 = match(38000, { limits: { turnLimit: 2 } });
+  const r2 = match(1900, { limits: { turnLimit: 2 } });
   assert.equal(r2.failure.reason, "turnLimit");
-  const r3 = match(38000, { limits: { timerLimit: 50 } });
+  const r3 = match(1900, { limits: { timerLimit: 50 } });
   assert.equal(r3.failure.reason, "timerLimit");
 });
 
@@ -195,15 +202,15 @@ test("引き分けはタイブレークへ進み、2回で決着しなければ�
   const forceDraw = (win, info) => {
     if (info.turnInSegment === 2) { win.S.you.prizes = []; win.S.cpu.prizes = []; win.evaluateWinLoss(); }
   };
-  const once = match(39000, {
+  const once = match(2000, {
     beforeTurn: (win, info) => { if (info.segment === 0) forceDraw(win, info); },
   });
   assert.equal(once.status, "ok", JSON.stringify(once.failure));
   assert.equal(once.tiebreaks, 1);
   assert.equal(once.segments[1].matchPhase, "tiebreak");
-  assert.equal(once.segments[1].seed, tiebreakSeed(39000, 1));
+  assert.equal(once.segments[1].seed, tiebreakSeed(2000, 1));
   assert.ok(once.winner === "you" || once.winner === "cpu");
-  const always = match(39001, { beforeTurn: forceDraw });
+  const always = match(2001, { beforeTurn: forceDraw });
   assert.equal(always.status, "ok", JSON.stringify(always.failure));
   assert.equal(always.tiebreaks, 2);
   assert.equal(always.winner, null);
@@ -211,7 +218,7 @@ test("引き分けはタイブレークへ進み、2回で決着しなければ�
 });
 
 test("終わり方：成り立った条件をすべて記録し、主な理由を順位で決める", () => {
-  const r = match(39100, {
+  const r = match(2100, {
     beforeTurn: (win, info) => {
       if (info.turnInSegment === 3) { win.S.you.prizes = []; win.S.cpu.active = null; win.S.cpu.bench = []; win.evaluateWinLoss(); }
     },
@@ -223,7 +230,7 @@ test("終わり方：成り立った条件をすべて記録し、主な理由�
 
 test("非公開情報（相手の手札・山札の順番・裏向きのサイド）だけを入れ替えても、CPUの1手の判断は変わらない", () => {
   let compared = 0;
-  for (const r0 of [40000, 40001, 40002]) {
+  for (const r0 of [2200, 2201, 2202]) {
     for (const stopAt of [2, 4, 6]) {
       let captured = null;
       match(r0, {

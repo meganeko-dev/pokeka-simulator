@@ -16,3 +16,6 @@ Thumbs.db
 
 # 自己対戦CLIの結果（tools/selfplay）。再現は meta.json と実験台帳で行う
 selfplay-results/
+
+# NotebookLM の抽出結果（動画タイトルや発言の言い回しを多く含むため、公開リポジトリには置かない）
+forLearningLogs/
