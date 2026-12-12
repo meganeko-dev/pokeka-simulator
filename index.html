@@ -584,6 +584,15 @@
     .pendhint{top:58px;font-size:14.5px}
     .opphand{font-size:12px;padding:3px 12px}
   }
+  /* ---------- カード画像（TCGdex CDN 実行時読み込み。読めなければテキスト表示に戻る） ---------- */
+  .art{position:relative;overflow:hidden}
+  .art img.cardimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block}
+  .cardthumb{width:34px;aspect-ratio:0.716;object-fit:cover;border-radius:4px;flex:none;border:1px solid var(--line);background:var(--panel2)}
+  .editrow .cardthumb{width:30px}
+  #deckDetailList .cardthumb{width:26px}
+  .trashbox .cardthumb{width:auto;height:100%;max-height:30px;border:none}
+  .stadium .cardthumb{width:auto;height:24px;border:none}
+  .dlg-in .opts button .cardthumb{width:30px;vertical-align:middle;margin-right:8px}
 </style>
 </head>
 <body>
@@ -762,7 +771,7 @@
           <div class="stack"><div class="prizes" id="oppPrizes"></div></div>
         </div>
       </div>
-      <div class="stadium" id="stadiumRow">🏟 スタジアム：<b id="stadiumName">なし</b><span id="stadiumNote" style="color:#cfe6cf">スタジアムは手札から出せます（1ターンに1枚）</span></div>
+      <div class="stadium" id="stadiumRow">🏟 スタジアム：<span id="stadiumThumb"></span><b id="stadiumName">なし</b><span id="stadiumNote" style="color:#cfe6cf">スタジアムは手札から出せます（1ターンに1枚）</span></div>
       <div class="sidefield" id="myField">
         <div class="field-top">
           <div class="stack"><div class="prizes" id="myPrizes"></div></div>
@@ -859,6 +868,7 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="js/card-images.js"></script>
 <script>
 
 /* ================= CARD DATA (verified where noted) ================= */
@@ -979,6 +989,31 @@ function rng(){ _rngState=(_rngState*1664525+1013904223)>>>0; if(S)S.rngState=_r
 function seedRng(seed){ _rngState=(seed>>>0)||1; if(S)S.rngState=_rngState; }
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(rng()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+/* ===== カード画像（js/card-images.js の静的マッピング。カタログ本体とは分離） =====
+   画像は TCGdex CDN からの実行時読み込み。マッピングが無い／読み込み失敗の場合は
+   従来のテキストタイル表示にフォールバックし、対戦は止まらない。 */
+function cardImageBase(name){
+ var m=window.CARD_IMAGE_BASE||{};
+ if(m[name])return m[name];
+ var a=(window.CARD_IMAGE_ALIAS||{})[name];
+ return a?m[a]||null:null;
+}
+function cardImageUrl(name,quality){
+ var b=cardImageBase(name);
+ return b?b+'/'+(quality==='high'?'high':'low')+'.webp':null;
+}
+/* タイルの .art 領域用：下地にタイプ文字を置き、画像が読めたら覆う。失敗時は img を除去して文字表示に戻る */
+function cardArtHTML(name,bg,char){
+ var url=cardImageUrl(name,'low');
+ return '<div class="art" style="background:'+bg+'">'+char
+  +(url?'<img class="cardimg" src="'+url+'" alt="" loading="lazy" decoding="async" onerror="this.remove()">':'')
+  +'</div>';
+}
+/* 一覧・選択肢用の小さいサムネイル。画像が無ければ何も出さない */
+function cardThumbHTML(name){
+ var url=cardImageUrl(name,'low');
+ return url?'<img class="cardthumb" src="'+url+'" alt="" loading="lazy" decoding="async" onerror="this.remove()">':'';
+}
 
 /* ================= STATE & SCREENS (Phase1) ================= */
 var mode='solo';
@@ -1014,7 +1049,7 @@ function handTilesHTML(names){
      +'<span class="kind" style="background:'+kindCol+'">'+kindLabel+'</span>'
      +'<div class="nm">'+esc(n)+'</div>'
      +(d?'<div class="hp2">HP '+d.hp+'</div>':'')
-     +'<div class="art" style="background:'+artBg+'">'+artChar+'</div></div>';
+     +cardArtHTML(n,artBg,artChar)+'</div>';
  }).join('');
 }
 function setSetupDlgHand(names){
@@ -1181,7 +1216,7 @@ function renderDeckDetail(){
   document.getElementById('deckDetailWin').textContent='ver.'+currentVer+' CPU戦：'+(stAll.total?(stAll.wins+'勝／'+stAll.total+'戦、'+stAll.pct+'%'):'0勝／0戦');
   fillVerSelect(document.getElementById('playVerSel'),currentDeckId,currentVer);
   var v=getVersionObj(currentDeckId,currentVer);
-  document.getElementById('deckDetailList').innerHTML=v.cards.map(function(c){return '<li style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed var(--line)"><span>'+esc(c.name)+(isAceSpecName(c.name)?' <span class="badge warnb">ACE SPEC</span>':'')+(isBasicEnergyName(c.name)?' <span class="badge">基本エネルギー</span>':'')+'</span><b>×'+c.count+'</b></li>'}).join('')
+  document.getElementById('deckDetailList').innerHTML=v.cards.map(function(c){return '<li style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0;border-bottom:1px dashed var(--line)"><span style="display:flex;align-items:center;gap:8px">'+cardThumbHTML(c.name)+esc(c.name)+(isAceSpecName(c.name)?' <span class="badge warnb">ACE SPEC</span>':'')+(isBasicEnergyName(c.name)?' <span class="badge">基本エネルギー</span>':'')+'</span><b>×'+c.count+'</b></li>'}).join('')
     +'<li style="padding-top:6px;font-weight:800">合計 '+v.cards.reduce(function(a,c){return a+c.count},0)+' 枚</li>';
   /* practice */
   var pr=store.practice[currentDeckId]||{oppDeckId: store.decks.find(function(x){return x.id!==currentDeckId})?store.decks.find(function(x){return x.id!==currentDeckId}).id:currentDeckId, oppVer:1};
@@ -1291,7 +1326,7 @@ function renderEditor(){
   box.innerHTML='<div class="validbox '+(v.ok?'ok':'ng')+'">'+(v.ok?'✓ 保存できます：60枚／たねあり／ACE SPEC 1枚まで／同名4枚まで（基本エネルギー除く）':'保存できません：<ul>'+v.errors.map(function(e){return '<li>'+esc(e)+'</li>'}).join('')+'</ul>')+'</div>';
   document.getElementById('btnSaveDeck').disabled=!v.ok;
   document.getElementById('editList').innerHTML=counts.length?counts.map(function(c){
-    return '<div class="editrow"><span class="nm">'+esc(c.name)+(isAceSpecName(c.name)?' <span class="badge warnb">ACE SPEC</span>':'')+'</span><button class="btn small" data-dec="'+esc(c.name)+'" type="button">−</button><b>×'+c.count+'</b><button class="btn small" data-inc="'+esc(c.name)+'" type="button">＋</button><button class="btn small danger" data-del="'+esc(c.name)+'" type="button">削除</button></div>';
+    return '<div class="editrow">'+cardThumbHTML(c.name)+'<span class="nm">'+esc(c.name)+(isAceSpecName(c.name)?' <span class="badge warnb">ACE SPEC</span>':'')+'</span><button class="btn small" data-dec="'+esc(c.name)+'" type="button">−</button><b>×'+c.count+'</b><button class="btn small" data-inc="'+esc(c.name)+'" type="button">＋</button><button class="btn small danger" data-del="'+esc(c.name)+'" type="button">削除</button></div>';
   }).join(''):'<p style="color:var(--muted)">まだカードがありません。上のタブから追加してください。</p>';
   document.querySelectorAll('[data-inc]').forEach(function(b){b.addEventListener('click',function(){var n=b.getAttribute('data-inc');editing.counts[n]=(editing.counts[n]||0)+1;renderEditor();});});
   document.querySelectorAll('[data-dec]').forEach(function(b){b.addEventListener('click',function(){var n=b.getAttribute('data-dec');editing.counts[n]=Math.max(0,(editing.counts[n]||0)-1);renderEditor();});});
@@ -1300,7 +1335,7 @@ function renderEditor(){
 function renderSearch(q){
   var res=CATALOG.filter(function(c){return !q||c.name.indexOf(q)>=0}).slice(0,40);
   document.getElementById('searchRes').innerHTML=res.map(function(c){
-    return '<div class="editrow"><span class="nm">'+esc(c.name)+' <span style="color:var(--muted);font-size:12px">'+(c.kind==='pokemon'?(isBasicPokemon(c.name)?'たね':'進化'):c.kind==='energy'?'エネルギー':'トレーナーズ')+(isAceSpecName(c.name)?'／ACE SPEC':'')+'</span></span><span style="font-size:13px">現在 ×'+(editing.counts[c.name]||0)+'</span><button class="btn small primary" data-add="'+esc(c.name)+'" type="button">追加 ＋1</button></div>';
+    return '<div class="editrow">'+cardThumbHTML(c.name)+'<span class="nm">'+esc(c.name)+' <span style="color:var(--muted);font-size:12px">'+(c.kind==='pokemon'?(isBasicPokemon(c.name)?'たね':'進化'):c.kind==='energy'?'エネルギー':'トレーナーズ')+(isAceSpecName(c.name)?'／ACE SPEC':'')+'</span></span><span style="font-size:13px">現在 ×'+(editing.counts[c.name]||0)+'</span><button class="btn small primary" data-add="'+esc(c.name)+'" type="button">追加 ＋1</button></div>';
   }).join('')||'<p style="color:var(--muted)">内蔵カードデータに見つかりませんでした。</p>';
   document.querySelectorAll('[data-add]').forEach(function(b){b.addEventListener('click',function(){var n=b.getAttribute('data-add');editing.counts[n]=(editing.counts[n]||0)+1;renderEditor();renderSearch(document.getElementById('cardSearch').value.trim());});});
 }
@@ -2191,7 +2226,8 @@ function showPendingUI(){
 function renderPendingDlgOpts(){
  var p=S.pending; if(!p)return; var box=document.getElementById('pendingDlgOpts'); box.innerHTML='';
  (p.candidates||[]).forEach(function(cand){
-   var b=document.createElement('button'); b.type='button'; b.className='btn'+(pendingUiSel.indexOf(cand.value)>=0?' sel':''); b.textContent=cand.label;
+   var b=document.createElement('button'); b.type='button'; b.className='btn'+(pendingUiSel.indexOf(cand.value)>=0?' sel':'');
+   b.innerHTML=cardThumbHTML(cand.label)+esc(cand.label);
    b.addEventListener('click',function(){
      var ix=pendingUiSel.indexOf(cand.value);
      if(ix>=0)pendingUiSel.splice(ix,1);
@@ -2259,7 +2295,7 @@ function pokeHTML(p,bench,sideKey,zone,idx){
   +((p.conditions&&p.conditions.length)?'<span class="used" style="background:#6d28a8">'+p.conditions.map(function(cn){return {poisoned:'どく',burned:'やけど',asleep:'ねむり',paralyzed:'まひ',confused:'こんらん'}[cn]||cn}).join('・')+'</span>':'')
   +'<div class="pokename">'+esc(p.name)+'</div>'
   +'<div class="pokehp">HP '+Math.max(0,p.hp-p.dmg)+'/'+p.maxhp+'</div>'
-  +'<div class="art" style="background:'+(TCOL[d.type]||'#888')+'">'+TCHAR[d.type]+'</div>'
+  +cardArtHTML(p.name,TCOL[d.type]||'#888',TCHAR[d.type])
   +'<div class="energies">'+enHTML(p.energies)+'</div>'
   +'</div>';
 }
@@ -2299,7 +2335,7 @@ function renderTrashBtn(btnId,side){
  } else {
    var last=side.trash[n-1];
    btn.classList.add('has');
-   btn.innerHTML='<span class="trash-top" title="'+esc(last.name)+'">'+esc(last.name)+'</span><span class="trashbadge">'+n+'</span>';
+   btn.innerHTML=cardThumbHTML(last.name)+'<span class="trash-top" title="'+esc(last.name)+'">'+esc(last.name)+'</span><span class="trashbadge">'+n+'</span>';
  }
 }
 function renderAll(){
@@ -2317,6 +2353,7 @@ function renderAll(){
  renderTrashBtn('oppTrashBtn',S.cpu);
  renderTrashBtn('myTrashBtn',S.you);
  document.getElementById('stadiumName').textContent=S.stadium||'なし';
+ var sth=document.getElementById('stadiumThumb'); if(sth)sth.innerHTML=S.stadium?cardThumbHTML(S.stadium):'';
  var ohc=document.getElementById('oppHandChip'); if(ohc)ohc.textContent='相手の手札 '+S.cpu.hand.length+'枚';
  document.getElementById('turnPill').textContent=S.setupComplete?('ターン '+S.turn+' ・ '+(S.phase||'')):'対戦準備中';
  renderSetupPanel();
@@ -2349,7 +2386,7 @@ function renderAll(){
    return '<button type="button" class="hcard '+(legal?'legal':'')+' '+(selHand===i?'selected':'')+'" data-hand="'+i+'">'
     +'<span class="kind" style="background:'+kindCol+'">'+kindLabel+'</span>'
     +'<div class="nm">'+esc(c.name)+'</div>'
-    +'<div class="art" style="background:'+artBg+'">'+artChar+'</div>'
+    +cardArtHTML(c.name,artBg,artChar)
     +'<div class="txt">'+esc(txt)+'</div></button>';
  }).join('')||'<p style="color:var(--muted)">'+(S.setupComplete?'手札がありません。番を終えて次のターンを進めてください（ドローはターン開始時に自動で行われます）。':'まだ手札は配られていません。コインで先攻・後攻を決めると手札が配られます。')+'</p>';
  handEl.querySelectorAll('[data-hand]').forEach(function(el){el.addEventListener('click',function(){selectHand(parseInt(el.getAttribute('data-hand'),10))})});
@@ -3238,7 +3275,7 @@ function cpuTurn(isSolo){
 /* ================= PICKER DIALOG ================= */
 var pickerCb=null;
 function openPicker(title,note,options,cb){ var dlg=document.getElementById('picker'); document.getElementById('pickerTitle').textContent=title; document.getElementById('pickerNote').textContent=note||''; document.getElementById('coinBox').classList.add('hidden'); var box=document.getElementById('pickerOpts'); box.innerHTML=''; pickerCb=cb;
- options.forEach(function(o,i){var b=document.createElement('button');b.type='button';b.className='btn';b.textContent=o.label;b.addEventListener('click',function(){dlg.close();if(pickerCb)pickerCb(o.value)});box.appendChild(b)});
+ options.forEach(function(o,i){var b=document.createElement('button');b.type='button';b.className='btn';b.innerHTML=cardThumbHTML(o.label)+esc(o.label);b.addEventListener('click',function(){dlg.close();if(pickerCb)pickerCb(o.value)});box.appendChild(b)});
  dlg.showModal();
 }
 document.getElementById('pickerClose').addEventListener('click',function(){document.getElementById('picker').close()});
@@ -3266,7 +3303,7 @@ function openExPicker(side){
  box.innerHTML='';
  if(!exCards.length){ box.innerHTML='<p style="color:var(--muted);margin:0">山札にexポケモンがありません。</p>'; }
  exCards.forEach(function(c){
-   var b=document.createElement('button'); b.type='button'; b.className='btn'; b.textContent=c.name;
+   var b=document.createElement('button'); b.type='button'; b.className='btn'; b.innerHTML=cardThumbHTML(c.name)+esc(c.name);
    b.addEventListener('click',function(){
      var ix=exSel.indexOf(c);
      if(ix>=0)exSel.splice(ix,1);
