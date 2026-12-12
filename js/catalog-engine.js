@@ -441,6 +441,25 @@ window.catalogDamageBonus=function(state, attackerKey, attacker, targetZone){
   });
   return sum;
 };
+/* ワザの表示用情報: 公式テキストと、ダメージの形。
+   ダメージが damage.base/formula ではなく効果プログラムにあるワザ
+   （きょくらいごう「トラッシュした枚数×70」= amount.kind perBoundVariable）は perCount に倍率を返す。
+   dealsDamage が false のワザ（はじけるほうこう等）はダメージ表記をしない。 */
+window.catalogAttackInfo=function(atk){
+  var a=atk&&atk.__actionId&&CAT_ACTION_BY_ID[atk.__actionId];
+  var info={text:(a&&a.officialText)||'', perCount:null, programDamage:false, dealsDamage:false};
+  (function scan(x){
+    if(!x||typeof x!=='object')return;
+    if(Array.isArray(x)){ x.forEach(scan); return; }
+    if(x.op==='damage'&&!(x.target&&x.target.owner==='self')){
+      info.programDamage=true;
+      if(x.amount&&x.amount.kind==='perBoundVariable'&&info.perCount==null)info.perCount=x.amount.per||0;
+    }
+    Object.keys(x).forEach(function(k){ if(k!=='target'&&k!=='amount')scan(x[k]); });
+  })(a&&a.effectProgram);
+  info.dealsDamage=!!((atk&&atk.dmg)||(atk&&atk.formula)||info.programDamage);
+  return info;
+};
 /* ワザの付帯情報（弱点・抵抗力を計算しない／失敗条件） */
 window.catalogAttackMeta=function(atk){
   var a=atk&&atk.__actionId&&CAT_ACTION_BY_ID[atk.__actionId];

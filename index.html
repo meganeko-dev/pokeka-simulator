@@ -1251,7 +1251,7 @@ function textFaceHTML(name,txt){
  name=normalizeCardName(name);
  var cat=cardCategoryOf(name);
  var d=cat==='pokemon'?pk(name):null;
- var body=txt!=null?txt:(cat==='pokemon'?(d.ability||(d.attacks?d.attacks.map(function(a){return a.n+' '+a.dmg}).join('／'):'')):cat==='energy'?'場のポケモン1匹につける':(TRAINER_TXT[name]||''));
+ var body=txt!=null?txt:(cat==='pokemon'?(d.ability||(d.attacks?d.attacks.map(function(a){var dl=attackDamageShort(a);return a.n+(dl?' '+dl:'')}).join('／'):'')):cat==='energy'?'場のポケモン1匹につける':(TRAINER_TXT[name]||''));
  return '<div class="textface"><span class="tf-kind" style="background:'+cardKindColor(name)+'">'+esc(cardKindLabel(name))+'</span>'
   +'<div class="tf-name">'+esc(name)+'</div>'
   +(d?'<div class="tf-hp">HP '+d.hp+'</div>':'')
@@ -1379,6 +1379,17 @@ function renderCardSelectionGrid(box,candidates,opts){
  return cats.length>1?'tabs':'grid';
 }
 /* ===== カード拡大モーダル（長押し／右クリック） ===== */
+/* ワザのダメージ表記（短い形。カードの印刷と同じ書き方）:
+   70 ／ 70×（枚数・オモテの数ぶん）／ 200+（条件や数で追加）／ ダメージの無いワザは空文字 */
+function attackInfoOf(a){ return window.catalogAttackInfo?window.catalogAttackInfo(a):{text:'',perCount:null,dealsDamage:!!(a&&(a.dmg||a.formula))}; }
+function attackDamageShort(a){
+ var info=attackInfoOf(a), f=a&&a.formula;
+ if(info.perCount!=null)return info.perCount+'×';
+ if(f&&f.op==='coinFlipTimes')return (f.flips||1)>1?(f.perHeads||0)+'×':String(f.perHeads||0);
+ if(f)return (a.dmg||0)+'+';
+ if(!info.dealsDamage)return '';
+ return String(a.dmg);
+}
 function cardDetailTextHTML(name){
  name=normalizeCardName(name);
  var cat=cardCategoryOf(name), h='';
@@ -1393,7 +1404,9 @@ function cardDetailTextHTML(name){
    if(d.attacks&&d.attacks.length){
      h+='<h4>ワザ</h4>'+d.attacks.map(function(a){
        var cost=(a.cost||[]).map(function(t){return TCHAR[t]||t}).join('・')||'なし';
-       return '<p><b>'+esc(a.n)+'</b>（'+esc(cost)+'）ダメージ '+a.dmg+(a.formula?'＋盤面の状況で変動':'')+'</p>';
+       var info=attackInfoOf(a), dl=attackDamageShort(a);
+       return '<p><b>'+esc(a.n)+'</b>（'+esc(cost)+'）'+(dl?'ダメージ '+esc(dl):'')
+         +(info.text?'<br><span style="color:var(--muted)">'+esc(info.text)+'</span>':'')+'</p>';
      }).join('');
    }
  }else if(cat==='energy'){
@@ -3083,6 +3096,9 @@ function cmdRowHTML(o){
    （calcAttackDamage）で現在の盤面の数値を出す。コイン式はRNGを消費しないよう
    計算せず、式の説明だけを示す。 */
 function attackDamagePreviewText(a){
+ var info=attackInfoOf(a);
+ if(info.perCount!=null)return info.perCount+'×（ワザの効果で選んだ枚数ぶん）';
+ if(!info.dealsDamage)return '';
  if(a.formula){
    var f=a.formula;
    if(f.op==='coinFlipUntilTails')return a.dmg+'+（ウラが出るまでコインを投げ、オモテ×'+(f.perHeads||0)+'追加）';
@@ -3128,7 +3144,8 @@ function renderCmdSheet(){
      var am=lm.find(function(m){return m.type==='attack'&&m.attackIndex===i});
      var cost=a.cost.map(function(t){return '<span class="en '+t+'">'+TCHAR[t]+'</span>'}).join('');
      var dmgTxt=attackDamagePreviewText(a);
-     h+=cmdRowHTML({title:a.n,desc:'ダメージ '+dmgTxt,ok:!!(am&&am.legal),reason:am?am.reason:'',act:'attack',idx:i,right:'<span class="costchips">'+cost+'</span>'});
+     var atkText=attackInfoOf(a).text;
+     h+=cmdRowHTML({title:a.n,desc:esc((dmgTxt?'ダメージ '+dmgTxt:'ダメージなし')+(atkText?'／'+atkText:'')),ok:!!(am&&am.legal),reason:am?am.reason:'',act:'attack',idx:i,right:'<span class="costchips">'+cost+'</span>'});
    });
    h+='<div class="cmdsec">にげる</div>';
    var rm=lm.find(function(m){return m.type==='retreat'});
