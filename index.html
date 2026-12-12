@@ -720,14 +720,13 @@
   .deckgrid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 12px;margin-top:10px}
   .deckcell{display:flex;flex-direction:column;gap:4px;min-width:0}
   .deckcell .cardface{border:2.5px solid #d6d3c8;box-shadow:0 3px 9px rgba(20,40,25,.12)}
-  .deckcell .cellname{font-size:12px;font-weight:800;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .deckcell .cellcount{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:900;font-size:16px;min-height:38px}
   .deckcell .cellcount .cntbtn{width:38px;height:38px;min-height:38px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-size:19px;font-weight:900;cursor:pointer;line-height:1;padding:0}
   .deckcell .cellcount .cntbtn:active{background:var(--panel2)}
   .deckcell .cellcount .cntbtn:disabled{opacity:.35;cursor:not-allowed}
   .deckcell .cellbadge{text-align:center}
   .searchres{display:block;max-height:560px;overflow:auto}
-  @media (max-width:640px){.deckgrid3{gap:10px 8px}.deckcell .cellname{font-size:11px}}
+  @media (max-width:640px){.deckgrid3{gap:10px 8px}}
 
   /* ---------- v18: 手札横スクロール固定寸法／スタジアム配置／背面画像（2026-12-12 実機指摘） ----------
      1) 手札カードは枚数によらず一定寸法。幅は fitBattle() が --hand-card-w で決め、
@@ -1344,7 +1343,8 @@ function renderCardSelectionGrid(box,candidates,opts){
    b.setAttribute('data-card-name',c.name);
    b.setAttribute('aria-label',c.cand.label||c.name);
    b.setAttribute('aria-pressed',isSel(c.cand)?'true':'false');
-   b.innerHTML=cardFaceHTML(c.name)+(needCap?'<span class="selcap">'+esc(c.cand.label||c.name)+'</span>':'');
+   /* 補足（HP残り等）がある候補だけキャプションを出し、カード名そのものは重複表示しない */
+   b.innerHTML=cardFaceHTML(c.name)+(needCap?'<span class="selcap">'+(String(c.cand.label||'')!==c.name?esc(c.cand.label||''):'')+'</span>':'');
    b.addEventListener('click',function(){ if(opts.onToggle)opts.onToggle(c.cand); });
    grid.appendChild(b);
  });
@@ -1810,8 +1810,9 @@ function renderEditor(){
   box.innerHTML='<div class="validbox '+(v.ok?'ok':'ng')+'">'+(v.ok?'✓ 保存できます：60枚／たねあり／ACE SPEC 1枚まで／同名4枚まで（基本エネルギー除く）':'保存できません：<ul>'+v.errors.map(function(e){return '<li>'+esc(e)+'</li>'}).join('')+'</ul>')+'</div>';
   document.getElementById('btnSaveDeck').disabled=!v.ok;
   document.getElementById('editList').innerHTML=counts.length?'<div class="deckgrid3">'+counts.map(function(c){
+    /* 編集画面もカード画像＋枚数のみ（カード名は画像と長押し拡大で確認する。ACE SPECのみバッジ表示） */
     return '<div class="deckcell" data-card-name="'+escAttr(c.name)+'">'+cardFaceHTML(c.name)
-      +'<div class="cellname">'+esc(c.name)+(isAceSpecName(c.name)?'（ACE SPEC）':'')+'</div>'
+      +(isAceSpecName(c.name)?'<div class="cellbadge"><span class="badge">ACE SPEC</span></div>':'')
       +'<div class="cellcount"><button class="cntbtn" data-dec="'+escAttr(c.name)+'" type="button" aria-label="1枚減らす">−</button><span>'+c.count+'</span><button class="cntbtn" data-inc="'+escAttr(c.name)+'" type="button" aria-label="1枚増やす">＋</button></div></div>';
   }).join('')+'</div>':'<p style="color:var(--muted)">まだカードがありません。上のタブから追加してください。</p>';
   document.querySelectorAll('[data-inc]').forEach(function(b){b.addEventListener('click',function(){var n=b.getAttribute('data-inc');editing.counts[n]=(editing.counts[n]||0)+1;renderEditor();});});
@@ -1822,8 +1823,8 @@ function renderSearch(q){
   var res=CATALOG.filter(function(c){return !q||c.name.indexOf(q)>=0}).slice(0,40);
   document.getElementById('searchRes').innerHTML=res.length?'<div class="deckgrid3">'+res.map(function(c){
     var cur=editing.counts[c.name]||0;
+    /* 検索結果もカード画像＋枚数のみ（カード名は画像と長押し拡大で確認する） */
     return '<div class="deckcell" data-card-name="'+escAttr(c.name)+'">'+cardFaceHTML(c.name)
-      +'<div class="cellname">'+esc(c.name)+'</div>'
       +'<div class="cellcount"><button class="cntbtn" data-sdec="'+escAttr(c.name)+'" type="button" aria-label="1枚減らす"'+(cur?'':' disabled')+'>−</button><span>'+cur+'</span><button class="cntbtn" data-add="'+escAttr(c.name)+'" type="button" aria-label="1枚増やす">＋</button></div></div>';
   }).join('')+'</div>':'<p style="color:var(--muted)">内蔵カードデータに見つかりませんでした。</p>';
   document.querySelectorAll('[data-add]').forEach(function(b){b.addEventListener('click',function(){var n=b.getAttribute('data-add');editing.counts[n]=(editing.counts[n]||0)+1;renderEditor();renderSearch(document.getElementById('cardSearch').value.trim());});});
