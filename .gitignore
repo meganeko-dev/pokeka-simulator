@@ -13,3 +13,6 @@ Thumbs.db
 # その他
 *.log
 .vercel
+
+# 自己対戦CLIの結果（tools/selfplay）。再現は meta.json と実験台帳で行う
+selfplay-results/

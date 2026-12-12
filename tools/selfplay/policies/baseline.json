@@ -1,0 +1,5 @@
+{
+ "id": "baseline",
+ "description": "現行のCPUそのもの（index.html の cpuChooseAction と js/cpu-lookahead.js の既定）。パラメーターはまだない",
+ "params": {}
+}

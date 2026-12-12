@@ -2792,7 +2792,12 @@ function processKOQueue(context){
 function finishKOProcessing(context){
  if(!S||S.over)return;
  if(evaluateWinLoss())return;
- if(context==='playerAttack'){
+ if(context==='playerAttack'&&S.autoSides&&S.autoSides.you){
+   /* 自己対戦・先読みで you 側を自動操作しているときは、番の終了処理（ポケモンチェックと
+      次の番への移行）を cpuRunTurn の finish だけが行う。ここで execEndTurn を呼ぶと
+      ポケモンチェックが二重に走り、cpu 側の番も余分に始まってしまう。 */
+   addLog('sys','自分 ワザを使ったため、自分の番は終了する');
+ }else if(context==='playerAttack'){
    addLog('sys','自分 ワザを使ったため、自分の番は終了する（自動で相手の番へ移ります）');
    renderAll(); execEndTurn();
  }else if(context==='cpuAttack'){

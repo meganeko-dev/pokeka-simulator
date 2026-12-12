@@ -1,0 +1,151 @@
+{
+ "id": "dragapult-fire-v1",
+ "name": "ドラパルトex（炎型）",
+ "version": 1,
+ "source": "アプリに保存・クラウド同期済みのデッキ（deck_id と ver）から書き出し",
+ "sourceRef": {
+  "deckId": "dragapult",
+  "ver": 1
+ },
+ "exportedAt": "2026-12-13",
+ "estimated": false,
+ "listKind": "user-adopted",
+ "note": "ユーザーの採用リスト（ファイヤー入り）。動画の型やバシャーモ入りの型とは別のバージョンとして扱う",
+ "cards": [
+  {
+   "kind": "pokemon",
+   "name": "ドラメシヤ",
+   "count": 4
+  },
+  {
+   "kind": "pokemon",
+   "name": "ドロンチ",
+   "count": 4
+  },
+  {
+   "kind": "pokemon",
+   "name": "ドラパルトex",
+   "count": 3
+  },
+  {
+   "kind": "pokemon",
+   "name": "スボミー",
+   "count": 2
+  },
+  {
+   "kind": "pokemon",
+   "name": "ニャースex",
+   "count": 1
+  },
+  {
+   "kind": "pokemon",
+   "name": "キチキギスex",
+   "count": 1
+  },
+  {
+   "kind": "pokemon",
+   "name": "マシマシラ",
+   "count": 2
+  },
+  {
+   "kind": "pokemon",
+   "name": "ファイヤー",
+   "count": 1
+  },
+  {
+   "kind": "pokemon",
+   "name": "ラティアスex",
+   "count": 1
+  },
+  {
+   "kind": "pokemon",
+   "name": "モモワロウ",
+   "count": 1
+  },
+  {
+   "kind": "trainer",
+   "name": "リーリエの決心",
+   "count": 4
+  },
+  {
+   "kind": "trainer",
+   "name": "ボスの指令",
+   "count": 3
+  },
+  {
+   "kind": "trainer",
+   "name": "ジャッジマン",
+   "count": 1
+  },
+  {
+   "kind": "trainer",
+   "name": "メイのはげまし",
+   "count": 1
+  },
+  {
+   "kind": "trainer",
+   "name": "ハイパーボール",
+   "count": 3
+  },
+  {
+   "kind": "trainer",
+   "name": "なかよしポフィン",
+   "count": 4
+  },
+  {
+   "kind": "trainer",
+   "name": "クラッシュハンマー",
+   "count": 4
+  },
+  {
+   "kind": "trainer",
+   "name": "エネルギーつけかえ",
+   "count": 2
+  },
+  {
+   "kind": "trainer",
+   "name": "夜のタンカ",
+   "count": 3
+  },
+  {
+   "kind": "trainer",
+   "name": "ポケパッド",
+   "count": 2
+  },
+  {
+   "kind": "trainer",
+   "name": "カウンターキャッチャー",
+   "count": 2
+  },
+  {
+   "kind": "trainer",
+   "name": "ともだちてちょう",
+   "count": 1
+  },
+  {
+   "kind": "trainer",
+   "name": "チームロケットの監視塔",
+   "count": 1
+  },
+  {
+   "kind": "trainer",
+   "name": "リスキールイン",
+   "count": 1
+  },
+  {
+   "kind": "energy",
+   "name": "基本炎エネルギー",
+   "count": 3
+  },
+  {
+   "kind": "energy",
+   "name": "基本超エネルギー",
+   "count": 3
+  },
+  {
+   "kind": "energy",
+   "name": "基本悪エネルギー",
+   "count": 2
+  }
+ ]
+}

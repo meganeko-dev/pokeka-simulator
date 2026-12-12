@@ -1,0 +1,161 @@
+{
+ "id": "basicbox-v3",
+ "name": "Basic Box（採用リスト）",
+ "version": 3,
+ "source": "アプリに保存・クラウド同期済みのデッキ（deck_id と ver）から書き出し",
+ "sourceRef": {
+  "deckId": "basicbox",
+  "ver": 3
+ },
+ "exportedAt": "2026-12-13",
+ "estimated": false,
+ "listKind": "user-adopted",
+ "note": "ユーザーの採用リスト",
+ "cards": [
+  {
+   "kind": "pokemon",
+   "name": "メガガルーラex",
+   "count": 4
+  },
+  {
+   "kind": "pokemon",
+   "name": "ニャースex",
+   "count": 3
+  },
+  {
+   "kind": "pokemon",
+   "name": "ラティアスex",
+   "count": 2
+  },
+  {
+   "kind": "pokemon",
+   "name": "リーリエのピッピex",
+   "count": 2
+  },
+  {
+   "kind": "pokemon",
+   "name": "オーガポンex（みどりのめん）",
+   "count": 2
+  },
+  {
+   "kind": "pokemon",
+   "name": "ファイアローex",
+   "count": 1
+  },
+  {
+   "kind": "pokemon",
+   "name": "オーガポンex（いどのめん）",
+   "count": 1
+  },
+  {
+   "kind": "pokemon",
+   "name": "コライドンex",
+   "count": 1
+  },
+  {
+   "kind": "pokemon",
+   "name": "タケルライコex",
+   "count": 1
+  },
+  {
+   "kind": "pokemon",
+   "name": "キチキギスex",
+   "count": 1
+  },
+  {
+   "kind": "pokemon",
+   "name": "パオジアン",
+   "count": 1
+  },
+  {
+   "kind": "pokemon",
+   "name": "カプ・コケコex",
+   "count": 1
+  },
+  {
+   "kind": "pokemon",
+   "name": "テツノイサハex",
+   "count": 1
+  },
+  {
+   "kind": "trainer",
+   "name": "アカマツ",
+   "count": 4
+  },
+  {
+   "kind": "trainer",
+   "name": "シアノ",
+   "count": 2
+  },
+  {
+   "kind": "trainer",
+   "name": "ボスの指令",
+   "count": 2
+  },
+  {
+   "kind": "trainer",
+   "name": "暗号マニアの解読",
+   "count": 1
+  },
+  {
+   "kind": "trainer",
+   "name": "ハイパーボール",
+   "count": 4
+  },
+  {
+   "kind": "trainer",
+   "name": "エネルギーつけかえ",
+   "count": 4
+  },
+  {
+   "kind": "trainer",
+   "name": "夜のタンカ",
+   "count": 2
+  },
+  {
+   "kind": "trainer",
+   "name": "ガラスのラッパ",
+   "count": 1
+  },
+  {
+   "kind": "trainer",
+   "name": "アンフェアスタンプ",
+   "count": 1
+  },
+  {
+   "kind": "trainer",
+   "name": "ゼロの大空洞",
+   "count": 3
+  },
+  {
+   "kind": "energy",
+   "name": "基本草エネルギー",
+   "count": 6
+  },
+  {
+   "kind": "energy",
+   "name": "基本超エネルギー",
+   "count": 3
+  },
+  {
+   "kind": "energy",
+   "name": "基本闘エネルギー",
+   "count": 2
+  },
+  {
+   "kind": "energy",
+   "name": "基本雷エネルギー",
+   "count": 2
+  },
+  {
+   "kind": "energy",
+   "name": "基本水エネルギー",
+   "count": 1
+  },
+  {
+   "kind": "trainer",
+   "name": "スペシャルレッドカード",
+   "count": 1
+  }
+ ]
+}

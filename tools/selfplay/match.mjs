@@ -1,0 +1,250 @@
+// 1試合の実行（設計メモ 第3・4・6・8・15節）。
+// 実行環境は試合ごとに新しく作る（engine-host.mjs の createEngine）。
+import { createEngine, runIn } from "./engine-host.mjs";
+import { installSetupHelpers, runSetup, setNewGameSeed, tiebreakSeed } from "./setup.mjs";
+
+export const DEFAULT_LIMITS = {
+  turnLimit: 80,          // S.turn の上限
+  actionLimit: 3000,      // 1試合の行動（実盤面への applyMove）の上限
+  turnActionLimit: 200,   // 1番の行動の上限
+  timerLimit: 200000,     // タイマーの処理回数の上限
+  timeLimitMs: 10000,     // 1試合の実行時間（同じスレッドの中ではタイマー処理の合間でだけ確認できる。確実な停止は worker 側で行う）
+  stuckPendingPumps: 200, // 選択待ちが残ったまま進まない処理回数
+  maxTiebreaks: 2,
+};
+
+const REASON_ORDER = ["prizes", "noPokemon", "deckOut", "tiebreakPrizes"];
+
+class StopMatch extends Error {
+  constructor(reason, detail) { super(reason + (detail ? ": " + detail : "")); this.reason = reason; this.detail = detail; }
+}
+
+// 実行環境の中の関数を包む。lookahead の仮の盤面（S.matchId==='lookahead'）での呼び出しは数えない。
+export const WRAPPERS = `
+(function(){
+  var T=window.__spTrace={checkups:0, startDraws:0, attacks:0, realMoves:0, lookMoves:0, legacy:{}, ended:null, drawn:null, moveTypes:{you:{},cpu:{}}};
+  function real(){ return !(window.S&&window.S.matchId==='lookahead'); }
+  var pc=window.pokemonCheck;
+  window.pokemonCheck=function(){ if(real()&&S&&!S.over&&S.setupComplete)T.checkups++; return pc.apply(this, arguments); };
+  var dc=window.drawCards;
+  window.drawCards=function(side,who,n,why){ if(real()&&why==='ターン開始')T.startDraws++; return dc.apply(this, arguments); };
+  var am=window.applyMove;
+  window.applyMove=function(st,mv){
+    var r=am.apply(this, arguments);
+    if(st&&st.matchId==='lookahead'){ T.lookMoves++; return r; }
+    if(r&&r.ok){ T.realMoves++; if(mv&&mv.type==='attack')T.attacks++; var who=(mv&&mv.player)||(S&&S.phase==='相手の番'?'cpu':'you'); var t=(mv&&mv.type)||'?'; var m=T.moveTypes[who]||(T.moveTypes[who]={}); m[t]=(m[t]||0)+1; if(window.__spOnMove)window.__spOnMove(); }
+    return r;
+  };
+  function conds(){
+    var y={prizes:S.you.prizes.length===0, noPokemon:!S.cpu.active&&!S.cpu.bench.length, tiebreakPrizes:S.matchPhase==='tiebreak'&&S.you.prizes.length<S.cpu.prizes.length};
+    var c={prizes:S.cpu.prizes.length===0, noPokemon:!S.you.active&&!S.you.bench.length, tiebreakPrizes:S.matchPhase==='tiebreak'&&S.cpu.prizes.length<S.you.prizes.length};
+    return {you:y, cpu:c};
+  }
+  function list(o){ return Object.keys(o).filter(function(k){return o[k]}); }
+  var eg=window.endGame;
+  window.endGame=function(winner){
+    if(real()&&S&&!S.over){
+      var key=winner==='自分'?'you':'cpu', loser=key==='you'?'cpu':'you', c=conds(), rs=list(c[key]);
+      if(!rs.length&&S[loser].deck.length===0)rs=['deckOut'];
+      T.ended={winner:key, reasons:rs.length?rs:['unknown'], matchPhase:S.matchPhase};
+    }
+    return eg.apply(this, arguments);
+  };
+  var hd=window.handleDraw;
+  window.handleDraw=function(){
+    if(real()){ var c=conds(); T.drawn={you:list(c.you), cpu:list(c.cpu), matchPhase:S.matchPhase}; }
+    return hd.apply(this, arguments);
+  };
+  /* 古いトレーナー処理（カタログで処理できなかったとき）に入った回数（第15.5節） */
+  if(typeof __origApplyTrainer==='function'){
+    var ot=__origApplyTrainer;
+    __origApplyTrainer=function(name, who){ if(real()){ T.legacy[name]=(T.legacy[name]||0)+1; } return ot.apply(this, arguments); };
+  }
+  /* finalizeSetup が予約する先攻CPUの1ターン目は、CLIが自分で始める（第15.1節） */
+  window.cpuFirstTurn=function(){};
+})();
+`;
+
+function boardSummary(S) {
+  if (!S) return null;
+  const side = (sd) => sd && {
+    active: sd.active && { name: sd.active.name, dmg: sd.active.dmg, energies: (sd.active.energies || []).length, conditions: sd.active.conditions || [] },
+    bench: (sd.bench || []).map((p) => ({ name: p.name, dmg: p.dmg, energies: (p.energies || []).length })),
+    hand: (sd.hand || []).length, deck: (sd.deck || []).length, prizes: (sd.prizes || []).length, trash: (sd.trash || []).length,
+    ownTurns: sd.ownTurns,
+  };
+  return { turn: S.turn, phase: S.phase, over: S.over, matchPhase: S.matchPhase, pending: S.pending && S.pending.kind, you: side(S.you), cpu: side(S.cpu) };
+}
+
+/**
+ * 1試合を回す。
+ * cfg = {
+ *   loaded, seed, matchId,
+ *   decks: { you: deckObj, cpu: deckObj },       // deckObj は tools/selfplay/decks/*.json の形
+ *   lookahead: { you: bool, cpu: bool }, lookaheadConfig: {samples,...} | null,
+ *   first: null | 'you' | 'cpu',
+ *   limits, onProgress(summary)                    // 番の境目ごとに呼ぶ（worker が親へ送る）
+ *   traceTurns: bool                               // 番ごとの不変条件の記録（テスト用）
+ *   beforeTurn(win, info)                          // 各番の直前に呼ぶ（テスト用。盤面を作るため）
+ * }
+ */
+export function playMatch(cfg) {
+  const limits = { ...DEFAULT_LIMITS, ...(cfg.limits || {}) };
+  const t0 = Date.now();
+  const { win, ctrl } = createEngine(cfg.loaded);
+  installSetupHelpers(win);
+  runIn(win, WRAPPERS, "selfplay-wrappers.js");
+  const T = win.__spTrace;
+
+  // デッキを保存領域の代わりに渡す（newGame は battleCtx と getDeck からデッキを取る）
+  win.__spDecks = {
+    __you: { id: "__you", name: cfg.decks.you.name, versions: [{ ver: 1, cards: cfg.decks.you.cards }] },
+    __cpu: { id: "__cpu", name: cfg.decks.cpu.name, versions: [{ ver: 1, cards: cfg.decks.cpu.cards }] },
+  };
+  runIn(win, "getDeck=function(id){return window.__spDecks[id]||null}; mode='cpu'; battleCtx={mode:'cpu',myDeckId:'__you',myVer:1,oppDeckId:'__cpu',oppVer:1};");
+  if (win.CPU_LOOKAHEAD) {
+    win.CPU_LOOKAHEAD.players = { you: !!(cfg.lookahead && cfg.lookahead.you), cpu: !!(cfg.lookahead && cfg.lookahead.cpu) };
+    if (cfg.lookaheadConfig) Object.assign(win.CPU_LOOKAHEAD, cfg.lookaheadConfig);
+  }
+
+  const out = {
+    matchId: cfg.matchId, seed: cfg.seed, segments: [], winner: null, reasons: [], primary: null,
+    tiebreaks: 0, status: "ok", failure: null, turns: 0, actions: 0, timerCalls: 0, legacyTrainer: {},
+    turnTrace: cfg.traceTurns ? [] : undefined,
+  };
+  let seg = null;
+  let totalActions = 0, turnActions = 0, consecutivePending = 0;
+
+  const checkTime = () => {
+    if (Date.now() - t0 > limits.timeLimitMs) throw new StopMatch("timeLimit");
+  };
+  win.__spOnMove = () => {
+    totalActions++; turnActions++;
+    if (totalActions > limits.actionLimit) throw new StopMatch("actionLimit");
+    if (turnActions > limits.turnActionLimit) throw new StopMatch("turnActionLimit");
+  };
+  const pumpOne = () => {
+    const q = ctrl.queue;
+    ctrl.queue = [];
+    for (const f of q) {
+      ctrl.timerCalls++;
+      if (ctrl.timerCalls > limits.timerLimit) throw new StopMatch("timerLimit");
+      f();
+      if (T.drawn) return; // 引き分け: 残りの処理は捨ててタイブレークへ（下の startSegment）
+    }
+    checkTime();
+  };
+
+  const startSegment = (segSeed, k) => {
+    setNewGameSeed(ctrl, segSeed);
+    win.newGame();
+    const setup = runSetup(win, ctrl, cfg.first || null);
+    seg = { index: k, seed: segSeed, matchPhase: win.S.matchPhase, ...setup, turns: 0, prizeLog: [], result: null };
+    out.segments.push(seg);
+  };
+
+  try {
+    startSegment(cfg.seed, 0);
+    for (;;) {
+      // ---- 1つの区間（本戦／タイブレーク）の番を回す ----
+      let cur = seg.firstPlayer;
+      let firstTurnOfSegment = true;
+      let segmentEnded = false;
+      while (!segmentEnded) {
+        if (cfg.beforeTurn) {
+          cfg.beforeTurn(win, { segment: seg.index, turnInSegment: seg.turns, side: cur });
+          if (win.S.over || T.drawn) break;
+        }
+        const S = win.S;
+        if (S.turn > limits.turnLimit) throw new StopMatch("turnLimit", "S.turn=" + S.turn);
+        const opts = { delay: 0, transition: "none" };
+        if (firstTurnOfSegment) { opts.firstTurn = true; if (cur === "you") opts.skipDraw = true; }
+        else if (cur === "cpu") opts.incrementTurn = true;
+        const before = cfg.traceTurns && {
+          side: cur, firstTurn: !!opts.firstTurn, turnBefore: S.turn,
+          ownBefore: { you: S.you.ownTurns, cpu: S.cpu.ownTurns }, checkups0: T.checkups, draws0: T.startDraws, attacks0: T.attacks,
+        };
+        const prizesBefore = { you: S.you.prizes.length, cpu: S.cpu.prizes.length };
+        const logN = win.logLines.length;
+        turnActions = 0; consecutivePending = 0;
+        win.cpuRunTurn(cur, opts);
+        // 番が終わる（"…の番が終了" のログ）か、試合が終わるまでタイマーを処理する
+        for (;;) {
+          if (win.S.over || T.drawn) break;
+          const ended = win.logLines.slice(logN).some((l) => /の番が終了/.test(l.text));
+          if (ended && !ctrl.queue.length) break;
+          if (!ctrl.queue.length) {
+            if (win.S.pending) throw new StopMatch("stuckPending", win.S.pending.kind);
+            throw new StopMatch("stuckIdle", "番が終わらないまま処理がなくなった");
+          }
+          if (win.S.pending) { if (++consecutivePending > limits.stuckPendingPumps) throw new StopMatch("stuckPending", win.S.pending.kind); }
+          else consecutivePending = 0;
+          pumpOne();
+        }
+        const S2 = win.S;
+        for (const k of ["you", "cpu"]) {
+          const taken = prizesBefore[k] - (S2[k] ? S2[k].prizes.length : prizesBefore[k]);
+          if (taken > 0 && S2 === S) seg.prizeLog.push({ turn: S.turn, side: k, n: taken });
+        }
+        if (before && S2 === S) {
+          out.turnTrace.push({
+            ...before, segment: seg.index, turnAfter: S.turn,
+            ownAfter: { you: S.you.ownTurns, cpu: S.cpu.ownTurns },
+            checkups: T.checkups - before.checkups0, startDraws: T.startDraws - before.draws0, attacked: T.attacks - before.attacks0 > 0,
+            over: !!S.over,
+          });
+          delete out.turnTrace[out.turnTrace.length - 1].checkups0;
+          delete out.turnTrace[out.turnTrace.length - 1].draws0;
+          delete out.turnTrace[out.turnTrace.length - 1].attacks0;
+        }
+        seg.turns++;
+        out.turns++;
+        if (cfg.onProgress) cfg.onProgress({ matchId: cfg.matchId, segment: seg.index, turns: out.turns, board: boardSummary(win.S), logTail: win.logLines.slice(-40).map((l) => l.text) });
+        if (S2.over || T.drawn) segmentEnded = true;
+        firstTurnOfSegment = false;
+        cur = cur === "you" ? "cpu" : "you";
+      }
+      // ---- 区間の結果 ----
+      if (T.drawn) {
+        seg.result = { draw: true, conditions: T.drawn };
+        T.drawn = null;
+        if (out.tiebreaks >= limits.maxTiebreaks) {
+          out.winner = null; out.reasons = ["draw"]; out.primary = "draw";
+          break;
+        }
+        out.tiebreaks++;
+        // 本番では handleDraw がタイマーで newGame を予約する。CLIは残りの処理を捨て、
+        // 決まった計算で作ったシードで newGame を呼ぶ（第15.2節）
+        ctrl.queue = [];
+        win.stopCpuTimer();
+        startSegment(tiebreakSeed(cfg.seed, out.tiebreaks), out.tiebreaks);
+        if (win.S.matchPhase !== "tiebreak") throw new StopMatch("exception", "タイブレークに入らなかった");
+        continue;
+      }
+      const e = T.ended;
+      if (!e) throw new StopMatch("exception", "S.over なのに終了理由が記録されていない");
+      seg.result = e;
+      out.winner = e.winner;
+      out.reasons = e.reasons;
+      out.primary = REASON_ORDER.find((r) => e.reasons.includes(r)) || "unknown";
+      if (out.primary === "unknown") { out.status = "failed"; out.failure = { reason: "unknownResult" }; }
+      break;
+    }
+  } catch (err) {
+    out.status = "failed";
+    out.failure = err instanceof StopMatch
+      ? { reason: err.reason, detail: err.detail || null }
+      : { reason: "exception", detail: String(err && err.stack || err).split("\n").slice(0, 6).join("\n") };
+    out.failure.at = { segment: seg && seg.index, turn: win.S && win.S.turn, phase: win.S && win.S.phase, setupStep: win.S && win.S.setup && win.S.setup.step };
+    out.failureLog = Array.from((win.logLines || []).slice(-400), (l) => l.text);
+    out.failureBoard = boardSummary(win.S);
+  }
+  out.actions = T.realMoves;
+  out.lookaheadMoves = T.lookMoves;
+  out.moveTypes = T.moveTypes;
+  out.timerCalls = ctrl.timerCalls;
+  out.legacyTrainer = T.legacy;
+  out.ms = Date.now() - t0;
+  if (cfg.keepLog) out.log = Array.from(win.logLines, (l) => l.text); // 実行環境の配列ではなく、こちら側の配列にする
+  return out;
+}
