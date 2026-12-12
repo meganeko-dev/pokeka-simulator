@@ -131,7 +131,7 @@ SNAP.definitions.forEach(function(def){
   if(def.stage==='stage1')entry.stage='1進化';
   else if(def.stage==='stage2')entry.stage='2進化';
   if(def.evolvesFrom)entry.evolvesFrom=def.evolvesFrom;
-  if(old.terastal)entry.terastal=true; /* テラスタル属性は seed に項目が無いため本体の手書き値を残す（カタログ側の残課題） */
+  if(old.terastal||def.isTerastal)entry.terastal=true; /* テラスタル属性: seed の isTerastal を優先し、本体の手書き値も残す */
   var ab=abilityActionOf(def);
   if(ab){
     entry.ability=ab.name+'：'+(ab.officialText||'');
@@ -248,7 +248,7 @@ window.evalCatalogDamageFormula=function(formula, base, attSide, defSide){
       if(typeof S!=='undefined'&&S&&typeof koedOnOpponentPrevTurn==='function'){
         var attKey=attSide===S.cpu?'cpu':'you';
         var koKey=cond.owner==='opponent'?oppKeyOf(attKey):attKey;
-        hit=koedOnOpponentPrevTurn(S, koKey);
+        hit=koedOnOpponentPrevTurn(S, koKey, cond.cause);
       }
     }
     if(hit)notes.push('条件成立で +'+f.amount);
@@ -623,6 +623,10 @@ window.legalMoves=function(state, playerKey){
       m.legal=false;
       m.reason='ワザの効果で、このポケモンはこの番ワザを使えません（次の自分の番にワザ不可）';
     }
+    if(m.type==='attack'&&m.legal&&side.active&&side.active.atkBannedName&&m.attackName===side.active.atkBannedName){
+      m.legal=false;
+      m.reason='ワザの効果で、このポケモンはこの番「'+side.active.atkBannedName+'」を使えません';
+    }
     if(m.type==='playTrainer'&&m.legal){
       /* 使用条件（宣言要件）はカタログの declaration を一般評価する
          （カウンターキャッチャー／スペシャルレッドカード／ハイダイ／
@@ -652,6 +656,8 @@ window.drawCards=function(side, who, n, why){
     sidePokesArr(side).forEach(function(p){
       if(p.atkBannedNext){ p.atkBanned=true; p.atkBannedNext=false; }
       else if(p.atkBanned){ p.atkBanned=false; }
+      if(p.atkBannedNextName){ p.atkBannedName=p.atkBannedNextName; p.atkBannedNextName=null; }
+      else if(p.atkBannedName){ p.atkBannedName=null; }
       /* 「次の相手の番、にげられない」（ポイズンチェーン／すすりなく等）も同じ寿命管理 */
       if(p.noRetreatNext){ p.noRetreat=true; p.noRetreatNext=false; }
       else if(p.noRetreat){ p.noRetreat=false; }
@@ -1056,7 +1062,7 @@ if(item&&item.__tool){
 if(item.fromPoke&&item.fromPoke.tool&&item.fromPoke.tool.name===item.name)delete item.fromPoke.tool;
 return;
 }
-if(item&&item.__stadium){ S.stadium=null; return;}
+if(item&&item.__stadium){ S.stadium=null; S.stadiumOwner=null; return;}
 [side, opp].forEach(function(sd){
 ['deck','hand','trash'].forEach(function(z){
 var i2=sd[z].indexOf(item);
@@ -1421,7 +1427,7 @@ function cpuDeclineOptional(ctx, step){
   var amount=dmgStep.amount.value||0;
   var cost=countVal(costStep.count);
   var src=ctx.sourcePoke;
-  var koBench=opp.bench.some(function(p){return cpuPokeRemain(p)<=amount});
+  var koBench=opp.bench.some(function(p){return !pk(p.name).terastal&&cpuPokeRemain(p)<=amount}); /* テラスタルはベンチでワザダメージ無効 */
   var enough=!src||normalizeAttachedEnergies(src).length>=cost;
   if(koBench&&enough)return false;
   clog(''+ctx.actionName+' の任意効果は、ベンチをきぜつさせられないため使わなかった（CPU方針）');
@@ -1627,6 +1633,7 @@ var a3=sideOfKey(S,k3).active; if(a3)targets3=[a3];
 targets3.forEach(function(p){
 if(attackEffectPrevented(ctx, p)){ clog(''+p.name+' はワザの効果を受けないため、ダメージを受けない（置換／予防効果）'); return; }
 var loc=locatePoke(p), d=amount;
+if(loc&&loc.zone==='bench'&&pk(p.name).terastal){ clog(''+p.name+' はテラスタルのため、ベンチではワザのダメージを受けない'); return; }
 if(loc&&loc.zone==='active'&&loc.sideKey!==ctx.actorKey&&ctx.sourcePoke){
 var wi=weakInfo(loc.sideKey, p, energyTypeOfPoke(ctx.sourcePoke));
 if(wi.weak)d*=RULE_PARAMS.weakMult;
@@ -1703,8 +1710,13 @@ if(e.kind==='replacement'){
 if(replacementSupported(e))registerAttackShield(ctx, e);
 else clog('未対応の置換効果のため登録をスキップしました');
 }else if(mod.field==='attackUsage'&&mod.operation==='prohibit'&&ctx.sourcePoke){
+if(mod.value&&mod.value.attackName){
+ctx.sourcePoke.atkBannedNextName=mod.value.attackName;
+clog(''+ctx.sourcePoke.name+' は次の自分の番「'+mod.value.attackName+'」が使えない');
+}else{
 ctx.sourcePoke.atkBannedNext=true;
 clog(''+ctx.sourcePoke.name+' は次の自分の番にワザが使えない');
+}
 }else if(mod.field==='cardPlay'&&mod.operation==='prohibit'){
 S.catalogItemBan={side:oppKeyOf(ctx.actorKey), stage:0};
 clog('相手は次の自分の番、グッズが使えない');
@@ -1799,7 +1811,7 @@ return;
 return __origApplyTrainer(name, whoKey);
 };
 /* ================= 特性のカタログ接続 ================= */
-var CAT_ABILITY_PROGRAMS=['ていさつしれい','にげあしドロー','アドレナブレイン','ディノクライ','さかてにとる'];
+var CAT_ABILITY_PROGRAMS=['ていさつしれい','にげあしドロー','アドレナブレイン','さかてにとる']; /* コライドンexはMC版で特性なし（2026-12-12是正） */
 function watchtowerNegates(p){
 return S&&S.stadium==='ロケット団の監視塔'&&pk(p.name).type==='colorless';
 }
@@ -1825,10 +1837,6 @@ var sd=sideOfKey(state,playerKey);
 var hasDark=sidePokesArr(sd).some(function(x){return normalizeAttachedEnergies(x).some(function(e){return e.type==='dark'});});
 var hasDmg=sidePokesArr(sd).some(function(x){return x.dmg>0});
 if(!hasDark||!hasDmg)return {has:true, ok:false, why:'自分の場のポケモンに悪エネルギーがついていて、ダメカンがのっている自分のポケモンがいるときだけ使えます（宣言要件）'};
-}
-if(ab.name==='ディノクライ'){
-var sd2=sideOfKey(state,playerKey);
-if(!sd2.trash.some(function(c){return c.kind==='energy'}))return {has:true, ok:false, why:'トラッシュに基本エネルギーがありません'};
 }
 return {has:true, ok:true, why:'カタログ接続（効果プログラム）で解決します'};
 }
@@ -2016,7 +2024,7 @@ sd.bench.forEach(function(p){ if(p&&p.hp!=null&&p.dmg>=p.hp)out.push({sideKey:k,
 });
 return out;
 }
-function processOneBenchKO(item, next, fromCheckup){
+function processOneBenchKO(item, next, fromCheckup, cause){
 var koSide=sideOfKey(S,item.sideKey), takerKey=oppKeyOf(item.sideKey), taker=sideOfKey(S,takerKey);
 var ix=koSide.bench.indexOf(item.poke);
 if(ix<0){ next(); return; }
@@ -2025,7 +2033,7 @@ koSide.trash.push({name:item.poke.name,kind:'pokemon'});
 normalizeAttachedEnergies(item.poke).forEach(function(e){ koSide.trash.push({name:attachedEnergyName(e),kind:'energy'}); });
 if(item.poke.tool)koSide.trash.push({name:item.poke.tool.name,kind:'trainer'});
 /* 「前の相手の番にきぜつした」フラグへ記録する（ポケモンチェック中のきぜつは除く） */
-if(typeof recordPokemonKo==='function')recordPokemonKo(item.sideKey, fromCheckup);
+if(typeof recordPokemonKo==='function')recordPokemonKo(item.sideKey, fromCheckup, cause);
 addLog('attack',(item.sideKey==='cpu'?'相手':'自分')+' の '+item.poke.name+' がきぜつ！（ベンチ・きぜつチェックポイントで処理）','public');
 var count=Math.min(prizeValueOf(item.poke.name), taker.prizes.length);
 if(count<=0){ next(); return; }
@@ -2043,10 +2051,10 @@ var positions=view[takerKey].prizes.map(function(pp){return pp.prizePos}).slice(
 takePrizesAtPositions(takerKey, positions);
 next();
 }
-function drainBenchKOs(done, fromCheckup){
+function drainBenchKOs(done, fromCheckup, cause){
 var list=catalogBenchKOsPending();
 if(!list.length){ done(); return; }
-processOneBenchKO(list[0], function(){ drainBenchKOs(done, fromCheckup); }, fromCheckup);
+processOneBenchKO(list[0], function(){ drainBenchKOs(done, fromCheckup, cause); }, fromCheckup, cause);
 }
 var __origFinishKO=finishKOProcessing;
 window.finishKOProcessing=function(context){
@@ -2057,7 +2065,7 @@ return;
 }
 if(S&&!S.over&&!S.pending&&catalogBenchKOsPending().length){
 if(!S.catalogDeferredFinish)S.catalogDeferredFinish=context;
-drainBenchKOs(function(){ catalogMaybeFinishDeferred();}, context==='pokemonCheck');
+drainBenchKOs(function(){ catalogMaybeFinishDeferred();}, context==='pokemonCheck', (context==='playerAttack'||context==='cpuAttack')?'attackDamage':null);
 return;
 }
 if(S&&S.catalogDeferredFinish&&!S.over){
@@ -2085,6 +2093,7 @@ return __origFinishKO(context);
    ベンチは適用しない（公式テキストの括弧書き）。式（damage.formula）は両経路で評価する */
 function damageAgainstTarget(actorKey, atk, targetPoke, zone){
 if(window.attackShieldActive&&window.attackShieldActive(targetPoke, actorKey))return 0; /* 置換／予防効果: ワザのダメージを受けない */
+if(zone==='bench'&&pk(targetPoke.name).terastal)return 0; /* テラスタル: ベンチにいるかぎりワザのダメージを受けない */
 var attSide=sideOfKey(S,actorKey), defSide=sideOfKey(S,oppKeyOf(actorKey));
 var dmg=atk.dmg;
 if(atk.formula&&window.evalCatalogDamageFormula){

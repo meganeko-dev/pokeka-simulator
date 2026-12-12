@@ -429,7 +429,7 @@
     "fighting"
    ],
    "evolvesFrom": null,
-   "retreatCost": 0,
+   "retreatCost": 2,
    "prizeValue": 2,
    "weakness": {
     "type": "psychic",
@@ -448,12 +448,12 @@
     "resistance": "confirmed-none-official",
     "stage": "confirmed-official",
     "evolvesFrom": "confirmed-none-or-unconfirmed",
-    "retreatCost": "user-decision-d2",
+    "retreatCost": "confirmed-official-d2-exception",
     "prizeValue": "confirmed-app-behavior",
-    "ability": "confirmed-official",
+    "ability": "confirmed-none-official",
     "attackAdditionalEffects": "confirmed-official"
    },
-   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: 公式カードDB（SV1S 050/078）で抵抗力なし・たね・特性「ディノクライ」を確認。なお公式のワイルドインパクトは220ダメージで、seedの150とは異なる（ダメージ値は今回の照合対象外のため変更しない）。 2026-12-12是正: 収録版はSV1S 050/078で画像は正しく、誤っていたのはseed側だった。ワイルドインパクトは闘闘無色・220ダメージ（seedの150を修正）、ディノクライの公式テキストは「基本闘エネルギー」「闘タイプのたねポケモン」（seedの闘欠落を修正）。にげる2は公式値だがD2決定により0のまま（未是正）。",
+   "sourceNote": "2026-12-12是正（ユーザー指摘・添付画像）: ユーザーのデッキで使う収録版は SV1S 050/078（ディノクライ／ワイルドインパクト）ではなく、スタートデッキ100 バトルコレクション MC 425/742。公式カード検索（card/49141）で たね・HP230・闘タイプ・テラスタル（ベンチにいるかぎりワザのダメージを受けない）・弱点超×2・抵抗力なし・にげる無色2・特性なしを確認した。ワザは ひひいろのキバ（闘＋無色、50+、前の相手の番にワザのダメージで自分のポケモンがきぜつしていたなら120追加）とインパクトブロー（闘闘無色、200、次の自分の番は「インパクトブロー」が使えない）。テラスタル属性は isTerastal: true で記録し、ベンチでのワザダメージ無効はエンジン側の一般機構で処理する。旧定義（SV1S版）のディノクライ前提のCPU方針・特性接続は撤去した。",
    "actions": [
     "koraidon-ex#a1",
     "koraidon-ex#a2"
@@ -461,18 +461,23 @@
    "verificationSources": [
     {
      "source": "official-card-db",
-     "cardId": "42596",
-     "set": "SV1S",
-     "localId": "050",
-     "url": "https://www.pokemon-card.com/card-search/details.php/card/42596/regu/all",
+     "cardId": "49141",
+     "set": "MC",
+     "localId": "425",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/49141",
      "fields": [
+      "hp",
+      "types",
+      "weakness",
       "resistance",
       "stage",
+      "retreatCost",
       "ability",
       "attackText"
      ]
     }
-   ]
+   ],
+   "isTerastal": true
   },
   {
    "definitionId": "raging-bolt-ex",
@@ -3580,8 +3585,8 @@
    "definitionId": "koraidon-ex",
    "sortOrder": 1,
    "kind": "attack",
-   "name": "ワイルドインパクト",
-   "officialText": "次の自分の番、このポケモンはワザが使えない。",
+   "name": "ひひいろのキバ",
+   "officialText": "前の相手の番に、ワザのダメージで、自分のポケモンがきぜつしていたなら、120ダメージ追加。",
    "officialTextStatus": "verified-official",
    "trigger": {
     "type": "attack"
@@ -3591,9 +3596,8 @@
     {
      "kind": "energy",
      "energy": {
-      "count": 3,
+      "count": 2,
       "types": [
-       "fighting",
        "fighting",
        "colorless"
       ]
@@ -3601,29 +3605,24 @@
     }
    ],
    "damage": {
-    "base": 220,
-    "formula": null
+    "base": 50,
+    "formula": {
+     "op": "addIfCondition",
+     "amount": 120,
+     "condition": {
+      "kind": "pokemonKoedOnOpponentPrevTurn",
+      "owner": "self",
+      "cause": "attackDamage"
+     }
+    }
    },
    "effectProgram": {
     "schemaVersion": 1,
-    "steps": [
-     {
-      "op": "addModifier",
-      "effect": {
-       "kind": "prohibition",
-       "appliesTo": "$self",
-       "modify": {
-        "field": "attackUsage",
-        "operation": "prohibit"
-       },
-       "duration": "untilEndOfNextTurn"
-      }
-     }
-    ]
+    "steps": []
    },
    "effectStatus": "draft",
    "additionalEffectStatus": "confirmed-official-ast-created",
-   "sourceNote": "ワザの追加効果はアプリ内未記録かつ未実装。公式照合は未完了のため、ダメージのみを記録し追加効果の有無は未確認とする。 公式テキストを確認（2026-12-08）。「次の自分の番はワザが使えない」のAST化は残課題。 2026-12-08 AST化: 「次の自分の番、このポケモンはワザが使えない」は、addModifier で自分自身への prohibition（attackUsage）を duration: untilEndOfNextTurn（v1.2.5で追加）まで登録する形で表す。 2026-12-12是正: 公式（SV1S 050/078）で闘闘無色・220ダメージ・「次の自分の番、このポケモンはワザが使えない」を確認し、ダメージ150→220に修正した。"
+   "sourceNote": "公式（MC 425/742）で闘＋無色・50+を確認。追加条件は「ワザのダメージで」きぜつした場合に限るため、damage.formula の addIfCondition に cause: attackDamage を付け、ダメカン配置やポケモンチェックでのきぜつでは加算しない（きぜつ原因はワザ解決チェックポイントの文脈で判定する近似。ワザの追加効果によるダメカン配置できぜつした場合はワザ解決文脈のため加算側に倒れる既知の近似）。"
   },
   {
    "id": "raging-bolt-ex#a1",
@@ -6631,84 +6630,54 @@
    "revision": 1,
    "definitionId": "koraidon-ex",
    "sortOrder": 2,
-   "kind": "ability",
-   "name": "ディノクライ",
-   "officialText": "自分の番に1回使えて、使ったなら、番は終わる。自分のトラッシュから「基本闘エネルギー」を2枚まで選び、自分の闘タイプのたねポケモンに好きなようにつける。",
+   "kind": "attack",
+   "name": "インパクトブロー",
+   "officialText": "次の自分の番、このポケモンは「インパクトブロー」が使えない。",
    "officialTextStatus": "verified-official",
    "trigger": {
-    "type": "activated"
+    "type": "attack"
    },
-   "usageLimit": {
-    "max": 1,
-    "period": "turn",
-    "scope": "sourceInstance"
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 3,
+      "types": [
+       "fighting",
+       "fighting",
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 200,
+    "formula": null
    },
-   "endsTurn": true,
    "effectProgram": {
     "schemaVersion": 1,
     "steps": [
      {
-      "op": "chooseCards",
-      "bind": "energies",
-      "from": {
-       "owner": "self",
-       "zone": "discard"
-      },
-      "filter": {
-       "category": "energy",
-       "subCategory": "基本エネルギー"
-      },
-      "count": {
-       "kind": "upTo",
-       "value": 2
-      },
-      "selectionRequirement": "optional",
-      "skipIfNoCandidates": true
-     },
-     {
-      "op": "forEach",
-      "items": "$energies",
-      "bind": "energy",
-      "steps": [
-       {
-        "op": "choosePokemon",
-        "bind": "receivers",
-        "target": {
-         "min": 1,
-         "max": 1,
-         "owner": "self",
-         "selection": "byActor",
-         "selectionRequirement": "mandatoryIfCandidates",
-         "skipIfNoCandidates": true,
-         "zone": "field",
-         "filter": {
-          "types": [
-           "fighting"
-          ],
-          "isBasicPokemon": true
-         }
+      "op": "addModifier",
+      "effect": {
+       "kind": "prohibition",
+       "appliesTo": "$self",
+       "modify": {
+        "field": "attackUsage",
+        "operation": "prohibit",
+        "value": {
+         "attackName": "インパクトブロー"
         }
        },
-       {
-        "op": "forEach",
-        "items": "$receivers",
-        "bind": "receiver",
-        "steps": [
-         {
-          "op": "attachEnergy",
-          "cards": [
-           "$energy"
-          ],
-          "toPokemon": "$receiver"
-         }
-        ]
-       }
-      ]
+       "duration": "untilEndOfNextTurn"
+      }
      }
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "公式カードDB SV1S 050/078 でテキストを確認（2026-12-08）。AST化は未実施。なお公式テキストのエネルギー種別は「基本エネルギー」で、対象は自分の闘タイプのたねポケモン。 2026-12-08 AST化: トラッシュから基本エネルギーを2枚まで選び、エネルギーごとに付け先（自分の闘タイプの たねポケモン）を選んで付ける形で「好きなようにつける」を表す。「使ったなら番は終わる」は行動の性質として endsTurn: true（v1.2.5）で表す。 2026-12-12是正: 公式テキストの「基本闘エネルギー」「闘タイプ」を補った（従来はTCGdex転記で闘アイコンが欠落していた）。"
+   "additionalEffectStatus": "confirmed-official-ast-created",
+   "sourceNote": "公式（MC 425/742）で闘闘無色・200を確認。禁止はこのワザ名だけに限る（ギガインパクト等の「ワザが使えない」全禁止とは異なる）ため、modify.value.attackName で対象ワザを指定する。"
   },
   {
    "id": "iron-leaves-ex#a3",

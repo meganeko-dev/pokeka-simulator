@@ -7,7 +7,7 @@
 -- 期待値の出典: catalog-seed-v1.sql ヘッダー
 --   printings 47 / definitions 63 / definition_revisions 63 /
 --   action_revisions 78 / release_items 63
---   catalog_hash b7cad7a4ea2006e2127e7b9193fda2ea1d1341dda97ce3ad23168735775f95db
+--   catalog_hash 31daef2f1b9ad80579c218d0fde55f46d563889872dd5851ad3cf9dc5b3061f1
 -- ============================================================
 
 select check_name, expected, actual, (expected = actual) as pass
@@ -43,7 +43,7 @@ from (
                     where id = '2026.12.1'), '(release 行なし)')
   union all
   select 'catalog_hash',
-         'b7cad7a4ea2006e2127e7b9193fda2ea1d1341dda97ce3ad23168735775f95db',
+         '31daef2f1b9ad80579c218d0fde55f46d563889872dd5851ad3cf9dc5b3061f1',
          coalesce((select catalog_hash from public.card_catalog_releases
                     where id = '2026.12.1'), '(release 行なし)')
 ) as checks;

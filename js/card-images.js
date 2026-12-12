@@ -21,7 +21,7 @@ window.CARD_IMAGE_BASE={
  "オーガポンex（みどりのめん）":"https://assets.tcgdex.net/ja/SV/SV6/016" /* SV6-016 */,
  "オーガポンex（いどのめん）":"https://assets.tcgdex.net/ja/SV/SV6/038" /* SV6-038 */,
  "ファイアローex":"https://www.pokemon-card.com/assets/images/card_images/large/M6/050400_P_FUAIAROIEKKUSU.jpg" /* M6-062 公式 */,
- "コライドンex":"https://assets.tcgdex.net/ja/SV/SV1S/050" /* SV1S-050 */,
+ "コライドンex":"https://www.pokemon-card.com/assets/images/card_images/large/MC/049533_P_KORAIDONEX.jpg" /* MC-425 公式（2026-12-12是正。旧SV1S-050は別ワザ） */,
  "タケルライコex":"https://assets.tcgdex.net/ja/SV/SV5K/053" /* SV5K-053 */,
  "キチキギスex":"https://assets.tcgdex.net/ja/SV/SV6a/038" /* SV6a-038 */,
  "パオジアン":"https://assets.tcgdex.net/ja/SV/SV8/032" /* SV8-032 */,
@@ -79,3 +79,8 @@ window.CARD_IMAGE_BASE={
 };
 /* 保存済みデッキ等に残る旧名からのエイリアス */
 window.CARD_IMAGE_ALIAS={'ケイコウオ':'ナミイルカ','ノココッチ（進化）':'ノココッチ','スイッチ':'ポケモンいれかえ'};
+/* カード背面画像（山札・サイド表示用）。公式 pokemon-card.com と TCGdex には
+   背面画像の公開URLが無かったため、pokemontcg.io の画像CDNが返す背面画像を
+   実行時読み込みする（英語版デザイン。日本語版の金枠背面の公開URLは未確認）。
+   読み込み失敗時は従来の色面表示にフォールバックする。 */
+window.CARD_BACK_IMAGE='https://images.pokemontcg.io/cardback.png';

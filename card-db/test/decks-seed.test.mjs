@@ -27,7 +27,8 @@ test("D1: ダメージ変動式が formula で記録され、customHandler は�
   // 当初の4件に、AST化ラウンド（2026-12-08）で式化した2件
   // （フルムーンロンド、とうしのつばさ）を加えた6件。
   // 課題9（2026-12-10）でヤヤコマ「ふいをつく」（coinFlipTimes flips 1）を加え7件。
-  assert.equal(formulas.length, 7);
+  // コライドンex MC版是正（2026-12-12）で「ひひいろのキバ」（addIfCondition）を加え8件。
+  assert.equal(formulas.length, 8);
   assert.equal(seed.actions.some((a) => a.customHandler), false);
   assert.deepEqual(actionByName("カプ・コケコex", "サンダーコネクト").damage, {
     base: 60,
@@ -78,7 +79,7 @@ test("ファイアローexの仮置きは課題9で解消（ヒノヤコマ定�
 });
 
 test("D2: にげるコストは原則0（無し）。例外は公式値で記録されている", () => {
-  const exceptions = { "メガガルーラex": 3, "オーガポンex（みどりのめん）": 1, "ラティアスex": 2, "ナミイルカ": 1, "イルカマンex": 2, "イルカマン（変化）": 1, "イルカマン": 2, "ニャースex": 1, "タケルライコex": 3, "キチキギスex": 1, "パオジアン": 1, "テツノイサハex": 1, "ノココッチ": 3, "ドロンチ": 1, "ドラメシヤ": 1, "ドラパルトex": 1, "マシマシラ": 1, "ファイヤー": 1, "モモワロウ": 1 };
+  const exceptions = { "メガガルーラex": 3, "オーガポンex（みどりのめん）": 1, "ラティアスex": 2, "ナミイルカ": 1, "イルカマンex": 2, "イルカマン（変化）": 1, "イルカマン": 2, "ニャースex": 1, "タケルライコex": 3, "キチキギスex": 1, "パオジアン": 1, "テツノイサハex": 1, "ノココッチ": 3, "ドロンチ": 1, "ドラメシヤ": 1, "ドラパルトex": 1, "マシマシラ": 1, "ファイヤー": 1, "モモワロウ": 1, "コライドンex": 2 };
   // 課題9（2026-12-10）で追加した2種は、最初から公式値で登録したため
   // fieldStatus は confirmed-tcgdex（D2例外の扱いとは区別する）。
   const officialNew = { "ヤヤコマ": 1, "ヒノヤコマ": 0 };
@@ -175,7 +176,6 @@ test("公式照合（2026-12-08）: 特性の帰属と追加が反映されて�
   // effectProgram 化または継続効果の宣言化まで進んでいる
   for (const [defName, abilityName] of [
     ["ニャースex", "おくのてキャッチ"],
-    ["コライドンex", "ディノクライ"],
     ["テツノイサハex", "ラピッドバーニア"],
     ["イルカマンex", "マイティソウル"],
   ]) {
@@ -508,14 +508,22 @@ test("公式照合（2026-12-12）: カプ・コケコexは SVM 046 版（サン
   assert.equal(a.damage.base, 60);
 });
 
-test("公式照合（2026-12-12）: コライドンexは SV1S-050 版（ワイルドインパクト220）", () => {
+test("公式照合（2026-12-12）: コライドンexは MC 425/742 版（ひひいろのキバ／インパクトブロー）", () => {
+  // SV1S-050 版（ディノクライ／ワイルドインパクト）ではない（ユーザー指摘・公式 card/49141）
   const d = defByName("コライドンex");
   assert.equal(d.hp, 230);
-  assert.ok(d.verificationSources.some((v) => v.set === "SV1S" && v.localId === "050"));
-  const a = actionByName("コライドンex", "ワイルドインパクト");
-  assert.equal(a.damage.base, 220);
-  assert.deepEqual(a.costs[0].energy.types, ["fighting", "fighting", "colorless"]);
-  const ability = actionByName("コライドンex", "ディノクライ");
-  assert.ok(ability.officialText.includes("「基本闘エネルギー」"));
-  assert.ok(ability.officialText.includes("闘タイプのたねポケモン"));
+  assert.equal(d.isTerastal, true);
+  assert.equal(d.retreatCost, 2);
+  assert.ok(d.verificationSources.some((v) => v.set === "MC" && v.localId === "425"));
+  const fang = actionByName("コライドンex", "ひひいろのキバ");
+  assert.deepEqual(fang.costs[0].energy.types, ["fighting", "colorless"]);
+  assert.equal(fang.damage.base, 50);
+  assert.equal(fang.damage.formula.op, "addIfCondition");
+  assert.equal(fang.damage.formula.amount, 120);
+  assert.equal(fang.damage.formula.condition.kind, "pokemonKoedOnOpponentPrevTurn");
+  assert.equal(fang.damage.formula.condition.cause, "attackDamage");
+  const blow = actionByName("コライドンex", "インパクトブロー");
+  assert.equal(blow.damage.base, 200);
+  assert.deepEqual(blow.costs[0].energy.types, ["fighting", "fighting", "colorless"]);
+  assert.equal(blow.effectProgram.steps[0].effect.modify.value.attackName, "インパクトブロー");
 });

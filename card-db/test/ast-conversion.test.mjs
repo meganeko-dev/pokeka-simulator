@@ -77,7 +77,8 @@ test("AST化: 宣言要件と endsTurn がデータで表されている", () =>
   assert.equal(actionById("counter-catcher#a1").declaration.comparison, "gt");
   assert.equal(actionById("munkidori#a1").declaration.kind, "attachedEnergy");
   assert.equal(actionById("meowth-ex#a3").declaration.item.kind, "abilityUsedThisTurn");
-  assert.equal(actionById("koraidon-ex#a2").endsTurn, true);
+  // コライドンexはMC版是正（2026-12-12）で特性なしとなり、endsTurn の行動は無くなった
+  assert.equal(seed.actions.some((a) => a.endsTurn), false);
 });
 
 // ---- ファントムダイブの配分（選択セマンティクスの試作で確認） -------------

@@ -405,6 +405,11 @@ export function validateConditionExpr(condition, path = "when") {
       if (condition.owner !== undefined && condition.owner !== "self" && condition.owner !== "opponent") {
         addError(errors, `${path}.owner`, "condition-owner", `pokemonKoedOnOpponentPrevTurn.owner は self / opponent のいずれかでなければならない（実際: ${String(condition.owner)}）`);
       }
+      // cause: "attackDamage" は「ワザのダメージで」きぜつした場合に限る（ひひいろのキバ等）。
+      // 省略時は原因を問わない（アンフェアスタンプ／さかてにとる）。
+      if (condition.cause !== undefined && condition.cause !== "attackDamage") {
+        addError(errors, `${path}.cause`, "condition-cause", `pokemonKoedOnOpponentPrevTurn.cause は attackDamage のみ指定できる（実際: ${String(condition.cause)}）`);
+      }
       break;
     case "hasCardInZone":
       if (!TARGET_OWNERS.has(condition.owner)) {

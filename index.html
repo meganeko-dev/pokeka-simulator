@@ -728,6 +728,33 @@
   .deckcell .cellbadge{text-align:center}
   .searchres{display:block;max-height:560px;overflow:auto}
   @media (max-width:640px){.deckgrid3{gap:10px 8px}.deckcell .cellname{font-size:11px}}
+
+  /* ---------- v18: 手札横スクロール固定寸法／スタジアム配置／背面画像（2026-12-12 実機指摘） ----------
+     1) 手札カードは枚数によらず一定寸法。幅は fitBattle() が --hand-card-w で決め、
+        あふれた分は手札エリア内の横スクロール（横スライダー）で見る。
+     2) スタジアムは中央帯を廃止し、自分のバトル場の右にベンチタイル寸法で置く。
+        中央帯の高さが無くなる分、盤面の縦寸法計算からも外し、ベンチ6〜8匹時も
+        バトルポケモンと重ならない。
+     3) 山札・サイドはカード背面画像を表示し、枚数はバッジで維持する。 */
+  #screenBattle .hand{overflow-x:auto;overflow-y:hidden;justify-content:flex-start;scrollbar-width:thin;scrollbar-color:#94a3b8 transparent}
+  #screenBattle .hand::-webkit-scrollbar{height:8px}
+  #screenBattle .hand::-webkit-scrollbar-thumb{background:#94a3b8;border-radius:999px}
+  #screenBattle .hand::-webkit-scrollbar-track{background:transparent}
+  #screenBattle .hcard{flex:0 0 var(--hand-card-w,96px);width:var(--hand-card-w,96px);height:auto;aspect-ratio:63/88}
+  /* スタジアムスロット: 自分のバトル場の右。左は同寸スペーサーでバトル場を中央に保つ */
+  #screenBattle .active-wrap{display:flex;align-items:flex-start;justify-content:center;gap:8px}
+  .active-spacer{width:var(--btile-w);flex:none}
+  .stadium-slot{width:var(--btile-w);flex:none;display:flex;flex-direction:column;gap:2px}
+  .stadium-slot .cardface{border:2.5px solid #d6d3c8;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+  .stadium-slot .pokestate{height:var(--state-h-b);font-size:8.5px;justify-content:center}
+  .stadium-empty{width:100%;aspect-ratio:63/88;border:1.5px dashed #ffffff66;border-radius:8px;color:#cfe6cf;display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;font-weight:800;padding:4px}
+  @media (max-width:640px){.stadium-empty{font-size:9px}}
+  /* 山札・サイドの背面画像 */
+  .field-top .deckbox{overflow:hidden}
+  .deckbox img.cardback,.prize img.cardback{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+  .prize{position:relative;overflow:hidden}
+  .prize.taken img.cardback{display:none}
+  .field-top .deckbox span{position:relative;z-index:2;background:rgba(0,0,0,.55);border-radius:999px;padding:1px 8px}
 </style>
 </head>
 <body>
@@ -901,17 +928,16 @@
         <span class="opphand" id="oppHandChip">相手の手札 0枚</span>
         <div class="bench" id="oppBench"></div>
         <div class="field-top">
-          <div class="stack"><div class="deckbox"><b id="oppDeckN">60</b><span>山札</span></div><button class="trashbox" id="oppTrashBtn" type="button" aria-label="相手のトラッシュを見る">トラッシュ<span class="trashbadge zero" id="oppTrashN">0</span></button></div>
+          <div class="stack"><div class="deckbox"><img class="cardback" src="https://images.pokemontcg.io/cardback.png" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()"><b id="oppDeckN">60</b><span>山札</span></div><button class="trashbox" id="oppTrashBtn" type="button" aria-label="相手のトラッシュを見る">トラッシュ<span class="trashbadge zero" id="oppTrashN">0</span></button></div>
           <div class="active-wrap" id="oppActive"></div>
           <div class="stack"><div class="prizes" id="oppPrizes"></div></div>
         </div>
       </div>
-      <div class="stadium" id="stadiumRow">🏟 スタジアム：<span id="stadiumThumb"></span><b id="stadiumName">なし</b><span id="stadiumNote" style="color:#cfe6cf">スタジアムは手札から出せます（1ターンに1枚）</span></div>
       <div class="sidefield" id="myField">
         <div class="field-top">
           <div class="stack"><div class="prizes" id="myPrizes"></div></div>
-          <div class="active-wrap" id="myActive"></div>
-          <div class="stack"><div class="deckbox"><b id="myDeckN">60</b><span>山札</span></div><button class="trashbox" id="myTrashBtn" type="button" aria-label="自分のトラッシュを見る">トラッシュ<span class="trashbadge zero" id="myTrashN">0</span></button></div>
+          <div class="active-wrap"><div class="active-spacer" aria-hidden="true"></div><div id="myActive"></div><div class="stadium-slot" id="stadiumSlot" aria-label="スタジアム"></div></div>
+          <div class="stack"><div class="deckbox"><img class="cardback" src="https://images.pokemontcg.io/cardback.png" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()"><b id="myDeckN">60</b><span>山札</span></div><button class="trashbox" id="myTrashBtn" type="button" aria-label="自分のトラッシュを見る">トラッシュ<span class="trashbadge zero" id="myTrashN">0</span></button></div>
         </div>
         <div class="bench" id="myBench"></div>
       </div>
@@ -1035,9 +1061,9 @@ var PK={
     通常はカタログ（seed）から再構築されるため、これはフォールバック値 */
  'ヤヤコマ':{hp:60,type:'colorless',weak:'lightning',ability:'',attacks:[{n:'ふいをつく',cost:['colorless'],dmg:30}]},
  'ヒノヤコマ':{hp:80,type:'colorless',weak:'lightning',stage:'1進化',evolvesFrom:'ヤヤコマ',ability:'',attacks:[{n:'わしづかみ',cost:['colorless','colorless'],dmg:40}]},
- /* 公式確認済み（2026-12-12是正、SV1S 050/078）: ワイルドインパクト 闘闘無色/220、
-    ディノクライは基本闘エネルギー／闘タイプのたねポケモン指定 */
- 'コライドンex':{hp:230,type:'fighting',weak:'psychic',ability:'ディノクライ：自分の番に1回使えて、使ったなら、番は終わる。自分のトラッシュから「基本闘エネルギー」を2枚まで選び、自分の闘タイプのたねポケモンに好きなようにつける。',attacks:[{n:'ワイルドインパクト',cost:['fighting','fighting','colorless'],dmg:220}]},
+ /* 公式確認済み（2026-12-12是正、MC 425/742）: たね/HP230/闘/テラスタル/弱点超×2/にげる2、特性なし。
+    ひひいろのキバ 闘無色/50+、インパクトブロー 闘闘無色/200（次の自分の番は同ワザ不可） */
+ 'コライドンex':{hp:230,type:'fighting',weak:'psychic',terastal:true,ability:'',attacks:[{n:'ひひいろのキバ',cost:['fighting','colorless'],dmg:50},{n:'インパクトブロー',cost:['fighting','fighting','colorless'],dmg:200}]},
  'タケルライコex':{hp:240,type:'dragon',weak:null,ability:'',attacks:[{n:'はじけるほうこう',cost:['colorless'],dmg:0},{n:'きょくらいごう',cost:['lightning','fighting'],dmg:70}]},
  'キチキギスex':{hp:210,type:'dark',weak:'fighting',ability:'さかてにとる：前の相手の番に、自分のポケモンがきぜつしていたなら、自分の番に1回使える。自分の山札を3枚引く。この番、すでに別の「さかてにとる」を使っていたなら、この特性は使えない。',attacks:[{n:'クルーエルアロー',cost:['colorless','colorless','colorless'],dmg:100}]},
  'パオジアン':{hp:120,type:'water',weak:'metal',ability:'ゆきにしずめる：場に出た時、スタジアムをトラッシュする（自動）',attacks:[{n:'アイシクルループ',cost:['water','water','colorless'],dmg:120}]},
@@ -1454,7 +1480,7 @@ function fitBattle(){
  var barH=bar?bar.offsetHeight:44;
  var scrPad=wide?12:8;
  var boardPad=wide?24:(vw<=640?16:24);
- var cpuactH=38, stadiumH=vw<=640?20:24;
+ var cpuactH=38, stadiumH=0; /* スタジアムはバトル場の右に配置し、中央帯の高さは無い（v18） */
  var setup=document.getElementById('setupPanel');
  var setupH=(setup&&!setup.classList.contains('hidden'))?setup.offsetHeight+10:0;
  var fixed=2*(stateH+2+6+stateHB+2)+stadiumH+4+cpuactH+8+handH+8+boardPad+setupH;
@@ -1462,9 +1488,12 @@ function fitBattle(){
  var twH=availH/4.973;
  var boardW=Math.min(vw,1180)-16;
  var innerW=boardW-(wide?40:(vw<=640?16:24));
- var twW=Math.min((innerW-24)/3.9,(innerW-16)/2.36);
+ var twW=Math.min((innerW-24)/3.9,(innerW-32)/3.92); /* 後者はバトル場＋スタジアム＋スペーサー＋左右カラム */
  var tw=Math.max(38,Math.min(twH,twW,wide?168:104));
  document.documentElement.style.setProperty('--hand-h',Math.round(handH)+'px');
+ /* 手札カード幅は手札エリア高さだけから決める（枚数によらず一定。あふれは横スクロール） */
+ var handCardH=Math.max(64,handH-38);
+ document.documentElement.style.setProperty('--hand-card-w',Math.round(handCardH*63/88)+'px');
  document.documentElement.style.setProperty('--state-h',stateH+'px');
  document.documentElement.style.setProperty('--state-h-b',stateHB+'px');
  document.documentElement.style.setProperty('--tile-w',tw.toFixed(1)+'px');
@@ -1668,9 +1697,8 @@ function renderDeckDetail(){
   fillVerSelect(document.getElementById('playVerSel'),currentDeckId,currentVer);
   var v=getVersionObj(currentDeckId,currentVer);
   document.getElementById('deckDetailList').innerHTML=v.cards.map(function(c){
+    /* デッキ内容はカード画像＋枚数のみ（カード名は画像と長押し拡大で確認する） */
     return '<div class="deckcell" data-card-name="'+escAttr(c.name)+'">'+cardFaceHTML(c.name)
-      +'<div class="cellname">'+esc(c.name)+'</div>'
-      +((isAceSpecName(c.name)||isBasicEnergyName(c.name))?'<div class="cellbadge"><span class="badge'+(isAceSpecName(c.name)?' warnb':'')+'">'+(isAceSpecName(c.name)?'ACE SPEC':'基本エネルギー')+'</span></div>':'')
       +'<div class="cellcount">×'+c.count+'</div></div>';
   }).join('');
   document.getElementById('deckDetailTotal').textContent='合計 '+v.cards.reduce(function(a,c){return a+c.count},0)+' 枚';
@@ -2243,16 +2271,22 @@ function isTurnOf(state,playerKey){return (playerKey==='you'&&state.phase==='自
      次の自分の番（ownTurns がさらに進む）では自動的に失効する。明示的な
      リセット処理は不要で、undo のスナップショットにもそのまま含まれる。
    - きぜつは公開情報のため、projectView には両サイド分を含める。 */
-function recordPokemonKo(koSideKey,fromCheckup){
+function recordPokemonKo(koSideKey,fromCheckup,cause){
  if(!S||fromCheckup)return;
  if(isTurnOf(S,koSideKey))return; /* 自分の番のきぜつは対象外 */
  var side=sideOf(koSideKey);
  side.koDuringOpponentTurnAtOwnTurns=side.ownTurns;
+ /* 「ワザのダメージで」きぜつしたか（ひひいろのキバ等の cause: attackDamage 条件用）。
+    原因はきぜつチェックポイントの文脈で判定する近似: ワザ解決後（playerAttack/cpuAttack）は
+    ワザのダメージ、効果プログラム解決後（catalogEffect）はそれ以外として記録する */
+ if(cause==='attackDamage')side.koByAttackDamageDuringOpponentTurnAtOwnTurns=side.ownTurns;
 }
-function koedOnOpponentPrevTurn(state,playerKey){
+function koedOnOpponentPrevTurn(state,playerKey,cause){
  if(!state||!isTurnOf(state,playerKey))return false;
  var side=sideOfKey(state,playerKey);
- return !!side&&side.koDuringOpponentTurnAtOwnTurns!=null&&side.koDuringOpponentTurnAtOwnTurns===side.ownTurns-1;
+ if(!side)return false;
+ var field=cause==='attackDamage'?'koByAttackDamageDuringOpponentTurnAtOwnTurns':'koDuringOpponentTurnAtOwnTurns';
+ return side[field]!=null&&side[field]===side.ownTurns-1;
 }
 function humanOperates(key){
  /* 自己対戦（検証用）では S.autoSides で指定した側も自動操作にする。
@@ -2310,7 +2344,7 @@ function projectView(state,viewerKey){
    else pend={kind:state.pending.kind,responder:state.pending.responder,min:state.pending.min,max:state.pending.max}; /* 候補の中身は応答者以外に見せない */
  }
  return { turn:state.turn, phase:state.phase, over:state.over, setupComplete:state.setupComplete,
-   firstPlayer:state.firstPlayer, attackBanFor:state.attackBanFor, matchPhase:state.matchPhase, stadium:state.stadium,
+   firstPlayer:state.firstPlayer, attackBanFor:state.attackBanFor, matchPhase:state.matchPhase, stadium:state.stadium, stadiumOwner:state.stadiumOwner||null,
    otsukaiUsed:state.otsukaiUsed, turnActions:JSON.parse(JSON.stringify(state.turnActions||{})), pending:pend,
    setup:state.setup?{step:state.setup.step,mulliganYou:state.setup.mulliganYou,mulliganCpu:state.setup.mulliganCpu}:null,
    you:projectSideForViewer(state.you,viewerKey,'you',state),
@@ -2432,7 +2466,7 @@ function execAutoMove(move){
    else{c.bench.push(mkPoke(card.name,c.ownTurns));addLog(sideKey,who+' ベンチに '+card.name+' を出した')}
    /* パオジアン「ゆきにしずめる」: 自分側は本体 doAction の組込み処理と等価のため
       自動実行でもここで処理する（相手側はカタログの on_play 接続が処理する） */
-   if(card.name==='パオジアン'&&sideKey==='you'&&S.stadium){addLog(sideKey,who+' パオジアンの特性：スタジアム「'+S.stadium+'」をトラッシュ');S.stadium=null}
+   if(card.name==='パオジアン'&&sideKey==='you'&&S.stadium){addLog(sideKey,who+' パオジアンの特性：スタジアム「'+S.stadium+'」をトラッシュ');S.stadium=null;S.stadiumOwner=null;S.stadiumOwner=null}
    return;
  }
  if(move.type==='evolve'){
@@ -2455,7 +2489,7 @@ function execAutoMove(move){
  }
  if(move.type==='playTrainer'){
    pushUndo(); var tc=c.hand.splice(move.handIndex,1)[0]; if(!tc)return; var k=cardKind(tc);
-   if(k==='stadium'){ if(S.stadium)addLog('sys','スタジアム「'+S.stadium+'」をトラッシュ'); S.stadium=tc.name; c.stadiumUsed=true; c.trash.push(tc); addLog(sideKey,who+' スタジアム「'+tc.name+'」を出した'); return; }
+   if(k==='stadium'){ if(S.stadium)addLog('sys','スタジアム「'+S.stadium+'」をトラッシュ'); S.stadium=tc.name; S.stadiumOwner=sideKey; c.stadiumUsed=true; c.trash.push(tc); addLog(sideKey,who+' スタジアム「'+tc.name+'」を出した'); return; }
    c.trash.push(tc); if(k==='supporter')c.supporterUsed=true;
    addLog(sideKey,who+' '+tc.name+' を使った');
    __autoTrainerSide=sideKey;
@@ -2570,7 +2604,7 @@ function takePrizesAtPositions(takerKey,positions){
    処理順：きぜつしたポケモンをトラッシュ → サイド取得（min(prizeValue, 残りサイド)）→ 入れ替え → 勝敗判定。 */
 function resolveKOCheckpoint(context){
  if(!S||S.over)return true;
- ['you','cpu'].forEach(function(k){ var sd=sideOf(k); if(sd.active&&sd.active.dmg>=sd.active.hp&&!S.koQueue.some(function(q){return q.sideKey===k}))S.koQueue.push({sideKey:k,context:context,fromCheckup:context==='pokemonCheck'}); });
+ ['you','cpu'].forEach(function(k){ var sd=sideOf(k); if(sd.active&&sd.active.dmg>=sd.active.hp&&!S.koQueue.some(function(q){return q.sideKey===k}))S.koQueue.push({sideKey:k,context:context,fromCheckup:context==='pokemonCheck',cause:(context==='playerAttack'||context==='cpuAttack')?'attackDamage':null}); });
  if(!S.koQueue.length){ finishKOProcessing(context); return true; }
  return processKOQueue(context);
 }
@@ -2587,7 +2621,7 @@ function processKOQueue(context){
      ko.energies.forEach(function(e){ koSide.trash.push({name:attachedEnergyName(e),kind:'energy'}); });
      if(ko.tool)koSide.trash.push({name:ko.tool.name,kind:'trainer'});
      koSide.active=null;
-     recordPokemonKo(item.sideKey,item.fromCheckup);
+     recordPokemonKo(item.sideKey,item.fromCheckup,item.cause);
      addLog('attack',(item.sideKey==='cpu'?'相手':'自分')+' の '+ko.name+' がきぜつ！（きぜつチェックポイントで処理）','public');
    }
    if(item.prizeCount>0&&!item.prizesTaken){
@@ -2765,9 +2799,13 @@ function benchHTML(side,sideKey){
  var h=''; var slots=Math.max(5,side.bench.length); for(var i=0;i<slots;i++){ if(side.bench[i])h+=pokeHTML(side.bench[i],true,sideKey,'bench',i); else h+='<div class="slot-empty">ベンチ<br>空き</div>'; }
  return h;
 }
+function cardBackImgHTML(){
+ var url=(typeof window!=='undefined'&&window.CARD_BACK_IMAGE)||'https://images.pokemontcg.io/cardback.png';
+ return '<img class="cardback" src="'+escAttr(url)+'" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()">';
+}
 function prizesHTML(side){
  if(S&&!S.setupComplete){var h0=''; for(var i0=0;i0<6;i0++)h0+='<div class="prize notset" aria-hidden="true"></div>'; return h0;}
- var h=''; for(var i=0;i<6;i++){h+='<div class="prize '+(i<side.prizes.length?'':'taken')+'" aria-hidden="true"></div>'} return h;
+ var h=''; for(var i=0;i<6;i++){h+='<div class="prize '+(i<side.prizes.length?'':'taken')+'" aria-hidden="true">'+cardBackImgHTML()+'</div>'} return h;
 }
 function isSetupPlacing(){
  return S&&!S.setupComplete&&(S.setup.step==='placeYou'||S.setup.step==='placeCpu');
@@ -2814,9 +2852,17 @@ function renderAll(){
  document.getElementById('myDeckN').textContent=S.you.deck.length;
  renderTrashBtn('oppTrashBtn',S.cpu);
  renderTrashBtn('myTrashBtn',S.you);
- document.getElementById('stadiumName').textContent=S.stadium||'なし';
- var stadRow=document.getElementById('stadiumRow'); if(stadRow){ if(S.stadium)stadRow.setAttribute('data-card-name',S.stadium); else stadRow.removeAttribute('data-card-name'); }
- var sth=document.getElementById('stadiumThumb'); if(sth)sth.innerHTML=S.stadium?cardThumbHTML(S.stadium):'';
+ var stadSlot=document.getElementById('stadiumSlot');
+ if(stadSlot){
+   if(S.stadium){
+     stadSlot.setAttribute('data-card-name',S.stadium);
+     var ownerLabel=S.stadiumOwner==='you'?'スタジアム（自分）':(S.stadiumOwner==='cpu'?'スタジアム（相手）':'スタジアム');
+     stadSlot.innerHTML=cardFaceHTML(S.stadium)+'<div class="pokestate"><span>'+ownerLabel+'</span></div>';
+   }else{
+     stadSlot.removeAttribute('data-card-name');
+     stadSlot.innerHTML='<div class="stadium-empty">スタジアム<br>なし</div><div class="pokestate"><span>スタジアム</span></div>';
+   }
+ }
  var ohc=document.getElementById('oppHandChip'); if(ohc)ohc.textContent='相手の手札 '+S.cpu.hand.length+'枚';
  document.getElementById('turnPill').textContent=S.setupComplete?('ターン '+S.turn+' ・ '+(S.phase||'')):'対戦準備中';
  renderSetupPanel();
@@ -2825,13 +2871,11 @@ function renderAll(){
  var inSetup=!S.setupComplete;
  var cpuOperating=isSetupPlacing()&&placingKey()==='cpu';
  var elOppF=document.getElementById('oppField'), elMyF=document.getElementById('myField'),
-     elOppL=document.getElementById('oppSideLabel'), elMyL=document.getElementById('mySideLabel'),
-     elStad=document.getElementById('stadiumRow');
+     elOppL=document.getElementById('oppSideLabel'), elMyL=document.getElementById('mySideLabel');
  if(elOppF)elOppF.style.display=(inSetup&&!cpuOperating)?'none':'';
  if(elOppL)elOppL.style.display=(inSetup&&!cpuOperating)?'none':'';
  if(elMyF)elMyF.style.display=(inSetup&&cpuOperating)?'none':'';
  if(elMyL)elMyL.style.display=(inSetup&&cpuOperating)?'none':'';
- if(elStad)elStad.style.display=inSetup?'none':'';
  var bc=document.getElementById('battleControls'); if(bc)bc.style.display=S.setupComplete?'':'none';
  /* プレイヤー名・デッキ名は盤面に常時表示しない（右上の「⋯」対戦メニュー内で確認できる） */
  var handEl=document.getElementById('hand');
@@ -3058,7 +3102,7 @@ function doAction(act){
    y.hand.splice(selHand,1);
    if(!y.active){y.active=mkPoke(c.name,y.ownTurns);addLog('you','自分 バトル場に '+c.name+' を出した')}
    else{y.bench.push(mkPoke(c.name,y.ownTurns));addLog('you','自分 ベンチに '+c.name+' を出した')}
-   if(c.name==='パオジアン'&&S.stadium){addLog('you','自分 パオジアンの特性：スタジアム「'+S.stadium+'」をトラッシュ');S.stadium=null}
+   if(c.name==='パオジアン'&&S.stadium){addLog('you','自分 パオジアンの特性：スタジアム「'+S.stadium+'」をトラッシュ');S.stadium=null;S.stadiumOwner=null;S.stadiumOwner=null}
    selHand=-1;renderAll();updateStuck();return;
  }
  if(act==='evolve'){
@@ -3079,7 +3123,7 @@ function doAction(act){
    if(y.stadiumUsed){toast('スタジアムは1ターンに1枚まで');return}
    pushUndo();
    y.hand.splice(selHand,1); if(S.stadium)addLog('sys','スタジアム「'+S.stadium+'」をトラッシュ');
-   S.stadium=c.name; y.stadiumUsed=true; addLog('you','自分 スタジアム「'+c.name+'」を出した'); selHand=-1;renderAll();return;
+   S.stadium=c.name; S.stadiumOwner='you'; y.stadiumUsed=true; addLog('you','自分 スタジアム「'+c.name+'」を出した'); selHand=-1;renderAll();return;
  }
  if(act==='trainer'){
    var k=cardKind(c);
@@ -3256,15 +3300,14 @@ function execEndTurn(){
 
    宣言の優先順位（1手ごとに再評価し、引いたカードも同じ番で使える）:
      1. たねを出す／手札から使う特性／進化（盤面展開）
-     2. 起動型特性（引く・付ける・ダメカン移し替え。ディノクライは最後）
+     2. 起動型特性（引く・付ける・ダメカン移し替え）
      3. スタジアム／どうぐ／サーチ・展開系グッズ
      4. サポート（ボスの指令以外。手札枚数・山札残りで条件判定）
      5. エネルギー手貼り（不足タイプと受け手を選ぶ）
      6. ボスの指令／引きずり出しグッズ（ベンチKOが見える場合）
      7. エネルギーつけかえ（ワザが使えるようになる場合）／
         スタジアム付与アクション／ポケモンいれかえ／にげる（入れ替え判断）
-     8. ディノクライ（ワザが使えない番だけ。使ったら番終了）
-     9. ワザ（期待ダメージとKO可否で選ぶ）
+     8. ワザ（期待ダメージとKO可否で選ぶ）
    無限ループ防止: 各行動は手札・使用回数・場の状態を消費するため有限であり、
    加えて1番の行動数上限と、失敗した手の再試行禁止（blocked）を持つ。 */
 function cpuOppKey(key){ return key==='you'?'cpu':'you'; }
@@ -3359,7 +3402,7 @@ function cpuEstDamage(view,playerKey,atk,attacker,target,targetZone){
        if(tgt&&/ex/.test(tgt.name))hit=true;
      }
      if(f.condition.kind==='pokemonKoedOnOpponentPrevTurn'&&typeof koedOnOpponentPrevTurn==='function'){
-       hit=koedOnOpponentPrevTurn(view,playerKey);
+       hit=koedOnOpponentPrevTurn(view,playerKey,f.condition.cause);
      }
      if(hit)dmg+=(f.amount||0);
    }
@@ -3373,6 +3416,7 @@ function cpuEstDamage(view,playerKey,atk,attacker,target,targetZone){
    var needN=Math.max(0,Math.ceil(remainT/(70*mult0)));
    dmg=70*Math.min(needN,avail);
  }
+ if(targetZone==='bench'&&target&&pk(target.name).terastal)dmg=0; /* テラスタルはベンチでワザダメージ無効 */
  if(targetZone==='active'&&target&&dmg>0){
    var od=pk(target.name), atkType=pk(attacker.name).type;
    if(od.weak===atkType)dmg*=RULE_PARAMS.weakMult;
@@ -3551,7 +3595,7 @@ function cpuChooseAction(view,legal,playerKey,blocked){
    });
    return evos[0];
  }
- /* 2. 起動型特性（ディノクライは後段） */
+ /* 2. 起動型特性 */
  var abilities=ofType('useAbility').filter(function(mm){
    var deck=side.deck.length;
    switch(mm.cardName){
@@ -3562,7 +3606,6 @@ function cpuChooseAction(view,legal,playerKey,blocked){
     case 'ノココッチ':
       return (mm.zone==='bench'||(side.bench.length>=1&&!cpuAttackOptions(view,playerKey,legal).length))
         &&side.hand.length<=7;
-    case 'コライドンex': return false; /* ディノクライは番終了のため後段 */
     default: return true;
    }
  });
@@ -3664,13 +3707,7 @@ function cpuChooseAction(view,legal,playerKey,blocked){
      return {type:'retreat',player:playerKey,benchIndex:switchDecision.idx};
    }
  }
- /* 8. ディノクライ（ワザが使えない番だけ。使ったら番は終わる） */
- var dino=ofType('useAbility').find(function(mm){return mm.cardName==='コライドンex'});
- if(dino&&!cpuAttackOptions(view,playerKey,legal).length){
-   dino.__endTurnAfter=true;
-   return dino;
- }
- /* 9. ワザ */
+ /* 8. ワザ（コライドンexはMC版で特性なし。旧ディノクライ前提の後段処理は撤去） */
  var atkOpts=cpuAttackOptions(view,playerKey,legal);
  if(atkOpts.length)return atkOpts[0].move;
  return null;
