@@ -1143,6 +1143,274 @@ if(!ref||!ref.__pokeRef)return ref;
 var side=sideOfKey(S, ref.sideKey);
 return ref.zone==='active'?side.active:side.bench[ref.idx];
 }
+
+/* ================= CPU自動選択の方針（案B: 効果種別ごとの既定＋条件判定） =================
+   人間が操作しない側の選択はここで決める。判断材料は盤面の公開情報と、
+   効果の解決として正当に見える範囲（自分の山札サーチの候補・自分の手札・
+   トラッシュ）だけを使う。相手の手札・山札順・裏向きサイドは見ない。
+   - 資源を場へ移す任意選択（トラッシュから等）は上限まで選ぶ。
+   - 付着エネルギーの消費・移動は必要分だけ選ぶ（KOに必要な枚数／
+     ワザコストの不足分）。候補順も、育成中の個体のエネルギーを残す側に寄せる。
+   - 「のぞむなら」（optional）は、ベンチKOが見える場合のみ実行する。
+   - サーチは山札僅少時のガード付きで、候補は有用度で並べ替える。 */
+function cpuPokeRemain(p){ return p?p.hp-p.dmg:0; }
+function cpuAttackDeficit(p){
+  var d=pk(p.name), best=null;
+  (d.attacks||[]).forEach(function(a){
+    var pool=normalizeAttachedEnergies(p).map(function(e){return e.type}), missing=[];
+    (a.cost||[]).forEach(function(need){
+      var ix=need==='colorless'?(pool.length?0:-1):pool.indexOf(need);
+      if(ix<0)missing.push(need); else pool.splice(ix,1);
+    });
+    var cand={attack:a, missing:missing, deficit:missing.length};
+    if(!best||cand.deficit<best.deficit||(cand.deficit===best.deficit&&(a.dmg||0)>(best.attack.dmg||0)))best=cand;
+  });
+  return best||{attack:null, missing:[], deficit:99};
+}
+function cpuFieldPokes(side){ return sidePokesArr(side); }
+function cpuBenchSpace(side, sideKey){
+  var limit=window.catalogBenchLimit?window.catalogBenchLimit(S, sideKey):5;
+  return Math.max(0, limit-side.bench.length);
+}
+function cpuCardUseScore(ctx, card){
+  var side=actorSideOf(ctx), score=0;
+  if(!card||!card.name)return -100;
+  var kind=card.kind||kindOfName(card.name);
+  if(kind==='pokemon'){
+    var d=pk(card.name);
+    if(d.evolvesFrom){
+      var hasBase=cpuFieldPokes(side).some(function(p){return p.name===d.evolvesFrom});
+      score+=hasBase?90:15;
+      if(/ex/.test(card.name))score+=25;
+    }else{
+      score+=cpuBenchSpace(side, ctx.actorKey)>0?70:20;
+      var isBaseOf=Object.keys(PK).some(function(n){return PK[n].evolvesFrom===card.name});
+      if(isBaseOf)score+=25;
+      if(/ex/.test(card.name))score+=10;
+      if(card.name==='ニャースex')score+=20; /* おくのてキャッチでサポートを引ける */
+    }
+    score+=Math.min(20,(d.hp||0)/15);
+  }else if(kind==='energy'){
+    var t=energyType(card.name);
+    var needTyped=cpuFieldPokes(side).some(function(p){
+      return cpuAttackDeficit(p).missing.indexOf(t)>=0;
+    });
+    var needAny=cpuFieldPokes(side).some(function(p){return cpuAttackDeficit(p).deficit>0});
+    score+=needTyped?80:(needAny?45:20);
+    var handEnergy=side.hand.filter(function(c){return c.kind==='energy'}).length;
+    if(handEnergy>=3)score-=25;
+  }else{
+    var k=cardKind(card);
+    if(k==='supporter'){
+      if(/リーリエの決心|トウコ|ジャッジマン|ハイダイ/.test(card.name))score+=side.hand.length<=5?75:40;
+      else if(card.name==='ボスの指令')score+=55;
+      else if(card.name==='アカマツ'||card.name==='シアノ')score+=60;
+      else score+=45;
+      if(side.supporterUsed)score-=30;
+    }else if(k==='stadium'){
+      score+=S.stadium===card.name?5:40;
+    }else{
+      if(/ポケパッド|なかよしポフィン|ハイパーボール/.test(card.name))score+=cpuBenchSpace(side,ctx.actorKey)>0?65:25;
+      else if(/夜のタンカ|ガラスのラッパ|エネルギーつけかえ|クラッシュハンマー/.test(card.name))score+=50;
+      else if(card.name==='スイッチ')score+=20;
+      else score+=35;
+    }
+  }
+  return score;
+}
+function cpuSortByScore(ctx, items, scoreFn){
+  return items.map(function(it,i){return {it:it, i:i, s:scoreFn(it)}})
+    .sort(function(a,b){return (b.s-a.s)||(a.i-b.i)})
+    .map(function(x){return x.it});
+}
+/* 付着エネルギーを手放す優先度（高いほど先に選ぶ）:
+   ベンチの余剰エネルギーを先に使い、バトル場・発生源・ワザコストに
+   必要なタイプは残す。 */
+function cpuAttachedEnergyGiveScore(ctx, item){
+  var p=item.fromPoke; if(!p)return 0;
+  var side=actorSideOf(ctx), score=0;
+  var loc=locatePoke(p);
+  if(loc&&loc.zone==='bench')score+=40;
+  if(ctx.sourcePoke&&p===ctx.sourcePoke)score-=35;
+  var def=cpuAttackDeficit(p);
+  var costLen=def.attack?(def.attack.cost||[]).length:0;
+  var surplus=p.energies.length-costLen;
+  score+=surplus*18;
+  if(def.missing.indexOf(item.type)>=0)score-=50; /* そのポケモンが今必要としているタイプ */
+  var typedNeeds=[];
+  (pk(p.name).attacks||[]).forEach(function(a){ (a.cost||[]).forEach(function(t){ if(t!=='colorless')typedNeeds.push(t); }); });
+  if(typedNeeds.indexOf(item.type)<0)score+=20; /* そのポケモンのワザに要らないタイプ */
+  if(side.active&&p===side.active&&def.deficit===0)score-=15;
+  return score;
+}
+function cpuRemainingSteps(ctx){
+  var out=[];
+  function walk(ss){ (ss||[]).forEach(function(st){ out.push(st); if(Array.isArray(st.steps))walk(st.steps); }); }
+  (ctx.stack||[]).forEach(function(fr){
+    walk(fr.steps.slice(fr.i));
+  });
+  return out;
+}
+/* きょくらいごう型（付着エネルギーを任意枚数トラッシュして枚数比例ダメージ）:
+   KOに必要な枚数だけ捨てる。KOできない場合は最大2枚までにとどめる。 */
+function cpuEnergyDiscardCountForDamage(ctx, step, candCount){
+  var side=actorSideOf(ctx), opp=sideOfKey(S, oppKeyOf(ctx.actorKey));
+  if(!opp.active||!ctx.sourcePoke)return Math.min(2, candCount);
+  var act=CAT_ACTION_BY_ID[ctx.actionId];
+  var base=(act&&act.damage&&act.damage.base)||0, per=70;
+  cpuRemainingSteps(ctx).forEach(function(st){
+    if(st.op==='damage'&&st.amount&&st.amount.kind==='perBoundVariable')per=st.amount.per||per;
+  });
+  var atkType=pk(ctx.sourcePoke.name).type;
+  var od=pk(opp.active.name), mult=1, resist=0;
+  if(od.weak===atkType)mult=RULE_PARAMS.weakMult;
+  if(od.resist===atkType)resist=RULE_PARAMS.resistValue;
+  var remain=cpuPokeRemain(opp.active);
+  function total(n){
+    var t=Math.max(0, base*mult-(base>0?resist:0));
+    if(n>0)t+=Math.max(0, per*n*mult-resist);
+    return t;
+  }
+  for(var n=0;n<=candCount;n++){ if(total(n)>=remain)return n; }
+  /* KOできない: 過剰に捨てず、次番のKO圏に入る範囲で最大2枚まで */
+  var cap=Math.min(2, candCount);
+  if(total(cap)<remain/2)cap=Math.min(1, candCount);
+  return cap;
+}
+function cpuChooseCardsAuto(ctx, step, cands, maxC){
+  var items=cands.map(function(c){return c.value});
+  var from=step.from||{}, optional=step.selectionRequirement==='optional';
+  var side=actorSideOf(ctx);
+  if(from.zone==='attached'&&from.owner!=='opponent'){
+    var ordered=cpuSortByScore(ctx, items, function(it){return cpuAttachedEnergyGiveScore(ctx, it)});
+    if(optional&&step.count&&step.count.kind==='any'){
+      var act=CAT_ACTION_BY_ID[ctx.actionId];
+      if(act&&act.kind==='attack'){
+        var need=cpuEnergyDiscardCountForDamage(ctx, step, items.length);
+        return ordered.slice(0, Math.min(need, maxC));
+      }
+      /* 自分へ付け替える型（ラピッドバーニア等）: ワザコストの不足分だけ集める */
+      var toSelf=cpuRemainingSteps(ctx).some(function(st){
+        return (st.op==='moveEnergy'||st.op==='attachEnergy')&&st.toPokemon==='$self';
+      });
+      if(toSelf&&ctx.sourcePoke){
+        var def=cpuAttackDeficit(ctx.sourcePoke);
+        var missing=def.missing.slice();
+        var pool=ordered.filter(function(it){return it.fromPoke!==ctx.sourcePoke});
+        var picked=[];
+        missing.forEach(function(t){
+          var ix=-1;
+          if(t!=='colorless')ix=pool.findIndex(function(it){return it.type===t});
+          if(ix<0&&pool.length)ix=0;
+          if(ix>=0)picked.push(pool.splice(ix,1)[0]);
+        });
+        return picked.slice(0, maxC);
+      }
+      return ordered.slice(0, maxC);
+    }
+    return ordered.slice(0, maxC);
+  }
+  if(from.zone==='attached'&&from.owner==='opponent'){
+    /* クラッシュハンマー等: 相手バトル場の、ワザに必要なタイプを優先して外す */
+    var oppOrdered=cpuSortByScore(ctx, items, function(it){
+      var p=it.fromPoke, s=0; if(!p)return s;
+      var loc=locatePoke(p);
+      if(loc&&loc.zone==='active')s+=50;
+      var def=cpuAttackDeficit(p);
+      if(def.deficit===0)s+=30; /* 今ワザが使える個体を止める */
+      var typedNeeds=[];
+      (pk(p.name).attacks||[]).forEach(function(a){ (a.cost||[]).forEach(function(t){ if(t!=='colorless')typedNeeds.push(t); }); });
+      if(typedNeeds.indexOf(it.type)>=0)s+=25;
+      s+=p.energies.length*3;
+      return s;
+    });
+    return oppOrdered.slice(0, maxC);
+  }
+  if(from.zone==='hand'){
+    /* ハイダイ等、手札を戻す選択: 有用度の低いカードから選ぶ */
+    var handOrdered=cpuSortByScore(ctx, items, function(it){return -cpuCardUseScore(ctx, it)});
+    return handOrdered.slice(0, maxC);
+  }
+  /* トラッシュ等、資源を場・手札へ移す選択は上限まで（有用度順） */
+  var scored=cpuSortByScore(ctx, items, function(it){return cpuCardUseScore(ctx, it)});
+  return scored.slice(0, maxC);
+}
+function cpuSearchAuto(ctx, step, cands, maxN){
+  var side=actorSideOf(ctx);
+  var destToDeck=cpuRemainingSteps(ctx).some(function(st){
+    return st.op==='moveCards'&&(st.to==='deckTop'||st.to==='deck');
+  });
+  var limit=maxN;
+  if(!destToDeck){
+    if(side.deck.length<=2)limit=0;          /* 山札切れを早めるサーチはしない */
+    else if(side.deck.length<=5)limit=Math.min(limit,1);
+  }
+  if(limit<=0)return [];
+  var items=cands.map(function(c){return c.value});
+  var ordered=cpuSortByScore(ctx, items, function(it){return cpuCardUseScore(ctx, it)});
+  return ordered.slice(0, limit);
+}
+function cpuChoosePokemonAuto(ctx, step, cands, need){
+  var t=step.target||{};
+  var refs=cands.map(function(c){return c.value});
+  var side=actorSideOf(ctx), opp=sideOfKey(S, oppKeyOf(ctx.actorKey));
+  function scoreRef(ref){
+    var p=resolvePokeRef(ref); if(!p)return -999;
+    var remain=cpuPokeRemain(p), prize=prizeValueOf(p.name);
+    if(t.owner==='opponent'){
+      /* 引きずり出し／ベンチ狙い: KO圏・サイド枚数・育っている個体を優先 */
+      var s=prize*100-remain+p.energies.length*12;
+      if(remain<=120)s+=500;
+      if(remain<=60)s+=300;
+      return s;
+    }
+    if(t.filter&&t.filter.hasDamage){
+      /* アドレナブレインの移し元: ダメカンの多い個体から取る */
+      return p.dmg*2+(ref.zone==='bench'?20:0)-prize*10;
+    }
+    var def=cpuAttackDeficit(p);
+    if(t.zone==='bench'){
+      if(ctx.actionName==='ガラスのラッパ'){
+        return def.deficit>0?def.deficit*60+remain/3:-100;
+      }
+      /* 入れ替え先: 今すぐワザが使えて、残りHPの多い個体 */
+      return (def.deficit===0?400:def.deficit*-40)+(pk(p.name).attacks||[]).reduce(function(m,a){return Math.max(m,a.dmg||0)},0)+remain/3+prize*10;
+    }
+    /* エネルギー等の受け手: バトル場と、ワザコストに近い個体を優先 */
+    return (ref.zone==='active'?100:0)+(def.deficit>0?def.deficit*55:10)+remain/4+prize*15;
+  }
+  var ordered=cpuSortByScore(ctx, refs, scoreRef);
+  if(ctx.actionName==='ガラスのラッパ'){
+    ordered=ordered.filter(function(ref){ var p=resolvePokeRef(ref); return p&&cpuAttackDeficit(p).deficit>0; });
+  }
+  return ordered.slice(0, need);
+}
+/* 「のぞむなら」の辞退判定: 付着エネルギーを消費してベンチに固定ダメージを
+   与える形（げきりゅうポンプ）は、ベンチKOが見える場合のみ実行する。
+   それ以外の形は従来どおり実行する。 */
+function cpuDeclineOptional(ctx, step){
+  if(humanOperates(ctx.actorKey))return false;
+  var steps=step.steps||[];
+  var dmgStep=null, costStep=null;
+  (function walk(ss){
+    (ss||[]).forEach(function(st){
+      if(st.op==='damage'&&st.amount&&st.amount.kind==='fixed')dmgStep=st;
+      if(st.op==='chooseCards'&&st.from&&st.from.zone==='attached'&&st.from.attachedTo==='source')costStep=st;
+      if(Array.isArray(st.steps))walk(st.steps);
+    });
+  })(steps);
+  if(!dmgStep||!costStep)return false;
+  var opp=sideOfKey(S, oppKeyOf(ctx.actorKey));
+  var amount=dmgStep.amount.value||0;
+  var cost=countVal(costStep.count);
+  var src=ctx.sourcePoke;
+  var koBench=opp.bench.some(function(p){return cpuPokeRemain(p)<=amount});
+  var enough=!src||normalizeAttachedEnergies(src).length>=cost;
+  if(koBench&&enough)return false;
+  clog(''+ctx.actionName+' の任意効果は、ベンチをきぜつさせられないため使わなかった（CPU方針）');
+  return true;
+}
+
 /* ---- 各 op の実行 ---- */
 function execStep(ctx, step){
 var side=actorSideOf(ctx);
@@ -1175,7 +1443,7 @@ if(!pool.length||maxN<=0){ if(step.bind)ctx.vars[step.bind]=[]; return null;}
 var minN=(step.count.kind==='fixed'&&step.selectionRequirement!=='optional')?maxN:0;
 return requestSelection(ctx,{label:'山札から選ぶ（'+ctx.actionName+'）', min:minN, max:maxN,
 candidates:pool.map(function(cd){return{value:cd, label:cd.name}}),
-auto:function(cands){return cands.slice(0,maxN).map(function(c){return c.value})},
+auto:function(cands){return cpuSearchAuto(ctx, step, cands, maxN)},
 onPick:function(sel){ if(step.bind)ctx.vars[step.bind]=sel;}})?CAT_SUSPEND:null;
 }
 case 'lookAtDeck':{
@@ -1186,7 +1454,7 @@ if(!top.length||pickN<=0)return null;
 return requestSelection(ctx,{label:'山札の上から '+top.length+' 枚を見て、'+pickN+' 枚を手札に加える（'+ctx.actionName+'）',
 min:Math.min(pickN,top.length), max:Math.min(pickN,top.length),
 candidates:top.map(function(cd){return{value:cd, label:cd.name}}),
-auto:function(cands){return cands.slice(0,pickN).map(function(c){return c.value})},
+auto:function(cands){return cpuSortByScore(ctx, cands.map(function(c){return c.value}), function(it){return cpuCardUseScore(ctx, it)}).slice(0,pickN)},
 onPick:function(sel){
 var rest=top.filter(function(cd){return sel.indexOf(cd)<0});
 sel.forEach(function(cd){ removeItem(ctx, cd); side.hand.push(cd);});
@@ -1257,9 +1525,9 @@ if(!pool2.length||maxC<=0){ if(step.bind)ctx.vars[step.bind]=[]; if(step.bindCou
 var minC=step.selectionRequirement==='optional'||step.count.kind==='upTo'||step.count.kind==='any'?0:Math.min(countVal(step.count), pool2.length);
 return requestSelection(ctx,{label:step.label||('カードを選ぶ（'+ctx.actionName+'）'), min:minC, max:maxC,
 candidates:pool2.map(function(it){return{value:it, label:itemLabel(it)}}),
-/* 自動選択（CPU）: 任意（optional）の選択は選ばないが、必須の選択は
-   先頭から必要数だけ選ぶ（宣言どおりの必須性を自動解決でも守る。v1.2.9） */
-auto:function(cands){ return step.selectionRequirement==='optional'?[]:cands.slice(0,maxC).map(function(c){return c.value})},
+/* 自動選択（CPU）: 案Bの方針で選ぶ（cpuChooseCardsAuto）。
+   資源を移す任意選択は上限まで、付着エネルギーの消費・移動は必要分だけ */
+auto:function(cands){ return cpuChooseCardsAuto(ctx, step, cands, maxC)},
 onPick:function(sel){ if(step.bind)ctx.vars[step.bind]=sel; if(step.bindCount)ctx.vars[step.bindCount]=sel.length;}})?CAT_SUSPEND:null;
 }
 case 'attachEnergy':{
@@ -1282,7 +1550,7 @@ var need=Math.min(t2.max||1, cands.length);
 var minP=t2.min!=null?t2.min:need;
 return requestSelection(ctx,{label:step.label||('ポケモンを選ぶ（'+ctx.actionName+'）'), min:Math.min(minP,cands.length), max:need,
 candidates:cands.map(function(r){ var o=resolvePokeRef(r); return{value:r, label:(r.sideKey===ctx.actorKey?'自分':'相手')+'の '+r.name+'（HP残り'+(o?o.hp-o.dmg:'?')+'）'};}),
-auto:ctx.chooseTargetAuto?function(cc){return ctx.chooseTargetAuto(cc)}:function(cc){return cc.slice(0,need).map(function(c){return c.value})},
+auto:ctx.chooseTargetAuto?function(cc){return ctx.chooseTargetAuto(cc)}:function(cc){return cpuChoosePokemonAuto(ctx, step, cc, need)},
 onPick:function(sel){ if(step.bind)ctx.vars[step.bind]=sel.map(resolvePokeRef).filter(Boolean);}})?CAT_SUSPEND:null;
 }
 case 'switchActive':{
@@ -1362,7 +1630,12 @@ return null;
 }
 case 'chooseNumber':{
 var maxN3=step.max!=null?step.max:1, minN3=step.min!=null?step.min:0;
-if(!humanOperates(ctx.actorKey)){ ctx.vars[step.bind]=maxN3; return null;}
+if(!humanOperates(ctx.actorKey)){
+var nAuto=maxN3;
+var srcArr=ctx.vars.sourcePokemon, dstArr=ctx.vars.destPokemon;
+if(Array.isArray(srcArr)&&srcArr.length&&srcArr[0])nAuto=Math.min(nAuto, Math.floor(srcArr[0].dmg/10));
+if(Array.isArray(dstArr)&&dstArr.length&&dstArr[0])nAuto=Math.min(nAuto, Math.ceil(cpuPokeRemain(dstArr[0])/10));
+ctx.vars[step.bind]=Math.max(minN3, nAuto); return null;}
 var cands3=[]; for(var nv=minN3;nv<=maxN3;nv++)cands3.push({value:nv, label:String(nv)});
 return requestSelection(ctx,{label:'数を選ぶ（'+ctx.actionName+'）', min:1, max:1,
 candidates:cands3,
@@ -1400,6 +1673,7 @@ if(cnt2>0)ctx.stack.push({steps:step.steps||[], i:0, kind:'repeat', data:{left:c
 return null;
 }
 case 'optional':{
+if(cpuDeclineOptional(ctx, step))return null;
 ctx.stack.push({steps:step.steps||[], i:0, kind:'optional'});
 ctx.optionalDepth++;
 return null;
@@ -1561,8 +1835,21 @@ addLog(playerKey,(playerKey==='cpu'?'相手':'自分')+' 特性「'+ab.name+'」
 runCatalogProgram({actorKey:playerKey, actionId:ab.id, actionName:ab.name, sourcePoke:p}, ab.effectProgram.steps, function(){
 var sd=sideOfKey(S,playerKey);
 if(sd&&!sd.active&&sd.bench.length){
+if(humanOperates(playerKey)){
 setPending({kind:'promote', responder:playerKey, sideKey:playerKey, min:1, max:1,
 candidates:sd.bench.map(function(bp,i){return{value:i, benchIndex:i, label:bp.name}})});
+}else{
+/* CPU側は繰り上げも自動で決める（残りHPとワザ使用可否で選ぶ）。
+   人間向けの選択待ちをCPU側に残すと番が進まなくなるため */
+var bestIx=0, bestScore=-1e9;
+sd.bench.forEach(function(bp,i){
+var sc=cpuPokeRemain(bp)+(cpuAttackDeficit(bp).deficit===0?200:0);
+if(sc>bestScore){bestScore=sc; bestIx=i;}
+});
+var promoted=sd.bench.splice(bestIx,1)[0];
+sd.active=promoted;
+addLog(playerKey,(playerKey==='cpu'?'相手':'自分')+' ベンチから '+promoted.name+' をバトル場に出した','public');
+}
 }
 renderAll();
 if(typeof updateStuck==='function')updateStuck();
@@ -1619,15 +1906,22 @@ detectNewPokes(before,'you').forEach(function(p){ catalogOnPlay('you', p);});
 }
 return r;
 };
-var __origExecCpuMove=execCpuMove;
-window.execCpuMove=function(mv){
-var before=snapshotPokeNames('cpu');
-var r=__origExecCpuMove(mv);
+/* 自動実行（CPU／自己対戦の自動側）で場に出たポケモンの on_play 特性を接続する。
+   検出は execAutoMove の1か所だけに置き、execCpuMove 経由でも二重発動しない */
+if(typeof execAutoMove==='function'){
+var __origExecAutoMove=execAutoMove;
+window.execAutoMove=function(mv){
+var sideKey=(mv&&mv.player)||'cpu';
+var before=snapshotPokeNames(sideKey);
+var r=__origExecAutoMove(mv);
 if(mv&&(mv.type==='playBasic'||mv.type==='evolve')){
-detectNewPokes(before,'cpu').forEach(function(p){ catalogOnPlay('cpu', p);});
+detectNewPokes(before,sideKey).forEach(function(p){ catalogOnPlay(sideKey, p);});
 }
 return r;
 };
+}
+var __origExecCpuMove=execCpuMove;
+window.execCpuMove=function(mv){ return execAutoMove(mv); };
 /* ================= ワザの解決段階の分割（beforeDamage / insteadOfDamage） =================
    設計書 5.4: ステップに phase: "beforeDamage" を明示したものはダメージ適用の前に、
    phase: "insteadOfDamage" を明示したものはダメージの代わりに処理する。
@@ -2039,6 +2333,24 @@ function evalDeclaration(state, playerKey, d, selfCardName){
         case 'eq': return l===r;
       }
       return false;
+    }
+    case 'attachedEnergy':{
+      /* 場のポケモンについているエネルギーの条件（アドレナブレイン等） */
+      var sideAE=sideOfKey(state, playerKey);
+      if(!sideAE)return false;
+      var typesAE=((d.filter&&d.filter.types)||[]).map(catType);
+      var countAE=0;
+      sidePokesArr(sideAE).forEach(function(p){
+        normalizeAttachedEnergies(p).forEach(function(e){
+          if(!typesAE.length||typesAE.indexOf(e.type)>=0)countAE++;
+        });
+      });
+      return countAE>=(d.atLeast||1);
+    }
+    case 'zoneIs':{
+      /* 発生源ポケモンのゾーン条件。legalMoves 経由では発生源を特定できないため、
+         ここでは満たすものとして扱い、実際のゾーン判定は特性側の処理に委ねる */
+      return true;
     }
     case 'pokemonKoedOnOpponentPrevTurn':{
       /* 前の相手の番に owner 側（省略時は自分）のポケモンがきぜつしたか。
