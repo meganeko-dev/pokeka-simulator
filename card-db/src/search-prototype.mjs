@@ -21,6 +21,7 @@ export function matchesFilter(card, filter) {
   if (filter.isPokemonEx !== undefined && Boolean(card.isPokemonEx) !== filter.isPokemonEx) return false;
   if (filter.isBasicPokemon !== undefined && Boolean(card.isBasicPokemon) !== filter.isBasicPokemon) return false;
   if (filter.name !== undefined && card.name !== filter.name) return false;
+  if (filter.hpAtMost !== undefined && !(card.category === "pokemon" && typeof card.hp === "number" && card.hp <= filter.hpAtMost)) return false;
   if (filter.types !== undefined && !filter.types.some((t) => (card.types ?? []).includes(t))) return false;
   if (filter.and !== undefined && !filter.and.every((f) => matchesFilter(card, f))) return false;
   if (filter.or !== undefined && !filter.or.some((f) => matchesFilter(card, f))) return false;

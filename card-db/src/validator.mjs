@@ -110,6 +110,7 @@ const FILTER_KEYS = new Set([
   "hasDamage",
   "notSelf",
   "excludeSourceCard",
+  "hpAtMost",
   "and",
   "or",
   "not",
@@ -240,6 +241,10 @@ export function validateFilterExpr(filter, path = "filter") {
     if (filter[key] !== undefined && typeof filter[key] !== "boolean") {
       addError(errors, `${path}.${key}`, "filter-boolean", `filter.${key} は真偽値でなければならない`);
     }
+  }
+  // hpAtMost（2026-12-13 追加。修正依頼1）: 印刷されたHPがこの値以下のポケモンに絞る（例: なかよしポフィン「HPが70以下」）。
+  if (filter.hpAtMost !== undefined && !(Number.isInteger(filter.hpAtMost) && filter.hpAtMost > 0)) {
+    addError(errors, `${path}.hpAtMost`, "filter-hp-at-most", "filter.hpAtMost は正の整数でなければならない");
   }
   // hasCondition（v1.2.7で追加）: その特殊状態になっているポケモンに絞る。
   // 特殊状態名1つ、または名前の配列（いずれか1つでもなっていれば一致）。
@@ -818,6 +823,11 @@ function validateStep(step, path, context, errors) {
           "search-deck-requirement",
           "count が upTo の searchDeck は selectionRequirement: \"optional\" でなければならない",
         );
+      }
+      // limitToBenchSpace（2026-12-13 追加。修正依頼1）: 選べる上限を自分のベンチの空きの数までにする
+      // （山札からベンチに出すサーチ。例: なかよしポフィン）。
+      if (step.limitToBenchSpace !== undefined && typeof step.limitToBenchSpace !== "boolean") {
+        addError(errors, `${path}.limitToBenchSpace`, "search-deck-limit-bench", "searchDeck.limitToBenchSpace は真偽値でなければならない");
       }
       // excludeTypesOf（v1.2.9）: 先行ステップで束縛したカードIDリストへの参照。
       // そのリストのカードとタイプが重なる候補を探索候補から除外する（例: アカマツ）。

@@ -268,7 +268,7 @@ test("非公開情報（相手の手札・山札の順番・裏向きのサイ�
   assert.ok(compared >= 5, "比べられた場面が少なすぎる: " + compared);
 });
 
-test("マイティチェンジは、使う前に実際の山札の中身を見ない（既知の非公開情報の漏れ）", { todo: "既知の漏れ（js/catalog-engine.js のマイティチェンジのCPU判断）。別の作業単位で直す" }, () => {
+test("マイティチェンジは、使う前に実際の山札の中身を見ない（修正依頼1で修正。動作のテストは fix-request-1.test.mjs）", () => {
   const src = fs.readFileSync(path.join(ROOT, "js/catalog-engine.js"), "utf8");
   assert.ok(!/sd\.deck\.some\(function\(c\)\{return c\.name==='イルカマンex'\}\)/.test(src), "CPU判断が実際の山札を見ている");
 });

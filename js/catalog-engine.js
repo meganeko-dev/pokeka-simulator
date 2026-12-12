@@ -997,6 +997,10 @@ function cardMatchesFilter(card, filter){
     else if(key==='isPokemonEx'){ if(!!(def&&def.isPokemonEx)!==v)return false; }
     else if(key==='isTerastal'){ var tt=!!(def&&def.isTerastal); if(!tt){ var pke=(typeof pk==='function')?pk(card.name):null; tt=!!(pke&&pke.terastal); } if(tt!==v)return false; }
     else if(key==='isBasicPokemon'){ if(isBasicPokemon(card.name)!==v)return false; }
+    else if(key==='hpAtMost'){ /* 印刷されたHPの上限（なかよしポフィン「HPが70以下」）。ポケモン以外は一致しない */
+      var hpd=(def&&def.category==='pokemon'&&def.hp!=null)?def.hp:null;
+      if(hpd==null){ var pkh=(card.kind==='pokemon'&&typeof pk==='function')?pk(card.name):null; hpd=pkh&&pkh.hp?pkh.hp:null; }
+      if(hpd==null||hpd>v)return false; }
     else if(key==='and'){ if(!v.every(function(f){return cardMatchesFilter(card,f)}))return false; }
     else if(key==='or'){ if(!v.some(function(f){return cardMatchesFilter(card,f)}))return false; }
     else if(key==='not'){ if(cardMatchesFilter(card,v))return false; }
@@ -1020,6 +1024,7 @@ function pokeMatchesFilterImpl(p, filter, effectiveTypes){
     else if(key==='or'){ if(!v.some(function(f){return pokeMatchesFilterImpl(p,f,effectiveTypes)}))return false; }
     else if(key==='types'){ var ts=effectiveTypes?pokeTypesIn(S,p):(def?def.types.map(catType):[pk(p.name).type]); if(!v.map(catType).some(function(t){return ts.indexOf(t)>=0}))return false; }
     else if(key==='isBasicPokemon'){ if(isBasicPokemon(p.name)!==v)return false; }
+    else if(key==='hpAtMost'){ var hpp=(def&&def.hp!=null)?def.hp:(pk(p.name).hp||p.hp); if(hpp>v)return false; } /* 印刷されたHP */
     else if(key==='minAttachedEnergy'){ if(p.energies.length<v)return false; }
     else if(key==='stage'){ var st=!def||def.stage==='basic'?'basic':def.stage; if(st!==v)return false; }
     else if(key==='not'){ if(pokeMatchesFilterImpl(p,v,effectiveTypes))return false; }
@@ -1167,7 +1172,7 @@ function confirmCatDlg(){
    (2) renderAll ラッパでのバトルポケモンの遷移検出（にげる等の本体経路）
    の2系統で行い、処理は安全な時点（選択待ちもプログラム実行中もなく、
    セットアップ完了後）でキューから行う。任意使用のため、人間には
-   「使う／使わない」の選択を提示し、CPU は山札に対象がいれば使う。
+   「使う／使わない」の選択を提示し、CPU は誘発したら常に使う（山札に対象が残っているかは知り得ないので見ない。修正依頼1）。
    使用回数は usage_limit（ターン／発生源個体で1回）を本体の
    abilityUsed フラグで判定する（実際に使ったときだけ立てる）。 */
 var mcQueue=[], mcPrevActive={you:null,cpu:null}, mcSkipPoke=null, mcSkipNewActive=null;
@@ -1200,6 +1205,7 @@ function processMightyChangeQueue(){
         spec:{onPick:function(sel){
           if(sel.indexOf('__mc_use__')>=0){
             item.poke.abilityUsed=true;
+            clog(sideLabel(item.sideKey)+' 特性「'+ab.name+'」（'+item.poke.name+'）を使った');
             runCatalogProgram({actorKey:item.sideKey, actionId:ab.id, actionName:ab.name, sourcePoke:item.poke, mcConditions:item.conditions},
               ab.effectProgram.steps, function(){ renderAll(); processMightyChangeQueue(); });
           }
@@ -1207,12 +1213,12 @@ function processMightyChangeQueue(){
       renderAll();
       return;
     }
-    /* CPU: 山札にイルカマンexがいれば使う */
-    if(sd.deck.some(function(c){return c.name==='イルカマンex'})){
-      item.poke.abilityUsed=true;
-      runCatalogProgram({actorKey:item.sideKey, actionId:ab.id, actionName:ab.name, sourcePoke:item.poke, mcConditions:item.conditions},
-        ab.effectProgram.steps, function(){ renderAll(); processMightyChangeQueue(); });
-    }
+    /* CPU: 誘発したら常に使う（修正依頼1）。山札にイルカマンexが残っているかは知り得ない情報なので見ない。
+       山札に無ければ、山札を確認して切るだけで入れ替えは起きない（不発） */
+    item.poke.abilityUsed=true;
+    clog(sideLabel(item.sideKey)+' 特性「'+ab.name+'」（'+item.poke.name+'）を使った'); /* 不発でも使ったことは公開される */
+    runCatalogProgram({actorKey:item.sideKey, actionId:ab.id, actionName:ab.name, sourcePoke:item.poke, mcConditions:item.conditions},
+      ab.effectProgram.steps, function(){ renderAll(); processMightyChangeQueue(); });
     return;
   }
 }
@@ -1529,9 +1535,13 @@ function cpuCardUseScore(ctx, card){
   }
   return score;
 }
+/* 同点の候補はカード名順で決める（修正依頼1）。候補の並びは山札サーチでは山札の順序そのものなので、
+   並び順で決めると山札の順序（知り得ない情報）に弱く依存する。名前の無い候補（場のポケモンの参照など）と
+   同名どうしは、元の並び（場の並びは公開情報）のまま */
+function cpuTieName(it){ return (it&&typeof it.name==='string')?it.name:''; }
 function cpuSortByScore(ctx, items, scoreFn){
-  return items.map(function(it,i){return {it:it, i:i, s:scoreFn(it)}})
-    .sort(function(a,b){return (b.s-a.s)||(a.i-b.i)})
+  return items.map(function(it,i){return {it:it, i:i, s:scoreFn(it), n:cpuTieName(it)}})
+    .sort(function(a,b){return (b.s-a.s)||(a.n<b.n?-1:a.n>b.n?1:0)||(a.i-b.i)})
     .map(function(x){return x.it});
 }
 /* 付着エネルギーを手放す優先度（高いほど先に選ぶ）:
@@ -1750,6 +1760,10 @@ return !exclTypes[t];
 });
 }
 var maxN=Math.min(countVal(step.count)===Infinity?pool.length:countVal(step.count), pool.length);
+if(step.limitToBenchSpace){ /* 山札からベンチに出すサーチ: ベンチの空きより多くは選べない（なかよしポフィン） */
+var space=Math.max(0, window.catalogBenchLimit(S, ctx.actorKey)-side.bench.length);
+maxN=Math.min(maxN, space);
+}
 if(!pool.length||maxN<=0){ if(step.bind)ctx.vars[step.bind]=[]; return null;}
 var minN=(step.count.kind==='fixed'&&step.selectionRequirement!=='optional')?maxN:0;
 return requestSelection(ctx,{label:'山札から選ぶ（'+ctx.actionName+'）', min:minN, max:maxN,

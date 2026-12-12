@@ -1732,10 +1732,10 @@
    "implementationStatus": "draft",
    "fieldStatus": {
     "subCategory": "confirmed",
-    "officialText": "app-recorded-summary",
+    "officialText": "confirmed-official",
     "effect": "draft"
    },
-   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。 公式サイト（pokemon-card.com）のカード検索の文面と照合（2026-12-13、docs/card-official-verification-8-2026-12-13.md）。",
    "actions": [
     "cyrano#a1"
    ],
@@ -1765,10 +1765,10 @@
    "implementationStatus": "draft",
    "fieldStatus": {
     "subCategory": "confirmed",
-    "officialText": "app-recorded-summary",
+    "officialText": "confirmed-official",
     "effect": "draft"
    },
-   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。 公式サイト（pokemon-card.com）のカード検索の文面と照合（2026-12-13、docs/card-official-verification-8-2026-12-13.md）。",
    "actions": [
     "bosss-orders#a1"
    ],
@@ -1847,10 +1847,10 @@
    "implementationStatus": "draft",
    "fieldStatus": {
     "subCategory": "confirmed",
-    "officialText": "app-recorded-summary",
+    "officialText": "confirmed-official",
     "effect": "draft"
    },
-   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。 公式サイト（pokemon-card.com）のカード検索の文面と照合（2026-12-13、docs/card-official-verification-8-2026-12-13.md）。",
    "actions": [
     "ultra-ball#a1"
    ],
@@ -2156,10 +2156,10 @@
    "implementationStatus": "draft",
    "fieldStatus": {
     "subCategory": "confirmed",
-    "officialText": "app-recorded-summary",
+    "officialText": "confirmed-official",
     "effect": "draft"
    },
-   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。 公式サイト（pokemon-card.com）のカード検索の文面と照合（2026-12-13、docs/card-official-verification-8-2026-12-13.md）。",
    "actions": [
     "buddy-buddy-poffin#a1"
    ],
@@ -2700,10 +2700,10 @@
    "implementationStatus": "draft",
    "fieldStatus": {
     "subCategory": "confirmed",
-    "officialText": "app-recorded-summary",
+    "officialText": "confirmed-official",
     "effect": "draft"
    },
-   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。 公式サイト（pokemon-card.com）のカード検索の文面と照合（2026-12-13、docs/card-official-verification-8-2026-12-13.md）。",
    "actions": [
     "judge#a1"
    ],
@@ -6715,8 +6715,8 @@
    "sortOrder": 1,
    "kind": "trainer_effect",
    "name": null,
-   "officialText": "サポート：自分の山札からexポケモンを3枚まで選び、手札に加える。その後、山札を切る",
-   "officialTextStatus": "app-recorded-summary",
+   "officialText": "自分の山札から「ポケモンex」を3枚まで選び、相手に見せて、手札に加える。そして山札を切る。",
+   "officialTextStatus": "verified-official",
    "trigger": {
     "type": "played_from_hand",
     "window": "immediate"
@@ -6755,7 +6755,7 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "設計書8.3と同一形。"
+   "sourceNote": "設計書8.3と同一形。 公式サイト（pokemon-card.com）のカード検索の文面と照合（2026-12-13、docs/card-official-verification-8-2026-12-13.md）。旧文面はアプリ内の要約（「サポート：自分の山札からexポケモンを3枚まで選び、手札に加える。その後、山札を切る」）。"
   },
   {
    "id": "bosss-orders#a1",
@@ -6764,8 +6764,8 @@
    "sortOrder": 1,
    "kind": "trainer_effect",
    "name": null,
-   "officialText": "サポート：相手のベンチポケモンを1匹選び、バトル場と入れ替える",
-   "officialTextStatus": "app-recorded-summary",
+   "officialText": "相手のベンチポケモンを1匹選び、バトルポケモンと入れ替える。",
+   "officialTextStatus": "verified-official",
    "trigger": {
     "type": "played_from_hand",
     "window": "immediate"
@@ -6794,7 +6794,15 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "アプリ文面準拠。"
+   "sourceNote": "アプリ文面準拠。 公式サイト（pokemon-card.com）のカード検索の文面と照合（2026-12-13、docs/card-official-verification-8-2026-12-13.md）。旧文面はアプリ内の要約（「サポート：相手のベンチポケモンを1匹選び、バトル場と入れ替える」）。 2026-12-13: 相手のベンチにポケモンがいないときは使えないため、宣言要件（declaration: 相手のベンチに1匹以上）を追加した。それまでは相手のベンチが空でも宣言でき、効果は候補なしで飛ばされていた（修正依頼1）。",
+   "declaration": {
+    "kind": "exists",
+    "target": {
+     "owner": "opponent",
+     "selection": "auto",
+     "zone": "bench"
+    }
+   }
   },
   {
    "id": "cryptomaniacs-deciphering#a1",
@@ -6844,8 +6852,8 @@
    "sortOrder": 1,
    "kind": "trainer_effect",
    "name": null,
-   "officialText": "グッズ：手札を2枚トラッシュし、ポケモンを1匹手札に加える",
-   "officialTextStatus": "app-recorded-summary",
+   "officialText": "このカードは、自分の手札を2枚トラッシュしなければ使えない。自分の山札からポケモンを1枚選び、相手に見せて、手札に加える。そして山札を切る。",
+   "officialTextStatus": "verified-official",
    "trigger": {
     "type": "played_from_hand",
     "window": "immediate"
@@ -6894,7 +6902,7 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "設計書8.2と同一形。コストは宣言時コストとして分離。"
+   "sourceNote": "設計書8.2と同一形。コストは宣言時コストとして分離。 公式サイト（pokemon-card.com）のカード検索の文面と照合（2026-12-13、docs/card-official-verification-8-2026-12-13.md）。旧文面はアプリ内の要約（「グッズ：手札を2枚トラッシュし、ポケモンを1匹手札に加える」）。"
   },
   {
    "id": "energy-switch#a1",
@@ -7293,8 +7301,8 @@
    "sortOrder": 1,
    "kind": "trainer_effect",
    "name": null,
-   "officialText": "グッズ：HP70以下のたねポケモンを2匹までベンチに出す",
-   "officialTextStatus": "app-recorded-summary",
+   "officialText": "自分の山札から、HPが「70」以下のたねポケモンを2枚まで選び、ベンチに出す。そして山札を切る。",
+   "officialTextStatus": "verified-official",
    "trigger": {
     "type": "played_from_hand",
     "window": "immediate"
@@ -7312,10 +7320,12 @@
       },
       "filter": {
        "category": "pokemon",
-       "isBasicPokemon": true
+       "isBasicPokemon": true,
+       "hpAtMost": 70
       },
       "selectionRequirement": "optional",
-      "skipIfNoCandidates": false
+      "skipIfNoCandidates": false,
+      "limitToBenchSpace": true
      },
      {
       "op": "moveCards",
@@ -7329,7 +7339,7 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "HP70以下の条件は FilterExpr に HP 条件が無く未表現。ベンチ上限との整合はエンジン側の残課題。"
+   "sourceNote": "2026-12-13: HP70以下の条件を FilterExpr の hpAtMost（印刷されたHPの上限）で表した。ベンチの空きより多くは選べないよう、searchDeck に limitToBenchSpace を付けた（修正依頼1、docs/cpu-fix-request-1-2026-12-13.md）。 公式サイト（pokemon-card.com）のカード検索の文面と照合（2026-12-13、docs/card-official-verification-8-2026-12-13.md）。旧文面はアプリ内の要約（「グッズ：HP70以下のたねポケモンを2匹までベンチに出す」）。"
   },
   {
    "id": "switch#a1",
@@ -7988,8 +7998,8 @@
    "sortOrder": 1,
    "kind": "trainer_effect",
    "name": null,
-   "officialText": "サポート：おたがいの手札を山札に戻し、自分は4枚、相手は4枚引く",
-   "officialTextStatus": "app-recorded-summary",
+   "officialText": "おたがいのプレイヤーは、それぞれ手札をすべて山札にもどして切る。その後、それぞれ山札を4枚引く。",
+   "officialTextStatus": "verified-official",
    "trigger": {
     "type": "played_from_hand",
     "window": "immediate"
@@ -8042,7 +8052,7 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "アプリ文面準拠。相手側の moveCards/draw への owner 指定はエンジン接続時に確定する。"
+   "sourceNote": "アプリ文面準拠。相手側の moveCards/draw への owner 指定はエンジン接続時に確定する。 公式サイト（pokemon-card.com）のカード検索の文面と照合（2026-12-13、docs/card-official-verification-8-2026-12-13.md）。旧文面はアプリ内の要約（「サポート：おたがいの手札を山札に戻し、自分は4枚、相手は4枚引く」）。"
   },
   {
    "id": "counter-catcher#a1",
