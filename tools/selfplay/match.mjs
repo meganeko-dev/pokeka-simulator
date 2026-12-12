@@ -136,10 +136,10 @@ export function playMatch(cfg) {
   };
 
   const startSegment = (segSeed, k) => {
-    setNewGameSeed(ctrl, segSeed);
+    const engineSeed = setNewGameSeed(ctrl, segSeed);
     win.newGame();
     const setup = runSetup(win, ctrl, cfg.first || null);
-    seg = { index: k, seed: segSeed, matchPhase: win.S.matchPhase, ...setup, turns: 0, prizeLog: [], result: null };
+    seg = { index: k, seed: segSeed, engineSeed, matchPhase: win.S.matchPhase, ...setup, turns: 0, prizeLog: [], result: null };
     out.segments.push(seg);
   };
 

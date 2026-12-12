@@ -27,7 +27,7 @@ node tools/selfplay/run.mjs --compare selfplay-results/x/games.jsonl selfplay-re
 | `--games N` | 入れ替えなしで回す試合数（`--pairs` と同時には使えない） |
 | `--swap side\|first\|both` | 1組の作り方。`side`＝担当側だけ入れ替えた2試合、`first`＝先攻後攻だけ入れ替えた2試合、`both`＝4通り（既定） |
 | `--first you\|cpu` | 先攻を固定する（コインは投げたうえで上書き）。`--swap first` / `both` とは同時に使えない |
-| `--seed-start` / `--seed-end` | シードの範囲（必須。11〜900,000,010）。組ごとに1つ使う。用途ごとの範囲と使用済みの範囲は `docs/experiments/ledger.md` |
+| `--seed-start` / `--seed-end` | シードの範囲（必須。11〜900,000,010）。組ごとに1つ使う。エンジンには混ぜたシード（`engineSeedOf`、`meta.json` の `seedMapping`）を渡す。連番のまま渡すと you 側の初手が偏るため（作業ログ第8節）。用途ごとの範囲と使用済みの範囲は `docs/experiments/ledger.md` |
 | `--policy-a` / `--policy-b` | 方針のID（`tools/selfplay/policies/<ID>.json`）。今は `baseline` だけ |
 | `--lookahead-a` / `--lookahead-b` | 先読みの `on` / `off`（既定は on） |
 | `--lookahead-config` | 先読みのサンプル数・マージン（両側共通）。既定は `policies/lookahead-default.json` |

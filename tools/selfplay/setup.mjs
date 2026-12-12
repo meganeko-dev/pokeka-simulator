@@ -29,11 +29,30 @@ window.__spPlaceLikeCpu=function(key){
 };
 `;
 
-/** newGame の式 (Date.now() % 900000000) + floor(Math.random()*99999) + 11 で seed になるよう差し替える */
+/**
+ * 実験のシード → エンジンに渡すシード。
+ * エンジンの乱数は32ビットの線形合同法（index.html の rng）で、シードをそのまま状態にする。
+ * 連番のシード（10000, 10001, …）をそのまま渡すと最初の乱数がほとんど変わらず（1つ違うと約0.0004）、
+ * 最初にシャッフルされる you 側の山札の上のほう（初手になる）が試合をまたいで偏る。
+ * ゲートBのあとの調査で、これが担当側による偏りの原因だった（docs/selfplay-cli-worklog-2026-12-13.md 第8節）。
+ * そこで、実験のシードを混ぜてから（murmur3 の最後の混ぜ方）エンジンのシードにする。
+ */
+export const SEED_MAPPING = "mix32-v1";
+export function engineSeedOf(seed) {
+  let h = seed >>> 0;
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b) >>> 0;
+  h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35) >>> 0;
+  h ^= h >>> 16;
+  return 11 + ((h >>> 0) % 900000000); // 最後の ^= は符号付きになるので、符号なしに戻してから割る
+}
+
+/** newGame の式 (Date.now() % 900000000) + floor(Math.random()*99999) + 11 で、エンジンのシードが engineSeedOf(seed) になるよう差し替える。エンジンのシードを返す */
 export function setNewGameSeed(ctrl, seed) {
   if (!(seed >= 11 && seed <= 900000010)) throw new Error(`シードは 11〜900,000,010 の範囲で指定する: ${seed}`);
-  ctrl.now = () => seed - 11;
+  const engineSeed = engineSeedOf(seed);
+  ctrl.now = () => engineSeed - 11;
   ctrl.random = () => 0;
+  return engineSeed;
 }
 
 export function tiebreakSeed(seed, k) {

@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { loadSources, createEngine, runIn, repoRoot } from "../../tools/selfplay/engine-host.mjs";
 import { playMatch, WRAPPERS } from "../../tools/selfplay/match.mjs";
-import { installSetupHelpers, runSetup, setNewGameSeed, tiebreakSeed } from "../../tools/selfplay/setup.mjs";
+import { installSetupHelpers, runSetup, setNewGameSeed, tiebreakSeed, engineSeedOf } from "../../tools/selfplay/setup.mjs";
 
 const ROOT = repoRoot();
 const loaded = loadSources(ROOT);
@@ -271,4 +271,18 @@ test("非公開情報（相手の手札・山札の順番・裏向きのサイ�
 test("マイティチェンジは、使う前に実際の山札の中身を見ない（既知の非公開情報の漏れ）", { todo: "既知の漏れ（js/catalog-engine.js のマイティチェンジのCPU判断）。別の作業単位で直す" }, () => {
   const src = fs.readFileSync(path.join(ROOT, "js/catalog-engine.js"), "utf8");
   assert.ok(!/sd\.deck\.some\(function\(c\)\{return c\.name==='イルカマンex'\}\)/.test(src), "CPU判断が実際の山札を見ている");
+});
+
+test("連番の実験シードでも、エンジンの最初の乱数が試合をまたいで偏らない（担当側の偏りの原因の再発防止）", () => {
+  // index.html の rng と同じ線形合同法の最初の値
+  const first = (seed) => ((Math.imul(seed >>> 0, 1664525) + 1013904223) >>> 0) / 4294967296;
+  for (const start of [10000, 20000, 500000]) {
+    const raw = [], mixed = [];
+    for (let s = start; s < start + 25; s++) { raw.push(first(s)); mixed.push(first(engineSeedOf(s))); }
+    const span = (a) => Math.max(...a) - Math.min(...a);
+    const buckets = new Set(mixed.map((v) => Math.floor(v * 10))).size;
+    if (start === 10000) assert.ok(span(raw) < 0.02, "混ぜないと最初の乱数がほぼ同じ（前提の確認）");
+    assert.ok(buckets >= 6, `混ぜたあとの最初の乱数が十分に散らばる（10区間中 ${buckets}）`);
+  }
+  for (let s = 11; s < 5000; s += 97) { const e = engineSeedOf(s); assert.ok(e >= 11 && e <= 900000010); }
 });

@@ -12,8 +12,9 @@ import { Worker } from "node:worker_threads";
 import { loadSources, gitInfo, repoRoot, sha256 } from "./engine-host.mjs";
 import { playMatch, DEFAULT_LIMITS } from "./match.mjs";
 import { summarize, pairedDiff } from "./stats.mjs";
+import { SEED_MAPPING } from "./setup.mjs";
 
-export const CLI_VERSION = "1.0.0";
+export const CLI_VERSION = "1.1.0"; // 1.1.0: 実験のシードを混ぜてからエンジンに渡す（SEED_MAPPING）
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 
 function parseArgs(argv) {
@@ -172,7 +173,7 @@ async function runExperiment(args) {
   const ready = await pool.start();
   const git = gitInfo(root);
   const meta = {
-    experimentId: expId, cliVersion: CLI_VERSION, argv: process.argv.slice(2), startedAt: new Date().toISOString(),
+    experimentId: expId, cliVersion: CLI_VERSION, seedMapping: SEED_MAPPING, argv: process.argv.slice(2), startedAt: new Date().toISOString(),
     engineCommit: git.commit, worktreeDirty: git.dirty, catalogHash: ready.catalogHash, engineSourceHash: ready.sourceHash,
     decks: { A: { id: deckA.id, version: deckA.version, fileHash: deckA.fileHash }, B: { id: deckB.id, version: deckB.version, fileHash: deckB.fileHash } },
     policies: { A: { id: policyA.id, fileHash: policyA.fileHash }, B: { id: policyB.id, fileHash: policyB.fileHash } },
@@ -255,6 +256,7 @@ async function runReplay(args) {
   if (git.commit !== meta.engineCommit) warnings.push(`エンジンのコミットが違う（記録 ${meta.engineCommit} / 今 ${git.commit}）`);
   if (loaded.sourceHash !== meta.engineSourceHash) warnings.push("エンジンのソースが記録時と違う");
   if (loaded.catalogHash !== meta.catalogHash) warnings.push("カタログのハッシュが違う");
+  if ((meta.seedMapping || "identity") !== SEED_MAPPING) warnings.push(`シードの渡し方が違う（記録 ${meta.seedMapping || "identity（1.0.0）"} / 今 ${SEED_MAPPING}）。同じ試合にはならない`);
   if (deckA.fileHash !== meta.decks.A.fileHash || deckB.fileHash !== meta.decks.B.fileHash) warnings.push("デッキファイルが記録時と違う");
   const lookCfg = meta.lookahead.config;
   if (warnings.length) {
@@ -291,6 +293,7 @@ function runCompare(args) {
     same("エンジンのソース", mx.engineSourceHash, my.engineSourceHash);
     same("カタログ", mx.catalogHash, my.catalogHash);
     same("停止条件", mx.limits, my.limits);
+    same("シードの渡し方", mx.seedMapping || "identity", my.seedMapping || "identity");
   }
   // 行ごとの対応（試合IDで突き合わせ、シード・デッキ・入れ替えの番号が同じこと）
   const byId = new Map(Y.map((r) => [r.gameId, r]));
