@@ -1615,7 +1615,7 @@ function setSetupDlgHand(names){
 /* ================= PHASE1: DECK MANAGEMENT ================= */
 var LS_KEY='pokeka_sim_phase1_v1';
 var HISTORY_LIMIT=50;
-var ACE_SPEC_NAMES=['アンフェアスタンプ','プライムキャッチャー','ヒーローマント','ポケモンキャッチャーACE'];
+var ACE_SPEC_NAMES=['アンフェアスタンプ','プライムキャッチャー','ヒーローマント','ポケモンキャッチャーACE','シークレットボックス'];
 function isBasicEnergyName(n){return /^基本.*エネルギー$/.test(n)||n==='バブル水エネルギー'}
 function isAceSpecName(n){return ACE_SPEC_NAMES.indexOf(n)>=0}
 function kindOfName(n){
@@ -2541,6 +2541,10 @@ function legalMoves(state,playerKey){
    }else{
      var extra='';
      if(c.name==='ハイパーボール'&&side.hand.length<3)extra='コストとしてトラッシュする手札が2枚必要です';
+     var hcN=window.trainerHandCostCount?window.trainerHandCostCount(normalizeCardName(c.name)):0;
+     if(!extra&&hcN>0&&side.hand.length-1<hcN)extra='コストとしてトラッシュする手札が'+hcN+'枚必要です';
+     if(!extra&&normalizeCardName(c.name)==='ふしぎなアメ'&&!rareCandyOptions(state,playerKey).length)
+       extra=side.ownTurns<=1?'最初の自分の番には使えません':'手札の2進化ポケモンへ1進化をとばして進化できる、場のたねポケモンがいません（出したばかりのポケモンには使えません）';
      push({type:'playTrainer',player:playerKey,handIndex:i,cardName:c.name,trainerKind:k,legal:myTurn&&!extra,reason:!myTurn?turnReason:extra});
    }
  });
@@ -2609,7 +2613,7 @@ function execAutoMove(move){
    else{c.bench.push(mkPoke(card.name,c.ownTurns));addLog(sideKey,who+' ベンチに '+card.name+' を出した')}
    /* パオジアン「ゆきにしずめる」: 自分側は本体 doAction の組込み処理と等価のため
       自動実行でもここで処理する（相手側はカタログの on_play 接続が処理する） */
-   if(card.name==='パオジアン'&&sideKey==='you'&&S.stadium){addLog(sideKey,who+' パオジアンの特性：スタジアム「'+S.stadium+'」をトラッシュ');S.stadium=null;S.stadiumOwner=null;S.stadiumOwner=null}
+   if(card.name==='パオジアン'&&sideKey==='you'&&S.stadium){addLog(sideKey,who+' パオジアンの特性：スタジアム「'+S.stadium+'」をトラッシュ');trashStadiumToOwner()}
    return;
  }
  if(move.type==='evolve'){
@@ -2632,7 +2636,7 @@ function execAutoMove(move){
  }
  if(move.type==='playTrainer'){
    pushUndo(); var tc=c.hand.splice(move.handIndex,1)[0]; if(!tc)return; var k=cardKind(tc);
-   if(k==='stadium'){ if(S.stadium)addLog('sys','スタジアム「'+S.stadium+'」をトラッシュ'); S.stadium=tc.name; S.stadiumOwner=sideKey; c.stadiumUsed=true; c.trash.push(tc); addLog(sideKey,who+' スタジアム「'+tc.name+'」を出した'); return; }
+   if(k==='stadium'){ if(S.stadium){ addLog('sys','スタジアム「'+S.stadium+'」をトラッシュ'); trashStadiumToOwner(); } S.stadium=tc.name; S.stadiumOwner=sideKey; c.stadiumUsed=true; addLog(sideKey,who+' スタジアム「'+tc.name+'」を出した'); return; }
    c.trash.push(tc); if(k==='supporter')c.supporterUsed=true;
    addLog(sideKey,who+' '+tc.name+' を使った');
    __autoTrainerSide=sideKey;
@@ -2711,6 +2715,26 @@ function completePending(selection){
    if(S.koQueue.length)S.koQueue[0].promoted=true;
    clearPending(); renderAll(); resumeKOQueue(); return;
  }
+ if(p.kind==='costDiscard'&&p.purpose==='catalogCost'){
+   var ccIdx=(selection||[]).map(function(x){return typeof x==='number'?x:(x&&x.value)});
+   var ccName=p.cardName, ccWho=p.responder;
+   clearPending();
+   if(window.catalogPayHandCostAndRun)window.catalogPayHandCostAndRun(ccName,ccWho,ccIdx);
+   renderAll(); return;
+ }
+ if(p.kind==='searchSelect'&&p.purpose==='rareCandyCard'){
+   var rcName=(selection||[])[0]; if(rcName&&typeof rcName==='object')rcName=rcName.value;
+   var rcT=(p.options||[]).filter(function(o){return o.cardName===rcName});
+   if(!rcT.length){ clearPending(); renderAll(); return; }
+   setPending({kind:'searchSelect',purpose:'rareCandyTarget',responder:p.responder,min:1,max:1,options:rcT,
+     candidates:rcT.map(function(o,i){return {value:i,label:o.targetName,note:(o.zone==='active'?'バトル場':'ベンチ'+(o.idx+1))}})});
+   renderAll(); return;
+ }
+ if(p.kind==='searchSelect'&&p.purpose==='rareCandyTarget'){
+   var rcI=(selection||[])[0]; if(rcI&&typeof rcI==='object')rcI=rcI.value;
+   var rcO=(p.options||[])[rcI]; var rcWho=p.responder;
+   clearPending(); if(rcO)doRareCandy(rcWho,rcO); renderAll(); return;
+ }
  if(p.kind==='costDiscard'&&p.purpose==='hyperBall'){
    var idxs=(selection||[]).slice().sort(function(a,b){return b-a});
    var hbNames=[];
@@ -2760,7 +2784,7 @@ function processKOQueue(context){
       未処理なのに active が無い場合だけキューから落とす */
    if(!item.discarded&&!ko){ S.koQueue.shift(); continue; }
    if(!item.discarded){
-     item.discarded=true; item.koName=ko.name; item.prizeCount=Math.min(prizeValueOf(ko.name),taker.prizes.length);
+     item.discarded=true; item.koName=ko.name; item.prizeCount=Math.min(window.catalogPrizesForKO?window.catalogPrizesForKO(ko,item.cause):prizeValueOf(ko.name),taker.prizes.length);
      koSide.trash.push({name:ko.name,kind:'pokemon'});
      ko.energies.forEach(function(e){ koSide.trash.push({name:attachedEnergyName(e),kind:'energy'}); });
      if(ko.tool)koSide.trash.push({name:ko.tool.name,kind:'trainer'});
@@ -2846,7 +2870,9 @@ function buildPendingDlg(){
 function pendingDlgTitle(p){
  if(p.kind==='prize')return 'サイドを取る：位置を選ぶ（'+(p.koName||'')+' のきぜつ）';
  if(p.kind==='promote')return 'バトル場に出すポケモンを選ぶ';
- if(p.kind==='costDiscard')return 'コスト：トラッシュする手札を選ぶ';
+ if(p.kind==='costDiscard')return 'コスト：トラッシュする手札を選ぶ'+(p.cardName?'（'+p.cardName+'）':'');
+ if(p.kind==='searchSelect'&&p.purpose==='rareCandyCard')return 'ふしぎなアメ：進化させる2進化ポケモンを選ぶ';
+ if(p.kind==='searchSelect'&&p.purpose==='rareCandyTarget')return 'ふしぎなアメ：進化させるたねポケモンを選ぶ';
  if(p.kind==='searchSelect')return p.purpose==='hyperBall'?'ハイパーボール：山札からポケモンを選ぶ':'カードを選ぶ';
  return '選択してください';
 }
@@ -3250,7 +3276,7 @@ function doAction(act){
    y.hand.splice(selHand,1);
    if(!y.active){y.active=mkPoke(c.name,y.ownTurns);addLog('you','自分 バトル場に '+c.name+' を出した')}
    else{y.bench.push(mkPoke(c.name,y.ownTurns));addLog('you','自分 ベンチに '+c.name+' を出した')}
-   if(c.name==='パオジアン'&&S.stadium){addLog('you','自分 パオジアンの特性：スタジアム「'+S.stadium+'」をトラッシュ');S.stadium=null;S.stadiumOwner=null;S.stadiumOwner=null}
+   if(c.name==='パオジアン'&&S.stadium){addLog('you','自分 パオジアンの特性：スタジアム「'+S.stadium+'」をトラッシュ');trashStadiumToOwner()}
    selHand=-1;renderAll();updateStuck();return;
  }
  if(act==='evolve'){
@@ -3270,7 +3296,7 @@ function doAction(act){
  if(act==='stadium'){
    if(y.stadiumUsed){toast('スタジアムは1ターンに1枚まで');return}
    pushUndo();
-   y.hand.splice(selHand,1); if(S.stadium)addLog('sys','スタジアム「'+S.stadium+'」をトラッシュ');
+   y.hand.splice(selHand,1); if(S.stadium){ addLog('sys','スタジアム「'+S.stadium+'」をトラッシュ'); trashStadiumToOwner(); }
    S.stadium=c.name; S.stadiumOwner='you'; y.stadiumUsed=true; addLog('you','自分 スタジアム「'+c.name+'」を出した'); selHand=-1;renderAll();return;
  }
  if(act==='trainer'){
@@ -3293,7 +3319,58 @@ function attachTo(el){
 function drawCards(side,who,n,why){
  for(var i=0;i<n;i++){ if(!side.deck.length){addLog('sys',who+' 山札切れ');break} var c=side.deck.pop(); side.hand.push(c); addLog('draw',who+' ドロー（'+(why||'通常')+'）：'+c.name); }
 }
+/* ---------- ふしぎなアメ（2026-12-12） ----------
+   手札の2進化ポケモンを、そのポケモンへと進化する場のたねポケモンにのせ、1進化をとばして進化させる。
+   最初の自分の番と、この番に出したばかりのたねポケモンには使えない（canEvolveNow と同じ判定）。
+   選択肢は {handIndex, cardName, zone, idx, targetName} の一覧 */
+function rareCandyOptions(state,playerKey){
+ var side=sideOfKey(state,playerKey), out=[];
+ if(!side||side.ownTurns<=1)return out;
+ side.hand.forEach(function(c,hi){
+   if(!c||c.kind!=='pokemon')return;
+   var d=pk(c.name); if(d.stage!=='2進化'||!d.evolvesFrom)return;
+   var mid=PK[d.evolvesFrom], basicName=mid&&mid.evolvesFrom; if(!basicName)return;
+   allPokesOf(side).forEach(function(x){
+     if(x.p.name===basicName&&canEvolveNow(x.p,side))out.push({handIndex:hi,cardName:c.name,zone:x.zone,idx:x.idx,targetName:x.p.name});
+   });
+ });
+ return out;
+}
+function doRareCandy(whoKey,opt){
+ var side=sideOf(whoKey), who=whoKey==='cpu'?'相手':'自分';
+ var tgt=opt.zone==='active'?side.active:side.bench[opt.idx];
+ var card=side.hand[opt.handIndex];
+ if(!tgt||!card||card.name!==opt.cardName){ addLog(whoKey,who+' ふしぎなアメ：対象が見つからなかった'); return; }
+ side.hand.splice(opt.handIndex,1);
+ var nd=pk(card.name), from=tgt.name;
+ tgt.name=card.name; tgt.maxhp=nd.hp; tgt.hp=nd.hp; tgt.abilityUsed=false; tgt.enteredTurn=side.ownTurns; tgt.conditions=[];
+ addLog(whoKey,who+' ふしぎなアメ：'+from+' を '+card.name+' に進化（1進化をとばす・HP '+nd.hp+'・特殊状態は回復）');
+}
+/* 場のスタジアムを持ち主（出した側）のトラッシュへ送る。場にある間はトラッシュに置かない
+   （2026-12-12 是正: 以前は自動側が出した時点でトラッシュにも積み、人間側は置き換え時に消えていた） */
+function trashStadiumToOwner(){
+ if(!S||!S.stadium)return;
+ var owner=S.stadiumOwner&&S[S.stadiumOwner];
+ if(owner)owner.trash.push({name:S.stadium,kind:'trainer'});
+ S.stadium=null; S.stadiumOwner=null;
+}
 function applyTrainer(name,whoKey){
+ if(name==='ふしぎなアメ'){
+   var rcOpts=rareCandyOptions(S,whoKey);
+   if(!rcOpts.length){ addLog(whoKey,(whoKey==='cpu'?'相手':'自分')+' ふしぎなアメ：進化できるポケモンがいなかった'); return; }
+   if(humanOperates(whoKey)&&__autoTrainerSide!==whoKey){
+     var cardNames=[]; rcOpts.forEach(function(o){ if(cardNames.indexOf(o.cardName)<0)cardNames.push(o.cardName); });
+     setPending({kind:'searchSelect',purpose:'rareCandyCard',responder:whoKey,min:1,max:1,options:rcOpts,
+       candidates:cardNames.map(function(n){return {value:n,label:n}})});
+     return;
+   }
+   /* 自動側: ex・バトル場・付いているエネルギーの多い対象を優先する */
+   rcOpts.sort(function(a,b){
+     function sc(o){ var sd=sideOf(whoKey), t=o.zone==='active'?sd.active:sd.bench[o.idx]; return (/ex$/.test(o.cardName)?50:0)+(o.zone==='active'?30:0)+(t?t.energies.length*15:0); }
+     return sc(b)-sc(a);
+   });
+   doRareCandy(whoKey,rcOpts[0]); return;
+ }
  name=normalizeCardName(name);
  var side=whoKey==='you'?S.you:S.cpu, opp=whoKey==='you'?S.cpu:S.you, who=whoKey==='you'?'自分':'相手';
  if(name==='ハイパーボール'){
@@ -3567,6 +3644,7 @@ function cpuEstDamage(view,playerKey,atk,attacker,target,targetZone){
        var tgt=f.condition.target.owner==='opponent'?opp.active:side.active;
        if(tgt&&/ex/.test(tgt.name))hit=true;
      }
+     if(f.condition.kind==='hasCardInZone'&&f.condition.zone==='field'&&view.stadium)hit=true; /* 場にスタジアム（グラウンドメルト） */
      if(f.condition.kind==='pokemonKoedOnOpponentPrevTurn'&&typeof koedOnOpponentPrevTurn==='function'){
        hit=koedOnOpponentPrevTurn(view,playerKey,f.condition.cause);
      }
@@ -3698,6 +3776,15 @@ function cpuItemScore(view,playerKey,name,legal){
     var netTargets=side.trash.filter(function(c){return (c.kind==='pokemon'&&pk(c.name).type==='water')||c.name==='基本水エネルギー'}).length;
     return netTargets>=2?(deck<=20?60:35):(netTargets===1&&deck<=10?40:-1);
   }
+  case 'ふしぎなアメ': {
+    /* 合法手が出ている＝進化先と進化元がそろっている。2進化を早く立てるため最優先級 */
+    var rcLegal=legal.some(function(m){return m.type==='playTrainer'&&m.cardName==='ふしぎなアメ'&&m.legal});
+    return rcLegal?90:-1;
+  }
+  case 'シークレットボックス': {
+    /* 手札3枚をコストに4種を集める。手札が十分あり、山札にトレーナーズが残っているとき */
+    return (hand>=5&&deck>=8)?55:((hand>=4&&hand<=5&&deck>=8)?35:-1);
+  }
   case 'ポケモンいれかえ': case 'スイッチ': case 'カウンターキャッチャー':
   case 'エネルギーつけかえ': return -2; /* 後段の判断で扱う */
   default: return 25;
@@ -3716,6 +3803,12 @@ function cpuStadiumScore(view,playerKey,name){
     var oppColorless=cpuFieldOf(opp).some(function(x){return pk(x.p.name).type==='colorless'&&pk(x.p.name).ability});
     var ownColorless=cpuFieldOf(side).some(function(x){return pk(x.p.name).type==='colorless'&&pk(x.p.name).ability});
     return oppColorless?(ownColorless?35:70):-1;
+  }
+  case 'ジャミングタワー': {
+    /* 相手のどうぐを止めたいときだけ。自分のどうぐの方が多ければ出さない */
+    var oppTools=cpuFieldOf(opp).filter(function(x){return x.p.tool}).length;
+    var ownTools=cpuFieldOf(side).filter(function(x){return x.p.tool}).length;
+    return oppTools>ownTools?65:(view.stadium&&view.stadiumOwner&&view.stadiumOwner!==playerKey?30:-1);
   }
   case '危ない廃墟': {
     var oppBasics=opp.bench.filter(function(p){return isBasicPokemon(p.name)&&pk(p.name).type!=='dark'}).length;
@@ -3797,6 +3890,8 @@ function cpuChooseAction(view,legal,playerKey,blocked){
      if(!target)return;
      var rc=window.catalogRetreatCost?window.catalogRetreatCost(view,playerKey,target):0;
      var sc=rc*30+(mm.targetZone==='active'?40:0)+prizeValueOf(target.name)*10;
+     if(mm.cardName==='リーリエのしんじゅ')sc=/リーリエの/.test(target.name)?(80+(mm.targetZone==='active'?40:0)):-1;
+     if(window.toolEffectsNegated&&window.toolEffectsNegated(view))sc=-1; /* ジャミングタワー下では効果が無い */
      if(sc>bestToolScore){bestToolScore=sc;bestTool=mm;}
    });
    if(bestTool&&bestToolScore>0)return bestTool;

@@ -3240,6 +3240,471 @@
     "J"
    ],
    "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 M6-061 のレギュレーションマークを取得。"
+  },
+  {
+   "definitionId": "torchic",
+   "revision": 1,
+   "name": "アチャモ",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 70,
+   "types": [
+    "fire"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 1,
+   "prizeValue": 1,
+   "weakness": {
+    "type": "water",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed-tcgdex",
+    "types": "confirmed-tcgdex",
+    "weakness": "confirmed-tcgdex",
+    "resistance": "confirmed-tcgdex",
+    "stage": "confirmed-tcgdex",
+    "evolvesFrom": "confirmed-tcgdex",
+    "retreatCost": "confirmed-tcgdex",
+    "ability": "confirmed-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex",
+    "prizeValue": "confirmed-rule"
+   },
+   "actions": [
+    "torchic#a1",
+    "torchic#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV10-018",
+     "set": "SV10",
+     "localId": "018",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV10-018",
+     "fields": [
+      "hp",
+      "stage",
+      "retreatCost",
+      "attackText",
+      "weakness"
+     ],
+     "regulationMark": "I"
+    }
+   ],
+   "regulationMarks": [
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）SV10-018（I）。デッキ例の画像（公式 cardID 47411）と一致。",
+   "sourceNote": "2026-12-12 環境上位デッキ（ドラパルトex最新型）対応で追加。"
+  },
+  {
+   "definitionId": "combusken",
+   "revision": 1,
+   "name": "ワカシャモ",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "stage1",
+   "hp": 100,
+   "types": [
+    "fire"
+   ],
+   "evolvesFrom": "アチャモ",
+   "retreatCost": 2,
+   "prizeValue": 1,
+   "weakness": {
+    "type": "water",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed-tcgdex",
+    "types": "confirmed-tcgdex",
+    "weakness": "confirmed-tcgdex",
+    "resistance": "confirmed-tcgdex",
+    "stage": "confirmed-tcgdex",
+    "evolvesFrom": "confirmed-tcgdex",
+    "retreatCost": "confirmed-tcgdex",
+    "ability": "confirmed-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex",
+    "prizeValue": "confirmed-rule"
+   },
+   "actions": [
+    "combusken#a1",
+    "combusken#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV10-019",
+     "set": "SV10",
+     "localId": "019",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV10-019",
+     "fields": [
+      "hp",
+      "stage",
+      "evolvesFrom",
+      "retreatCost",
+      "attackText",
+      "weakness"
+     ],
+     "regulationMark": "I"
+    }
+   ],
+   "regulationMarks": [
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）SV10-019（I）。バシャーモexの進化連鎖を閉じるために追加（デッキ例はふしぎなアメで1進化をとばす）。",
+   "sourceNote": "2026-12-12 環境上位デッキ（ドラパルトex最新型）対応で追加。"
+  },
+  {
+   "definitionId": "blaziken-ex",
+   "revision": 1,
+   "name": "バシャーモex",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "stage2",
+   "hp": 320,
+   "types": [
+    "fire"
+   ],
+   "evolvesFrom": "ワカシャモ",
+   "retreatCost": 2,
+   "prizeValue": 2,
+   "weakness": {
+    "type": "water",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": true,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed-secondary-2sources",
+    "types": "confirmed-secondary-2sources",
+    "weakness": "confirmed-secondary-2sources",
+    "resistance": "confirmed-secondary-2sources",
+    "stage": "confirmed-secondary-2sources",
+    "retreatCost": "confirmed-secondary-2sources",
+    "ability": "confirmed-secondary-2sources",
+    "attackAdditionalEffects": "confirmed-secondary-2sources",
+    "evolvesFrom": "confirmed-evolution-line",
+    "prizeValue": "confirmed-rule"
+   },
+   "actions": [
+    "blaziken-ex#a1",
+    "blaziken-ex#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "official-card-db",
+     "cardId": "46470",
+     "set": "SVM",
+     "localId": "016",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/46470/regu/all",
+     "fields": [
+      "name",
+      "set",
+      "standardLegal"
+     ],
+     "regulationMark": "H"
+    },
+    {
+     "source": "shop-pokeca-net",
+     "url": "https://www.pokeca.net/product/19760",
+     "fields": [
+      "hp",
+      "types",
+      "stage",
+      "ability",
+      "attackText",
+      "weakness",
+      "resistance",
+      "retreatCost",
+      "regulationMark"
+     ]
+    },
+    {
+     "source": "shop-yuyu-tei",
+     "url": "https://yuyu-tei.jp/buy/poc/card/svm/10016",
+     "fields": [
+      "hp",
+      "types",
+      "stage",
+      "ability",
+      "attackText",
+      "weakness",
+      "resistance",
+      "retreatCost"
+     ]
+    }
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 公式カード検索のスタンダード一覧（全5979件）に掲載されており使用可。マーク H は販売店（pokeca.net）の商品仕様の記載による（公式ページ・TCGdex に記載なし）。",
+   "sourceNote": "2026-12-12 環境上位デッキ（ドラパルトex最新型）対応で追加。"
+  },
+  {
+   "definitionId": "chi-yu",
+   "revision": 1,
+   "name": "イーユイ",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 110,
+   "types": [
+    "fire"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 1,
+   "prizeValue": 1,
+   "weakness": {
+    "type": "water",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed-tcgdex",
+    "types": "confirmed-tcgdex",
+    "weakness": "confirmed-tcgdex",
+    "resistance": "confirmed-tcgdex",
+    "stage": "confirmed-tcgdex",
+    "evolvesFrom": "confirmed-tcgdex",
+    "retreatCost": "confirmed-tcgdex",
+    "ability": "confirmed-tcgdex",
+    "attackAdditionalEffects": "confirmed-tcgdex",
+    "prizeValue": "confirmed-rule"
+   },
+   "actions": [
+    "chi-yu#a1",
+    "chi-yu#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV5a-018",
+     "set": "SV5a",
+     "localId": "018",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV5a-018",
+     "fields": [
+      "hp",
+      "stage",
+      "retreatCost",
+      "attackText",
+      "weakness"
+     ],
+     "regulationMark": "H"
+    }
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）SV5a-018（H）。同名のイーユイは M1S-014（やけつくだいち）・M5-057（悪タイプ）など別カードがあり、デッキ例の画像（公式 cardID 45594 = SV5a）からこの収録版と特定した。",
+   "sourceNote": "2026-12-12 環境上位デッキ（ドラパルトex最新型）対応で追加。"
+  },
+  {
+   "definitionId": "rare-candy",
+   "revision": 1,
+   "name": "ふしぎなアメ",
+   "category": "trainer",
+   "subCategory": "グッズ",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed-tcgdex",
+    "officialText": "verified-tcgdex",
+    "effect": "draft"
+   },
+   "actions": [
+    "rare-candy#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "M1S-082",
+     "set": "M1S",
+     "localId": "082",
+     "url": "https://api.tcgdex.net/v2/ja/cards/M1S-082",
+     "fields": [
+      "officialText"
+     ],
+     "regulationMark": "I"
+    }
+   ],
+   "regulationMarks": [
+    "H",
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で使用可能マークの収録版 M1S-082（I）・MBG-012（I）・MC-655（I）・SV-P-159（H）を確認（文面は収録版により表記ゆれがあるが同一効果）。旧収録版は TCGdex に記載のないものが多い。",
+   "sourceNote": "2026-12-12 環境上位デッキ（ドラパルトex最新型）対応で追加。"
+  },
+  {
+   "definitionId": "secret-box",
+   "revision": 1,
+   "name": "シークレットボックス",
+   "category": "trainer",
+   "subCategory": "グッズ",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": true,
+   "deckLimit": 1,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed-tcgdex",
+    "officialText": "verified-tcgdex",
+    "effect": "draft"
+   },
+   "actions": [
+    "secret-box#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV6-092",
+     "set": "SV6",
+     "localId": "092",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV6-092",
+     "fields": [
+      "officialText"
+     ],
+     "regulationMark": "H"
+    }
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）SV6-092（H）。収録版はこの1件のみ。",
+   "sourceNote": "2026-12-12 環境上位デッキ（ドラパルトex最新型）対応で追加。"
+  },
+  {
+   "definitionId": "lillies-pearl",
+   "revision": 1,
+   "name": "リーリエのしんじゅ",
+   "category": "trainer",
+   "subCategory": "どうぐ",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed-tcgdex",
+    "officialText": "verified-tcgdex",
+    "effect": "draft"
+   },
+   "actions": [
+    "lillies-pearl#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV9-093",
+     "set": "SV9",
+     "localId": "093",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV9-093",
+     "fields": [
+      "officialText"
+     ],
+     "regulationMark": "I"
+    }
+   ],
+   "regulationMarks": [
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）SV9-093（I）・MC-692（I）。",
+   "sourceNote": "2026-12-12 環境上位デッキ（ドラパルトex最新型）対応で追加。"
+  },
+  {
+   "definitionId": "jamming-tower",
+   "revision": 1,
+   "name": "ジャミングタワー",
+   "category": "trainer",
+   "subCategory": "スタジアム",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed-tcgdex",
+    "officialText": "verified-tcgdex",
+    "effect": "draft"
+   },
+   "actions": [
+    "jamming-tower#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "tcgdex",
+     "cardId": "SV6-100",
+     "set": "SV6",
+     "localId": "100",
+     "url": "https://api.tcgdex.net/v2/ja/cards/SV6-100",
+     "fields": [
+      "officialText"
+     ],
+     "regulationMark": "H"
+    }
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）SV6-100・SV10-132・SV8a-181・M2a-222（いずれも H）。",
+   "sourceNote": "2026-12-12 環境上位デッキ（ドラパルトex最新型）対応で追加。"
   }
  ],
  "actions": [
@@ -7334,6 +7799,621 @@
    "effectStatus": "draft",
    "additionalEffectStatus": "confirmed-tcgdex-ast-created",
    "sourceNote": "2026-12-10追加（第3層・課題9）: TCGdex M6-061 で全文確認。「次の相手の番、このワザを受けたポケモンは、にげられない」は、ポイズンチェーン（モモワロウ）と同じ形で、相手のバトルポケモンへの prohibition（modify.field: retreat）を duration: untilEndOfOpponentTurn で登録するASTで表す。"
+  },
+  {
+   "id": "torchic#a1",
+   "revision": 1,
+   "definitionId": "torchic",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "もってくる",
+   "officialText": "自分の山札を1枚引く。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 1,
+      "types": [
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 0,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "draw",
+      "count": {
+       "kind": "fixed",
+       "value": 1
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "2026-12-12 環境上位デッキ（ドラパルトex最新型）対応で追加。"
+  },
+  {
+   "id": "torchic#a2",
+   "revision": 1,
+   "definitionId": "torchic",
+   "sortOrder": 2,
+   "kind": "attack",
+   "name": "かえん",
+   "officialText": null,
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 1,
+      "types": [
+       "fire"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 10,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-none-tcgdex",
+   "sourceNote": "2026-12-12 環境上位デッキ（ドラパルトex最新型）対応で追加。"
+  },
+  {
+   "id": "combusken#a1",
+   "revision": 1,
+   "definitionId": "combusken",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "かえん",
+   "officialText": null,
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 1,
+      "types": [
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 20,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-none-tcgdex",
+   "sourceNote": "2026-12-12 環境上位デッキ（ドラパルトex最新型）対応で追加。"
+  },
+  {
+   "id": "combusken#a2",
+   "revision": 1,
+   "definitionId": "combusken",
+   "sortOrder": 2,
+   "kind": "attack",
+   "name": "にどげり",
+   "officialText": "コインを2回投げ、オモテの数×40ダメージ。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 2,
+      "types": [
+       "fire",
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 0,
+    "formula": {
+     "op": "coinFlipTimes",
+     "flips": 2,
+     "perHeads": 40
+    }
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "2026-12-12 環境上位デッキ（ドラパルトex最新型）対応で追加。"
+  },
+  {
+   "id": "blaziken-ex#a1",
+   "revision": 1,
+   "definitionId": "blaziken-ex",
+   "sortOrder": 1,
+   "kind": "ability",
+   "name": "たぎるとうし",
+   "officialText": "自分の番に1回使える。自分のトラッシュから基本エネルギーを1枚選び、自分のポケモンにつける。",
+   "officialTextStatus": "verified-secondary-2sources",
+   "trigger": {
+    "type": "activated"
+   },
+   "usageLimit": {
+    "max": 1,
+    "period": "turn",
+    "scope": "sourceInstance"
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseCards",
+      "bind": "energy",
+      "count": {
+       "kind": "fixed",
+       "value": 1
+      },
+      "filter": {
+       "category": "energy",
+       "subCategory": "基本エネルギー"
+      },
+      "from": {
+       "owner": "self",
+       "zone": "discard"
+      },
+      "selectionRequirement": "mandatoryIfCandidates",
+      "skipIfNoCandidates": true
+     },
+     {
+      "op": "forEach",
+      "items": "$energy",
+      "bind": "e",
+      "steps": [
+       {
+        "op": "choosePokemon",
+        "bind": "targets",
+        "target": {
+         "min": 1,
+         "max": 1,
+         "owner": "self",
+         "zone": "field",
+         "selection": "byActor",
+         "selectionRequirement": "mandatoryIfCandidates",
+         "skipIfNoCandidates": true
+        }
+       },
+       {
+        "op": "forEach",
+        "items": "$targets",
+        "bind": "target",
+        "steps": [
+         {
+          "op": "attachEnergy",
+          "cards": [
+           "$e"
+          ],
+          "toPokemon": "$target"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "2026-12-12 環境上位デッキ（ドラパルトex最新型）対応で追加。公式カード検索（cardID 46470）はスタートデッキGenerations収録のためテキストの掲載がなく、販売店2件（pokeca.net 19760、遊々亭 svm/10016）の記載が一字一句一致したものを採用した。"
+  },
+  {
+   "id": "blaziken-ex#a2",
+   "revision": 1,
+   "definitionId": "blaziken-ex",
+   "sortOrder": 2,
+   "kind": "attack",
+   "name": "バーニングソルト",
+   "officialText": "次の自分の番、このポケモンはワザが使えない。",
+   "officialTextStatus": "verified-secondary-2sources",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 2,
+      "types": [
+       "fire",
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 200,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "addModifier",
+      "effect": {
+       "kind": "prohibition",
+       "appliesTo": "$self",
+       "modify": {
+        "field": "attackUsage",
+        "operation": "prohibit"
+       },
+       "duration": "untilEndOfNextTurn"
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "2026-12-12 環境上位デッキ（ドラパルトex最新型）対応で追加。テキストは販売店2件の一致による（公式ページにテキストなし）。「次の自分の番、ワザが使えない」はテツノイサハex「プリズムエッジ」と同じ形。"
+  },
+  {
+   "id": "chi-yu#a1",
+   "revision": 1,
+   "definitionId": "chi-yu",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "ひきつける",
+   "officialText": "自分の山札を2枚引く。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 1,
+      "types": [
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 0,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "draw",
+      "count": {
+       "kind": "fixed",
+       "value": 2
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "2026-12-12 環境上位デッキ（ドラパルトex最新型）対応で追加。"
+  },
+  {
+   "id": "chi-yu#a2",
+   "revision": 1,
+   "definitionId": "chi-yu",
+   "sortOrder": 2,
+   "kind": "attack",
+   "name": "グラウンドメルト",
+   "officialText": "場にスタジアムが出ているなら、60ダメージ追加。その後、そのスタジアムをトラッシュする。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 2,
+      "types": [
+       "fire",
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 60,
+    "formula": {
+     "op": "addIfCondition",
+     "amount": 60,
+     "condition": {
+      "kind": "hasCardInZone",
+      "owner": "both",
+      "zone": "field",
+      "filter": {
+       "category": "trainer",
+       "subCategory": "スタジアム"
+      }
+     }
+    }
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseCards",
+      "bind": "stadium",
+      "count": {
+       "kind": "fixed",
+       "value": 1
+      },
+      "filter": {
+       "category": "trainer",
+       "subCategory": "スタジアム"
+      },
+      "from": {
+       "owner": "both",
+       "zone": "field"
+      },
+      "selectionRequirement": "mandatoryIfCandidates",
+      "skipIfNoCandidates": true
+     },
+     {
+      "op": "discard",
+      "cards": "$stadium"
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "2026-12-12 環境上位デッキ（ドラパルトex最新型）対応で追加。ダメージ追加はダメージ変動式 addIfCondition、トラッシュはゆきにしずめる（パオジアン）と同じ形。"
+  },
+  {
+   "id": "rare-candy#a1",
+   "revision": 1,
+   "definitionId": "rare-candy",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "自分の手札から2進化ポケモンを1枚選び、そのポケモンへと進化する自分の場のたねポケモンにのせ、1進化をとばして進化させる。（最初の自分の番や、出したばかりのポケモンには使えない。）",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": null,
+   "effectStatus": "engine-builtin-evolution",
+   "sourceNote": "2026-12-12 環境上位デッキ（ドラパルトex最新型）対応で追加。進化の規則（最初の自分の番・この番に出したばかりのたねポケモンには使えない、1進化をとばす）はエンジンの進化処理と一体のため、効果プログラムでは表さずエンジン側（index.html の rareCandyOptions）で処理する。"
+  },
+  {
+   "id": "secret-box#a1",
+   "revision": 1,
+   "definitionId": "secret-box",
+   "sortOrder": 1,
+   "kind": "trainer_effect",
+   "name": null,
+   "officialText": "このカードは、自分の手札を3枚トラッシュしなければ使えない。 自分の山札から「グッズ」「ポケモンのどうぐ」「サポート」「スタジアム」を1枚ずつ選び、相手に見せて、手札に加える。そして山札を切る。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "discardCards",
+     "count": {
+      "kind": "fixed",
+      "value": 3
+     },
+     "from": "hand",
+     "excludeSourceCard": true
+    }
+   ],
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "searchDeck",
+      "bind": "item",
+      "count": {
+       "kind": "upTo",
+       "value": 1
+      },
+      "filter": {
+       "category": "trainer",
+       "subCategory": "グッズ"
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": false
+     },
+     {
+      "op": "searchDeck",
+      "bind": "tool",
+      "count": {
+       "kind": "upTo",
+       "value": 1
+      },
+      "filter": {
+       "category": "trainer",
+       "subCategory": "どうぐ"
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": false
+     },
+     {
+      "op": "searchDeck",
+      "bind": "supporter",
+      "count": {
+       "kind": "upTo",
+       "value": 1
+      },
+      "filter": {
+       "category": "trainer",
+       "subCategory": "サポート"
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": false
+     },
+     {
+      "op": "searchDeck",
+      "bind": "stadium",
+      "count": {
+       "kind": "upTo",
+       "value": 1
+      },
+      "filter": {
+       "category": "trainer",
+       "subCategory": "スタジアム"
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": false
+     },
+     {
+      "op": "revealCards",
+      "cards": "$item"
+     },
+     {
+      "op": "revealCards",
+      "cards": "$tool"
+     },
+     {
+      "op": "revealCards",
+      "cards": "$supporter"
+     },
+     {
+      "op": "revealCards",
+      "cards": "$stadium"
+     },
+     {
+      "op": "moveCards",
+      "cards": "$item",
+      "to": "hand"
+     },
+     {
+      "op": "moveCards",
+      "cards": "$tool",
+      "to": "hand"
+     },
+     {
+      "op": "moveCards",
+      "cards": "$supporter",
+      "to": "hand"
+     },
+     {
+      "op": "moveCards",
+      "cards": "$stadium",
+      "to": "hand"
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "self"
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "sourceNote": "2026-12-12 環境上位デッキ（ドラパルトex最新型）対応で追加。コストはハイパーボールと同じ宣言時コスト（手札3枚、このカード自身を除く）。山札からは種類ごとに0〜1枚（見つからない種類は選ばなくてよい）。"
+  },
+  {
+   "id": "lillies-pearl#a1",
+   "revision": 1,
+   "definitionId": "lillies-pearl",
+   "sortOrder": 1,
+   "kind": "tool_effect",
+   "name": null,
+   "officialText": "このカードをつけている「リーリエのポケモン」が、相手のポケモンからワザのダメージを受けてきぜつしたとき、とられるサイドは1枚少なくなる。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "continuous"
+   },
+   "usageLimit": null,
+   "effectProgram": null,
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": "$host",
+     "modify": {
+      "field": "prizesTakenOnKnockOut",
+      "operation": "add",
+      "value": {
+       "amount": -1,
+       "cause": "attackDamage",
+       "hostFilter": {
+        "nameIncludes": "リーリエの"
+       }
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ],
+   "effectStatus": "draft",
+   "sourceNote": "2026-12-12 環境上位デッキ（ドラパルトex最新型）対応で追加。継続効果として、付けているポケモン（$host）がきぜつしたときに相手がとるサイド枚数への add(-1) で表す。成立は「ワザのダメージによるきぜつ」（cause: attackDamage）かつ「リーリエのポケモン」（名前が「リーリエの」を含む）のときだけ。"
+  },
+  {
+   "id": "jamming-tower#a1",
+   "revision": 1,
+   "definitionId": "jamming-tower",
+   "sortOrder": 1,
+   "kind": "stadium_effect",
+   "name": null,
+   "officialText": "おたがいのポケモン全員についている「ポケモンのどうぐ」の効果は、すべてなくなる。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "played_from_hand",
+    "window": "immediate"
+   },
+   "usageLimit": null,
+   "effectProgram": null,
+   "continuousEffects": [
+    {
+     "kind": "prohibition",
+     "appliesTo": {
+      "owner": "both",
+      "selection": "auto",
+      "zone": "field"
+     },
+     "modify": {
+      "field": "toolEffects",
+      "operation": "negate"
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ],
+   "effectStatus": "draft",
+   "sourceNote": "2026-12-12 環境上位デッキ（ドラパルトex最新型）対応で追加。継続効果として、おたがいの場のポケモンについているどうぐの効果を無効化する（toolEffects の negate）。どうぐ自体は付いたまま残る。"
   }
  ]
 }

@@ -271,6 +271,10 @@ window.evalCatalogDamageFormula=function(formula, base, attSide, defSide){
       var tgt=cond.target.owner==='opponent'?defSide.active:attSide.active;
       if(tgt){ var td=CAT_DEF_BY_NAME[tgt.name]; hit=!!(td&&td.isPokemonEx); }
     }
+    if(cond.kind==='hasCardInZone'&&cond.zone==='field'&&cond.filter&&normSub(cond.filter.subCategory||'')===normSub('スタジアム')){
+      /* 場にスタジアムが出ているか（イーユイ「グラウンドメルト」） */
+      hit=!!(typeof S!=='undefined'&&S&&S.stadium);
+    }
     if(cond.kind==='pokemonKoedOnOpponentPrevTurn'){
       /* 「前の相手の番に自分のポケモンがきぜつしていたらダメージ+n」型。
          owner は攻撃側基準（省略時は self＝攻撃側）。判定は本体の公開状態フラグ */
@@ -301,7 +305,7 @@ window.catalogRetreatCost=function(state, sideKey, poke){
   /* ポケモンのどうぐ（$host）: 付着中だけ、そのどうぐの継続効果を適用する。
      ふうせんは retreatCost への add(-2)。add は合算し、setToZero があれば
      最後に 0 にし、実効値は 0 未満にならない（設計書 7.1 の適用規則）。 */
-  if(poke.tool){
+  if(poke.tool&&!toolEffectsNegated(state)){
     var toolDef=CAT_DEF_BY_NAME[poke.tool.name];
     if(toolDef)defActions(toolDef).forEach(function(act){
       (act.continuousEffects||[]).forEach(function(eff){
@@ -314,6 +318,36 @@ window.catalogRetreatCost=function(state, sideKey, poke){
   }
   if(toZero)total=0;
   return Math.max(0,total);
+};
+/* 場のスタジアムが「ポケモンのどうぐの効果をなくす」継続効果（toolEffects の negate）を
+   宣言していれば true（ジャミングタワー）。どうぐ自体は付いたまま残る */
+function toolEffectsNegated(state){
+  var st=state&&state.stadium; if(!st)return false;
+  var def=CAT_DEF_BY_NAME[typeof normalizeCardName==='function'?normalizeCardName(st):st]; if(!def)return false;
+  return defActions(def).some(function(act){
+    return (act.continuousEffects||[]).some(function(e){ var m=e.modify||{}; return e.kind==='prohibition'&&m.field==='toolEffects'&&m.operation==='negate'; });
+  });
+}
+window.toolEffectsNegated=toolEffectsNegated;
+/* きぜつしたポケモンについて、相手がとるサイドの枚数（継続効果 prizesTakenOnKnockOut を反映）。
+   リーリエのしんじゅ: 付けている「リーリエのポケモン」がワザのダメージできぜつしたら 1 枚少ない。
+   cause は きぜつチェックポイントの原因（'attackDamage' ＝ 相手のワザのダメージ） */
+window.catalogPrizesForKO=function(poke, cause){
+  var n=prizeValueOf(poke.name);
+  if(poke.tool&&!toolEffectsNegated(S)){
+    var td=CAT_DEF_BY_NAME[poke.tool.name];
+    if(td)defActions(td).forEach(function(act){
+      (act.continuousEffects||[]).forEach(function(e){
+        var m=e.modify||{}, v=m.value||{};
+        if(e.appliesTo!=='$host'||m.field!=='prizesTakenOnKnockOut'||m.operation!=='add')return;
+        if(v.cause&&v.cause!==cause)return;
+        if(v.hostFilter&&!pokeMatchesFilter(poke, v.hostFilter))return;
+        n+=(v.amount||0);
+        clog(poke.name+' の '+poke.tool.name+' の効果で、とられるサイドは '+Math.abs(v.amount||0)+' 枚少なくなる');
+      });
+    });
+  }
+  return Math.max(0,n);
 };
 window.catalogBenchLimit=function(state, sideKey){
   var limit=RULE_PARAMS.benchMax;
@@ -597,7 +631,7 @@ function staticReplacementsFor(state, poke, pokeKey){
       var srcDef=CAT_DEF_BY_ID[act.definitionId]; if(!srcDef)return;
       if(eff.appliesTo==='$host'){
         /* どうぐ・特殊エネルギー: poke に付着しているときだけ */
-        var attached=(poke.tool&&poke.tool.name===srcDef.name)||
+        var attached=(poke.tool&&poke.tool.name===srcDef.name&&!toolEffectsNegated(state))||
           normalizeAttachedEnergies(poke).some(function(rec){return rec.definitionId===srcDef.definitionId||attachedEnergyName(rec)===srcDef.name});
         if(attached)out.push({event:eff.replaces.event, attackerFilter:eff.replaces.attackerFilter, source:srcDef.name});
         return;
@@ -848,6 +882,7 @@ function pokeMatchesFilter(p, filter){
   for(var key in filter){
     var v=filter[key];
     if(key==='hasDamage'){ if((p.dmg>0)!==v)return false; }
+    else if(key==='nameIncludes'){ if(p.name.indexOf(v)<0)return false; }
     else if(key==='types'){ var ts=def?def.types.map(catType):[pk(p.name).type]; if(!v.map(catType).some(function(t){return ts.indexOf(t)>=0}))return false; }
     else if(key==='isBasicPokemon'){ if(isBasicPokemon(p.name)!==v)return false; }
     else if(key==='minAttachedEnergy'){ if(p.energies.length<v)return false; }
@@ -1655,7 +1690,9 @@ items2.forEach(function(item){
 var trashSide=(item&&(item.__energy||item.__tool))?sideOfKey(S, ownerKeyOfItem(ctx, item)):side;
 if(item.__energy){ removeItem(ctx, item); trashSide.trash.push({name:item.name||attachedEnergyName(item.energyRecord||item.type), kind:'energy'});}
 else if(item.__tool){ removeItem(ctx, item); trashSide.trash.push({name:item.name, kind:'trainer'});}
-else if(item.__stadium){ removeItem(ctx, item); side.trash.push({name:item.name, kind:'trainer'});}
+else if(item.__stadium){ /* スタジアムは持ち主（出した側）のトラッシュへ */
+var stOwner=S.stadiumOwner&&sideOfKey(S, S.stadiumOwner);
+removeItem(ctx, item); (stOwner||side).trash.push({name:item.name, kind:'trainer'});}
 else { removeItem(ctx, item); side.trash.push(item);}
 });
 Object.keys(discardLabels).forEach(function(k){ clog(sideLabel(k)+' '+discardLabels[k].join('・')+' をトラッシュした'); });
@@ -1918,10 +1955,51 @@ function energyTypeOfPoke(p){ return pk(p.name).type;}
 var CAT_TRAINER_PROGRAMS=['ボスの指令','リーリエの決心','暗号マニアの解読','アンフェアスタンプ','ポケパッド',
 'なかよしポフィン','ポケモンいれかえ','大漁ネット','トウコ','ジャッジマン','カウンターキャッチャー',
 'アカマツ','エネルギーつけかえ','夜のタンカ','ガラスのラッパ','スペシャルレッドカード','ハイダイ',
-'クラッシュハンマー','メイのはげまし','ともだちてちょう'];
+'クラッシュハンマー','メイのはげまし','ともだちてちょう','シークレットボックス'];
+/* 宣言時コスト（costs: discardCards from hand）の手札枚数。コストを持たない行動は 0 */
+function trainerHandCostCount(name){
+var def=CAT_DEF_BY_NAME[name], act=def&&trainerActionOf(def);
+var n=0;
+((act&&act.costs)||[]).forEach(function(c){ if(c.kind==='discardCards'&&c.from==='hand')n+=countVal(c.count); });
+return n;
+}
+window.trainerHandCostCount=trainerHandCostCount;
+function runTrainerProgramAfterCost(name, whoKey){
+var def=CAT_DEF_BY_NAME[name], act=def&&trainerActionOf(def);
+var prog=act&&act.effectProgram&&act.effectProgram.steps;
+if(!prog||!prog.length)return;
+runCatalogProgram({actorKey:whoKey, actionId:act.id, actionName:name, targetOwnerKey:whoKey}, prog, function(){
+renderAll();
+if(typeof updateStuck==='function')updateStuck();
+});
+}
+/* コストの支払い（人間側は completePending の costDiscard/catalogCost から呼ばれる） */
+window.catalogPayHandCostAndRun=function(name, whoKey, handIdxs){
+var side=sideOfKey(S, whoKey), names=[];
+handIdxs.slice().sort(function(a,b){return b-a}).forEach(function(ix){ var c=side.hand.splice(ix,1)[0]; if(c){ names.push(c.name); side.trash.push(c); } });
+addLog(whoKey, sideLabel(whoKey)+' '+name+'のコスト：手札'+names.length+'枚（'+names.reverse().join('、')+'）をトラッシュ');
+runTrainerProgramAfterCost(name, whoKey);
+};
 var __origApplyTrainer=applyTrainer;
 window.applyTrainer=function(name, whoKey){
 if(typeof normalizeCardName==='function')name=normalizeCardName(name);
+if(CAT_TRAINER_PROGRAMS.indexOf(name)>=0&&!S.pending&&trainerHandCostCount(name)>0){
+var costN=trainerHandCostCount(name), cside=sideOfKey(S, whoKey);
+if(cside.hand.length<costN){ clog(name+'：コストの手札が足りないため使えなかった'); return; }
+if(humanOperates(whoKey)&&__autoTrainerSide!==whoKey){
+setPending({kind:'costDiscard', purpose:'catalogCost', cardName:name, responder:whoKey, min:costN, max:costN,
+candidates:cside.hand.map(function(hc,i){return {value:i, label:hc.name}})});
+addLog(whoKey, sideLabel(whoKey)+' '+name+'：コストとしてトラッシュする手札を'+costN+'枚選んでください');
+renderAll();
+return;
+}
+/* 自動側: 有用度の低い手札からコストにする */
+var cview=projectView(S, whoKey);
+var cidx=cside.hand.map(function(hc,i){return {i:i, s:cpuHandCardUseScore(cview, whoKey, hc)}})
+.sort(function(a,b){return a.s-b.s}).slice(0,costN).map(function(x){return x.i});
+window.catalogPayHandCostAndRun(name, whoKey, cidx);
+return;
+}
 if(CAT_TRAINER_PROGRAMS.indexOf(name)>=0&&!S.pending){
 var def=CAT_DEF_BY_NAME[name];
 var act=def&&trainerActionOf(def);
@@ -1937,7 +2015,7 @@ return;
 return __origApplyTrainer(name, whoKey);
 };
 /* ================= 特性のカタログ接続 ================= */
-var CAT_ABILITY_PROGRAMS=['ていさつしれい','にげあしドロー','アドレナブレイン','さかてにとる']; /* コライドンexはMC版で特性なし（2026-12-12是正） */
+var CAT_ABILITY_PROGRAMS=['ていさつしれい','にげあしドロー','アドレナブレイン','さかてにとる','たぎるとうし']; /* コライドンexはMC版で特性なし（2026-12-12是正） */
 function watchtowerNegates(p){
 return S&&S.stadium==='ロケット団の監視塔'&&pk(p.name).type==='colorless';
 }
@@ -1957,6 +2035,11 @@ if(ab.declaration&&!evalDeclaration(state,playerKey,ab.declaration,null)){
 return {has:true, ok:false, why:ab.declaration.kind==='pokemonKoedOnOpponentPrevTurn'
 ?'前の相手の番に、自分のポケモンがきぜつしていないため使えません'
 :'使用条件を満たしていません（宣言要件）'};
+}
+if(ab.name==='たぎるとうし'){
+/* 自分のトラッシュに基本エネルギーが無ければ効果が無いため、使えない扱いにする */
+var tsd=sideOfKey(state,playerKey);
+if(!(tsd.trash||[]).some(function(c){return c.kind==='energy'&&/^基本.*エネルギー$/.test(c.name)}))return {has:true, ok:false, why:'自分のトラッシュに基本エネルギーがありません'};
 }
 if(ab.name==='アドレナブレイン'){
 var sd=sideOfKey(state,playerKey);
@@ -2161,7 +2244,7 @@ if(item.poke.tool)koSide.trash.push({name:item.poke.tool.name,kind:'trainer'});
 /* 「前の相手の番にきぜつした」フラグへ記録する（ポケモンチェック中のきぜつは除く） */
 if(typeof recordPokemonKo==='function')recordPokemonKo(item.sideKey, fromCheckup, cause);
 addLog('attack',(item.sideKey==='cpu'?'相手':'自分')+' の '+item.poke.name+' がきぜつ！（ベンチ・きぜつチェックポイントで処理）','public');
-var count=Math.min(prizeValueOf(item.poke.name), taker.prizes.length);
+var count=Math.min(window.catalogPrizesForKO(item.poke, cause), taker.prizes.length);
 if(count<=0){ next(); return; }
 if(humanOperates(takerKey)){
 setPending({kind:'catalogPick', purpose:'catalog:benchKO', responder:takerKey, min:count, max:count,

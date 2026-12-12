@@ -52,6 +52,9 @@ test("プログラムなし9件: 全件に効果プログラムがあり、検�
 
 test("全行動が効果プログラムか継続効果宣言のどちらかを持つ（未作成ゼロ）", () => {
   for (const a of seed.actions) {
+    // ふしぎなアメ（2026-12-12）は進化の規則と一体のためエンジン組み込み（effectStatus: engine-builtin-*）とし、
+    // その場合は理由を sourceNote に残す。
+    if (String(a.effectStatus).startsWith("engine-builtin")) { assert.ok(a.sourceNote && a.sourceNote.includes("エンジン"), a.id); continue; }
     assert.ok(
       a.effectProgram !== null && a.effectProgram !== undefined || Array.isArray(a.continuousEffects),
       `${a.id} にプログラムも継続効果宣言も無い`,

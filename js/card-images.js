@@ -12,7 +12,8 @@
    収録版は seed の verificationSources（無いものは公式詳細でテキスト照合した版）に合わせた。
    残り1件「グレートキャッチャーネット」は公式名が「大漁ネット」と判明した（2026-12-12、
    ユーザー確認）ため、公式 M4 073/083 の画像を追加し、63件すべてに画像がある。
-   あわせてカプ・コケコexを SV3a-019（別ワザ）から SVM 046/175 公式画像に差し替えた。 */
+   あわせてカプ・コケコexを SV3a-019（別ワザ）から SVM 046/175 公式画像に差し替えた。
+   2026-12-12追補2: 環境上位デッキ（ドラパルトex最新型）対応の8種を公式画像で追加し（HTTP 200確認）、71件すべてに画像がある。 */
 window.CARD_IMAGE_BASE={
  "メガガルーラex":"https://www.pokemon-card.com/assets/images/card_images/large/M1S/048466_P_MGARURAEX.jpg" /* M1S-080 公式 */,
  "ニャースex":"https://www.pokemon-card.com/assets/images/card_images/large/M3/049694_P_NIXYASUEX.jpg" /* M3-061 公式 */,
@@ -56,6 +57,14 @@ window.CARD_IMAGE_BASE={
  "ふうせん":"https://www.pokemon-card.com/assets/images/card_images/large/SV11B/047618_T_FUUSEN.jpg" /* SV11B-082 公式 */,
  "リーリエの決心":"https://www.pokemon-card.com/assets/images/card_images/large/M1L/047795_T_RIRIENOKESSHIN.jpg" /* M1L-062 公式 */,
  "大漁ネット":"https://www.pokemon-card.com/assets/images/card_images/large/M4/050157_T_TAIRIXYOUNETTO.jpg" /* M4-073 公式 */,
+ "アチャモ":"https://www.pokemon-card.com/assets/images/card_images/large/SV10/047411_P_ACHIXYAMO.jpg" /* SV10-018 公式（2026-12-12 環境上位デッキ対応） */,
+ "ワカシャモ":"https://www.pokemon-card.com/assets/images/card_images/large/SV10/047412_P_WAKASHIXYAMO.jpg" /* SV10-019 公式（2026-12-12 環境上位デッキ対応） */,
+ "バシャーモex":"https://www.pokemon-card.com/assets/images/card_images/large/SVM/046470_P_BASHIXYAMOEX.jpg" /* SVM-016 公式（2026-12-12 環境上位デッキ対応） */,
+ "イーユイ":"https://www.pokemon-card.com/assets/images/card_images/large/SV5a/045594_P_IYUI.jpg" /* SV5a-018 公式（2026-12-12 環境上位デッキ対応） */,
+ "ふしぎなアメ":"https://www.pokemon-card.com/assets/images/card_images/large/M1S/048468_T_FUSHIGINAAME.jpg" /* M1S-082 公式（2026-12-12 環境上位デッキ対応） */,
+ "シークレットボックス":"https://www.pokemon-card.com/assets/images/card_images/large/SV6/045783_T_SHIKURETTOBOKKUSU.jpg" /* SV6-092 公式（2026-12-12 環境上位デッキ対応） */,
+ "リーリエのしんじゅ":"https://www.pokemon-card.com/assets/images/card_images/large/SV9/047101_T_RIRIENOSHINJIXYU.jpg" /* SV9-093 公式（2026-12-12 環境上位デッキ対応） */,
+ "ジャミングタワー":"https://www.pokemon-card.com/assets/images/card_images/large/SV6/045791_T_JIXYAMINGUTAWA.jpg" /* SV6-100 公式（2026-12-12 環境上位デッキ対応） */,
  "トウコ":"https://www.pokemon-card.com/assets/images/card_images/large/SV11W/047707_T_TOUKO.jpg" /* SV11W-085 公式 */,
  "ハイダイ":"https://assets.tcgdex.net/ja/SV/SV7/099" /* SV7-099 */,
  "なみのりビーチ":"https://www.pokemon-card.com/assets/images/card_images/large/M4/050211_T_NAMINORIBICHI.jpg" /* M4-112 公式 */,

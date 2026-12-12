@@ -8,17 +8,20 @@ const defByName = (n) => seed.definitions.find((d) => d.name === n);
 const actionByName = (defName, actName) =>
   seed.actions.find((a) => a.definitionId === defByName(defName).definitionId && a.name === actName);
 
-test("63種のseed全体がバリデータを通過する", () => {
+test("seed全体（71種）がバリデータを通過する", () => {
   const r = validateCardSeedFile(seed);
   assert.equal(r.ok, true, JSON.stringify(r.errors, null, 1));
 });
 
-test("種数の内訳が棚卸しと一致する（ポケモン28／トレーナーズ27／エネルギー8）", () => {
+test("種数の内訳が棚卸しと一致する（ポケモン32／トレーナーズ31／エネルギー8）", () => {
   // ポケモンは当初の26種に、課題9（2026-12-10）で進化連鎖用に追加した
   // ヤヤコマ／ヒノヤコマの2種を加えた28種。
-  assert.equal(seed.definitions.length, 63);
-  assert.equal(seed.definitions.filter((d) => d.category === "pokemon").length, 28);
-  assert.equal(seed.definitions.filter((d) => d.category === "trainer").length, 27);
+  // 2026-12-12 の環境上位デッキ（ドラパルトex最新型）対応で、ポケモン4種
+  // （アチャモ／ワカシャモ／バシャーモex／イーユイ）とトレーナーズ4種
+  // （ふしぎなアメ／シークレットボックス／リーリエのしんじゅ／ジャミングタワー）を加えた。
+  assert.equal(seed.definitions.length, 71);
+  assert.equal(seed.definitions.filter((d) => d.category === "pokemon").length, 32);
+  assert.equal(seed.definitions.filter((d) => d.category === "trainer").length, 31);
   assert.equal(seed.definitions.filter((d) => d.category === "energy").length, 8);
 });
 
@@ -28,7 +31,8 @@ test("D1: ダメージ変動式が formula で記録され、customHandler は�
   // （フルムーンロンド、とうしのつばさ）を加えた6件。
   // 課題9（2026-12-10）でヤヤコマ「ふいをつく」（coinFlipTimes flips 1）を加え7件。
   // コライドンex MC版是正（2026-12-12）で「ひひいろのキバ」（addIfCondition）を加え8件。
-  assert.equal(formulas.length, 8);
+  // 2026-12-12 にワカシャモ「にどげり」（coinFlipTimes）とイーユイ「グラウンドメルト」（addIfCondition）を加え10件。
+  assert.equal(formulas.length, 10);
   assert.equal(seed.actions.some((a) => a.customHandler), false);
   assert.deepEqual(actionByName("カプ・コケコex", "サンダーコネクト").damage, {
     base: 60,
@@ -82,11 +86,12 @@ test("D2: にげるコストは原則0（無し）。例外は公式値で記録
   const exceptions = { "メガガルーラex": 3, "オーガポンex（みどりのめん）": 1, "ラティアスex": 2, "ナミイルカ": 1, "イルカマンex": 2, "イルカマン（変化）": 1, "イルカマン": 2, "ニャースex": 1, "タケルライコex": 3, "キチキギスex": 1, "パオジアン": 1, "テツノイサハex": 1, "ノココッチ": 3, "ドロンチ": 1, "ドラメシヤ": 1, "ドラパルトex": 1, "マシマシラ": 1, "ファイヤー": 1, "モモワロウ": 1, "コライドンex": 2 };
   // 課題9（2026-12-10）で追加した2種は、最初から公式値で登録したため
   // fieldStatus は confirmed-tcgdex（D2例外の扱いとは区別する）。
-  const officialNew = { "ヤヤコマ": 1, "ヒノヤコマ": 0 };
+  // 2026-12-12 追加分も最初から公式値（バシャーモexは販売店2件の一致）で登録した。
+  const officialNew = { "ヤヤコマ": 1, "ヒノヤコマ": 0, "アチャモ": 1, "ワカシャモ": 2, "イーユイ": 1, "バシャーモex": 2 };
   for (const d of seed.definitions.filter((x) => x.category === "pokemon")) {
     if (d.name in officialNew) {
       assert.equal(d.retreatCost, officialNew[d.name], d.name);
-      assert.equal(d.fieldStatus.retreatCost, "confirmed-tcgdex", d.name);
+      assert.ok(["confirmed-tcgdex", "confirmed-secondary-2sources"].includes(d.fieldStatus.retreatCost), d.name);
     } else if (d.name in exceptions) {
       assert.equal(d.retreatCost, exceptions[d.name], d.name);
       assert.equal(d.fieldStatus.retreatCost, "confirmed-official-d2-exception", d.name);
@@ -159,7 +164,8 @@ test("未確認項目は fieldStatus に残り、推測で埋められていな�
 test("公式照合（2026-12-08）: 抵抗力は22種で確定し、マシマシラは値を持つ", () => {
   const poke = seed.definitions.filter((x) => x.category === "pokemon");
   // 当初26種全種に、課題9で追加した2種（どちらも抵抗力 闘-30 で確定）を加え28種。
-  assert.equal(poke.filter((d) => d.fieldStatus.resistance !== "unconfirmed").length, 28);
+  // 2026-12-12 追加の4種（いずれも抵抗力なしで確定）を加え32種。
+  assert.equal(poke.filter((d) => d.fieldStatus.resistance !== "unconfirmed").length, 32);
   assert.deepEqual(defByName("マシマシラ").resistance, { type: "fighting", amount: -30 });
   for (const d of poke.filter((x) => x.fieldStatus.resistance.startsWith("confirmed-none"))) {
     assert.equal(d.resistance, null, d.name);
@@ -207,9 +213,15 @@ test("公式照合（2026-12-08）: 確定した定義には出典（verificatio
   // 2026-12-11 にアンフェアスタンプ（SV5a-053）を公式照合し 46。
   // 2026-12-12 にポケモンいれかえ（M2-102）を公式照合し 47。
   // 2026-12-12 に大漁ネット（M4-073、旧名グレートキャッチャーネット）を公式照合し 48。
-  assert.equal(withSources.length, 48);
+  // 2026-12-12 に環境上位デッキ対応の8種（いずれも出典つき）を加え 56。
+  assert.equal(withSources.length, 56);
   for (const d of withSources) {
+    // 販売店の記載（shop-*）は、公式ページにテキストが無いカードの補助出典としてだけ認め、
+    // その場合も公式カード検索の出典を併記する（バシャーモex）。
+    const hasPrimary = d.verificationSources.some((v) => ["official-card-db", "tcgdex"].includes(v.source));
+    assert.ok(hasPrimary, d.name);
     for (const v of d.verificationSources) {
+      if (String(v.source).startsWith("shop-")) { assert.ok(v.url, d.name); continue; }
       assert.ok(["official-card-db", "tcgdex"].includes(v.source), d.name);
       assert.ok(v.cardId && v.url, d.name);
     }
