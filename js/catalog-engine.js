@@ -690,6 +690,7 @@ function programSupport(steps){
       else if(st.op==='chooseTarget'&&st.phase)bad.push('chooseTarget:'+st.phase);
       else if(st.op==='placeDamageCounters'&&st.toPokemon==='$eventTarget')bad.push('placeDamageCounters:$eventTarget');
       if(Array.isArray(st.steps))walk(st.steps);
+      if(Array.isArray(st.elseSteps))walk(st.elseSteps);
     });
   })(steps);
   return bad;
@@ -1681,7 +1682,13 @@ if(step.when&&step.when.kind==='pokemonKoedOnOpponentPrevTurn'&&typeof koedOnOpp
 var koKey2=step.when.owner==='opponent'?oppKeyOf(ctx.actorKey):ctx.actorKey;
 ok=koedOnOpponentPrevTurn(S, koKey2);
 }
+else if(step.when&&step.when.kind!=='coinHeads'&&step.when.kind!=='pokemonKoedOnOpponentPrevTurn'){
+/* その他の条件（countAtLeast 等）は宣言要件と同じ評価器で判定する
+   （例: リーリエの決心「サイドの残り枚数が6枚なら」） */
+ok=evalDeclaration(S, ctx.actorKey, step.when);
+}
 if(ok)ctx.stack.push({steps:step.steps||[], i:0, kind:'seq'});
+else if(Array.isArray(step.elseSteps)&&step.elseSteps.length)ctx.stack.push({steps:step.elseSteps, i:0, kind:'seq'});
 return null;
 }
 case 'forEach':{
@@ -1790,7 +1797,7 @@ function energyTypeOfPoke(p){ return pk(p.name).type;}
 /* ================= トレーナーズのカタログ実行 =================
 本体の applyTrainer(name, whoKey) をラップする。カード本体は呼び出し側
 （doAction / execCpuMove）が既にトラッシュへ移している。 */
-var CAT_TRAINER_PROGRAMS=['ボスの指令','暗号マニアの解読','アンフェアスタンプ','ポケパッド',
+var CAT_TRAINER_PROGRAMS=['ボスの指令','リーリエの決心','暗号マニアの解読','アンフェアスタンプ','ポケパッド',
 'なかよしポフィン','ポケモンいれかえ','グレートキャッチャーネット','トウコ','ジャッジマン','カウンターキャッチャー',
 'アカマツ','エネルギーつけかえ','夜のタンカ','ガラスのラッパ','スペシャルレッドカード','ハイダイ',
 'クラッシュハンマー','メイのはげまし','ともだちてちょう'];

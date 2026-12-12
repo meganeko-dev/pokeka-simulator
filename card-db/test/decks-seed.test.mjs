@@ -558,3 +558,17 @@ test("公式照合（2026-12-12）: ポケパッドはルールを持つポケ�
   const ruleLike = seed.definitions.filter((d) => d.category === "pokemon" && /ex$|ex（/.test(d.name));
   assert.ok(ruleLike.every((d) => d.isPokemonEx === true));
 });
+
+test("公式照合（2026-12-12）: リーリエの決心は手札をもどして切り、サイド6枚なら8枚・それ以外は6枚引く（M1L-062）", () => {
+  const a = seed.actions.find((x) => x.id === "lillies-determination#a1");
+  assert.equal(a.officialTextStatus, "verified-tcgdex");
+  const steps = a.effectProgram.steps;
+  assert.deepEqual(steps.map((s) => s.op), ["moveCards", "shuffleDeck", "if"]);
+  assert.deepEqual(steps[0].cards, { owner: "self", zone: "hand", selection: "auto" });
+  assert.equal(steps[0].to, "deck");
+  assert.equal(steps[2].when.kind, "countAtLeast");
+  assert.equal(steps[2].when.target.zone, "prizes");
+  assert.equal(steps[2].when.value, 6);
+  assert.deepEqual(steps[2].steps, [{ op: "draw", count: { kind: "fixed", value: 8 } }]);
+  assert.deepEqual(steps[2].elseSteps, [{ op: "draw", count: { kind: "fixed", value: 6 } }]);
+});

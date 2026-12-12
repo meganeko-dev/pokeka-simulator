@@ -2102,10 +2102,10 @@
    "implementationStatus": "draft",
    "fieldStatus": {
     "subCategory": "confirmed",
-    "officialText": "app-recorded-summary",
+    "officialText": "verified-tcgdex",
     "effect": "draft"
    },
-   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
+   "sourceNote": "TCGdex M1L-062 で公式テキストを確認（2026-12-12）。旧データはアプリ内 TRAINER_TXT の要約で、手札を山札にもどす工程が抜けていた。",
    "actions": [
     "lillies-determination#a1"
    ]
@@ -5907,8 +5907,8 @@
    "sortOrder": 1,
    "kind": "trainer_effect",
    "name": null,
-   "officialText": "サポート：山札を6枚引く（サイドが6枚なら8枚）",
-   "officialTextStatus": "app-recorded-summary",
+   "officialText": "自分の手札をすべて山札にもどして切る。その後、山札を6枚引く。自分のサイドの残り枚数が6枚なら、引く枚数は8枚になる。",
+   "officialTextStatus": "verified-tcgdex",
    "trigger": {
     "type": "played_from_hand",
     "window": "immediate"
@@ -5918,16 +5918,52 @@
     "schemaVersion": 1,
     "steps": [
      {
-      "op": "draw",
-      "count": {
-       "kind": "fixed",
+      "op": "moveCards",
+      "cards": {
+       "owner": "self",
+       "zone": "hand",
+       "selection": "auto"
+      },
+      "to": "deck"
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "self"
+     },
+     {
+      "op": "if",
+      "when": {
+       "kind": "countAtLeast",
+       "target": {
+        "owner": "self",
+        "zone": "prizes",
+        "selection": "auto"
+       },
        "value": 6
-      }
+      },
+      "steps": [
+       {
+        "op": "draw",
+        "count": {
+         "kind": "fixed",
+         "value": 8
+        }
+       }
+      ],
+      "elseSteps": [
+       {
+        "op": "draw",
+        "count": {
+         "kind": "fixed",
+         "value": 6
+        }
+       }
+      ]
      }
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "「サイドが6枚なら8枚」の条件は条件式の語彙に無く未表現（棚卸し指摘）。基本の6枚のみ記録。"
+   "sourceNote": "TCGdex M1L-062 で公式テキストを確認（2026-12-12）。手札をすべて山札にもどして切り、残りサイドが6枚なら8枚、それ以外は6枚引く。「6枚なら」は countAtLeast（prizes, 6）で表す（サイドは6枚を超えないため等価）。旧プログラムは6枚ドローのみで、手札をもどす工程と8枚の分岐が無かった。"
   },
   {
    "id": "hilda#a1",
