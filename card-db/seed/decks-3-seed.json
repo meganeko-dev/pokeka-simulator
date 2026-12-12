@@ -261,6 +261,7 @@
    },
    "resistance": null,
    "isPokemonEx": true,
+   "isTerastal": true,
    "isBasicPokemon": true,
    "isAceSpec": false,
    "deckLimit": null,
@@ -275,9 +276,10 @@
     "retreatCost": "confirmed-official-d2-exception",
     "prizeValue": "confirmed-app-behavior",
     "ability": "confirmed",
-    "attackAdditionalEffects": "confirmed-tcgdex"
+    "attackAdditionalEffects": "confirmed-tcgdex",
+    "isTerastal": "confirmed-official"
    },
-   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV6-016（変幻の仮面）で抵抗力なし・たね・にげる1を確認。にげるコストはD2の例外として公式値1に修正した（アプリ内コメントの公式確認済み値とも一致）。 2026-12-09是正: エンジン接続（段階A）の照合で、prizeValue=1 と isPokemonEx=false が ex ポケモンのルール（サイド2枚）と自己申告（fieldStatus.prizeValue=confirmed-app-behavior、アプリの名前由来の既定値は2）にも反する記録ミスと判明したため、prizeValue=2／isPokemonEx=true に是正した。",
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV6-016（変幻の仮面）で抵抗力なし・たね・にげる1を確認。にげるコストはD2の例外として公式値1に修正した（アプリ内コメントの公式確認済み値とも一致）。 2026-12-09是正: エンジン接続（段階A）の照合で、prizeValue=1 と isPokemonEx=false が ex ポケモンのルール（サイド2枚）と自己申告（fieldStatus.prizeValue=confirmed-app-behavior、アプリの名前由来の既定値は2）にも反する記録ミスと判明したため、prizeValue=2／isPokemonEx=true に是正した。 2026-12-12: 公式カードDB 45707（SV6 016/101） でテラスタルのルール（ベンチにいるかぎり、ワザのダメージを受けない）を確認し、isTerastal: true を記録した。",
    "actions": [
     "ogerpon-teal-mask-ex#a1",
     "ogerpon-teal-mask-ex#a2"
@@ -318,6 +320,7 @@
    },
    "resistance": null,
    "isPokemonEx": true,
+   "isTerastal": true,
    "isBasicPokemon": true,
    "isAceSpec": false,
    "deckLimit": null,
@@ -332,9 +335,10 @@
     "retreatCost": "user-decision-d2",
     "prizeValue": "confirmed-app-behavior",
     "ability": "confirmed-none-tcgdex",
-    "attackAdditionalEffects": "confirmed-tcgdex"
+    "attackAdditionalEffects": "confirmed-tcgdex",
+    "isTerastal": "confirmed-official"
    },
-   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV6-038（変幻の仮面）で抵抗力なし・たね・特性なしを確認。 2026-12-09是正: エンジン接続（段階A）の照合で、prizeValue=1 と isPokemonEx=false が ex ポケモンのルール（サイド2枚）と自己申告（fieldStatus.prizeValue=confirmed-app-behavior、アプリの名前由来の既定値は2）にも反する記録ミスと判明したため、prizeValue=2／isPokemonEx=true に是正した。 2026-12-11是正: ワザ「すすりなく」（無色×1／20、次番にげられない）が行動として欠落していたため追加し、げきりゅうポンプのコストを公式（水＋無色＋無色）に是正した（TCGdex SV6-038、実機指摘）。",
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV6-038（変幻の仮面）で抵抗力なし・たね・特性なしを確認。 2026-12-09是正: エンジン接続（段階A）の照合で、prizeValue=1 と isPokemonEx=false が ex ポケモンのルール（サイド2枚）と自己申告（fieldStatus.prizeValue=confirmed-app-behavior、アプリの名前由来の既定値は2）にも反する記録ミスと判明したため、prizeValue=2／isPokemonEx=true に是正した。 2026-12-11是正: ワザ「すすりなく」（無色×1／20、次番にげられない）が行動として欠落していたため追加し、げきりゅうポンプのコストを公式（水＋無色＋無色）に是正した（TCGdex SV6-038、実機指摘）。 2026-12-12: 公式カードDB 45729（SV6 038/101） でテラスタルのルール（ベンチにいるかぎり、ワザのダメージを受けない）を確認し、isTerastal: true を記録した。",
    "actions": [
     "ogerpon-wellspring-mask-ex#a2",
     "ogerpon-wellspring-mask-ex#a1"
@@ -1316,6 +1320,7 @@
    "weakness": null,
    "resistance": null,
    "isPokemonEx": true,
+   "isTerastal": true,
    "isBasicPokemon": false,
    "isAceSpec": false,
    "deckLimit": null,
@@ -1330,9 +1335,10 @@
     "retreatCost": "confirmed-official-d2-exception",
     "prizeValue": "confirmed-app-behavior",
     "ability": "confirmed-none-tcgdex",
-    "attackAdditionalEffects": "confirmed-tcgdex"
+    "attackAdditionalEffects": "confirmed-tcgdex",
+    "isTerastal": "confirmed-official"
    },
-   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV6-081（変幻の仮面）で抵抗力なし・特性なしを確認。従来 seed にドラパルトexの特性として置かれていた「ていさつしれい」はドロンチ（SV6-080）の特性のため、行動定義をドロンチへ移し、ドラパルトex側は削除した。",
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV6-081（変幻の仮面）で抵抗力なし・特性なしを確認。従来 seed にドラパルトexの特性として置かれていた「ていさつしれい」はドロンチ（SV6-080）の特性のため、行動定義をドロンチへ移し、ドラパルトex側は削除した。 2026-12-12: 公式カードDB 45772（SV6 081/101） でテラスタルのルール（ベンチにいるかぎり、ワザのダメージを受けない）を確認し、isTerastal: true を記録した。",
    "actions": [
     "dragapult-ex#a2",
     "dragapult-ex#a3"
@@ -3601,7 +3607,7 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "TCGdex M6-062 で公式テキストを確認（2026-12-08）。AST化は未実施。手札からの発動条件（無色タイプのメガシンカexが場にいること）はトリガー条件として未モデル化。 2026-12-08 AST化: 宣言要件は「自分の場に無色タイプのメガシンカexがいること」を exists で表した。性能定義にメガシンカ専用フラグが無いため、判定は types: colorless + isPokemonEx + nameIncludes: メガ の組み合わせで表す。「このカードが手札にあること」は、手札から発動する特性として行動自体の前提とする。本体は moveCards でこのカードをベンチに出す。"
+   "sourceNote": "TCGdex M6-062 で公式テキストを確認（2026-12-08）。AST化は未実施。手札からの発動条件（無色タイプのメガシンカexが場にいること）はトリガー条件として未モデル化。 2026-12-08 AST化: 宣言要件は「自分の場に無色タイプのメガシンカexがいること」を exists で表した。性能定義にメガシンカ専用フラグが無いため、判定は types: colorless + isPokemonEx + nameIncludes: メガ の組み合わせで表す。「このカードが手札にあること」は、手札から発動する特性として行動自体の前提とする。本体は moveCards でこのカードをベンチに出す。 2026-12-12: 使用制限はカード1枚ごとに1回（usageLimit: turn / sourceInstance）とし、アプリ側にあった特性名単位の追加制限を撤廃した。公式テキストに名前単位の制限が無いため。2枚目の可否を直接答える公式Q&Aは無く、一般則からの類推。"
   },
   {
    "id": "koraidon-ex#a1",

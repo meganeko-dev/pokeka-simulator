@@ -595,3 +595,8 @@ test("公式照合（2026-12-12）: グレートキャッチャーネットは�
   assert.equal(steps[4].to, "deck");
   assert.equal(steps[5].to, "deck");
 });
+
+test("公式照合（2026-12-12）: テラスタルは オーガポンex 2種・ドラパルトex・コライドンex の4種", () => {
+  const tera = seed.definitions.filter((d) => d.isTerastal === true).map((d) => d.name).sort();
+  assert.deepEqual(tera, ["オーガポンex（いどのめん）", "オーガポンex（みどりのめん）", "コライドンex", "ドラパルトex"].sort());
+});

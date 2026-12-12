@@ -2343,10 +2343,13 @@ return rec;
      declaration の評価、実効ベンチ上限、使用制限）。
    - 実行は executeMove のラッパーで受け、カタログインタプリタに
      発生源カード（ctx.sourceCard）を渡して解決する。
-   - 使用制限は seed の usageLimit（ターン／発生源個体で1回）に加え、
-     実装指示に基づき「同じ特性は1ターンに1回まで」（特性名単位）も併せて
-     判定する。個体単位は手札カードオブジェクトの __handAbilityUsedTurn、
-     特性単位はサイドの __habUsed 台帳（{行動ID: 持ち主の番数}）で管理する。
+   - 使用制限は seed の usageLimit（ターン／発生源個体で1回）どおり、カード1枚ごとに
+     1回とする。個体単位は手札カードオブジェクトの __handAbilityUsedTurn で管理する。
+     2026-12-12: 以前は「同じ特性は1ターンに1回まで」（特性名単位）も併せて判定して
+     いたが、公式テキストは「1回使える」のみで、名前単位の制限が必要なカードは
+     テキストに明記している（おくのてキャッチ、さかてにとる等）ため撤廃した。
+     2枚目の可否を直接答える公式Q&Aは無く、一般則からの類推である。
+     サイドの __habUsed 台帳（{行動ID: 持ち主の番数}）は使用記録としてのみ残す。
    - ロケット団の監視塔（場のポケモンの特性をなくす継続効果）は、このカードが
      場に出る前に手札で使う特性のため対象外とした（解釈は作業報告に明記）。 */
 function handAbilityActionOf(cardName){
@@ -2451,7 +2454,6 @@ function handAbilityState(state, playerKey, card){
   if(!side)return {has:true, ok:false, why:'対象の盤面がありません'};
   if(!isTurnOf(state, playerKey))return {has:true, ok:false, why:'自分の番にのみ使えます'};
   if(card.__handAbilityUsedTurn===side.ownTurns)return {has:true, ok:false, why:'このカードの特性「'+ab.name+'」はこのターン使用済みです'};
-  if(side.__habUsed&&side.__habUsed[ab.id]===side.ownTurns)return {has:true, ok:false, why:'このターンは別の「'+ab.name+'」を使ったため使えません'};
   if(!declarationHolds(state, playerKey, ab))return {has:true, ok:false, why:'宣言要件を満たしていません（自分の場に条件を満たすポケモンがいません）'};
   if(side.bench.length>=window.catalogBenchLimit(state, playerKey))return {has:true, ok:false, why:'ベンチがいっぱいです（実効上限まで出ています）'};
   return {has:true, ok:true, why:'手札から特性「'+ab.name+'」を使い、このカードをベンチに出します'};
