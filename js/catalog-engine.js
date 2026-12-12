@@ -6,8 +6,8 @@
      ワザ・特性テキスト）を、埋め込みカタログスナップショット
      （js/catalog-snapshot.js、release 2026.12.1 = seed のスナップショット。
      Supabase release は未公開ドラフトのためこの形を正とする）から構築し、
-     本体の PK / TRAINER_TXT をカタログ優先で上書きする。
-     カタログに無いカードは本体の手書き値がフォールバックになる。
+     本体の PK / TRAINER_TXT（どちらも空で宣言）をカタログから組み立てる。
+     本体に手書きのカード値は無い（カードの追加・修正は seed 側で行う）。
    - 段階B: ダメージ計算はカタログの damage.formula をデータ駆動で評価する
      （本体 calcAttackDamage はこの評価器を呼ぶ。名前特例分岐は本体側で削除済み）。
    - 段階C: effectProgram をエンジンの pendingSelection で解釈実行する
@@ -189,14 +189,19 @@ if(typeof CATALOG!=='undefined'&&Array.isArray(CATALOG)){
     CATALOG.push({name:(typeof normalizeCardName==='function'?normalizeCardName(def.name):def.name), kind:def.category});
   });
 }
-/* 段階A: TRAINER_TXT をカタログの公式テキストで補う（未記入／仮置き表記／旧要約のものだけ） */
+/* TRAINER_TXT をカタログの公式テキストから組み立てる（本体の TRAINER_TXT は空。
+   どうぐは tool_effect、スタジアムは stadium_effect に本文がある）。
+   種類はカード詳細の見出しで別に表示するため、本文先頭の「サポート：」等は外す。 */
 SNAP.definitions.forEach(function(def){
   if(def.category!=='trainer')return;
-  var act=trainerActionOf(def);
+  var act=defActions(def).filter(function(a){
+    return a.kind==='trainer_effect'||a.kind==='stadium_effect'||a.kind==='tool_effect';
+  }).sort(function(a,b){return (a.sortOrder||0)-(b.sortOrder||0)})[0];
   var txt=act&&act.officialText;
   if(!txt)return;
-  var cur=TRAINER_TXT[def.name];
-  if(!cur||/仮置き/.test(cur)||def.name==='なみのりビーチ')TRAINER_TXT[def.name]=txt;
+  txt=String(txt).replace(/^(サポート|グッズ|どうぐ|スタジアム|ACE SPEC)：/,'');
+  var name=(typeof normalizeCardName==='function')?normalizeCardName(def.name):def.name;
+  TRAINER_TXT[name]=txt;
 });
 /* 段階A: 分類・判定はカタログ優先（本体関数はグローバル束縛のため差し替え可能） */
 var __origCardKind=cardKind;
