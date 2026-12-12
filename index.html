@@ -754,6 +754,45 @@
   .prize{position:relative;overflow:hidden}
   .prize.taken img.cardback{display:none}
   .field-top .deckbox span{position:relative;z-index:2;background:rgba(0,0,0,.55);border-radius:999px;padding:1px 8px}
+
+  /* ---------- v19: PC盤面の間隔是正／日本語版背面風デザイン（2026-12-12 実機指摘） ----------
+     1) 相手盤面は上寄せ・自分盤面は下寄せにし、余白を盤面中央（両バトル場の間）に
+        集める。手札と自分のベンチの間の空きは詰まる。
+     2) 山札・サイド・トラッシュの補助カラムは行高内に必ず収める（aspect-ratio由来の
+        はみ出しで相手トラッシュ等と被らない）。
+     3) バトル場とスタジアムの間隔を広げる（左右対称なのでバトル場は中央のまま）。
+     4) カード背面は外国語版画像をやめ、日本語版（金枠・虹色放射・エネルギーオーブ）を
+        CSSで描画する。画像ファイルは同梱せず、ロゴ文字も使わない背面風デザイン。 */
+  #oppField{justify-content:flex-start}
+  #myField{justify-content:flex-end}
+  #screenBattle .cpuact{margin-top:4px;height:32px;min-height:32px}
+  #screenBattle .handzone{margin-top:4px}
+  #screenBattle .active-wrap{gap:clamp(14px,2.2vw,26px)}
+  .field-top .stack{overflow:hidden;min-height:0}
+  .field-top .deckbox{aspect-ratio:auto;min-height:0}
+  .field-top .prizes{grid-template-rows:repeat(3,minmax(0,1fr));min-height:0}
+  .field-top .prize{aspect-ratio:auto;min-height:0;height:auto}
+  .trashbox{height:32px;min-height:32px}
+  @media (max-width:640px){.trashbox{height:28px;min-height:28px}}
+  /* 日本語版背面風（金枠＋深青＋虹色放射＋7つのオーブ＋中央のボール） */
+  .jp-cardback{position:absolute;inset:0;border-radius:inherit;display:block;overflow:hidden;
+    border:3px solid #c9a227;box-shadow:inset 0 0 0 2px #8a6d14,inset 0 0 18px rgba(0,0,0,.55);
+    background:
+      radial-gradient(circle at 18% 22%,rgba(74,222,128,.85) 0 4.5%,transparent 5.5%),
+      radial-gradient(circle at 82% 22%,rgba(250,204,21,.85) 0 4.5%,transparent 5.5%),
+      radial-gradient(circle at 14% 52%,rgba(192,132,252,.8) 0 4.5%,transparent 5.5%),
+      radial-gradient(circle at 86% 52%,rgba(251,146,60,.85) 0 4.5%,transparent 5.5%),
+      radial-gradient(circle at 22% 82%,rgba(96,165,250,.85) 0 4.5%,transparent 5.5%),
+      radial-gradient(circle at 78% 82%,rgba(248,113,113,.85) 0 4.5%,transparent 5.5%),
+      radial-gradient(circle at 50% 90%,rgba(255,255,255,.9) 0 4%,transparent 5%),
+      conic-gradient(from 210deg at 50% 46%,rgba(244,114,182,.5),rgba(250,204,21,.45),rgba(74,222,128,.45),rgba(96,165,250,.55),rgba(192,132,252,.5),rgba(244,114,182,.5)),
+      radial-gradient(circle at 50% 46%,#2b4a8f 0,#16294f 62%,#0d1b38 100%)}
+  .jp-cardback::before{content:"";position:absolute;left:50%;top:46%;width:52%;aspect-ratio:1;transform:translate(-50%,-50%);
+    border-radius:50%;border:3px solid #1f2937;box-shadow:0 2px 8px rgba(0,0,0,.5),inset 0 -6px 10px rgba(0,0,0,.25);
+    background:linear-gradient(180deg,#e3350d 0 46%,#1f2937 46% 54%,#f8fafc 54% 100%)}
+  .jp-cardback::after{content:"";position:absolute;left:50%;top:46%;width:17%;aspect-ratio:1;transform:translate(-50%,-50%);
+    border-radius:50%;border:3px solid #1f2937;background:radial-gradient(circle at 38% 35%,#fff 0 28%,#cbd5e1 70%,#94a3b8 100%)}
+  .prize.taken .jp-cardback{display:none}
 </style>
 </head>
 <body>
@@ -927,7 +966,7 @@
         <span class="opphand" id="oppHandChip">相手の手札 0枚</span>
         <div class="bench" id="oppBench"></div>
         <div class="field-top">
-          <div class="stack"><div class="deckbox"><img class="cardback" src="https://images.pokemontcg.io/cardback.png" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()"><b id="oppDeckN">60</b><span>山札</span></div><button class="trashbox" id="oppTrashBtn" type="button" aria-label="相手のトラッシュを見る">トラッシュ<span class="trashbadge zero" id="oppTrashN">0</span></button></div>
+          <div class="stack"><div class="deckbox"><span class="jp-cardback" aria-hidden="true"></span><b id="oppDeckN">60</b><span>山札</span></div><button class="trashbox" id="oppTrashBtn" type="button" aria-label="相手のトラッシュを見る">トラッシュ<span class="trashbadge zero" id="oppTrashN">0</span></button></div>
           <div class="active-wrap" id="oppActive"></div>
           <div class="stack"><div class="prizes" id="oppPrizes"></div></div>
         </div>
@@ -936,7 +975,7 @@
         <div class="field-top">
           <div class="stack"><div class="prizes" id="myPrizes"></div></div>
           <div class="active-wrap"><div class="active-spacer" aria-hidden="true"></div><div id="myActive"></div><div class="stadium-slot" id="stadiumSlot" aria-label="スタジアム"></div></div>
-          <div class="stack"><div class="deckbox"><img class="cardback" src="https://images.pokemontcg.io/cardback.png" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()"><b id="myDeckN">60</b><span>山札</span></div><button class="trashbox" id="myTrashBtn" type="button" aria-label="自分のトラッシュを見る">トラッシュ<span class="trashbadge zero" id="myTrashN">0</span></button></div>
+          <div class="stack"><div class="deckbox"><span class="jp-cardback" aria-hidden="true"></span><b id="myDeckN">60</b><span>山札</span></div><button class="trashbox" id="myTrashBtn" type="button" aria-label="自分のトラッシュを見る">トラッシュ<span class="trashbadge zero" id="myTrashN">0</span></button></div>
         </div>
         <div class="bench" id="myBench"></div>
       </div>
@@ -1474,21 +1513,27 @@ function fitBattle(){
  var vv=window.visualViewport;
  var vw=vv?vv.width:window.innerWidth, vh=vv?vv.height:window.innerHeight;
  var wide=vw>=900;
- var handH=wide?Math.max(128,Math.min(152,vh*0.19)):Math.max(112,Math.min(150,vh*0.175));
+ var handH=wide?Math.max(116,Math.min(134,vh*0.16)):Math.max(112,Math.min(150,vh*0.175));
  var stateH=vh<980?18:22, stateHB=vh<980?16:20;
  var bar=scr.querySelector('.battlebar');
  var barH=bar?bar.offsetHeight:44;
  var scrPad=wide?12:8;
  var boardPad=wide?24:(vw<=640?16:24);
- var cpuactH=38, stadiumH=0; /* スタジアムはバトル場の右に配置し、中央帯の高さは無い（v18） */
+ var cpuactH=32; /* スタジアムはバトル場の右に配置し、中央帯の高さは無い（v18） */
+ var sideGap=wide?9:6; /* 各サイド内のベンチ行とバトル場行の間隔 */
  var setup=document.getElementById('setupPanel');
  var setupH=(setup&&!setup.classList.contains('hidden'))?setup.offsetHeight+10:0;
- var fixed=2*(stateH+2+6+stateHB+2)+stadiumH+4+cpuactH+8+handH+8+boardPad+setupH;
+ /* 固定分: 状態帯等＋相手行動バー(margin6)＋手札(margin6)＋盤面padding。
+    余白は相手盤面上寄せ／自分盤面下寄せで盤面中央に集まる（v19）。 */
+ var centerGap=wide?30:18; /* 両バトル場の間に確保する間隔（余白はここに集まる） */
+ var fixed=2*(stateH+2+sideGap+stateHB+2)+cpuactH+4+handH+4+boardPad+centerGap+setupH;
  var availH=vh-barH-scrPad-fixed;
  var twH=availH/4.973;
  var boardW=Math.min(vw,1180)-16;
  var innerW=boardW-(wide?40:(vw<=640?16:24));
- var twW=Math.min((innerW-24)/3.9,(innerW-32)/3.92); /* 後者はバトル場＋スタジアム＋スペーサー＋左右カラム */
+ /* 横幅: ベンチ行(3.9tw+gap) と バトル場行(3.92tw＋スタジアム間隔2つ＋左右カラム間隔2つ) */
+ var activeGap=Math.max(14,Math.min(26,vw*0.022)), colGap=wide?12:8;
+ var twW=Math.min((innerW-36)/3.9,(innerW-2*activeGap-2*colGap)/3.92);
  var tw=Math.max(38,Math.min(twH,twW,wide?168:104));
  document.documentElement.style.setProperty('--hand-h',Math.round(handH)+'px');
  /* 手札カード幅は手札エリア高さだけから決める（枚数によらず一定。あふれは横スクロール） */
@@ -2801,8 +2846,11 @@ function benchHTML(side,sideKey){
  return h;
 }
 function cardBackImgHTML(){
- var url=(typeof window!=='undefined'&&window.CARD_BACK_IMAGE)||'https://images.pokemontcg.io/cardback.png';
- return '<img class="cardback" src="'+escAttr(url)+'" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()">';
+ /* 日本語版背面（金枠）は公開URLが確認できないためCSS描画の背面風デザインを使う。
+    window.CARD_BACK_IMAGE が設定されていればその画像を優先する。 */
+ var url=(typeof window!=='undefined'&&window.CARD_BACK_IMAGE)||'';
+ if(url)return '<img class="cardback" src="'+escAttr(url)+'" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()">';
+ return '<span class="jp-cardback" aria-hidden="true"></span>';
 }
 function prizesHTML(side){
  if(S&&!S.setupComplete){var h0=''; for(var i0=0;i0<6;i0++)h0+='<div class="prize notset" aria-hidden="true"></div>'; return h0;}
