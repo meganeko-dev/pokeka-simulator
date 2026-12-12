@@ -793,6 +793,35 @@
   .jp-cardback::after{content:"";position:absolute;left:50%;top:46%;width:17%;aspect-ratio:1;transform:translate(-50%,-50%);
     border-radius:50%;border:3px solid #1f2937;background:radial-gradient(circle at 38% 35%,#fff 0 28%,#cbd5e1 70%,#94a3b8 100%)}
   .prize.taken .jp-cardback{display:none}
+
+  /* ---------- v20: 背面画像復帰＋山札/サイド63:88＋トラッシュ拡大＋ボタン移動（2026-12-12 実機指摘） ----------
+     1) CSS描画の背面風デザインは山札で謎の赤い矩形になったため廃止し、外国語版の
+        カード背面画像（pokemontcg.io cardback.png）に戻す。
+     2) 山札は補助カラム幅いっぱいで aspect-ratio:63/88。サイドも各枚63:88。
+        山札が短くなる分、スタック内の残り高さをトラッシュに回して大きくする。
+     3) 「1手戻す」「番を終える」は上部バーから自分のトラッシュの下（右寄せの行）へ移動。
+        ターン表示・相手ターン表示・メニュー（…）は上部バーに残す。
+        ボタン行の高さは fitBattle() の固定分に含め、盤面が画面内に収まる前提を保つ。 */
+  .jp-cardback{display:none}
+  .field-top .stack{overflow:visible}
+  .field-top .deckbox{flex:none;width:100%;aspect-ratio:63/88;position:relative;overflow:hidden}
+  .field-top .deckbox b{top:4px;right:4px}
+  .field-top .prizes{height:auto;flex:none;align-content:start}
+  .field-top .prize{aspect-ratio:63/88;height:auto;min-height:0}
+  .trashbox{flex:1 1 0;height:auto;min-height:0;padding:4px 6px;gap:7px;position:relative}
+  .trashbox.has{padding:2px}
+  .trashbox .cardthumb{height:calc(100% - 4px);max-height:none;width:auto;aspect-ratio:63/88;border-radius:5px}
+  .trashbox.has .trash-top{position:absolute;left:2px;right:2px;bottom:2px;background:rgba(0,0,0,.58);color:#fff;border-radius:6px;font-size:9px;line-height:1.5;padding:0 4px;z-index:2}
+  .trashbox.has .trashbadge{position:absolute;top:2px;right:2px;z-index:2}
+  .trashbox svg{width:20px;height:20px;flex:none}
+  .trashbadge{font-size:12.5px;min-width:24px;padding:1px 7px}
+  .my-controls{display:flex;justify-content:flex-end;align-items:center;gap:8px;height:42px;flex:none}
+  .my-controls .btn{min-height:40px;padding:8px 16px;font-size:14px}
+  @media (max-width:640px){
+    .my-controls{height:40px;gap:6px}
+    .my-controls .btn{min-height:38px;padding:6px 12px;font-size:13.5px}
+    .trashbox.has .trash-top{font-size:8.5px}
+  }
 </style>
 </head>
 <body>
@@ -947,8 +976,6 @@
   <div class="battlebar">
     <span class="pill turn" id="turnPill">ターン 1 ・ あなたの番</span>
     <div class="bbtns">
-      <button class="btn small" id="btnUndo" type="button" disabled>↩ 1手戻す</button>
-      <button class="btn small endturn" id="btnEnd" type="button">番を終える →</button>
       <span class="oppturn-top hidden" id="oppTurnNote" role="status">相手の番です</span>
       <button class="btn small" id="btnMenu" type="button" aria-label="対戦メニューを開く" title="対戦メニュー">⋯</button>
     </div>
@@ -966,7 +993,7 @@
         <span class="opphand" id="oppHandChip">相手の手札 0枚</span>
         <div class="bench" id="oppBench"></div>
         <div class="field-top">
-          <div class="stack"><div class="deckbox"><span class="jp-cardback" aria-hidden="true"></span><b id="oppDeckN">60</b><span>山札</span></div><button class="trashbox" id="oppTrashBtn" type="button" aria-label="相手のトラッシュを見る">トラッシュ<span class="trashbadge zero" id="oppTrashN">0</span></button></div>
+          <div class="stack"><div class="deckbox"><img class="cardback" src="https://images.pokemontcg.io/cardback.png" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()"><b id="oppDeckN">60</b><span>山札</span></div><button class="trashbox" id="oppTrashBtn" type="button" aria-label="相手のトラッシュを見る">トラッシュ<span class="trashbadge zero" id="oppTrashN">0</span></button></div>
           <div class="active-wrap" id="oppActive"></div>
           <div class="stack"><div class="prizes" id="oppPrizes"></div></div>
         </div>
@@ -975,7 +1002,11 @@
         <div class="field-top">
           <div class="stack"><div class="prizes" id="myPrizes"></div></div>
           <div class="active-wrap"><div class="active-spacer" aria-hidden="true"></div><div id="myActive"></div><div class="stadium-slot" id="stadiumSlot" aria-label="スタジアム"></div></div>
-          <div class="stack"><div class="deckbox"><span class="jp-cardback" aria-hidden="true"></span><b id="myDeckN">60</b><span>山札</span></div><button class="trashbox" id="myTrashBtn" type="button" aria-label="自分のトラッシュを見る">トラッシュ<span class="trashbadge zero" id="myTrashN">0</span></button></div>
+          <div class="stack"><div class="deckbox"><img class="cardback" src="https://images.pokemontcg.io/cardback.png" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()"><b id="myDeckN">60</b><span>山札</span></div><button class="trashbox" id="myTrashBtn" type="button" aria-label="自分のトラッシュを見る">トラッシュ<span class="trashbadge zero" id="myTrashN">0</span></button></div>
+        </div>
+        <div class="my-controls" id="myControls">
+          <button class="btn small" id="btnUndo" type="button" disabled>↩ 1手戻す</button>
+          <button class="btn small endturn" id="btnEnd" type="button">番を終える →</button>
         </div>
         <div class="bench" id="myBench"></div>
       </div>
@@ -984,7 +1015,7 @@
 
     <section class="handzone" aria-label="手札と操作（盤面内）">
       <h2 class="rounded"><span id="handTitle">あなたの手札</span> <span id="handCountLabel" style="color:var(--muted);font-size:13px"></span></h2>
-      <p class="sub" id="handSub">カードをタップすると、確認なしでそのまま使います／場に出します。間違えたら画面上の「1手戻す」で直前の操作を取り消せます。エネルギーをタップしたら、つけたい自分のポケモンを盤面でタップしてください（手貼りは1ターン1枚まで）。自分のターンに盤面の自分のポケモンをタップすると、特性・ワザ・にげるのコマンドが下から表示されます。ドローとトラッシュはカード効果でのみ発生します。</p>
+      <p class="sub" id="handSub">カードをタップすると、確認なしでそのまま使います／場に出します。間違えたらトラッシュの下の「1手戻す」で直前の操作を取り消せます。エネルギーをタップしたら、つけたい自分のポケモンを盤面でタップしてください（手貼りは1ターン1枚まで）。自分のターンに盤面の自分のポケモンをタップすると、特性・ワザ・にげるのコマンドが下から表示されます。ドローとトラッシュはカード効果でのみ発生します。</p>
       <div class="hand" id="hand"></div>
       <p class="hint">簡略ルール：進化は同名の進化元が場にいて、かつ場に出た番でない時だけ（準備で出したポケモンも最初の番は進化できません）、エネルギー手貼りとスタジアムは1ターン1回まで、サポートは1ターン1枚まで（先攻の最初の番はサポートもワザも使えません）。ダメージは弱点×2を自動計算し、きぜつ時はサイドを自動で取ります。未実装のカード効果は「仮置き（効果なし）」と明示してログに残します。</p>
     </section>
@@ -1526,7 +1557,9 @@ function fitBattle(){
  /* 固定分: 状態帯等＋相手行動バー(margin6)＋手札(margin6)＋盤面padding。
     余白は相手盤面上寄せ／自分盤面下寄せで盤面中央に集まる（v19）。 */
  var centerGap=wide?30:18; /* 両バトル場の間に確保する間隔（余白はここに集まる） */
- var fixed=2*(stateH+2+sideGap+stateHB+2)+cpuactH+4+handH+4+boardPad+centerGap+setupH;
+ var ctrl=document.getElementById('myControls');
+ var ctrlH=(ctrl?ctrl.offsetHeight:42)+sideGap; /* 自分のトラッシュ下のボタン行＋サイド内gap */
+ var fixed=2*(stateH+2+sideGap+stateHB+2)+cpuactH+4+handH+4+boardPad+centerGap+setupH+ctrlH;
  var availH=vh-barH-scrPad-fixed;
  var twH=availH/4.973;
  var boardW=Math.min(vw,1180)-16;
@@ -2846,11 +2879,12 @@ function benchHTML(side,sideKey){
  return h;
 }
 function cardBackImgHTML(){
- /* 日本語版背面（金枠）は公開URLが確認できないためCSS描画の背面風デザインを使う。
-    window.CARD_BACK_IMAGE が設定されていればその画像を優先する。 */
- var url=(typeof window!=='undefined'&&window.CARD_BACK_IMAGE)||'';
- if(url)return '<img class="cardback" src="'+escAttr(url)+'" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()">';
- return '<span class="jp-cardback" aria-hidden="true"></span>';
+ /* カード背面は外国語版の背面画像を使う（日本語版金枠の公開URLは未確認。
+    CSS描画の背面風デザインは山札で崩れたため廃止）。
+    window.CARD_BACK_IMAGE が設定されていればその画像を優先する。
+    読み込み失敗時は画像を除去し、従来の色面表示にフォールバックする。 */
+ var url=(typeof window!=='undefined'&&window.CARD_BACK_IMAGE)||'https://images.pokemontcg.io/cardback.png';
+ return '<img class="cardback" src="'+escAttr(url)+'" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()">';
 }
 function prizesHTML(side){
  if(S&&!S.setupComplete){var h0=''; for(var i0=0;i0<6;i0++)h0+='<div class="prize notset" aria-hidden="true"></div>'; return h0;}
