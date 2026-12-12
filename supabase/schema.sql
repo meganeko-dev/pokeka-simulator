@@ -60,3 +60,35 @@ create policy "feedback_insert_any" on public.feedback
 drop policy if exists "feedback_select_own" on public.feedback;
 create policy "feedback_select_own" on public.feedback
   for select using (auth.uid() = user_id);
+
+-- ---------- decks: デッキ情報のクラウド同期（ユーザーごと） ----------
+-- 1デッキ = 1行。payload にデッキ本体（名前・メモ・全バージョン）と
+-- 練習相手設定を JSON で入れる。deleted=true は削除の墓標（tombstone）で、
+-- 他端末へ削除を伝播するために行自体は残す。
+create table if not exists public.decks (
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  deck_id    text not null,                          -- アプリ側のデッキID（例: 'basicbox', 'deck169... '）
+  payload    jsonb,                                  -- { deck: {...}, practice: {...}|null }。墓標では null
+  deleted    boolean not null default false,
+  updated_at timestamptz not null default now(),     -- 競合判定（後勝ち）に使うクライアント申告の更新日時
+  primary key (user_id, deck_id)
+);
+
+alter table public.decks enable row level security;
+
+-- 本人のみ select / insert / update / delete 可能
+drop policy if exists "decks_select_own" on public.decks;
+create policy "decks_select_own" on public.decks
+  for select using (auth.uid() = user_id);
+
+drop policy if exists "decks_insert_own" on public.decks;
+create policy "decks_insert_own" on public.decks
+  for insert with check (auth.uid() = user_id);
+
+drop policy if exists "decks_update_own" on public.decks;
+create policy "decks_update_own" on public.decks
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "decks_delete_own" on public.decks;
+create policy "decks_delete_own" on public.decks
+  for delete using (auth.uid() = user_id);

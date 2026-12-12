@@ -3,6 +3,9 @@
  * - 追加型モジュール。アプリ本体（index.html のインラインスクリプト）は
  *   一切書き換えず、グローバルの pushHistoryRecord をラップして
  *   ログイン中だけ対戦ログを Supabase の matches テーブルへ送る。
+ * - デッキ情報もログイン中に Supabase の decks テーブルと同期する
+ *   （ログイン時に取得マージ、作成・編集・削除時に反映。競合は後勝ち、
+ *   バージョン履歴は和集合で保持する）。
  * - ログインUIはTOP画面（デッキ選択）から切り離し、専用の
  *   ログイン画面（#screenLogin）として注入する。TOPにはログイン
  *   状態の表示と導線（ログイン／クラウド履歴／ログアウト）だけを置く。
@@ -43,6 +46,7 @@
   var lastSyncMsg = '';
   var loginNotice = '';       // TOPの状態欄に添える一時的なお知らせ
   var loginOpen = false;
+  var deckSyncMsg = '';       // デッキ同期の状態（TOPの状態バーに表示）
 
   /* ---------------- ユーティリティ ---------------- */
   function esc(s) {
@@ -112,7 +116,7 @@
       '<h2 class="rounded">ログイン</h2>' +
     '</div>' +
     '<div class="panelbox" style="max-width:520px;margin:0 auto">' +
-      '<p style="margin:0 0 6px;font-size:13.5px">ログインすると、対戦終了時にログが自動でクラウドにも保存され、別の端末からもクラウド履歴を見られます。未ログインでも対戦とこの端末への保存は今までどおり使えます。</p>' +
+      '<p style="margin:0 0 6px;font-size:13.5px">ログインすると、デッキ情報がクラウドと同期され、対戦終了時にログも自動でクラウドに保存されます。別の端末で同じアカウントにログインすれば、同じデッキ一覧とクラウド履歴が見られます。未ログインでも対戦とこの端末への保存は今までどおり使えます。</p>' +
       '<p id="cloudStatus" role="status" style="margin:0 0 12px;font-size:13px;font-weight:700;color:var(--accent)"></p>' +
 
       '<div id="cloudLoggedOut">' +
@@ -224,17 +228,18 @@
     recoveryEl.classList.add('hidden');
     if (user) {
       topStatusEl.textContent = 'ログイン中：' + (user.email || user.id);
-      topSyncEl.textContent = loginNotice || lastSyncMsg ||
-        '対戦が終わると、ログがこの端末とクラウドの両方に保存されます。';
+      topSyncEl.textContent = [deckSyncMsg, loginNotice || lastSyncMsg].filter(Boolean).join(' ') ||
+        'デッキはクラウドと同期され、対戦ログもクラウドに保存されます。';
       topLoginBtn.classList.add('hidden');
       topHistoryBtn.classList.remove('hidden');
       topLogoutBtn.classList.remove('hidden');
       loggedOutEl.classList.add('hidden');
       loggedInEl.classList.remove('hidden');
       loggedInNoteEl.textContent = 'ログイン中：' + (user.email || user.id) +
-        '。対戦が終わると、ログがこの端末とクラウドの両方に保存されます。';
+        '。デッキはクラウドと同期され、対戦ログもクラウドに保存されます。' +
+        (deckSyncMsg ? ' ' + deckSyncMsg : '');
     } else {
-      topStatusEl.textContent = '未ログイン（対戦ログはこの端末にのみ保存されます）';
+      topStatusEl.textContent = '未ログイン（デッキと対戦ログはこの端末にのみ保存されます）';
       topSyncEl.textContent = loginNotice || '';
       topLoginBtn.classList.remove('hidden');
       topHistoryBtn.classList.add('hidden');
@@ -260,6 +265,7 @@
     loginNotice = notice || 'ログインしました。';
     renderAuth();
     closeLoginScreen();
+    maybeSyncDecks();
   }
   function providerHint(message) {
     if (/provider.*not enabled|unsupported provider|provider is not enabled/i.test(message || '')) {
@@ -375,12 +381,16 @@
     client.auth.signOut().then(function () {
       session = null;
       lastSyncMsg = '';
+      deckSyncMsg = '';
+      deckSyncedUserId = null;
       loginNotice = '';
       renderAuth();
       setAuthMsg('ログアウトしました。');
     }, function () {
       session = null;
       lastSyncMsg = '';
+      deckSyncMsg = '';
+      deckSyncedUserId = null;
       loginNotice = '';
       renderAuth();
       setAuthMsg('ログアウトしました。');
@@ -396,6 +406,7 @@
       cleanAuthUrl();
     }
     renderAuth();
+    maybeSyncDecks();
   });
   client.auth.onAuthStateChange(function (event, s) {
     if (event === 'PASSWORD_RECOVERY') {
@@ -411,7 +422,9 @@
       loginNotice = 'ログインしました。';
       cleanAuthUrl();
     }
+    if (event === 'SIGNED_OUT') { deckSyncMsg = ''; deckSyncedUserId = null; }
     renderAuth();
+    if (event === 'SIGNED_IN') maybeSyncDecks();
   });
 
   /* 認証リダイレクトのエラー・再設定・メール確認で戻ってきた場合の初期表示 */
@@ -431,6 +444,279 @@
   } else {
     renderAuth();
   }
+
+
+  /* ---------------- デッキのクラウド同期 ----------------
+   * 本体の store（window.store）の decks / practice を、ログイン中だけ
+   * Supabase の decks テーブル（1デッキ=1行、payload JSON）と同期する。
+   * - ログイン時: クラウドを取得してローカルとマージし、差分をアップロード
+   *   （初回ログイン時はローカルの既存デッキがそのまま上がる）。
+   * - 作成・編集・削除時: 本体の saveStore をラップして変更を検知し反映。
+   * - 競合: デッキ単位の updatedAt で後勝ち（名前・メモ・練習相手設定）。
+   *   バージョン履歴は和集合で保持し、同じ ver 番号で内容が食い違う場合は
+   *   新しい側をその ver に残し、古い側を末尾の新 ver として退避する
+   *   （履歴を失わないため。退避分は内容キーで重複判定し増殖しない）。
+   * - 削除は墓標（deleted=true）で他端末へ伝播する。
+   * - 同期失敗は状態バーに表示するだけで、編集・対戦は止めない。 */
+  var deckSyncing = false;
+  var deckSyncPending = false;
+  var deckSyncedUserId = null;
+  var applyingRemoteDecks = false;
+  var knownDeckHashes = {};   // deckId -> 内容ハッシュ（updatedAt を除く）
+
+  function deckStore() {
+    var st = window.store;
+    return (st && Array.isArray(st.decks)) ? st : null;
+  }
+  function cloneJson(x) { return x == null ? x : JSON.parse(JSON.stringify(x)); }
+  function deckContentHash(deck, practice) {
+    var d = cloneJson(deck) || {};
+    delete d.updatedAt;
+    return JSON.stringify({ deck: d, practice: practice || null });
+  }
+  function snapshotDeckHashes() {
+    var st = deckStore(); knownDeckHashes = {};
+    if (!st) return;
+    st.decks.forEach(function (d) {
+      knownDeckHashes[d.id] = deckContentHash(d, st.practice && st.practice[d.id]);
+    });
+  }
+  snapshotDeckHashes();
+
+  function versionKey(v) {
+    var memo = String((v && v.memo) || '').replace(/（同期競合で退避）$/, '');
+    return (v && v.createdAt || '') + '|' + memo + '|' + JSON.stringify((v && v.cards) || []);
+  }
+  function mergeVersions(localVers, cloudVers, localNewer) {
+    var byVer = {};
+    function add(v, side) {
+      if (!v || typeof v.ver !== 'number') return;
+      (byVer[v.ver] = byVer[v.ver] || []).push({ v: v, side: side, key: versionKey(v) });
+    }
+    (localVers || []).forEach(function (v) { add(v, 'local'); });
+    (cloudVers || []).forEach(function (v) { add(v, 'cloud'); });
+    var vers = Object.keys(byVer).map(Number).sort(function (a, b) { return a - b; });
+    var seenKeys = {}, out = [], displaced = [];
+    vers.forEach(function (ver) {
+      var cands = byVer[ver];
+      var uniq = [];
+      cands.forEach(function (c) {
+        if (!uniq.some(function (u) { return u.key === c.key; })) uniq.push(c);
+      });
+      if (uniq.length === 1) {
+        if (!seenKeys[uniq[0].key]) { seenKeys[uniq[0].key] = 1; out.push(cloneJson(uniq[0].v)); }
+        return;
+      }
+      // 同じ ver 番号で内容が食い違う: 新しい側を残し、他方は末尾へ退避
+      var primary = uniq.filter(function (c) { return c.side === (localNewer ? 'local' : 'cloud'); })[0] || uniq[0];
+      uniq.forEach(function (c) {
+        if (c === primary) {
+          if (!seenKeys[c.key]) { seenKeys[c.key] = 1; out.push(cloneJson(c.v)); }
+        } else if (!seenKeys[c.key]) {
+          seenKeys[c.key] = 1; displaced.push(cloneJson(c.v));
+        }
+      });
+    });
+    var maxVer = out.reduce(function (m, v) { return Math.max(m, v.ver); }, 0);
+    displaced.forEach(function (v) {
+      maxVer += 1;
+      v.ver = maxVer;
+      v.memo = String(v.memo || '') + '（同期競合で退避）';
+      out.push(v);
+    });
+    out.sort(function (a, b) { return a.ver - b.ver; });
+    return out;
+  }
+
+  /* ローカルとクラウド行をマージする純関数。
+   * 戻り値: { decks, practice, uploads:[{deck_id,payload,updated_at,deleted}] } */
+  function mergeDecks(localDecks, localPractice, cloudRows) {
+    var localById = {}, cloudById = {}, order = [];
+    (localDecks || []).forEach(function (d) { localById[d.id] = d; order.push(d.id); });
+    (cloudRows || []).forEach(function (r) {
+      cloudById[r.deck_id] = r;
+      if (!localById[r.deck_id]) order.push(r.deck_id);
+    });
+    var decks = [], practice = {}, uploads = [];
+    order.forEach(function (id) {
+      var local = localById[id] || null;
+      var row = cloudById[id] || null;
+      var cloudDeck = row && !row.deleted && row.payload ? row.payload.deck : null;
+      var cloudPractice = row && !row.deleted && row.payload ? row.payload.practice : null;
+      var localPracticeFor = (localPractice && localPractice[id]) || null;
+      var localAt = (local && local.updatedAt) || '';
+      var cloudAt = (row && (row.updated_at || (cloudDeck && cloudDeck.updatedAt))) || '';
+
+      if (row && row.deleted) {
+        // 墓標: ローカルが墓標より新しければ復活（アップロード）、そうでなければ削除を受け入れる
+        if (local && localAt > cloudAt) {
+          decks.push(cloneJson(local));
+          if (localPracticeFor) practice[id] = cloneJson(localPracticeFor);
+          uploads.push({ deck_id: id, payload: { deck: cloneJson(local), practice: cloneJson(localPracticeFor) },
+            updated_at: localAt, deleted: false });
+        }
+        return;
+      }
+      if (local && !row) {
+        // クラウドに無いローカルデッキ（初回ログイン・新規作成）: アップロード
+        var up = cloneJson(local);
+        if (!up.updatedAt) up.updatedAt = new Date().toISOString();
+        decks.push(up);
+        if (localPracticeFor) practice[id] = cloneJson(localPracticeFor);
+        uploads.push({ deck_id: id, payload: { deck: cloneJson(up), practice: cloneJson(localPracticeFor) },
+          updated_at: up.updatedAt, deleted: false });
+        return;
+      }
+      if (!local && cloudDeck) {
+        var down = cloneJson(cloudDeck);
+        down.updatedAt = cloudAt || down.updatedAt || '';
+        decks.push(down);
+        if (cloudPractice) practice[id] = cloneJson(cloudPractice);
+        return;
+      }
+      if (!local || !cloudDeck) return;
+      // 両方にある: 後勝ち（同点はクラウド優先）＋バージョン和集合
+      var localNewer = localAt > cloudAt;
+      var newer = localNewer ? local : cloudDeck;
+      var older = localNewer ? cloudDeck : local;
+      var merged = Object.assign({}, cloneJson(older), cloneJson(newer));
+      merged.id = id;
+      merged.versions = mergeVersions(local.versions, cloudDeck.versions, localNewer);
+      merged.updatedAt = localNewer ? localAt : cloudAt;
+      var mergedPractice = (localNewer ? localPracticeFor : cloudPractice) ||
+        (localNewer ? cloudPractice : localPracticeFor) || null;
+      decks.push(merged);
+      if (mergedPractice) practice[id] = cloneJson(mergedPractice);
+      var mergedHash = deckContentHash(merged, mergedPractice);
+      var cloudHash = deckContentHash(cloudDeck, cloudPractice);
+      if (mergedHash !== cloudHash) {
+        uploads.push({ deck_id: id, payload: { deck: cloneJson(merged), practice: cloneJson(mergedPractice) },
+          updated_at: merged.updatedAt || new Date().toISOString(), deleted: false });
+      }
+    });
+    return { decks: decks, practice: practice, uploads: uploads };
+  }
+
+  function setDeckSyncMsg(msg) { deckSyncMsg = msg || ''; renderAuth(); }
+  function deckSyncErrorText(err) {
+    var m = (err && err.message) || String(err || '');
+    if (/decks|relation|schema cache|does not exist/i.test(m)) {
+      return 'デッキ同期に失敗しました（Supabase に decks テーブルが無い可能性があります。schema.sql の実行を確認してください）：' + m;
+    }
+    return 'デッキ同期に失敗しました（この端末には保存済み）：' + m;
+  }
+  function upsertDeckRows(rows) {
+    if (!rows.length) return Promise.resolve(null);
+    var userId = session && session.user && session.user.id;
+    var body = rows.map(function (r) {
+      return { user_id: userId, deck_id: r.deck_id, payload: r.payload,
+        deleted: !!r.deleted, updated_at: r.updated_at };
+    });
+    return client.from('decks').upsert(body, { onConflict: 'user_id,deck_id' })
+      .then(function (res) { return res && res.error ? res.error : null; },
+            function (err) { return err; });
+  }
+
+  function syncDecks() {
+    if (!session || !session.user || passwordRecovery) return;
+    if (deckSyncing) { deckSyncPending = true; return; }
+    var st = deckStore();
+    if (!st) return;
+    deckSyncing = true;
+    var userId = session.user.id;
+    deckSyncedUserId = userId;   // 失敗時は下で戻して再試行可能にする
+    setDeckSyncMsg('デッキを同期中…');
+    client.from('decks')
+      .select('deck_id,payload,updated_at,deleted')
+      .eq('user_id', userId)
+      .then(function (res) {
+        if (res.error) throw res.error;
+        if (!session || !session.user || session.user.id !== userId) return null;
+        var merged = mergeDecks(st.decks, st.practice || {}, res.data || []);
+        applyingRemoteDecks = true;
+        try {
+          st.decks = merged.decks;
+          st.practice = merged.practice;
+          snapshotDeckHashes();
+          if (typeof window.saveStore === 'function') window.saveStore();
+        } finally { applyingRemoteDecks = false; }
+        snapshotDeckHashes();
+        if (typeof window.renderDeckList === 'function') window.renderDeckList();
+        var deckScreen = document.getElementById('screenDeck');
+        if (deckScreen && !deckScreen.classList.contains('hidden') &&
+            typeof window.renderDeckDetail === 'function') window.renderDeckDetail();
+        return upsertDeckRows(merged.uploads);
+      })
+      .then(function (err) {
+        deckSyncing = false;
+        if (err) { deckSyncedUserId = null; setDeckSyncMsg(deckSyncErrorText(err)); return; }
+        if (session && session.user && session.user.id === userId) {
+          deckSyncedUserId = userId;
+          setDeckSyncMsg('デッキ同期済み（' + new Date().toLocaleString('ja-JP') + '）。');
+        }
+        if (deckSyncPending) { deckSyncPending = false; syncDecks(); }
+      }, function (err) {
+        deckSyncing = false;
+        deckSyncedUserId = null;
+        setDeckSyncMsg(deckSyncErrorText(err));
+        if (deckSyncPending) { deckSyncPending = false; syncDecks(); }
+      });
+  }
+
+  /* 作成・編集・削除の反映: 本体の saveStore をラップし、変更デッキに
+   * updatedAt を打ってから、ログイン中ならクラウドへ送る。 */
+  if (typeof window.saveStore === 'function') {
+    var origSaveStore = window.saveStore;
+    window.saveStore = function () {
+      var changed = [], removed = [];
+      var st = deckStore();
+      if (st && !applyingRemoteDecks) {
+        var now = new Date().toISOString();
+        var seen = {};
+        st.decks.forEach(function (d) {
+          seen[d.id] = 1;
+          var h = deckContentHash(d, st.practice && st.practice[d.id]);
+          if (knownDeckHashes[d.id] !== h) {
+            d.updatedAt = now;
+            changed.push(d.id);
+          }
+        });
+        Object.keys(knownDeckHashes).forEach(function (id) {
+          if (!seen[id]) removed.push(id);
+        });
+      }
+      var ret = origSaveStore.apply(this, arguments);
+      snapshotDeckHashes();
+      if ((changed.length || removed.length) && session && session.user && !passwordRecovery) {
+        if (deckSyncing) { deckSyncPending = true; return ret; }
+        var rows = [];
+        changed.forEach(function (id) {
+          var d = st.decks.filter(function (x) { return x.id === id; })[0];
+          if (d) rows.push({ deck_id: id,
+            payload: { deck: cloneJson(d), practice: cloneJson((st.practice && st.practice[id]) || null) },
+            updated_at: d.updatedAt, deleted: false });
+        });
+        removed.forEach(function (id) {
+          rows.push({ deck_id: id, payload: null,
+            updated_at: new Date().toISOString(), deleted: true });
+        });
+        setDeckSyncMsg('デッキを同期中…');
+        upsertDeckRows(rows).then(function (err) {
+          if (err) setDeckSyncMsg(deckSyncErrorText(err));
+          else setDeckSyncMsg('デッキ同期済み（' + new Date().toLocaleString('ja-JP') + '）。');
+        });
+      }
+      return ret;
+    };
+  }
+
+  /* ログイン確定時に同期する（同一ユーザーで済んでいれば再実行しない） */
+  function maybeSyncDecks() {
+    if (!session || !session.user || passwordRecovery) return;
+    if (deckSyncedUserId === session.user.id && !deckSyncPending) return;
+    syncDecks();
+  }
+  window.__deckSync = { mergeDecks: mergeDecks, syncDecks: syncDecks };
 
   /* ---------------- 対戦ログのクラウド保存 ----------------
    * pushHistoryRecord は本体スクリプトのトップレベル function 宣言
