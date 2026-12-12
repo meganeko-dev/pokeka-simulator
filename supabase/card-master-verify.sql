@@ -5,14 +5,14 @@
 --         全行 pass = true なら、release 2026.12.1 が draft のまま
 --         （未公開で）正しく投入されています。公開は行いません。
 -- 期待値の出典: catalog-seed-v1.sql ヘッダー
---   printings 46 / definitions 63 / definition_revisions 63 /
+--   printings 47 / definitions 63 / definition_revisions 63 /
 --   action_revisions 78 / release_items 63
---   catalog_hash e9037f3befaa390e8f83704c9354ecb096e7cbca6cad1331817f4efa7fc7c7da
+--   catalog_hash b7cad7a4ea2006e2127e7b9193fda2ea1d1341dda97ce3ad23168735775f95db
 -- ============================================================
 
 select check_name, expected, actual, (expected = actual) as pass
 from (
-  select 'card_printings 件数' as check_name, '46' as expected,
+  select 'card_printings 件数' as check_name, '47' as expected,
          (select count(*)::text from public.card_printings) as actual
   union all
   select 'card_definitions 件数', '63',
@@ -43,7 +43,7 @@ from (
                     where id = '2026.12.1'), '(release 行なし)')
   union all
   select 'catalog_hash',
-         'e9037f3befaa390e8f83704c9354ecb096e7cbca6cad1331817f4efa7fc7c7da',
+         'b7cad7a4ea2006e2127e7b9193fda2ea1d1341dda97ce3ad23168735775f95db',
          coalesce((select catalog_hash from public.card_catalog_releases
                     where id = '2026.12.1'), '(release 行なし)')
 ) as checks;

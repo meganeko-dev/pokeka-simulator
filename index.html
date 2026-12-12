@@ -594,47 +594,108 @@
   .stadium .cardthumb{width:auto;height:24px;border:none}
   .dlg-in .opts button .cardthumb{width:30px;vertical-align:middle;margin-right:8px}
 
-  /* ---------- カード画像フルタイル表示（2026-12-12 実機指摘対応） ----------
-     画像があるカードはタイルの大半をカード画像で占め、名前・HP・エネルギー等は
-     オーバーレイで読める形にする。タイル外寸（--tile-w/--btile-w・手札高さ・
-     ベンチ行の総幅/高さ）は一切変えない。画像が無い／読み込み失敗（.noimg）の
-     カードは従来のテキストタイルに戻る（:not(.noimg) でゲート）。 */
-  .poke.hasimg:not(.noimg),.hcard.hasimg:not(.noimg),.mtile.hasimg:not(.noimg){padding:0;overflow:hidden}
-  /* 盤面タイル（バトル場・ベンチ共通） */
-  #screenBattle .poke.hasimg:not(.noimg){padding:0}
-  #screenBattle .poke.hasimg:not(.noimg) .art,
-  #screenBattle .poke.benchc.hasimg:not(.noimg) .art{display:flex;flex:1 1 auto;height:auto;min-height:0;margin:0;border-radius:9px}
-  .poke.hasimg:not(.noimg) .art img.cardimg{object-fit:cover;object-position:50% 50%}
-  #screenBattle .poke.hasimg:not(.noimg) .pokename{position:absolute;top:0;left:0;z-index:2;height:auto;max-width:calc(100% - 30px);background:rgba(255,255,255,.9);color:#1c2420;padding:2px 6px;border-radius:0 0 8px 0;font-size:10.5px;line-height:1.25}
-  #screenBattle .poke.benchc.hasimg:not(.noimg) .pokename{font-size:9.5px;max-width:calc(100% - 24px)}
-  #screenBattle .poke.hasimg:not(.noimg) .pokehp{position:absolute;left:0;bottom:0;z-index:2;background:rgba(255,255,255,.9);padding:1px 6px;border-radius:0 8px 0 0;font-size:10px}
-  #screenBattle .poke.benchc.hasimg:not(.noimg) .pokehp{font-size:9px}
-  #screenBattle .poke.hasimg:not(.noimg) .energies{position:absolute;right:2px;bottom:2px;z-index:2;min-height:0;background:rgba(0,0,0,.35);border-radius:999px;padding:1px 3px}
-  #screenBattle .poke.hasimg:not(.noimg) .energies:empty{display:none}
-  #screenBattle .poke.hasimg:not(.noimg) .dmg{z-index:3}
-  /* 特性使用済／どうぐ／状態異常バッジは縦積みコンテナで重ならない表示に */
-  .pokebadges{position:absolute;left:4px;bottom:3px;z-index:3;display:flex;flex-direction:column;gap:2px;align-items:flex-start;max-width:calc(100% - 8px)}
-  .pokebadges .used{position:static;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #screenBattle .poke.hasimg:not(.noimg) .pokebadges{bottom:24px}
-  /* 手札カード */
-  .hcard.hasimg:not(.noimg){display:flex;flex-direction:column}
-  .hcard.hasimg:not(.noimg) .art{display:flex;flex:1 1 auto;height:auto;min-height:0;aspect-ratio:0.716;margin:0;border-radius:8px}
-  .hcard.hasimg:not(.noimg) .art img.cardimg{object-fit:cover;object-position:50% 50%}
-  .hcard.hasimg:not(.noimg) .kind{position:absolute;top:4px;left:4px;z-index:2;margin:0;box-shadow:0 1px 4px rgba(0,0,0,.35)}
-  .hcard.hasimg:not(.noimg) .nm{position:absolute;top:24px;left:4px;right:4px;z-index:2;min-height:0;background:rgba(255,255,255,.9);border-radius:6px;padding:1px 5px;font-size:10.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .hcard.hasimg:not(.noimg) .txt{display:none}
-  #screenBattle .hcard.hasimg:not(.noimg) .art{aspect-ratio:auto}
-  /* 手札タイル一覧（マリガン／トラッシュ内容／選択系）も手札と同じ表示に */
-  .mtile.hasimg:not(.noimg){display:flex;flex-direction:column}
-  .mtile.hasimg:not(.noimg) .art{display:flex;flex:1 1 auto;height:auto;min-height:0;aspect-ratio:0.716;margin:0;border-radius:8px}
-  .mtile.hasimg:not(.noimg) .art img.cardimg{object-fit:cover;object-position:50% 50%}
-  .mtile.hasimg:not(.noimg) .kind{position:absolute;top:4px;left:4px;z-index:2;margin:0;box-shadow:0 1px 4px rgba(0,0,0,.35)}
-  .mtile.hasimg:not(.noimg) .nm{position:absolute;top:24px;left:4px;right:4px;z-index:2;background:rgba(255,255,255,.9);border-radius:6px;padding:1px 5px;font-size:10.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .mtile.hasimg:not(.noimg) .hp2{position:absolute;left:0;bottom:0;z-index:2;background:rgba(255,255,255,.9);padding:1px 6px;border-radius:0 8px 0 0}
-  .mtile.hasimg:not(.noimg) .cnt{z-index:3}
-  /* 選択モーダル：サムネイルを大きくし、ラベルと横並びに */
-  .dlg-in .opts button{display:flex;align-items:center;gap:10px}
-  .dlg-in .opts button .cardthumb{width:46px;margin-right:0}
+  /* ---------- v16: カード画像UI是正（2026-12-12 実機指摘8項目） ----------
+     方針:
+     - カード面（.cardface）は常に実カード比率 63:88。画像があるカードも無いカードも
+       同じ外寸にし、画像はカード面いっぱいに表示する（object-fit:cover だが面自体が
+       カード比率なので実質クロップなし）。
+     - カード名・HP・効果などのオーバーレイ表示は全廃。詳細は長押し（スマホ）／
+       右クリック（PC）の拡大モーダルで見る。
+     - 対戦状態（残りHP・ダメージ・エネルギー・状態異常・どうぐ・特性使用済）は
+       カード面の下の状態帯（.pokestate）に表示する。帯の高さは固定で、状態の有無で
+       タイル寸法は変わらない。帯の分だけ盤面の行高を増やし、タイル幅の算出式
+       （dvh係数）をその分だけ小さくして盤面全体が画面内に収まるようにした。 */
+  :root{--state-h:22px;--state-h-b:20px;
+    --tile-w:min(21.5vw,calc(19dvh - 72px),104px);
+    --tile-h:calc(var(--tile-w)*88/63);
+    --btile-w:calc(var(--tile-w)*0.78);
+    --btile-h:calc(var(--btile-w)*88/63);
+    --sidecol-w:calc(var(--tile-w)*0.68);}
+  @media (min-width:900px){
+    :root{--tile-w:min(12vw,calc(19dvh - 85px),168px);--sidecol-w:calc(var(--tile-w)*0.68);}
+  }
+  /* カード面とテキスト面（画像なし／読み込み失敗時の同寸フォールバック） */
+  .cardface{position:relative;width:100%;aspect-ratio:63/88;overflow:hidden;border-radius:8px;background:var(--card);flex:none}
+  .cardface img.cardimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none;user-select:none}
+  .textface{position:absolute;inset:0;display:flex;flex-direction:column;gap:3px;padding:6px;color:var(--card-ink);background:linear-gradient(160deg,#fffdf5,#f1ecd9);overflow:hidden;text-align:left}
+  .textface .tf-kind{align-self:flex-start;font-size:9.5px;font-weight:800;color:#fff;border-radius:999px;padding:0 7px;line-height:1.7}
+  .textface .tf-name{font-weight:900;font-size:12px;line-height:1.3;word-break:break-all}
+  .textface .tf-hp{font-size:10.5px;font-weight:800;color:#b91c1c}
+  .textface .tf-txt{font-size:9.5px;color:#47524a;line-height:1.4;overflow:hidden}
+  [data-card-name]{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+  /* 盤面タイル: カード面＋状態帯。画像の有無で外寸は同一 */
+  #screenBattle .poke{width:var(--tile-w);height:auto;padding:0;border:none;background:transparent;box-shadow:none;overflow:visible;display:flex;flex-direction:column;gap:2px}
+  #screenBattle .poke .cardface{box-shadow:0 6px 16px rgba(0,0,0,.3);border:2.5px solid #d6d3c8}
+  #screenBattle .poke.legal .cardface{outline:3px solid #facc15;outline-offset:1px}
+  #screenBattle .poke.targetable .cardface{outline:3px solid #38bdf8;outline-offset:1px}
+  #screenBattle .poke.boardsel .cardface,#screenBattle .poke.selected .cardface{outline:3px solid #f97316;outline-offset:1px}
+  #screenBattle .poke.legal,#screenBattle .poke.targetable,#screenBattle .poke.boardsel,#screenBattle .poke.selected{outline:none}
+  .pokestate{height:var(--state-h);flex:none;display:flex;align-items:center;gap:4px;overflow:hidden;background:rgba(0,0,0,.38);border-radius:7px;padding:1px 5px;color:#fff;font-size:9.5px;font-weight:800;white-space:nowrap}
+  .pokestate .hpstate{color:#fecaca;flex:none}
+  .pokestate .dmgstate{background:#dc2626;color:#fff;border-radius:999px;padding:0 6px;flex:none}
+  .pokestate .energies{display:flex;gap:2px;flex:none;min-height:0}
+  .pokestate .en{width:14px;height:14px;font-size:8px;border-width:1px}
+  .pokestate .stbadge{background:#47524a;color:#fff;border-radius:999px;padding:0 6px;overflow:hidden;text-overflow:ellipsis}
+  .pokestate .stbadge.tool{background:#0369a1}
+  .pokestate .stbadge.cond{background:#6d28a8;flex:none}
+  /* 盤面の行高: カード面＋状態帯ぶんを確保（固定寸法の前提は維持） */
+  .field-top{height:calc(var(--tile-h) + var(--state-h) + 2px)}
+  .field-top .stack{height:calc(var(--tile-h) + var(--state-h) + 2px)}
+  #screenBattle .active-wrap{height:calc(var(--tile-h) + var(--state-h) + 2px)}
+  #screenBattle .slot-empty{width:var(--tile-w);height:calc(var(--tile-h) + var(--state-h) + 2px);aspect-ratio:auto}
+  #screenBattle .bench{height:calc(var(--btile-h) + var(--state-h-b) + 2px);align-items:flex-start}
+  #screenBattle .bench .poke.benchc{flex:1 1 0;width:auto;min-width:0}
+  #screenBattle .bench .poke.benchc .pokestate{height:var(--state-h-b);font-size:8.5px;padding:1px 4px;gap:3px}
+  #screenBattle .bench .poke.benchc .en{width:12px;height:12px;font-size:7.5px}
+  #screenBattle .bench .slot-empty{flex:1 1 0;width:auto;height:100%;min-width:0;aspect-ratio:auto}
+  #screenBattle .stadium{height:24px}
+  #screenBattle .cpuact{height:44px;min-height:44px}
+  @media (min-width:900px){
+    #screenBattle .stadium{height:28px}
+    #screenBattle .pokestate{font-size:10.5px}
+    #screenBattle .bench .poke.benchc .pokestate{font-size:9.5px}
+  }
+  /* 手札: 高さ基準で幅を比率から決める（63:88 を厳密に維持） */
+  #screenBattle .handzone{height:clamp(124px,17dvh,154px);padding:6px 10px}
+  #screenBattle .handzone h2{font-size:14px;margin:0}
+  #screenBattle .hand{align-items:stretch;padding:4px 2px}
+  #screenBattle .hcard{flex:0 0 auto;width:auto;height:100%;aspect-ratio:63/88;padding:0;overflow:hidden;display:flex}
+  .hcard{aspect-ratio:63/88;padding:0;overflow:hidden;display:flex;border:none;background:transparent;box-shadow:none}
+  .hcard .cardface{border:2.5px solid #d6d3c8;box-shadow:0 3px 9px rgba(20,40,25,.12)}
+  .hcard.legal .cardface{outline:3px solid #eab308;outline-offset:1px}
+  .hcard.selected .cardface{outline:3px solid #f97316;outline-offset:1px}
+  .hcard .cardface{height:100%}
+  .hcard.legal{border-color:#eab308}
+  @media (min-width:900px){
+    #screenBattle .handzone{height:clamp(150px,21dvh,170px);padding:10px 14px}
+    #screenBattle .handzone h2{font-size:16px}
+  }
+  /* マリガン／トラッシュ等のタイル一覧: 3カラム固定・全タイル同寸（カード面＋枚数帯） */
+  .hand-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;max-height:52vh;overflow-y:auto;padding:2px}
+  .mtile{padding:0;overflow:hidden;display:flex;flex-direction:column;gap:2px;background:transparent;border:none;box-shadow:none;min-width:0}
+  .mtile .cardface{border:2.5px solid #d6d3c8;box-shadow:0 3px 9px rgba(20,40,25,.12)}
+  .mtile .tilefoot{height:18px;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:var(--ink)}
+  /* 選択ダイアログ: カード画像のみの3カラム（1段3列）。画像なしは同寸テキストタイル */
+  #exPicker,#catalogDlg,#pendingDlg,#picker{max-width:min(640px,94vw)}
+  .dlg-in .opts{display:block;max-height:60vh;overflow:auto}
+  .dlg-in .opts>.btn{display:flex;width:100%;margin-bottom:8px;align-items:center;gap:10px;text-align:left}
+  .selgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:2px}
+  .selcard{padding:0;border:none;background:transparent;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0;min-height:0;font:inherit}
+  .selcard .cardface{border:2.5px solid #d6d3c8;box-shadow:0 3px 9px rgba(20,40,25,.12)}
+  .selcard.sel .cardface{outline:3.5px solid #f97316;outline-offset:1px;border-color:#f97316}
+  .selcard .selcap{height:20px;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+  .selcard.sel .selcap{color:#ea580c}
+  .seltabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+  .seltabs .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .seldecline{width:100%;margin-bottom:8px}
+  /* カード拡大モーダル（長押し／右クリック） */
+  #cardDetailDlg{max-width:min(440px,94vw)}
+  .cd-face{width:min(300px,78vw);margin:0 auto}
+  .cd-face .cardface{border:2.5px solid #d6d3c8;box-shadow:var(--shadow)}
+  .cd-body{margin-top:12px;font-size:13.5px}
+  .cd-body h4{margin:10px 0 3px;font-size:13px;color:var(--muted)}
+  .cd-body p{margin:2px 0}
+  .cd-state{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-weight:700}
 </style>
 </head>
 <body>
@@ -845,7 +906,7 @@
 
 <dialog id="exPicker"><div class="dlg-in">
   <h3 class="rounded">シアノ：exポケモンを選ぶ</h3>
-  <p style="margin:0;color:var(--muted);font-size:13px">自分の山札から好きなexポケモンを3枚まで選んで手札に加えます。カード名をタップで選択／解除し、「決定」で確定します（0枚でも可）。選んだ後は山札をシャッフルします。</p>
+  <p style="margin:0;color:var(--muted);font-size:13px">自分の山札から好きなexポケモンを3枚まで選んで手札に加えます。カードをタップで選択／解除し、「決定」で確定します（0枚でも可）。選んだ後は山札をシャッフルします。</p>
   <div class="opts" id="exPickerOpts"></div>
   <p id="exPickerCount" style="font-weight:800;margin:10px 0 0"></p>
   <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
@@ -908,6 +969,12 @@
   </div>
 </div></dialog>
 
+<dialog id="cardDetailDlg"><div class="dlg-in">
+  <div class="dlg-head"><h3 class="rounded" id="cardDetailTitle">カード詳細</h3><button class="btn small" id="cardDetailClose" type="button">閉じる</button></div>
+  <div class="cd-face" id="cardDetailFace"></div>
+  <div class="cd-body" id="cardDetailBody"></div>
+</div></dialog>
+
 <div class="toast" id="toast"></div>
 
 <script src="js/card-images.js"></script>
@@ -936,11 +1003,14 @@ var PK={
     通常はカタログ（seed）から再構築されるため、これはフォールバック値 */
  'ヤヤコマ':{hp:60,type:'colorless',weak:'lightning',ability:'',attacks:[{n:'ふいをつく',cost:['colorless'],dmg:30}]},
  'ヒノヤコマ':{hp:80,type:'colorless',weak:'lightning',stage:'1進化',evolvesFrom:'ヤヤコマ',ability:'',attacks:[{n:'わしづかみ',cost:['colorless','colorless'],dmg:40}]},
- 'コライドンex':{hp:230,type:'fighting',weak:'psychic',ability:'',attacks:[{n:'ワイルドインパクト',cost:['fighting','fighting','colorless'],dmg:150}]},
+ /* 公式確認済み（2026-12-12是正、SV1S 050/078）: ワイルドインパクト 闘闘無色/220、
+    ディノクライは基本闘エネルギー／闘タイプのたねポケモン指定 */
+ 'コライドンex':{hp:230,type:'fighting',weak:'psychic',ability:'ディノクライ：自分の番に1回使えて、使ったなら、番は終わる。自分のトラッシュから「基本闘エネルギー」を2枚まで選び、自分の闘タイプのたねポケモンに好きなようにつける。',attacks:[{n:'ワイルドインパクト',cost:['fighting','fighting','colorless'],dmg:220}]},
  'タケルライコex':{hp:240,type:'dragon',weak:null,ability:'',attacks:[{n:'はじけるほうこう',cost:['colorless'],dmg:0},{n:'きょくらいごう',cost:['lightning','fighting'],dmg:70}]},
  'キチキギスex':{hp:210,type:'dark',weak:'fighting',ability:'さかてにとる：前の相手の番に、自分のポケモンがきぜつしていたなら、自分の番に1回使える。自分の山札を3枚引く。この番、すでに別の「さかてにとる」を使っていたなら、この特性は使えない。',attacks:[{n:'クルーエルアロー',cost:['colorless','colorless','colorless'],dmg:100}]},
  'パオジアン':{hp:120,type:'water',weak:'metal',ability:'ゆきにしずめる：場に出た時、スタジアムをトラッシュする（自動）',attacks:[{n:'アイシクルループ',cost:['water','water','colorless'],dmg:120}]},
- 'カプ・コケコex':{hp:200,type:'lightning',weak:'fighting',ability:'',attacks:[{n:'サンダーコネクト',cost:['lightning'],dmg:60}]},
+ /* 公式確認済み（2026-12-12是正、SVM 046/175）: サンダーコネクト 雷無色/60＋ベンチ×20 */
+ 'カプ・コケコex':{hp:200,type:'lightning',weak:'fighting',ability:'',attacks:[{n:'サンダーコネクト',cost:['lightning','colorless'],dmg:60}]},
  'テツノイサハex':{hp:220,type:'grass',weak:'fire',ability:'ラピッドバーニア：自分の番に、このカードを手札からベンチに出したとき、1回使える。このポケモンをバトルポケモンと入れ替える。入れ替えた場合、自分の場のポケモンについているエネルギーを好きなだけ選び、このポケモンにつけ替える（現状は仮置き・効果なし）',attacks:[{n:'プリズムエッジ',cost:['grass','grass','colorless'],dmg:180}]},
  'ナミイルカ':{hp:70,type:'water',weak:'lightning',attacks:[{n:'アクアスラッシュ',cost:['water'],dmg:30}]},
  'イルカマン（変化）':{hp:100,type:'water',weak:'lightning',stage:'1進化',evolvesFrom:'ナミイルカ',ability:'マイティチェンジ',attacks:[{n:'スプラッシュ',cost:['water','colorless'],dmg:30}]},
@@ -974,7 +1044,7 @@ var TRAINER_TXT={
  'ガラスのラッパ':'グッズ：このカードは、自分の場に「テラスタル」のポケモンがいるときにしか使えない。自分のベンチのポケモンを2匹まで選び、トラッシュから基本エネルギーを1枚ずつつける','スペシャルレッドカード':'グッズ：このカードは、相手のサイドの残り枚数が3枚以下のときにしか使えない。相手は相手自身の手札をすべてウラにして切り、山札の下にもどす。その後、相手は山札を3枚引く',
  'アンフェアスタンプ':'ACE SPEC：前の相手の番に、自分のポケモンがきぜつしていなければ使えない。おたがいの手札をすべて山札にもどして切る。その後、自分は5枚、相手は2枚引く',
  'ポケパッド':'グッズ：たねポケモンを1匹手札に加える','なかよしポフィン':'グッズ：HP70以下のたねポケモンを2匹までベンチに出す',
- 'スイッチ':'グッズ：バトル場とベンチを入れ替える','ふうせん':'どうぐ：このカードをつけているポケモンは、にげるためのエネルギーが2個ぶん少なくなる','グレートキャッチャーネット':'グッズ：相手のベンチポケモンをバトル場に出す',
+ 'ポケモンいれかえ':'グッズ：自分のバトルポケモンとベンチポケモンを1匹入れ替える','ふうせん':'どうぐ：このカードをつけているポケモンは、にげるためのエネルギーが2個ぶん少なくなる','グレートキャッチャーネット':'グッズ：相手のベンチポケモンをバトル場に出す',
  'リーリエの決心':'サポート：山札を6枚引く（サイドが6枚なら8枚）','トウコ':'サポート：手札をすべて山札に戻し、5枚引く','ハイダイ':'サポート：自分の手札を2枚選び、好きな順番に入れ替えて、山札の下にもどす。その後、山札を4枚引く。（自分の手札を2枚もどせないなら、このカードは使えない。）',
  'なみのりビーチ':'スタジアム：水ポケモンのにげるエネルギーがなくなる','ゼロの大空洞':'スタジアム：ベンチに出せる数が8匹になる（テラスタルがいる時）',
  'クラッシュハンマー':'グッズ：コインを1回投げオモテなら、相手の場のポケモンについているエネルギーを1個選び、トラッシュする','メイのはげまし':'サポート：このカードは、自分のサイドの残り枚数が、相手のサイドの残り枚数より多いときにしか使えない。自分のトラッシュから基本エネルギーを2枚まで選び、自分の2進化ポケモン1匹につける',
@@ -991,7 +1061,7 @@ var MY_DECK=[].concat(
  repE('基本草エネルギー',6),repE('基本超エネルギー',3),repE('基本闘エネルギー',2),repE('基本雷エネルギー',2),repE('基本水エネルギー',1));
 var PALAFIN_DECK=[].concat(
  rep('ナミイルカ',4),rep('イルカマン（変化）',3),rep('イルカマン',1),rep('イルカマンex',3),rep('ノコッチ',3),rep('ノココッチ',3),rep('キチキギスex',1),rep('スボミー',1),
- rep('ポケパッド',4),rep('なかよしポフィン',4),rep('ハイパーボール',3),rep('スイッチ',4),rep('グレートキャッチャーネット',1),rep('アンフェアスタンプ',1),rep('ふうせん',3),
+ rep('ポケパッド',4),rep('なかよしポフィン',4),rep('ハイパーボール',3),rep('ポケモンいれかえ',4),rep('グレートキャッチャーネット',1),rep('アンフェアスタンプ',1),rep('ふうせん',3),
  rep('リーリエの決心',4),rep('トウコ',3),rep('ハイダイ',2),rep('なみのりビーチ',3),repE('基本水エネルギー',8),repE('バブル水エネルギー',1));
 var DRAPA_DECK=[].concat(
  rep('ドラメシヤ',4),rep('ドロンチ',4),rep('ドラパルトex',3),rep('スボミー',2),rep('ニャースex',1),rep('キチキギスex',1),rep('マシマシラ',2),rep('ファイヤー',1),rep('ラティアスex',1),rep('モモワロウ',1),
@@ -1031,43 +1101,296 @@ function rng(){ _rngState=(_rngState*1664525+1013904223)>>>0; if(S)S.rngState=_r
 function seedRng(seed){ _rngState=(seed>>>0)||1; if(S)S.rngState=_rngState; }
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(rng()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+/* ===== 旧カード名の正規化 =====
+   公式名への改名（スイッチ→ポケモンいれかえ。definitionId は switch のまま）に合わせ、
+   保存済みデッキや入力テキストに残る旧名を読み込み・参照時に新名へ寄せる。 */
+var CARD_NAME_ALIASES={'スイッチ':'ポケモンいれかえ'};
+function normalizeCardName(name){ return CARD_NAME_ALIASES[name]||name; }
+function escAttr(s){ return esc(s).replace(/"/g,'&quot;'); }
+
 /* ===== カード画像（js/card-images.js の静的マッピング。カタログ本体とは分離） =====
-   画像は TCGdex CDN からの実行時読み込み。マッピングが無い／読み込み失敗の場合は
-   従来のテキストタイル表示にフォールバックし、対戦は止まらない。 */
+   画像は実行時読み込み。マッピングが無い／読み込み失敗の場合は同寸のテキスト面に
+   フォールバックし、対戦は止まらない。
+   URL形式契約: 値が画像ファイル（.jpg/.png/.webp 等）で終わる場合はそのまま使い、
+   それ以外はベースURLとして /low.webp・/high.webp を付ける。 */
 function cardImageBase(name){
  var m=window.CARD_IMAGE_BASE||{};
+ name=normalizeCardName(name);
  if(m[name])return m[name];
  var a=(window.CARD_IMAGE_ALIAS||{})[name];
- return a?m[a]||null:null;
+ if(a&&m[a])return m[a];
+ /* 旧名キーで登録されている場合にも拾う */
+ for(var old in CARD_NAME_ALIASES){ if(CARD_NAME_ALIASES[old]===name&&m[old])return m[old]; }
+ return null;
 }
 function cardImageUrl(name,quality){
  var b=cardImageBase(name);
- return b?b+'/'+(quality==='high'?'high':'low')+'.webp':null;
+ if(!b)return null;
+ if(/\.(jpe?g|png|webp|gif|avif)(\?.*)?$/i.test(b))return b;
+ return b.replace(/\/+$/,'')+'/'+(quality==='high'?'high':'low')+'.webp';
 }
 function hasCardImage(name){return !!cardImageUrl(name,'low')}
-/* 画像読み込み失敗時：タイルを .noimg にして従来のテキスト表示へ戻し、img を除去する */
-function cardImgError(el){var t=el.closest?el.closest('.hasimg'):null; if(t)t.classList.add('noimg'); el.remove();}
-/* タイルの .art 領域用：下地にタイプ文字を置き、画像が読めたら覆う。失敗時はテキスト表示に戻る */
-function cardArtHTML(name,bg,char){
- var url=cardImageUrl(name,'low');
- return '<div class="art" style="background:'+bg+'">'+char
-  +(url?'<img class="cardimg" src="'+url+'" alt="" loading="lazy" decoding="async" onerror="cardImgError(this)">':'')
+/* カードの分類（選択タブ用）: pokemon / supporter / item / stadium / energy。
+   どうぐ・ACE SPEC はグッズに寄せる（タブは5分類）。 */
+function cardCategoryOf(name){
+ name=normalizeCardName(name);
+ if(window.CATALOG_DEF_BY_NAME){
+   var def=window.CATALOG_DEF_BY_NAME[name];
+   if(def){
+     if(def.category==='pokemon')return 'pokemon';
+     if(def.category==='energy')return 'energy';
+     if(def.subCategory==='サポート')return 'supporter';
+     if(def.subCategory==='スタジアム')return 'stadium';
+     return 'item';
+   }
+ }
+ if(PK[name])return 'pokemon';
+ if(isBasicEnergyName(name)||/エネルギー$/.test(name))return 'energy';
+ var k=cardKind({name:name,kind:'trainer'});
+ return k==='supporter'?'supporter':k==='stadium'?'stadium':'item';
+}
+var CARD_CATEGORY_LABEL={pokemon:'ポケモン',supporter:'サポート',item:'グッズ',stadium:'スタジアム',energy:'エネルギー'};
+var CARD_CATEGORY_ORDER=['pokemon','supporter','item','stadium','energy'];
+function cardKindLabel(name){
+ var cat=cardCategoryOf(name);
+ if(cat==='pokemon'){ var d=pk(name); return d.stage?d.stage:'たねポケモン'; }
+ return CARD_CATEGORY_LABEL[cat];
+}
+function cardKindColor(name){
+ var cat=cardCategoryOf(name);
+ if(cat==='pokemon')return TCOL[pk(name).type]||'#64748b';
+ if(cat==='energy')return TCOL[energyType(name)]||'#64748b';
+ return cat==='supporter'?'#b45309':cat==='stadium'?'#0f766e':'#64748b';
+}
+/* 画像が無いカードのテキスト面（カード面と同寸。名前・種別・HP・効果要約） */
+function textFaceHTML(name,txt){
+ name=normalizeCardName(name);
+ var cat=cardCategoryOf(name);
+ var d=cat==='pokemon'?pk(name):null;
+ var body=txt!=null?txt:(cat==='pokemon'?(d.ability||(d.attacks?d.attacks.map(function(a){return a.n+' '+a.dmg}).join('／'):'')):cat==='energy'?'場のポケモン1匹につける':(TRAINER_TXT[name]||''));
+ return '<div class="textface"><span class="tf-kind" style="background:'+cardKindColor(name)+'">'+esc(cardKindLabel(name))+'</span>'
+  +'<div class="tf-name">'+esc(name)+'</div>'
+  +(d?'<div class="tf-hp">HP '+d.hp+'</div>':'')
+  +(body?'<div class="tf-txt">'+esc(body)+'</div>':'')
   +'</div>';
+}
+/* カード面（63:88固定）。画像があれば画像のみ、無ければテキスト面。オーバーレイは載せない */
+function cardFaceHTML(name,txt){
+ name=normalizeCardName(name);
+ var url=cardImageUrl(name,'low');
+ return '<div class="cardface'+(url?' hasimg':'')+'">'
+  +(url?'<img class="cardimg" src="'+escAttr(url)+'" alt="'+escAttr(name)+'" loading="lazy" decoding="async" draggable="false" onerror="cardImgError(this)">':textFaceHTML(name,txt))
+  +'</div>';
+}
+/* 画像読み込み失敗時：同寸のテキスト面へ差し替える（寸法は変わらない） */
+function cardImgError(el){
+ var face=el.closest?el.closest('.cardface'):null;
+ var holder=el.closest?el.closest('[data-card-name]'):null;
+ var name=holder?holder.getAttribute('data-card-name'):(el.getAttribute('alt')||'');
+ if(face){ face.classList.remove('hasimg'); face.innerHTML=textFaceHTML(name); }
+ else el.remove();
 }
 /* 一覧・選択肢用の小さいサムネイル。画像が無ければ何も出さない */
 function cardThumbHTML(name){
  var url=cardImageUrl(name,'low');
- return url?'<img class="cardthumb" src="'+url+'" alt="" loading="lazy" decoding="async" onerror="this.remove()">':'';
+ return url?'<img class="cardthumb" src="'+escAttr(url)+'" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()">':'';
 }
 /* 選択肢ラベル用：末尾に補足（HP残り等）が付いたラベルでもカード名部分で画像を引く */
 function cardThumbForLabel(label){
- if(!label)return '';
- var t=cardThumbHTML(label); if(t)return t;
- var names=Object.keys(window.CARD_IMAGE_BASE||{}).concat(Object.keys(window.CARD_IMAGE_ALIAS||{}));
- names.sort(function(a,b){return b.length-a.length});
- for(var i=0;i<names.length;i++){ if(label.indexOf(names[i])===0)return cardThumbHTML(names[i]); }
- return '';
+ var name=candidateCardName({label:label});
+ return name?cardThumbHTML(name):'';
 }
+/* 選択候補からカード名を取り出す。カードでない候補（数・サイド位置・確認など）は null */
+function candidateCardName(cand){
+ if(!cand)return null;
+ if(cand.cardName)return normalizeCardName(cand.cardName);
+ var v=cand.value;
+ if(v&&typeof v==='object'&&v.name)return normalizeCardName(v.name);
+ var label=String(cand.label||'');
+ if(!label||cand.value==='__decline__')return null;
+ var t=label.replace(/^(自分|相手)の\s*/,'');
+ var ix=t.indexOf('についている ');
+ if(ix>=0)t=t.slice(ix+'についている '.length);
+ t=t.replace(/（[^）]*）\s*$/,'').trim();
+ var known={};
+ Object.keys(PK).forEach(function(n){known[n]=1});
+ Object.keys(TRAINER_TXT).forEach(function(n){known[normalizeCardName(n)]=1});
+ if(window.CATALOG_DEF_BY_NAME)Object.keys(window.CATALOG_DEF_BY_NAME).forEach(function(n){known[normalizeCardName(n)]=1});
+ if(known[normalizeCardName(t)])return normalizeCardName(t);
+ var names=Object.keys(known).sort(function(a,b){return b.length-a.length});
+ for(var i=0;i<names.length;i++){ if(t.indexOf(names[i])===0)return names[i]; }
+ return null;
+}
+/* ===== カード選択グリッド（3カラム・画像のみ） =====
+   シアノ／サーチ／コスト／対象選択など全てのカード選択で共通に使う。
+   候補が複数カテゴリにまたがる場合はカテゴリタブで分け、各タブ内を3カラム表示する
+   （山札の上からn枚見る効果＝ポケギア3.0相当はこの経路）。
+   ラベルに補足（HP残り等）がある候補が混ざる場合は、画像の下にキャプション帯を付ける
+   （画像へのオーバーレイはしない）。カードでない候補は従来のボタン一覧にする。
+   opts: {isSelected(cand)->bool, onToggle(cand)} */
+function renderCardSelectionGrid(box,candidates,opts){
+ opts=opts||{};
+ var isSel=opts.isSelected||function(){return false};
+ var decline=null, cards=[], listMode=false;
+ (candidates||[]).forEach(function(cand){
+   if(cand.value==='__decline__'){ decline=cand; return; }
+   var name=candidateCardName(cand);
+   if(!name)listMode=true;
+   cards.push({cand:cand,name:name});
+ });
+ box.innerHTML='';
+ if(listMode||!cards.length){
+   (candidates||[]).forEach(function(cand){
+     var b=document.createElement('button'); b.type='button';
+     b.className='btn'+(isSel(cand)?' sel':'');
+     b.innerHTML=cardThumbForLabel(cand.label)+esc(cand.label);
+     b.addEventListener('click',function(){ if(opts.onToggle)opts.onToggle(cand); });
+     box.appendChild(b);
+   });
+   return 'list';
+ }
+ if(decline){
+   var db=document.createElement('button'); db.type='button';
+   db.className='btn seldecline'+(isSel(decline)?' sel':'');
+   db.textContent=decline.label;
+   db.addEventListener('click',function(){ if(opts.onToggle)opts.onToggle(decline); });
+   box.appendChild(db);
+ }
+ var cats=[];
+ cards.forEach(function(c){ c.cat=cardCategoryOf(c.name); if(cats.indexOf(c.cat)<0)cats.push(c.cat); });
+ cats.sort(function(a,b){return CARD_CATEGORY_ORDER.indexOf(a)-CARD_CATEGORY_ORDER.indexOf(b)});
+ var activeTab=null;
+ if(cats.length>1){
+   activeTab=box._cardSelTab;
+   if(cats.indexOf(activeTab)<0)activeTab=cats[0];
+   box._cardSelTab=activeTab;
+   var tabs=document.createElement('div'); tabs.className='seltabs';
+   cats.forEach(function(cat){
+     var inCat=cards.filter(function(c){return c.cat===cat});
+     var selN=inCat.filter(function(c){return isSel(c.cand)}).length;
+     var tb=document.createElement('button'); tb.type='button';
+     tb.className='chip'+(cat===activeTab?' on':'');
+     tb.setAttribute('data-seltab',cat);
+     tb.textContent=CARD_CATEGORY_LABEL[cat]+' '+inCat.length+(selN?'（選択'+selN+'）':'');
+     tb.addEventListener('click',function(){ box._cardSelTab=cat; renderCardSelectionGrid(box,candidates,opts); });
+     tabs.appendChild(tb);
+   });
+   box.appendChild(tabs);
+ }
+ var shown=activeTab?cards.filter(function(c){return c.cat===activeTab}):cards;
+ var needCap=shown.some(function(c){ return String(c.cand.label||'')!==c.name; });
+ var grid=document.createElement('div'); grid.className='selgrid';
+ shown.forEach(function(c){
+   var b=document.createElement('button'); b.type='button';
+   b.className='selcard'+(isSel(c.cand)?' sel':'');
+   b.setAttribute('data-card-name',c.name);
+   b.setAttribute('aria-label',c.cand.label||c.name);
+   b.setAttribute('aria-pressed',isSel(c.cand)?'true':'false');
+   b.innerHTML=cardFaceHTML(c.name)+(needCap?'<span class="selcap">'+esc(c.cand.label||c.name)+'</span>':'');
+   b.addEventListener('click',function(){ if(opts.onToggle)opts.onToggle(c.cand); });
+   grid.appendChild(b);
+ });
+ box.appendChild(grid);
+ return cats.length>1?'tabs':'grid';
+}
+/* ===== カード拡大モーダル（長押し／右クリック） ===== */
+function cardDetailTextHTML(name){
+ name=normalizeCardName(name);
+ var cat=cardCategoryOf(name), h='';
+ h+='<p><b>'+esc(cardKindLabel(name))+'</b></p>';
+ if(cat==='pokemon'){
+   var d=pk(name);
+   h+='<p>HP '+d.hp+' ／ タイプ '+(TCHAR[d.type]||d.type)
+     +(d.weak?' ／ 弱点 '+(TCHAR[d.weak]||d.weak)+'×'+RULE_PARAMS.weakMult:'')
+     +(d.resist?' ／ 抵抗力 '+(TCHAR[d.resist]||d.resist)+'−'+RULE_PARAMS.resistValue:'')
+     +' ／ きぜつ時サイド '+prizeValueOf(name)+' 枚</p>';
+   if(d.ability)h+='<h4>特性</h4><p>'+esc(d.ability)+'</p>';
+   if(d.attacks&&d.attacks.length){
+     h+='<h4>ワザ</h4>'+d.attacks.map(function(a){
+       var cost=(a.cost||[]).map(function(t){return TCHAR[t]||t}).join('・')||'なし';
+       return '<p><b>'+esc(a.n)+'</b>（'+esc(cost)+'）ダメージ '+a.dmg+(a.formula?'＋盤面の状況で変動':'')+'</p>';
+     }).join('');
+   }
+ }else if(cat==='energy'){
+   h+='<p>'+esc(name)+'。場のポケモン1匹につけるエネルギーです。</p>';
+ }else{
+   var txt=TRAINER_TXT[name];
+
+   h+='<p>'+esc(txt||'効果の詳細は未登録です。')+'</p>';
+ }
+ return h;
+}
+var _cardDetailOpenedAt=0,_cardDetailName='';
+function openCardDetail(name,stateHTML){
+ name=normalizeCardName(name);
+ var now=Date.now();
+ if(_cardDetailName===name&&now-_cardDetailOpenedAt<800)return; /* 長押し＋contextmenu の二重発火を抑止 */
+ _cardDetailOpenedAt=now; _cardDetailName=name;
+ var dlg=document.getElementById('cardDetailDlg'); if(!dlg)return;
+ document.getElementById('cardDetailTitle').textContent=name;
+ var url=cardImageUrl(name,'high');
+ document.getElementById('cardDetailFace').innerHTML='<div class="cardface'+(url?' hasimg':'')+'" data-card-name="'+escAttr(name)+'">'
+   +(url?'<img class="cardimg" src="'+escAttr(url)+'" alt="'+escAttr(name)+'" decoding="async" draggable="false" onerror="cardImgError(this)">':textFaceHTML(name))
+   +'</div>';
+ document.getElementById('cardDetailBody').innerHTML=(stateHTML?'<div class="cd-state">'+stateHTML+'</div>':'')+cardDetailTextHTML(name);
+ if(!dlg.open)dlg.showModal();
+}
+/* 盤面ポケモンの現在状態（詳細モーダル用） */
+function pokeStateDetailHTML(p){
+ if(!p)return '';
+ var conds=(p.conditions&&p.conditions.length)?p.conditions.map(function(cn){return {poisoned:'どく',burned:'やけど',asleep:'ねむり',paralyzed:'まひ',confused:'こんらん'}[cn]||cn}).join('・'):'なし';
+ return '残りHP '+Math.max(0,p.hp-p.dmg)+'／'+p.maxhp
+   +(p.dmg>0?' ／ ダメージ '+p.dmg:'')
+   +'<br>ついているエネルギー：'+(p.energies.length?p.energies.map(function(e){return esc(attachedEnergyName(e))}).join('・'):'なし')
+   +(p.tool?'<br>どうぐ：'+esc(p.tool.name):'')
+   +'<br>特殊状態：'+esc(conds)
+   +(p.abilityUsed?'<br>特性は使用済みです':'');
+}
+function cardDetailStateForEl(el){
+ if(!S||!el.getAttribute)return '';
+ var sideKey=el.getAttribute('data-side'),zone=el.getAttribute('data-zone'),idx=el.getAttribute('data-idx');
+ if(!sideKey||!zone)return '';
+ var side=sideKey==='you'?S.you:S.cpu;
+ var p=zone==='active'?side.active:side.bench[parseInt(idx,10)];
+ return pokeStateDetailHTML(p);
+}
+/* 長押し（スマホ）／右クリック（PC）で拡大表示。通常タップ（選択・宣言）と競合させない:
+   長押し成立後の click はキャプチャ段階で握りつぶし、右クリックのメニューは抑止する。 */
+var _longPressTimer=null,_longPressStart=null,_suppressNextClick=false,_suppressEl=null;
+function _clearLongPress(){ if(_longPressTimer){clearTimeout(_longPressTimer);_longPressTimer=null;} _longPressStart=null; }
+document.addEventListener('pointerdown',function(e){
+ var el=e.target.closest?e.target.closest('[data-card-name]'):null;
+ if(!el||e.button>0)return;
+ _clearLongPress();
+ _longPressStart={x:e.clientX,y:e.clientY};
+ _longPressTimer=setTimeout(function(){
+   _longPressTimer=null;
+   _suppressNextClick=true; _suppressEl=el;
+   setTimeout(function(){_suppressNextClick=false;_suppressEl=null;},700);
+   openCardDetail(el.getAttribute('data-card-name'),cardDetailStateForEl(el));
+ },500);
+},true);
+document.addEventListener('pointermove',function(e){
+ if(!_longPressStart)return;
+ if(Math.abs(e.clientX-_longPressStart.x)>12||Math.abs(e.clientY-_longPressStart.y)>12)_clearLongPress();
+},true);
+['pointerup','pointercancel'].forEach(function(ev){ document.addEventListener(ev,_clearLongPress,true); });
+document.addEventListener('contextmenu',function(e){
+ var el=e.target.closest?e.target.closest('[data-card-name]'):null;
+ if(!el)return;
+ e.preventDefault();
+ _clearLongPress();
+ openCardDetail(el.getAttribute('data-card-name'),cardDetailStateForEl(el));
+},true);
+document.addEventListener('click',function(e){
+ if(!_suppressNextClick)return;
+ _suppressNextClick=false;
+ var el=_suppressEl; _suppressEl=null;
+ if(el&&el.contains(e.target)){ e.preventDefault(); e.stopPropagation(); }
+},true);
+document.getElementById('cardDetailClose').addEventListener('click',function(){ var d=document.getElementById('cardDetailDlg'); if(d&&d.open)d.close(); });
+document.getElementById('cardDetailDlg').addEventListener('click',function(e){ if(e.target===this)this.close(); });
+
 
 /* ================= STATE & SCREENS (Phase1) ================= */
 var mode='solo';
@@ -1088,22 +1411,12 @@ function showScreen(id){
    Used for every public hand reveal (mulligan etc.) instead of prose lists. */
 function handTilesHTML(names){
  var order=[],counts={};
- (names||[]).forEach(function(n){ if(!counts[n]){counts[n]=0;order.push(n)} counts[n]++; });
+ (names||[]).forEach(function(n){ n=normalizeCardName(n); if(!counts[n]){counts[n]=0;order.push(n)} counts[n]++; });
  return order.map(function(n){
    var cnt=counts[n];
-   var kind=kindOfName(n);
-   var d=kind==='pokemon'?pk(n):null;
-   var kk=kind==='pokemon'?'pokemon':kind==='energy'?'energy':cardKind({name:n,kind:kind});
-   var kindLabel=kind==='pokemon'?(d.stage?d.stage:'たねポケモン'):kind==='energy'?'エネルギー':kk==='supporter'?'サポート':kk==='stadium'?'スタジアム':'グッズ';
-   var kindCol=kind==='pokemon'?TCOL[d.type]:kind==='energy'?TCOL[energyType(n)]:kk==='supporter'?'#b45309':kk==='stadium'?'#0f766e':'#64748b';
-   var artBg=kind==='pokemon'?TCOL[d.type]:TCOL[energyType(n)]||'#64748b';
-   var artChar=kind==='pokemon'?TCHAR[d.type]:kind==='energy'?TCHAR[energyType(n)]:kk==='supporter'?'サ':kk==='stadium'?'ス':'グ';
-   return '<div class="mtile'+(hasCardImage(n)?' hasimg':'')+'">'
-     +(cnt>1?'<span class="cnt">×'+cnt+'</span>':'')
-     +'<span class="kind" style="background:'+kindCol+'">'+kindLabel+'</span>'
-     +'<div class="nm">'+esc(n)+'</div>'
-     +(d?'<div class="hp2">HP '+d.hp+'</div>':'')
-     +cardArtHTML(n,artBg,artChar)+'</div>';
+   return '<div class="mtile" data-card-name="'+escAttr(n)+'">'
+     +cardFaceHTML(n)
+     +'<div class="tilefoot">'+(cnt>1?'×'+cnt:'')+'</div></div>';
  }).join('');
 }
 function setSetupDlgHand(names){
@@ -1119,6 +1432,7 @@ var ACE_SPEC_NAMES=['アンフェアスタンプ','プライムキャッチャ�
 function isBasicEnergyName(n){return /^基本.*エネルギー$/.test(n)||n==='バブル水エネルギー'}
 function isAceSpecName(n){return ACE_SPEC_NAMES.indexOf(n)>=0}
 function kindOfName(n){
+  n=normalizeCardName(n);
   if(PK[n])return 'pokemon';
   if(isBasicEnergyName(n))return 'energy';
   return 'trainer';
@@ -1130,7 +1444,7 @@ function toCounts(expanded){
 }
 function expandCounts(counts){
   var out=[];
-  (counts||[]).forEach(function(c){ for(var i=0;i<c.count;i++)out.push({name:c.name,kind:c.kind||kindOfName(c.name)}); });
+  (counts||[]).forEach(function(c){ var n=normalizeCardName(c.name); for(var i=0;i<c.count;i++)out.push({name:n,kind:c.kind||kindOfName(n)}); });
   return out;
 }
 function buildCatalog(){
@@ -1167,13 +1481,25 @@ function seedStore(){
 var store;
 try{ var raw=localStorage.getItem(LS_KEY); store=raw?JSON.parse(raw):seedStore(); if(!store.decks||!store.decks.length)store=seedStore(); }
 catch(e){ store=seedStore(); }
+/* 保存済みデッキ内の旧名（スイッチ）を公式名へ正規化する（同名が並ぶ場合は合算） */
+(function normalizeStoreCardNames(){
+ (store.decks||[]).forEach(function(d){ (d.versions||[]).forEach(function(v){
+   var merged={},order=[];
+   (v.cards||[]).forEach(function(c){
+     var n=normalizeCardName(c.name);
+     if(!merged[n]){ merged[n]={name:n,count:0,kind:c.kind||kindOfName(n)}; order.push(n); }
+     merged[n].count+=c.count;
+   });
+   v.cards=order.map(function(n){return merged[n]});
+ }); });
+})();
 function saveStore(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(store)); }catch(e){} }
 saveStore();
 if(store.records&&store.records.length>HISTORY_LIMIT){ store.records=store.records.slice(-HISTORY_LIMIT); saveStore(); }
 function getDeck(id){ return store.decks.find(function(d){return d.id===id})||store.decks[0]; }
 function deckName(id){ var d=getDeck(id); return d?d.name:id; }
 function getVersionObj(deckId,ver){ var d=getDeck(deckId); if(!d)return null; return d.versions.find(function(v){return v.ver===ver})||d.versions[d.versions.length-1]; }
-function getVersionCards(deckId,ver){ var v=getVersionObj(deckId,ver); return v?v.cards:[]; }
+function getVersionCards(deckId,ver){ var v=getVersionObj(deckId,ver); return v?v.cards.map(function(c){return {name:normalizeCardName(c.name),count:c.count,kind:c.kind}}):[]; }
 function latestVer(deck){ return deck.versions[deck.versions.length-1].ver; }
 function winStats(deckId,ver){
   var rel=store.records.filter(function(r){ return r.mode==='cpu'&&r.finished&&r.myDeckId===deckId&&r.myVer===ver; });
@@ -1360,8 +1686,8 @@ function startCpuBattle(){
 }
 /* ---------- Editor ---------- */
 var editing={deckId:null,counts:{}};
-function countsToMap(counts){ var m={}; counts.forEach(function(c){m[c.name]=c.count}); return m; }
-function mapToCounts(m){ return Object.keys(m).filter(function(n){return m[n]>0}).map(function(n){return {name:n,count:m[n],kind:kindOfName(n)}}); }
+function countsToMap(counts){ var m={}; counts.forEach(function(c){var n=normalizeCardName(c.name); m[n]=(m[n]||0)+c.count}); return m; }
+function mapToCounts(m){ var mm={}; Object.keys(m).forEach(function(n){var nn=normalizeCardName(n); mm[nn]=(mm[nn]||0)+m[n]}); return Object.keys(mm).filter(function(n){return mm[n]>0}).map(function(n){return {name:n,count:mm[n],kind:kindOfName(n)}}); }
 function openEditor(deckId,ver){
   editing.deckId=deckId||null;
   document.getElementById('editName').value=deckId?getDeck(deckId).name:'';
@@ -1401,6 +1727,7 @@ function parseTextList(txt){
     if(!m){warns.push('解釈できませんでした：'+line);return;}
     var name,count;
     if(/^\d+$/.test(m[1])){count=parseInt(m[1],10);name=m[2].trim();}else{name=m[1].trim();count=parseInt(m[2],10);}
+    name=normalizeCardName(name);
     var hit=CATALOG.find(function(c){return c.name===name});
     if(!hit){warns.push('内蔵データにないカード名です：'+name+'（そのまま追加します。同名カードが複数ある場合は収録版の確認が必要です）');}
     editing.counts[name]=(editing.counts[name]||0)+count; added+=count;
@@ -1428,7 +1755,7 @@ function saveEditedDeck(){
   renderDeckList(); renderDeckDetail(); showScreen('screenDeck');
 }
 
-function newSide(deckArr){return {deck:shuffle(deckArr.map(function(c){return {name:c.name,kind:c.kind}})),hand:[],active:null,bench:[],prizes:[],trash:[],attachedTurn:false,supporterUsed:false,stadiumUsed:false,ownTurns:0,koDuringOpponentTurnAtOwnTurns:null}}
+function newSide(deckArr){return {deck:shuffle(deckArr.map(function(c){return {name:normalizeCardName(c.name),kind:c.kind}})),hand:[],active:null,bench:[],prizes:[],trash:[],attachedTurn:false,supporterUsed:false,stadiumUsed:false,ownTurns:0,koDuringOpponentTurnAtOwnTurns:null}}
 /* enteredTurn = そのポケモンが場に出た「持ち主の何番目の番か」。進化できるのは enteredTurn < 持ち主の現在の番数 の時だけ。
    準備で出したポケモンは enteredTurn=1 なので、持ち主の最初の番（ownTurns=1）では進化できない。進化したら enteredTurn を現在の番に更新し、その番の再進化も防ぐ */
 function mkPoke(name,enteredTurn){var d=pk(name);return {name:name,hp:d.hp,maxhp:d.hp,dmg:0,energies:[],abilityUsed:false,enteredTurn:(enteredTurn==null?1:enteredTurn),conditions:[]}}
@@ -2080,7 +2407,7 @@ function execAutoMove(move){
    var incoming=c.bench.splice(bi,1)[0], old=c.active;
    var rcost=window.catalogRetreatCost?window.catalogRetreatCost(S,sideKey,old):0;
    for(var ri=0;ri<rcost&&old.energies.length;ri++){ var paid=old.energies.pop(); c.trash.push({name:attachedEnergyName(paid),kind:'energy'}); }
-   if(rcost)addLog(sideKey,who+' にげるコストとして '+old.name+' のエネルギーを '+rcost+' 個トラッシュ（カタログのにげるコスト）');
+   if(rcost)addLog(sideKey,who+' にげるコストとして '+old.name+' のエネルギーを '+rcost+' 個トラッシュ（にげるコスト）');
    c.active=incoming; c.bench.push(old); S.turnActions.retreated=true;
    addLog(sideKey,who+' にげる：'+old.name+' → '+incoming.name+' をバトル場に出した');
    return;
@@ -2278,17 +2605,15 @@ function showPendingUI(){
  if(!dlg.open)dlg.showModal();
 }
 function renderPendingDlgOpts(){
- var p=S.pending; if(!p)return; var box=document.getElementById('pendingDlgOpts'); box.innerHTML='';
- (p.candidates||[]).forEach(function(cand){
-   var b=document.createElement('button'); b.type='button'; b.className='btn'+(pendingUiSel.indexOf(cand.value)>=0?' sel':'');
-   b.innerHTML=cardThumbForLabel(cand.label)+esc(cand.label);
-   b.addEventListener('click',function(){
+ var p=S.pending; if(!p)return; var box=document.getElementById('pendingDlgOpts');
+ renderCardSelectionGrid(box,p.candidates||[],{
+   isSelected:function(cand){ return pendingUiSel.indexOf(cand.value)>=0; },
+   onToggle:function(cand){
      var ix=pendingUiSel.indexOf(cand.value);
      if(ix>=0)pendingUiSel.splice(ix,1);
      else{ if(pendingUiSel.length>=p.max){toast('選べるのは'+p.max+'つまでです');return} pendingUiSel.push(cand.value); }
      renderPendingDlgOpts();
-   });
-   box.appendChild(b);
+   }
  });
  document.getElementById('pendingDlgCount').textContent='選択中：'+pendingUiSel.length+' / '+p.max+(p.min>0?'（'+p.min+'つ必要です）':'');
  document.getElementById('pendingDlgOk').disabled=pendingUiSel.length<p.min||pendingUiSel.length>p.max;
@@ -2334,26 +2659,25 @@ function enHTML(list){return list.map(function(e){var t=attachedEnergyType(e);re
 function pokeHTML(p,bench,sideKey,zone,idx){
  if(!p)return '<div class="slot-empty">'+(zone==='active'?'バトル場':'ベンチ')+'<br>空き</div>';
  var d=pk(p.name);
- var cls='poke '+(bench?'benchc ':'')+(hasCardImage(p.name)?'hasimg':'');
- var attrs=' data-side="'+sideKey+'" data-name="'+esc(p.name)+'" data-zone="'+zone+'" data-idx="'+idx+'"';
+ var cls='poke '+(bench?'benchc ':'');
+ var attrs=' data-side="'+sideKey+'" data-card-name="'+escAttr(p.name)+'" data-zone="'+zone+'" data-idx="'+idx+'"';
  if(attachMode&&sideKey==='you'){cls+=' targetable'; attrs+=' data-attach="1"';}
  else if(S&&isSetupPlacing()){
    if(sideKey===placingKey()){cls+=' clickable'; attrs+=' data-unplace="1"';}
  }
  else if(sideKey==='you'){cls+=' clickable'; attrs+=' data-board="1"';
    if(boardSel&&boardSel.zone===zone&&boardSel.idx===idx)cls+=' boardsel';}
- return '<div class="'+cls+'"'+attrs+'>'
-  +(p.dmg>0?'<span class="dmg">'+p.dmg+'</span>':'')
-  +'<div class="pokebadges">'
-  +(p.abilityUsed&&d.abilityKind?'<span class="used">特性 使用済</span>':'')
-  +(p.tool?'<span class="used" style="background:#0369a1">どうぐ：'+esc(p.tool.name)+'</span>':'')
-  +((p.conditions&&p.conditions.length)?'<span class="used" style="background:#6d28a8">'+p.conditions.map(function(cn){return {poisoned:'どく',burned:'やけど',asleep:'ねむり',paralyzed:'まひ',confused:'こんらん'}[cn]||cn}).join('・')+'</span>':'')
-  +'</div>'
-  +'<div class="pokename">'+esc(p.name)+'</div>'
-  +'<div class="pokehp">HP '+Math.max(0,p.hp-p.dmg)+'/'+p.maxhp+'</div>'
-  +cardArtHTML(p.name,TCOL[d.type]||'#888',TCHAR[d.type])
-  +'<div class="energies">'+enHTML(p.energies)+'</div>'
+ /* 対戦状態はカード面の下の状態帯に表示する（画像へのオーバーレイはしない）。
+    帯の高さは固定なので、状態の有無・画像の有無でタイル寸法は変わらない */
+ var state='<div class="pokestate">'
+  +'<span class="hpstate">HP '+Math.max(0,p.hp-p.dmg)+'</span>'
+  +(p.dmg>0?'<span class="dmgstate">−'+p.dmg+'</span>':'')
+  +(p.energies.length?'<span class="energies">'+enHTML(p.energies)+'</span>':'')
+  +((p.conditions&&p.conditions.length)?'<span class="stbadge cond">'+p.conditions.map(function(cn){return {poisoned:'どく',burned:'やけど',asleep:'ねむり',paralyzed:'まひ',confused:'こんらん'}[cn]||cn}).join('・')+'</span>':'')
+  +(p.tool?'<span class="stbadge tool">どうぐ：'+esc(p.tool.name)+'</span>':'')
+  +(p.abilityUsed&&d.abilityKind?'<span class="stbadge">特性済</span>':'')
   +'</div>';
+ return '<div class="'+cls+'"'+attrs+'>'+cardFaceHTML(p.name)+state+'</div>';
 }
 function benchHTML(side,sideKey){
  var h=''; var slots=Math.max(5,side.bench.length); for(var i=0;i<slots;i++){ if(side.bench[i])h+=pokeHTML(side.bench[i],true,sideKey,'bench',i); else h+='<div class="slot-empty">ベンチ<br>空き</div>'; }
@@ -2409,6 +2733,7 @@ function renderAll(){
  renderTrashBtn('oppTrashBtn',S.cpu);
  renderTrashBtn('myTrashBtn',S.you);
  document.getElementById('stadiumName').textContent=S.stadium||'なし';
+ var stadRow=document.getElementById('stadiumRow'); if(stadRow){ if(S.stadium)stadRow.setAttribute('data-card-name',S.stadium); else stadRow.removeAttribute('data-card-name'); }
  var sth=document.getElementById('stadiumThumb'); if(sth)sth.innerHTML=S.stadium?cardThumbHTML(S.stadium):'';
  var ohc=document.getElementById('oppHandChip'); if(ohc)ohc.textContent='相手の手札 '+S.cpu.hand.length+'枚';
  document.getElementById('turnPill').textContent=S.setupComplete?('ターン '+S.turn+' ・ '+(S.phase||'')):'対戦準備中';
@@ -2432,18 +2757,9 @@ function renderAll(){
  var ht=document.getElementById('handTitle'); if(ht)ht.textContent=isSetupPlacing()&&dh.key==='cpu'?'相手の手札（1人回し：配置を操作中）':'あなたの手札';
  document.getElementById('handCountLabel').textContent='（'+dh.side.hand.length+'枚）';
  handEl.innerHTML=dh.side.hand.map(function(c,i){
-   var k=cardKind(c); var d=c.kind==='pokemon'?pk(c.name):null;
-   var kindLabel=c.kind==='pokemon'?(d.stage?d.stage:'たねポケモン'):c.kind==='energy'?'エネルギー':k==='supporter'?'サポート':k==='stadium'?'スタジアム':'グッズ';
-   var kindCol=c.kind==='pokemon'?TCOL[d.type]:c.kind==='energy'?TCOL[energyType(c.name)]:k==='supporter'?'#b45309':k==='stadium'?'#0f766e':'#64748b';
-   var txt=c.kind==='pokemon'?(d.ability||(d.attacks?d.attacks.map(function(a){return a.n+' '+a.dmg+(a.coinPlus?'+':'')}).join('／'):'')):c.kind==='energy'?'場のポケモン1匹につける（手貼りは1ターン1枚）':(TRAINER_TXT[c.name]||'使うとログに記録されます');
-   var artBg=c.kind==='pokemon'?TCOL[d.type]:TCOL[energyType(c.name)]||'#64748b';
-   var artChar=c.kind==='pokemon'?TCHAR[d.type]:c.kind==='energy'?TCHAR[energyType(c.name)]:k==='supporter'?'サ':k==='stadium'?'ス':'グ';
    var legal=isSetupPlacing()?(c.kind==='pokemon'&&isBasicPokemon(c.name)):canPlayHand(c,i);
-   return '<button type="button" class="hcard '+(legal?'legal':'')+' '+(selHand===i?'selected':'')+(hasCardImage(c.name)?' hasimg':'')+'" data-hand="'+i+'">'
-    +'<span class="kind" style="background:'+kindCol+'">'+kindLabel+'</span>'
-    +'<div class="nm">'+esc(c.name)+'</div>'
-    +cardArtHTML(c.name,artBg,artChar)
-    +'<div class="txt">'+esc(txt)+'</div></button>';
+   return '<button type="button" class="hcard '+(legal?'legal':'')+' '+(selHand===i?'selected':'')+'" data-hand="'+i+'" data-card-name="'+escAttr(c.name)+'" aria-label="'+escAttr(c.name)+'">'
+    +cardFaceHTML(c.name)+'</button>';
  }).join('')||'<p style="color:var(--muted)">'+(S.setupComplete?'手札がありません。番を終えて次のターンを進めてください（ドローはターン開始時に自動で行われます）。':'まだ手札は配られていません。コインで先攻・後攻を決めると手札が配られます。')+'</p>';
  handEl.querySelectorAll('[data-hand]').forEach(function(el){el.addEventListener('click',function(){selectHand(parseInt(el.getAttribute('data-hand'),10))})});
  /* attach targets: data-attach is actually emitted on the element (bug fix) */
@@ -2503,6 +2819,33 @@ function cmdRowHTML(o){
  if(o.ok)return '<button type="button" class="cmdrow" data-cmd="'+o.act+'"'+(o.idx!=null?' data-i="'+o.idx+'"':'')+'>'+inner+'</button>';
  return '<div class="cmdrow disabled" aria-disabled="true">'+inner+'</div>';
 }
+/* ワザ確認段階のダメージ表示。条件で変動するワザは既存のダメージ計算経路
+   （calcAttackDamage）で現在の盤面の数値を出す。コイン式はRNGを消費しないよう
+   計算せず、式の説明だけを示す。 */
+function attackDamagePreviewText(a){
+ if(a.formula){
+   var f=a.formula;
+   if(f.op==='coinFlipUntilTails')return a.dmg+'+（ウラが出るまでコインを投げ、オモテ×'+(f.perHeads||0)+'追加）';
+   if(f.op==='coinFlipTimes')return 'コインを'+(f.flips||1)+'回投げ、オモテ×'+(f.perHeads||0)+'ダメージ';
+   if(S&&S.cpu&&S.cpu.active&&S.you.active){
+     var res=calcAttackDamage(S.you,S.cpu,a);
+     var notes=res.notes.join('／');
+     return res.dmg+'（現在の盤面で計算'+(notes?'：'+notes:'')+'）';
+   }
+   if(window.evalCatalogDamageFormula){
+     var fr=window.evalCatalogDamageFormula(f,a.dmg,S.you,S.cpu);
+     return fr.dmg+'（現在の盤面で計算）';
+   }
+   return a.dmg+'+（盤面の状況で変動）';
+ }
+ if(a.coinPlus)return a.dmg+'+（ウラが出るまでコインを投げ、オモテ×50追加）';
+ if(a.coinTimes)return 'コインを'+a.coinTimes+'回投げ、オモテ×'+a.coinPerHeads+'ダメージ';
+ if(a.manYou){
+   var en=(S.you.active?S.you.active.energies.length:0)+(S.cpu.active?S.cpu.active.energies.length:0);
+   return (a.dmg+en*30)+'（現在の盤面で計算：'+a.dmg+'＋おたがいのバトルポケモンのエネルギー'+en+'個×30）';
+ }
+ return String(a.dmg);
+}
 function renderCmdSheet(){
  if(!sheetOpen)return;
  var p=getBoardPoke(boardSel);
@@ -2530,7 +2873,7 @@ function renderCmdSheet(){
    (d.attacks||[]).forEach(function(a,i){
      var am=lm.find(function(m){return m.type==='attack'&&m.attackIndex===i});
      var cost=a.cost.map(function(t){return '<span class="en '+t+'">'+TCHAR[t]+'</span>'}).join('');
-     var dmgTxt=a.dmg+(a.formula?'（カタログのダメージ式で計算）':a.coinPlus?'+（ウラが出るまでコインを投げ、オモテ×50追加）':a.coinTimes?'（コインを'+a.coinTimes+'回投げ、オモテ×'+a.coinPerHeads+'ダメージ）':a.manYou?'+（おたがいのバトルポケモンのエネルギー数×30）':'');
+     var dmgTxt=attackDamagePreviewText(a);
      h+=cmdRowHTML({title:a.n,desc:'ダメージ '+dmgTxt,ok:!!(am&&am.legal),reason:am?am.reason:'',act:'attack',idx:i,right:'<span class="costchips">'+cost+'</span>'});
    });
    h+='<div class="cmdsec">にげる</div>';
@@ -2560,7 +2903,7 @@ function startRetreat(){
    /* 段階C接続: カタログのにげるコスト（継続効果適用後）分のエネルギーをトラッシュする */
    var rcost=window.catalogRetreatCost?window.catalogRetreatCost(S,'you',old):0;
    for(var ri=0;ri<rcost&&old.energies.length;ri++){ var paidEnergy=old.energies.pop(); y.trash.push({name:attachedEnergyName(paidEnergy),kind:'energy'}); }
-   if(rcost)addLog('you','自分 にげるコストとして '+old.name+' のエネルギーを '+rcost+' 個トラッシュ（カタログのにげるコスト）');
+   if(rcost)addLog('you','自分 にげるコストとして '+old.name+' のエネルギーを '+rcost+' 個トラッシュ（にげるコスト）');
    y.active=t; y.bench.push(old); boardSel=null; S.turnActions.retreated=true;
    addLog('you','自分 にげる：'+old.name+' → '+t.name+' をバトル場に出した'); renderAll();
  });
@@ -2677,6 +3020,7 @@ function drawCards(side,who,n,why){
  for(var i=0;i<n;i++){ if(!side.deck.length){addLog('sys',who+' 山札切れ');break} var c=side.deck.pop(); side.hand.push(c); addLog('draw',who+' ドロー（'+(why||'通常')+'）：'+c.name); }
 }
 function applyTrainer(name,whoKey){
+ name=normalizeCardName(name);
  var side=whoKey==='you'?S.you:S.cpu, opp=whoKey==='you'?S.cpu:S.you, who=whoKey==='you'?'自分':'相手';
  if(name==='ハイパーボール'){
    if(whoKey==='you'&&__autoTrainerSide!=='you'){
@@ -2720,7 +3064,7 @@ function applyTrainer(name,whoKey){
  if(name==='リーリエの決心'){ drawCards(side,who, side.prizes.length===6?8:6,'リーリエの決心'); return; }
  if(name==='トウコ'){ var old=side.hand.splice(0); side.deck=shuffle(side.deck.concat(old)); addLog(whoKey,who+' トウコ：手札'+old.length+'枚を山札に戻した'); drawCards(side,who,5,'トウコ'); return; }
  if(name==='ボスの指令'){ if(opp.bench.length){var bi2=0,bs=-1e9; opp.bench.forEach(function(bp,i){var sc=prizeValueOf(bp.name)*100-(bp.hp-bp.dmg); if(sc>bs){bs=sc;bi2=i;}}); var t=opp.bench.splice(bi2,1)[0]; var oldA=opp.active; opp.active=t; if(oldA)opp.bench.push(oldA); addLog(whoKey,who+' ボスの指令：相手のバトル場を '+t.name+' に入れ替えた')} else addLog(whoKey,who+' ボスの指令：相手のベンチが空のため入れ替えなし'); return; }
- if(name==='スイッチ'||name==='グレートキャッチャーネット'){ return; }
+ if(normalizeCardName(name)==='ポケモンいれかえ'||name==='グレートキャッチャーネット'){ return; }
  if(name==='ポケパッド'||name==='なかよしポフィン'){
    var want=name==='なかよしポフィン'?2:1, got2=0;
    for(var q=side.deck.length-1;q>=0&&got2<want;q--){var pc=side.deck[q]; if(pc.kind==='pokemon'&&isBasicPokemon(pc.name)){ side.deck.splice(q,1); if(name==='なかよしポフィン'&&side.bench.length<5){side.bench.push(mkPoke(pc.name,side.ownTurns));addLog(whoKey,who+' '+name+'で '+pc.name+' をベンチに出した')} else {side.hand.push(pc);addLog(whoKey,who+' '+name+'で '+pc.name+' を手札に加えた')} got2++; }}
@@ -2753,7 +3097,7 @@ function calcAttackDamage(attackerSide,defSide,atk){
  if(window.catalogWeaknessOverrideType){
    var defKey=(defSide===S.cpu)?'cpu':'you';
    var ov=window.catalogWeaknessOverrideType(defKey, attackerSide.active);
-   if(ov){atkType=ov;notes.push('フェアリーゾーンにより弱点判定タイプが '+ov+' に上書き（カタログ継続効果）')}
+   if(ov){atkType=ov;notes.push('フェアリーゾーンにより弱点判定タイプが '+ov+' に上書き')}
  }
  /* ワザのダメージ経路：弱点（×RULE_PARAMS.weakMult）と抵抗力（−RULE_PARAMS.resistValue）を適用する */
  if(od.weak===atkType&&dmg>0){dmg*=RULE_PARAMS.weakMult;mult=RULE_PARAMS.weakMult;notes.push('弱点×'+RULE_PARAMS.weakMult)}
@@ -2836,7 +3180,7 @@ function execEndTurn(){
      5. エネルギー手貼り（不足タイプと受け手を選ぶ）
      6. ボスの指令／引きずり出しグッズ（ベンチKOが見える場合）
      7. エネルギーつけかえ（ワザが使えるようになる場合）／
-        スタジアム付与アクション／スイッチ／にげる（入れ替え判断）
+        スタジアム付与アクション／ポケモンいれかえ／にげる（入れ替え判断）
      8. ディノクライ（ワザが使えない番だけ。使ったら番終了）
      9. ワザ（期待ダメージとKO可否で選ぶ）
    無限ループ防止: 各行動は手札・使用回数・場の状態を消費するため有限であり、
@@ -2896,7 +3240,7 @@ function cpuHandCardUseScore(view,playerKey,card){
    }else{
      if(/ポケパッド|なかよしポフィン|ハイパーボール/.test(card.name))score+=cpuBenchSpaceView(view,playerKey)>0?65:25;
      else if(/夜のタンカ|ガラスのラッパ|エネルギーつけかえ|クラッシュハンマー/.test(card.name))score+=50;
-     else if(card.name==='スイッチ')score+=20;
+     else if(normalizeCardName(card.name)==='ポケモンいれかえ')score+=20;
      else score+=35;
    }
  }
@@ -3057,7 +3401,7 @@ function cpuItemScore(view,playerKey,name,legal){
     var trashSup=side.trash.some(function(c){return cardKind(c)==='supporter'});
     return (deck<=12&&trashSup)?55:-1;
   }
-  case 'スイッチ': case 'カウンターキャッチャー': case 'グレートキャッチャーネット':
+  case 'ポケモンいれかえ': case 'スイッチ': case 'カウンターキャッチャー': case 'グレートキャッチャーネット':
   case 'エネルギーつけかえ': return -2; /* 後段の判断で扱う */
   default: return 25;
  }
@@ -3228,10 +3572,10 @@ function cpuChooseAction(view,legal,playerKey,blocked){
    var activeCanAttack2=cpuAttackOptions(view,playerKey,legal).length>0;
    if(gBest&&(sw||side.active.dmg>0||(!activeCanAttack2&&targetCanAttack)))return gBest;
  }
- /* 7c. スイッチ／にげる */
+ /* 7c. ポケモンいれかえ／にげる */
  var switchDecision=cpuSwitchDecision(view,playerKey,legal);
  if(switchDecision){
-   var switchItem=trainerMoves('item').find(function(mm){return mm.cardName==='スイッチ'});
+   var switchItem=trainerMoves('item').find(function(mm){return normalizeCardName(mm.cardName)==='ポケモンいれかえ'});
    if(switchItem)return switchItem;
    var retreat=ofType('retreat')[0];
    if(retreat){
@@ -3330,8 +3674,11 @@ function cpuTurn(isSolo){
 }
 /* ================= PICKER DIALOG ================= */
 var pickerCb=null;
-function openPicker(title,note,options,cb){ var dlg=document.getElementById('picker'); document.getElementById('pickerTitle').textContent=title; document.getElementById('pickerNote').textContent=note||''; document.getElementById('coinBox').classList.add('hidden'); var box=document.getElementById('pickerOpts'); box.innerHTML=''; pickerCb=cb;
- options.forEach(function(o,i){var b=document.createElement('button');b.type='button';b.className='btn';b.innerHTML=cardThumbForLabel(o.label)+esc(o.label);b.addEventListener('click',function(){dlg.close();if(pickerCb)pickerCb(o.value)});box.appendChild(b)});
+function openPicker(title,note,options,cb){ var dlg=document.getElementById('picker'); document.getElementById('pickerTitle').textContent=title; document.getElementById('pickerNote').textContent=note||''; document.getElementById('coinBox').classList.add('hidden'); var box=document.getElementById('pickerOpts'); pickerCb=cb;
+ renderCardSelectionGrid(box,options,{
+   isSelected:function(){ return false; },
+   onToggle:function(o){ dlg.close(); if(pickerCb)pickerCb(o.value); }
+ });
  dlg.showModal();
 }
 document.getElementById('pickerClose').addEventListener('click',function(){document.getElementById('picker').close()});
@@ -3353,21 +3700,17 @@ function openExPicker(side){
  renderAll();
  function refresh(){
    document.getElementById('exPickerCount').textContent='選択中：'+exSel.length+' / 3 枚（山札のexポケモンは '+exCards.length+' 枚）';
-   var btns=box.querySelectorAll('button');
-   btns.forEach(function(b,i){ b.classList.toggle('sel', exSel.indexOf(exCards[i])>=0); });
- }
- box.innerHTML='';
- if(!exCards.length){ box.innerHTML='<p style="color:var(--muted);margin:0">山札にexポケモンがありません。</p>'; }
- exCards.forEach(function(c){
-   var b=document.createElement('button'); b.type='button'; b.className='btn'; b.innerHTML=cardThumbHTML(c.name)+esc(c.name);
-   b.addEventListener('click',function(){
-     var ix=exSel.indexOf(c);
-     if(ix>=0)exSel.splice(ix,1);
-     else{ if(exSel.length>=3){toast('選べるのは3枚までです');return} exSel.push(c); }
-     refresh();
+   if(!exCards.length){ box.innerHTML='<p style="color:var(--muted);margin:0">山札にexポケモンがありません。</p>'; return; }
+   renderCardSelectionGrid(box,exCards.map(function(c){return {value:c,label:c.name}}),{
+     isSelected:function(cand){ return exSel.indexOf(cand.value)>=0; },
+     onToggle:function(cand){
+       var c=cand.value, ix=exSel.indexOf(c);
+       if(ix>=0)exSel.splice(ix,1);
+       else{ if(exSel.length>=3){toast('選べるのは3枚までです');return} exSel.push(c); }
+       refresh();
+     }
    });
-   box.appendChild(b);
- });
+ }
  refresh();
  dlg.showModal();
 }
@@ -3609,7 +3952,7 @@ document.getElementById('btnExportCode').addEventListener('click',function(){
 });
 document.getElementById('btnImportCode').addEventListener('click',function(){
   try{ var arr=JSON.parse(decodeURIComponent(escape(atob(document.getElementById('codeIn').value.trim()))));
-    editing.counts={}; arr.forEach(function(c){ editing.counts[c.name]=c.count; }); renderEditor(); toast('コードを読み込みました');
+    editing.counts={}; arr.forEach(function(c){ var nn=normalizeCardName(c.name); editing.counts[nn]=(editing.counts[nn]||0)+c.count; }); renderEditor(); toast('コードを読み込みました');
   }catch(e){ toast('コードを読み込めませんでした（形式が違います）'); }
 });
 document.getElementById('btnClearEdit').addEventListener('click',function(){ editing.counts={}; renderEditor(); });

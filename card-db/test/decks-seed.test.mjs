@@ -205,7 +205,8 @@ test("公式照合（2026-12-08）: 確定した定義には出典（verificatio
   // 2026-12-10 のプログラムなし9件の特定で 34 → 43 に増えた。
   // 課題9（2026-12-10）でヤヤコマ／ヒノヤコマ（出典つき）を加え 45。
   // 2026-12-11 にアンフェアスタンプ（SV5a-053）を公式照合し 46。
-  assert.equal(withSources.length, 46);
+  // 2026-12-12 にポケモンいれかえ（M2-102）を公式照合し 47。
+  assert.equal(withSources.length, 47);
   for (const d of withSources) {
     for (const v of d.verificationSources) {
       assert.ok(["official-card-db", "tcgdex"].includes(v.source), d.name);
@@ -482,4 +483,39 @@ test("課題9: ヤヤコマ「ふいをつく」とヒノヤコマ「わしづ�
   assert.equal(mod.effect.kind, "prohibition");
   assert.equal(mod.effect.modify.field, "retreat");
   assert.equal(mod.effect.duration, "untilEndOfOpponentTurn");
+});
+
+test("公式照合（2026-12-12）: スイッチは公式名「ポケモンいれかえ」に是正されている", () => {
+  assert.equal(defByName("スイッチ"), undefined);
+  const d = defByName("ポケモンいれかえ");
+  assert.ok(d);
+  assert.equal(d.definitionId, "switch");
+  assert.equal(d.subCategory, "グッズ");
+  assert.ok(d.verificationSources.some((v) => v.source === "official-card-db" && v.cardId === "48508" && v.set === "M2" && v.localId === "102"));
+  const a = seed.actions.find((x) => x.id === "switch#a1");
+  assert.equal(a.officialText, "自分のバトルポケモンをベンチポケモンと入れ替える。");
+  assert.equal(a.officialTextStatus, "verified-official");
+});
+
+test("公式照合（2026-12-12）: カプ・コケコexは SVM 046 版（サンダーコネクト雷＋無色）", () => {
+  // SV3a-019 版（HP210・リベンジショック／げきでんりゅう）ではない
+  const d = defByName("カプ・コケコex");
+  assert.equal(d.hp, 200);
+  assert.ok(d.verificationSources.some((v) => v.set === "SVM" && v.localId === "046"));
+  const a = actionByName("カプ・コケコex", "サンダーコネクト");
+  assert.deepEqual(a.costs[0].energy.types, ["lightning", "colorless"]);
+  assert.equal(a.costs[0].energy.count, 2);
+  assert.equal(a.damage.base, 60);
+});
+
+test("公式照合（2026-12-12）: コライドンexは SV1S-050 版（ワイルドインパクト220）", () => {
+  const d = defByName("コライドンex");
+  assert.equal(d.hp, 230);
+  assert.ok(d.verificationSources.some((v) => v.set === "SV1S" && v.localId === "050"));
+  const a = actionByName("コライドンex", "ワイルドインパクト");
+  assert.equal(a.damage.base, 220);
+  assert.deepEqual(a.costs[0].energy.types, ["fighting", "fighting", "colorless"]);
+  const ability = actionByName("コライドンex", "ディノクライ");
+  assert.ok(ability.officialText.includes("「基本闘エネルギー」"));
+  assert.ok(ability.officialText.includes("闘タイプのたねポケモン"));
 });

@@ -334,8 +334,9 @@
     "ability": "confirmed-none-tcgdex",
     "attackAdditionalEffects": "confirmed-tcgdex"
    },
-   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV6-038（変幻の仮面）で抵抗力なし・たね・特性なしを確認。 2026-12-09是正: エンジン接続（段階A）の照合で、prizeValue=1 と isPokemonEx=false が ex ポケモンのルール（サイド2枚）と自己申告（fieldStatus.prizeValue=confirmed-app-behavior、アプリの名前由来の既定値は2）にも反する記録ミスと判明したため、prizeValue=2／isPokemonEx=true に是正した。",
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV6-038（変幻の仮面）で抵抗力なし・たね・特性なしを確認。 2026-12-09是正: エンジン接続（段階A）の照合で、prizeValue=1 と isPokemonEx=false が ex ポケモンのルール（サイド2枚）と自己申告（fieldStatus.prizeValue=confirmed-app-behavior、アプリの名前由来の既定値は2）にも反する記録ミスと判明したため、prizeValue=2／isPokemonEx=true に是正した。 2026-12-11是正: ワザ「すすりなく」（無色×1／20、次番にげられない）が行動として欠落していたため追加し、げきりゅうポンプのコストを公式（水＋無色＋無色）に是正した（TCGdex SV6-038、実機指摘）。",
    "actions": [
+    "ogerpon-wellspring-mask-ex#a2",
     "ogerpon-wellspring-mask-ex#a1"
    ],
    "verificationSources": [
@@ -452,7 +453,7 @@
     "ability": "confirmed-official",
     "attackAdditionalEffects": "confirmed-official"
    },
-   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: 公式カードDB（SV1S 050/078）で抵抗力なし・たね・特性「ディノクライ」を確認。なお公式のワイルドインパクトは220ダメージで、seedの150とは異なる（ダメージ値は今回の照合対象外のため変更しない）。",
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: 公式カードDB（SV1S 050/078）で抵抗力なし・たね・特性「ディノクライ」を確認。なお公式のワイルドインパクトは220ダメージで、seedの150とは異なる（ダメージ値は今回の照合対象外のため変更しない）。 2026-12-12是正: 収録版はSV1S 050/078で画像は正しく、誤っていたのはseed側だった。ワイルドインパクトは闘闘無色・220ダメージ（seedの150を修正）、ディノクライの公式テキストは「基本闘エネルギー」「闘タイプのたねポケモン」（seedの闘欠落を修正）。にげる2は公式値だがD2決定により0のまま（未是正）。",
    "actions": [
     "koraidon-ex#a1",
     "koraidon-ex#a2"
@@ -689,7 +690,7 @@
     "ability": "confirmed-none-official",
     "attackAdditionalEffects": "confirmed-official"
    },
-   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: 公式カードDB（スタートデッキGenerations SVM 046/175、HP200）で抵抗力なし・たね・特性なしを確認。TCGdexにはSVM収録版が無いため公式DBを出典とする。",
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: 公式カードDB（スタートデッキGenerations SVM 046/175、HP200）で抵抗力なし・たね・特性なしを確認。TCGdexにはSVM収録版が無いため公式DBを出典とする。 2026-12-12是正: サンダーコネクトのコストは雷1個ではなく雷＋無色（SVM 046/175 公式画像で確認）。seedの雷1個は誤りだったため行動コストを修正した。画像もSV3a-019（リベンジショック／げきでんりゅう、HP210）ではなくSVM 046/175版に差し替えた（js/card-images.js）。",
    "actions": [
     "tapu-koko-ex#a1"
    ],
@@ -1964,7 +1965,7 @@
   {
    "definitionId": "switch",
    "revision": 1,
-   "name": "スイッチ",
+   "name": "ポケモンいれかえ",
    "category": "trainer",
    "subCategory": "グッズ",
    "stage": null,
@@ -1982,12 +1983,25 @@
    "implementationStatus": "draft",
    "fieldStatus": {
     "subCategory": "confirmed",
-    "officialText": "app-recorded-summary",
+    "officialText": "confirmed-official",
     "effect": "draft"
    },
-   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
+   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。 2026-12-12: 公式名「ポケモンいれかえ」に是正（旧名「スイッチ」はアプリ内表記で公式カード名ではない。definitionId \"switch\" は維持）。公式カードDB M2 102/080（インフェルノX）でグッズ分類と公式テキストを確認した。",
    "actions": [
     "switch#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "official-card-db",
+     "cardId": "48508",
+     "set": "M2",
+     "localId": "102",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/48508/regu/all",
+     "fields": [
+      "subCategory",
+      "officialText"
+     ]
+    }
    ]
   },
   {
@@ -3307,10 +3321,63 @@
    "sourceNote": "ワザの追加効果はアプリ内未記録かつ未実装。公式照合は未完了のため、ダメージのみを記録し追加効果の有無は未確認とする。 ダメージ変動式は D1 決定によりデータ側の式で記録（pre-seed-cleanup A1）。 追加効果はダメージ変動式そのものであり、D1の formula（addPerCount）で記録済み。"
   },
   {
-   "id": "ogerpon-wellspring-mask-ex#a1",
+   "id": "ogerpon-wellspring-mask-ex#a2",
    "revision": 1,
    "definitionId": "ogerpon-wellspring-mask-ex",
    "sortOrder": 1,
+   "kind": "attack",
+   "name": "すすりなく",
+   "officialText": "次の相手の番、このワザを受けたポケモンは、にげられない。",
+   "officialTextStatus": "verified-tcgdex",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 1,
+      "types": [
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 20,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "addModifier",
+      "effect": {
+       "kind": "prohibition",
+       "appliesTo": {
+        "owner": "opponent",
+        "selection": "auto",
+        "zone": "active"
+       },
+       "modify": {
+        "field": "retreat",
+        "operation": "prohibit"
+       },
+       "duration": "untilEndOfOpponentTurn"
+      }
+     }
+    ]
+   },
+   "effectStatus": "draft",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "2026-12-11追加: 実機指摘で行動の欠落が判明。TCGdex SV6-038 で全文確認（無色×1／20ダメージ、次番にげられない）。にげられないはポイズンチェーン／わしづかみと同じ禁止の継続効果（modify.field: retreat、duration: untilEndOfOpponentTurn）で表す。"
+  },
+  {
+   "id": "ogerpon-wellspring-mask-ex#a1",
+   "revision": 1,
+   "definitionId": "ogerpon-wellspring-mask-ex",
+   "sortOrder": 2,
    "kind": "attack",
    "name": "げきりゅうポンプ",
    "officialText": "のぞむなら、このポケモンについているエネルギーを3個選び、山札にもどして切る。その場合、相手のベンチポケモン1匹にも、120ダメージ。［ベンチは弱点・抵抗力を計算しない。］",
@@ -3326,8 +3393,8 @@
       "count": 3,
       "types": [
        "water",
-       "water",
-       "water"
+       "colorless",
+       "colorless"
       ]
      }
     }
@@ -3403,7 +3470,7 @@
    },
    "effectStatus": "draft",
    "additionalEffectStatus": "confirmed-tcgdex-ast-created",
-   "sourceNote": "ワザの追加効果はアプリ内未記録かつ未実装。公式照合は未完了のため、ダメージのみを記録し追加効果の有無は未確認とする。 公式テキストを確認（2026-12-08）。エネルギー3個の山札戻し＋ベンチダメージのAST化は残課題。なお公式のコストは水・無色・無色で、seed（水×3）とは異なる。 2026-12-08 AST化: 「のぞむなら」の全体を optional で包む。エネルギー3個の山札戻し（このポケモンに付いているもの、attachedTo: source）を実行した場合のみ、相手ベンチ1匹へ damage 120（ベンチへのダメージは弱点・抵抗力を計算しない、7.3）。"
+   "sourceNote": "ワザの追加効果はアプリ内未記録かつ未実装。公式照合は未完了のため、ダメージのみを記録し追加効果の有無は未確認とする。 公式テキストを確認（2026-12-08）。エネルギー3個の山札戻し＋ベンチダメージのAST化は残課題。なお公式のコストは水・無色・無色で、seed（水×3）とは異なっていた（2026-12-11に公式へ是正）。 2026-12-08 AST化: 「のぞむなら」の全体を optional で包む。エネルギー3個の山札戻し（このポケモンに付いているもの、attachedTo: source）を実行した場合のみ、相手ベンチ1匹へ damage 120（ベンチへのダメージは弱点・抵抗力を計算しない、7.3）。"
   },
   {
    "id": "talonflame-ex#a2",
@@ -3534,7 +3601,7 @@
     }
    ],
    "damage": {
-    "base": 150,
+    "base": 220,
     "formula": null
    },
    "effectProgram": {
@@ -3556,7 +3623,7 @@
    },
    "effectStatus": "draft",
    "additionalEffectStatus": "confirmed-official-ast-created",
-   "sourceNote": "ワザの追加効果はアプリ内未記録かつ未実装。公式照合は未完了のため、ダメージのみを記録し追加効果の有無は未確認とする。 公式テキストを確認（2026-12-08）。「次の自分の番はワザが使えない」のAST化は残課題。 2026-12-08 AST化: 「次の自分の番、このポケモンはワザが使えない」は、addModifier で自分自身への prohibition（attackUsage）を duration: untilEndOfNextTurn（v1.2.5で追加）まで登録する形で表す。"
+   "sourceNote": "ワザの追加効果はアプリ内未記録かつ未実装。公式照合は未完了のため、ダメージのみを記録し追加効果の有無は未確認とする。 公式テキストを確認（2026-12-08）。「次の自分の番はワザが使えない」のAST化は残課題。 2026-12-08 AST化: 「次の自分の番、このポケモンはワザが使えない」は、addModifier で自分自身への prohibition（attackUsage）を duration: untilEndOfNextTurn（v1.2.5で追加）まで登録する形で表す。 2026-12-12是正: 公式（SV1S 050/078）で闘闘無色・220ダメージ・「次の自分の番、このポケモンはワザが使えない」を確認し、ダメージ150→220に修正した。"
   },
   {
    "id": "raging-bolt-ex#a1",
@@ -3894,9 +3961,10 @@
     {
      "kind": "energy",
      "energy": {
-      "count": 1,
+      "count": 2,
       "types": [
-       "lightning"
+       "lightning",
+       "colorless"
       ]
      }
     }
@@ -3919,7 +3987,7 @@
    },
    "effectStatus": "draft",
    "additionalEffectStatus": "confirmed-official-formula",
-   "sourceNote": "ワザの追加効果はアプリ内未記録かつ未実装。公式照合は未完了のため、ダメージのみを記録し追加効果の有無は未確認とする。 ダメージ変動式は D1 決定によりデータ側の式で記録（pre-seed-cleanup A1）。 追加効果はダメージ変動式そのものであり、D1の formula（addPerCount）で記録済み。"
+   "sourceNote": "ワザの追加効果はアプリ内未記録かつ未実装。公式照合は未完了のため、ダメージのみを記録し追加効果の有無は未確認とする。 ダメージ変動式は D1 決定によりデータ側の式で記録（pre-seed-cleanup A1）。 追加効果はダメージ変動式そのものであり、D1の formula（addPerCount）で記録済み。 2026-12-12是正: 公式（SVM 046/175）でコスト雷＋無色・60＋ベンチ×20を確認し、コストを雷1個から雷＋無色に修正した。"
   },
   {
    "id": "iron-leaves-ex#a1",
@@ -5733,8 +5801,8 @@
    "sortOrder": 1,
    "kind": "trainer_effect",
    "name": null,
-   "officialText": "グッズ：バトル場とベンチを入れ替える",
-   "officialTextStatus": "app-recorded-summary",
+   "officialText": "自分のバトルポケモンをベンチポケモンと入れ替える。",
+   "officialTextStatus": "verified-official",
    "trigger": {
     "type": "played_from_hand",
     "window": "immediate"
@@ -5763,7 +5831,7 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "D5 決定により本来の効果を行動定義化。現行アプリでは効果が発動しない（即return）点と食い違う。"
+   "sourceNote": "D5 決定により本来の効果を行動定義化。現行アプリでは効果が発動しない（即return）点と食い違う。 2026-12-12: 公式名「ポケモンいれかえ」（M2 102/080）の公式テキストに差し替えた（旧要約「グッズ：バトル場とベンチを入れ替える」）。"
   },
   {
    "id": "air-balloon#a1",
@@ -6565,8 +6633,8 @@
    "sortOrder": 2,
    "kind": "ability",
    "name": "ディノクライ",
-   "officialText": "自分の番に1回使えて、使ったなら、番は終わる。自分のトラッシュから「基本エネルギー」を2枚まで選び、自分のタイプのたねポケモンに好きなようにつける。",
-   "officialTextStatus": "verified-tcgdex",
+   "officialText": "自分の番に1回使えて、使ったなら、番は終わる。自分のトラッシュから「基本闘エネルギー」を2枚まで選び、自分の闘タイプのたねポケモンに好きなようにつける。",
+   "officialTextStatus": "verified-official",
    "trigger": {
     "type": "activated"
    },
@@ -6640,7 +6708,7 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "公式カードDB SV1S 050/078 でテキストを確認（2026-12-08）。AST化は未実施。なお公式テキストのエネルギー種別は「基本エネルギー」で、対象は自分の闘タイプのたねポケモン。 2026-12-08 AST化: トラッシュから基本エネルギーを2枚まで選び、エネルギーごとに付け先（自分の闘タイプの たねポケモン）を選んで付ける形で「好きなようにつける」を表す。「使ったなら番は終わる」は行動の性質として endsTurn: true（v1.2.5）で表す。"
+   "sourceNote": "公式カードDB SV1S 050/078 でテキストを確認（2026-12-08）。AST化は未実施。なお公式テキストのエネルギー種別は「基本エネルギー」で、対象は自分の闘タイプのたねポケモン。 2026-12-08 AST化: トラッシュから基本エネルギーを2枚まで選び、エネルギーごとに付け先（自分の闘タイプの たねポケモン）を選んで付ける形で「好きなようにつける」を表す。「使ったなら番は終わる」は行動の性質として endsTurn: true（v1.2.5）で表す。 2026-12-12是正: 公式テキストの「基本闘エネルギー」「闘タイプ」を補った（従来はTCGdex転記で闘アイコンが欠落していた）。"
   },
   {
    "id": "iron-leaves-ex#a3",

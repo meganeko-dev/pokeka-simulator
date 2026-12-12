@@ -1,20 +1,31 @@
 /* カード画像マッピング（アプリ側の静的データ。カタログ／seed 本体とは分離し、
    catalog_hash に影響させない）。
-   値は TCGdex 画像ベースURLで、表示時に /low.webp（小）または /high.webp（大）を付ける。
-   画像は TCGdex CDN からの実行時読み込みで、自前ホスティングではない。
+   値の形式契約: .jpg/.png/.webp 等の画像ファイルで終わる値はそのまま使い、
+   それ以外はベースURLとして表示時に /low.webp（小）または /high.webp（大）を付ける。
+   TCGdex 分はベースURL、公式（pokemon-card.com）分は large 画像ファイルURLそのまま
+   （公式に small/middle サイズは無く large のみ。1枚最大約1.8MB）。
+   画像は各CDNからの実行時読み込みで、自前ホスティングではない。
    画像の権利はポケモン／任天堂等に帰属する。公開範囲を広げる際は権利面の確認が要る。
    収集: 2026-12-12、TCGdex API（ja）で定義63件中48件を特定・到達確認済み。
-   未収録15件（主にMシリーズでTCGdexに画像が無い）はテキストタイル表示にフォールバックする。 */
+   2026-12-12追補: 未収録15件をTCGdexで再確認（画像なしのまま）し、公式カード検索
+   （pokemon-card.com）で14件の公式画像URLを取得・HTTP 200確認して追加した。
+   収録版は seed の verificationSources（無いものは公式詳細でテキスト照合した版）に合わせた。
+   残り1件「グレートキャッチャーネット」は公式カード検索・TCGdexとも該当カードが無く
+   （公式名自体が未確認）、推測紐付けせずテキストタイル表示にフォールバックする。
+   あわせてカプ・コケコexを SV3a-019（別ワザ）から SVM 046/175 公式画像に差し替えた。 */
 window.CARD_IMAGE_BASE={
+ "メガガルーラex":"https://www.pokemon-card.com/assets/images/card_images/large/M1S/048466_P_MGARURAEX.jpg" /* M1S-080 公式 */,
+ "ニャースex":"https://www.pokemon-card.com/assets/images/card_images/large/M3/049694_P_NIXYASUEX.jpg" /* M3-061 公式 */,
  "ラティアスex":"https://assets.tcgdex.net/ja/SV/SV7a/019" /* SV7a-019 */,
  "リーリエのピッピex":"https://assets.tcgdex.net/ja/SV/SV9/033" /* SV9-033 */,
  "オーガポンex（みどりのめん）":"https://assets.tcgdex.net/ja/SV/SV6/016" /* SV6-016 */,
  "オーガポンex（いどのめん）":"https://assets.tcgdex.net/ja/SV/SV6/038" /* SV6-038 */,
+ "ファイアローex":"https://www.pokemon-card.com/assets/images/card_images/large/M6/050400_P_FUAIAROIEKKUSU.jpg" /* M6-062 公式 */,
  "コライドンex":"https://assets.tcgdex.net/ja/SV/SV1S/050" /* SV1S-050 */,
  "タケルライコex":"https://assets.tcgdex.net/ja/SV/SV5K/053" /* SV5K-053 */,
  "キチキギスex":"https://assets.tcgdex.net/ja/SV/SV6a/038" /* SV6a-038 */,
  "パオジアン":"https://assets.tcgdex.net/ja/SV/SV8/032" /* SV8-032 */,
- "カプ・コケコex":"https://assets.tcgdex.net/ja/SV/SV3a/019" /* SV3a-019 */,
+ "カプ・コケコex":"https://www.pokemon-card.com/assets/images/card_images/large/SVM/046500_P_KAPUKOKEKOEX.jpg" /* SVM-046 公式 */,
  "テツノイサハex":"https://assets.tcgdex.net/ja/SV/SV8a/016" /* SV8a-016 */,
  "ナミイルカ":"https://assets.tcgdex.net/ja/SV/SV6/034" /* SV6-034 */,
  "イルカマン（変化）":"https://assets.tcgdex.net/ja/SV/SV6/035" /* SV6-035 */,
@@ -37,14 +48,24 @@ window.CARD_IMAGE_BASE={
  "エネルギーつけかえ":"https://assets.tcgdex.net/ja/S/S11a/059" /* S11a-059 */,
  "夜のタンカ":"https://assets.tcgdex.net/ja/SV/SV6a/056" /* SV6a-056 */,
  "ガラスのラッパ":"https://assets.tcgdex.net/ja/SV/SV7/089" /* SV7-089 */,
+ "スペシャルレッドカード":"https://www.pokemon-card.com/assets/images/card_images/large/M4/050156_T_SUPESHIXYARUREDDOKADO.jpg" /* M4-072 公式 */,
  "アンフェアスタンプ":"https://assets.tcgdex.net/ja/SV/SV5a/053" /* SV5a-053 */,
+ "ポケパッド":"https://www.pokemon-card.com/assets/images/card_images/large/M3/049703_T_POKEPADDO.jpg" /* M3-070 公式 */,
  "なかよしポフィン":"https://assets.tcgdex.net/ja/SV/SV6/133" /* SV6-133 */,
+ "ポケモンいれかえ":"https://www.pokemon-card.com/assets/images/card_images/large/M2/048508_T_POKEMONIREKAE.jpg" /* M2-102 公式 */,
+ "ふうせん":"https://www.pokemon-card.com/assets/images/card_images/large/SV11B/047618_T_FUUSEN.jpg" /* SV11B-082 公式 */,
+ "リーリエの決心":"https://www.pokemon-card.com/assets/images/card_images/large/M1L/047795_T_RIRIENOKESSHIN.jpg" /* M1L-062 公式 */,
+ "トウコ":"https://www.pokemon-card.com/assets/images/card_images/large/SV11W/047707_T_TOUKO.jpg" /* SV11W-085 公式 */,
  "ハイダイ":"https://assets.tcgdex.net/ja/SV/SV7/099" /* SV7-099 */,
+ "なみのりビーチ":"https://www.pokemon-card.com/assets/images/card_images/large/M4/050211_T_NAMINORIBICHI.jpg" /* M4-112 公式 */,
  "ゼロの大空洞":"https://assets.tcgdex.net/ja/SV/SV7/102" /* SV7-102 */,
+ "クラッシュハンマー":"https://www.pokemon-card.com/assets/images/card_images/large/M5/050324_T_KURASSHIXYUHANMA.jpg" /* M5-104 公式 */,
+ "メイのはげまし":"https://www.pokemon-card.com/assets/images/card_images/large/M3/049708_T_MEINOHAGEMASHI.jpg" /* M3-075 公式 */,
  "ともだちてちょう":"https://assets.tcgdex.net/ja/SV/SV1S/069" /* SV1S-069 */,
  "ジャッジマン":"https://assets.tcgdex.net/ja/SV/SV9a/062" /* SV9a-062 */,
  "カウンターキャッチャー":"https://assets.tcgdex.net/ja/SV/SV4M/059" /* SV4M-059 */,
  "ロケット団の監視塔":"https://assets.tcgdex.net/ja/SV/SV10/096" /* SV10-096 */,
+ "危ない廃墟":"https://www.pokemon-card.com/assets/images/card_images/large/M1L/047796_T_ABUNAIHAIKIXYO.jpg" /* M1L-063 公式 */,
  "基本草エネルギー":"https://assets.tcgdex.net/ja/SV/SV2D/099" /* SV2D-099 */,
  "基本超エネルギー":"https://assets.tcgdex.net/ja/SV/SV2a/210" /* SV2a-210 */,
  "基本闘エネルギー":"https://assets.tcgdex.net/ja/SV/SV1S/108" /* SV1S-108 */,
@@ -52,8 +73,9 @@ window.CARD_IMAGE_BASE={
  "基本水エネルギー":"https://assets.tcgdex.net/ja/SV/SV2P/099" /* SV2P-099 */,
  "基本炎エネルギー":"https://assets.tcgdex.net/ja/SV/SV3/141" /* SV3-141 */,
  "基本悪エネルギー":"https://assets.tcgdex.net/ja/SV/SV4K/095" /* SV4K-095 */,
+ "バブル水エネルギー":"https://www.pokemon-card.com/assets/images/card_images/large/M4/050166_E_BABURUMIZUENERUGI.jpg" /* M4-082 公式 */,
  "ヤヤコマ":"https://assets.tcgdex.net/ja/SV/SV7/083" /* SV7-083 */,
  "ヒノヤコマ":"https://assets.tcgdex.net/ja/SV/SV7/084" /* SV7-084 */
 };
 /* 保存済みデッキ等に残る旧名からのエイリアス */
-window.CARD_IMAGE_ALIAS={'ケイコウオ':'ナミイルカ','ノココッチ（進化）':'ノココッチ'};
+window.CARD_IMAGE_ALIAS={'ケイコウオ':'ナミイルカ','ノココッチ（進化）':'ノココッチ','スイッチ':'ポケモンいれかえ'};
