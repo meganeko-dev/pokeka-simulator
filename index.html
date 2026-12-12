@@ -1480,6 +1480,7 @@ function pokeStateDetailHTML(p){
    +(p.dmg>0?' ／ ダメージ '+p.dmg:'')
    +'<br>ついているエネルギー：'+(p.energies.length?p.energies.map(function(e){return esc(attachedEnergyName(e))}).join('・'):'なし')
    +(p.tool?'<br>どうぐ：'+esc(p.tool.name):'')
+   +(p.evo&&p.evo.length?'<br>進化元：'+p.evo.map(esc).join(' → '):'')
    +'<br>特殊状態：'+esc(conds)
    +(p.abilityUsed?'<br>特性は使用済みです':'');
 }
@@ -2010,6 +2011,10 @@ function newSide(deckArr){return {deck:shuffle(deckArr.map(function(c){return {n
    準備で出したポケモンは enteredTurn=1 なので、持ち主の最初の番（ownTurns=1）では進化できない。進化したら enteredTurn を現在の番に更新し、その番の再進化も防ぐ */
 function mkPoke(name,enteredTurn){var d=pk(name);return {name:name,hp:d.hp,maxhp:d.hp,dmg:0,energies:[],abilityUsed:false,enteredTurn:(enteredTurn==null?1:enteredTurn),conditions:[]}}
 function canEvolveNow(p,side){return !!p&&p.enteredTurn<side.ownTurns}
+/* 進化: 進化元のカードは捨てずに下に重ねて保持する（p.evo＝下から順の進化元カード名）。
+   ポケモンが場を離れるとき（きぜつ・手札/山札へ戻る等）は pokeUnderCards で一緒に移す（2026-12-12） */
+function evolvePokeInto(p,newName){ p.evo=(p.evo||[]).concat([p.name]); p.name=newName; }
+function pokeUnderCards(p){ return ((p&&p.evo)||[]).map(function(n){return {name:n,kind:'pokemon'}}); }
 function resetTurnFlags(side){
  side.attachedTurn=false;side.supporterUsed=false;side.stadiumUsed=false;
  [side.active].concat(side.bench).forEach(function(p){if(p)p.abilityUsed=false});
@@ -2625,7 +2630,7 @@ function execAutoMove(move){
      return sb-sa;
    });
    var tgt=tgts[0];
-   if(tgt){var kd=tgt.p.dmg,ke=tgt.p.energies;tgt.p.name=card2.name;tgt.p.maxhp=pk(card2.name).hp;tgt.p.hp=pk(card2.name).hp;tgt.p.dmg=kd;tgt.p.energies=ke;tgt.p.abilityUsed=false;tgt.p.enteredTurn=c.ownTurns;tgt.p.conditions=[];addLog(sideKey,who+' '+d.evolvesFrom+' を '+card2.name+' に進化（特殊状態は回復）')}
+   if(tgt){var kd=tgt.p.dmg,ke=tgt.p.energies;evolvePokeInto(tgt.p,card2.name);tgt.p.maxhp=pk(card2.name).hp;tgt.p.hp=pk(card2.name).hp;tgt.p.dmg=kd;tgt.p.energies=ke;tgt.p.abilityUsed=false;tgt.p.enteredTurn=c.ownTurns;tgt.p.conditions=[];addLog(sideKey,who+' '+d.evolvesFrom+' を '+card2.name+' に進化（特殊状態は回復）')}
    return;
  }
  if(move.type==='attachEnergy'){
@@ -2786,6 +2791,7 @@ function processKOQueue(context){
    if(!item.discarded){
      item.discarded=true; item.koName=ko.name; item.prizeCount=Math.min(window.catalogPrizesForKO?window.catalogPrizesForKO(ko,item.cause):prizeValueOf(ko.name),taker.prizes.length);
      koSide.trash.push({name:ko.name,kind:'pokemon'});
+     pokeUnderCards(ko).forEach(function(uc){ koSide.trash.push(uc); });
      ko.energies.forEach(function(e){ koSide.trash.push({name:attachedEnergyName(e),kind:'energy'}); });
      if(ko.tool)koSide.trash.push({name:ko.tool.name,kind:'trainer'});
      koSide.active=null;
@@ -2961,6 +2967,7 @@ function pokeHTML(p,bench,sideKey,zone,idx){
   +(p.energies.length?'<span class="energies">'+enHTML(p.energies)+'</span>':'')
   +((p.conditions&&p.conditions.length)?'<span class="stbadge cond">'+p.conditions.map(function(cn){return {poisoned:'どく',burned:'やけど',asleep:'ねむり',paralyzed:'まひ',confused:'こんらん'}[cn]||cn}).join('・')+'</span>':'')
   +(p.tool?'<span class="stbadge tool">どうぐ：'+esc(p.tool.name)+'</span>':'')
+  +(p.evo&&p.evo.length?'<span class="stbadge" title="重なっている進化元カード">進化元：'+p.evo.map(esc).join(' → ')+'</span>':'')
   +(p.abilityUsed&&d.abilityKind?'<span class="stbadge">特性済</span>':'')
   +'</div>';
  return '<div class="'+cls+'"'+attrs+'>'+cardFaceHTML(p.name)+state+'</div>';
@@ -3288,7 +3295,7 @@ function doAction(act){
    pushUndo();
    y.hand.splice(selHand,1); var nd=pk(c.name);
    var keepDmg=tgt.p.dmg, keepEn=tgt.p.energies;
-   tgt.p.name=c.name; tgt.p.maxhp=nd.hp; tgt.p.hp=nd.hp; tgt.p.dmg=keepDmg; tgt.p.energies=keepEn; tgt.p.abilityUsed=false; tgt.p.enteredTurn=y.ownTurns; tgt.p.conditions=[];
+   evolvePokeInto(tgt.p,c.name); tgt.p.maxhp=nd.hp; tgt.p.hp=nd.hp; tgt.p.dmg=keepDmg; tgt.p.energies=keepEn; tgt.p.abilityUsed=false; tgt.p.enteredTurn=y.ownTurns; tgt.p.conditions=[];
    addLog('you','自分 '+d.evolvesFrom+' を '+c.name+' に進化（HP '+nd.hp+'・特殊状態は回復）');
    selHand=-1;renderAll();return;
  }
@@ -3343,7 +3350,7 @@ function doRareCandy(whoKey,opt){
  if(!tgt||!card||card.name!==opt.cardName){ addLog(whoKey,who+' ふしぎなアメ：対象が見つからなかった'); return; }
  side.hand.splice(opt.handIndex,1);
  var nd=pk(card.name), from=tgt.name;
- tgt.name=card.name; tgt.maxhp=nd.hp; tgt.hp=nd.hp; tgt.abilityUsed=false; tgt.enteredTurn=side.ownTurns; tgt.conditions=[];
+ evolvePokeInto(tgt,card.name); tgt.maxhp=nd.hp; tgt.hp=nd.hp; tgt.abilityUsed=false; tgt.enteredTurn=side.ownTurns; tgt.conditions=[];
  addLog(whoKey,who+' ふしぎなアメ：'+from+' を '+card.name+' に進化（1進化をとばす・HP '+nd.hp+'・特殊状態は回復）');
 }
 /* 場のスタジアムを持ち主（出した側）のトラッシュへ送る。場にある間はトラッシュに置かない

@@ -1254,6 +1254,8 @@ trashAttachedTool(item);
 removePokeFromField(ctx, item);
 var card={name:item.name, kind:'pokemon'};
 if(dest==='deck')side.deck.push(card); else side.hand.push(card);
+/* 重なっている進化元カードも同じ行き先へ */
+pokeUnderCards(item).forEach(function(uc){ if(dest==='deck')side.deck.push(uc); else side.hand.push(uc); }); item.evo=[];
 rest.forEach(function(t){ var c={name:attachedEnergyName(t), kind:'energy'}; if(dest==='deck')side.deck.push(c); else side.hand.push(c);});
 return;
 }
@@ -1656,6 +1658,7 @@ removePokeFromField(ctx, sp);
 var rest=sp.energies.slice(); sp.energies=[];
 var card={name:sp.name, kind:'pokemon'};
 if(step.to==='deck')side.deck.push(card); else side.hand.push(card);
+pokeUnderCards(sp).forEach(function(uc){ if(step.to==='deck')side.deck.push(uc); else side.hand.push(uc); }); sp.evo=[];
 rest.forEach(function(t){ var c={name:attachedEnergyName(t), kind:'energy'}; if(step.to==='deck')side.deck.push(c); else side.hand.push(c);});
 clog(''+sp.name+' を'+(step.to==='deck'?'山札':'手札')+'に戻した');
 }
@@ -2239,6 +2242,7 @@ var ix=koSide.bench.indexOf(item.poke);
 if(ix<0){ next(); return; }
 koSide.bench.splice(ix,1);
 koSide.trash.push({name:item.poke.name,kind:'pokemon'});
+pokeUnderCards(item.poke).forEach(function(uc){ koSide.trash.push(uc); });
 normalizeAttachedEnergies(item.poke).forEach(function(e){ koSide.trash.push({name:attachedEnergyName(e),kind:'energy'}); });
 if(item.poke.tool)koSide.trash.push({name:item.poke.tool.name,kind:'trainer'});
 /* 「前の相手の番にきぜつした」フラグへ記録する（ポケモンチェック中のきぜつは除く） */
@@ -3010,6 +3014,7 @@ function trashBenchPokeForOverflow(sideKey, poke, reason){
   if(ix<0)return false;
   sd.bench.splice(ix,1);
   sd.trash.push({name:poke.name,kind:'pokemon'});
+  pokeUnderCards(poke).forEach(function(uc){ sd.trash.push(uc); });
   normalizeAttachedEnergies(poke).forEach(function(e){ sd.trash.push({name:attachedEnergyName(e),kind:'energy'}); });
   if(poke.tool)sd.trash.push({name:poke.tool.name,kind:'trainer'});
   addLog('attack',(sideKey==='cpu'?'相手':'自分')+' のベンチが上限（'+window.catalogBenchLimit(S,sideKey)+'匹）を超えているため、'+poke.name+' をトラッシュした（'+reason+'）','public');
