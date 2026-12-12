@@ -538,6 +538,30 @@
     return out;
   }
 
+  /* 本体の normalizeStoreCardNames と同じ規則で、バージョン内の旧カード名
+   * （スイッチ／グレートキャッチャーネットなど）を公式名へ直す（同名は合算）。
+   * 端末側は読み込み時に正規化済みなので、クラウドに旧名が残っていると
+   * カード名だけ違う同じバージョンを競合と判定してしまうため、マージ前に揃える。 */
+  function normalizeDeckCards(deck) {
+    var norm = window.normalizeCardName, kindOf = window.kindOfName;
+    if (!deck || !Array.isArray(deck.versions) || typeof norm !== 'function') return deck;
+    deck.versions.forEach(function (v) {
+      if (!v || !Array.isArray(v.cards)) return;
+      var merged = {}, order = [];
+      v.cards.forEach(function (c) {
+        var n = norm(c.name);
+        if (!merged[n]) {
+          merged[n] = { name: n, count: 0,
+            kind: c.kind || (typeof kindOf === 'function' ? kindOf(n) : undefined) };
+          order.push(n);
+        }
+        merged[n].count += c.count;
+      });
+      v.cards = order.map(function (n) { return merged[n]; });
+    });
+    return deck;
+  }
+
   /* ローカルとクラウド行をマージする純関数。
    * 戻り値: { decks, practice, uploads:[{deck_id,payload,updated_at,deleted}] } */
   function mergeDecks(localDecks, localPractice, cloudRows) {
@@ -549,9 +573,10 @@
     });
     var decks = [], practice = {}, uploads = [];
     order.forEach(function (id) {
-      var local = localById[id] || null;
+      var local = localById[id] ? normalizeDeckCards(cloneJson(localById[id])) : null;
       var row = cloudById[id] || null;
-      var cloudDeck = row && !row.deleted && row.payload ? row.payload.deck : null;
+      var rawCloudDeck = row && !row.deleted && row.payload ? row.payload.deck : null;
+      var cloudDeck = rawCloudDeck ? normalizeDeckCards(cloneJson(rawCloudDeck)) : null;
       var cloudPractice = row && !row.deleted && row.payload ? row.payload.practice : null;
       var localPracticeFor = (localPractice && localPractice[id]) || null;
       var localAt = (local && local.updatedAt) || '';
@@ -598,7 +623,7 @@
       decks.push(merged);
       if (mergedPractice) practice[id] = cloneJson(mergedPractice);
       var mergedHash = deckContentHash(merged, mergedPractice);
-      var cloudHash = deckContentHash(cloudDeck, cloudPractice);
+      var cloudHash = deckContentHash(rawCloudDeck, cloudPractice);   // 正規化で変わった分も送り直す
       if (mergedHash !== cloudHash) {
         uploads.push({ deck_id: id, payload: { deck: cloneJson(merged), practice: cloneJson(mergedPractice) },
           updated_at: merged.updatedAt || new Date().toISOString(), deleted: false });

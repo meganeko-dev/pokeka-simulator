@@ -26,6 +26,9 @@ function loadDeckSync() {
     location: { hash: "", search: "", pathname: "/", origin: "https://example.invalid" },
     history: { replaceState() {} },
     store: { decks: [], practice: {} },
+    // 本体（index.html）の旧名→公式名の対応と同じもの
+    normalizeCardName: (n) => ({ "スイッチ": "ポケモンいれかえ", "グレートキャッチャーネット": "大漁ネット" })[n] || n,
+    kindOfName: () => "trainer",
   };
   const document = new Proxy({}, { get: () => dummy() });
   const ctx = { window, document, navigator: dummy(), setTimeout, clearTimeout, console, URLSearchParams };
@@ -83,4 +86,27 @@ test("同じ ver 番号で本当に内容が違う場合は、従来どおり新
   assert.equal(vers[1].createdAt, "2026-12-12");        // 新しいローカル側が ver.2
   assert.match(vers[2].memo, /同期競合で退避/);           // クラウド側は末尾へ
   assert.equal(r.uploads.length, 1);
+});
+
+test("クラウドに旧カード名が残っていても、端末側の公式名と同じバージョンなら競合にせず、公式名で送り直す", () => {
+  const oldCards = [{ kind: "pokemon", name: "ナミイルカ", count: 4 }, { kind: "trainer", name: "グレートキャッチャーネット", count: 1 }];
+  const newCards = [{ name: "ナミイルカ", count: 4, kind: "pokemon" }, { name: "大漁ネット", count: 1, kind: "trainer" }];
+  const v2 = (cards, extra = {}) => ({ ver: 2, memo: "ver.2 として保存", createdAt: "2026-12-11", cards, ...extra });
+  const local = [{ id: "palafin", name: "イルカマンex", versions: [v2(newCards)] }];
+  const rows = [{ deck_id: "palafin", deleted: false, updated_at: "2026-12-12T04:42:36.121Z",
+    payload: { deck: { id: "palafin", name: "イルカマンex", versions: [v2(oldCards),
+      v2(newCards, { ver: 6, memo: "ver.2 として保存（同期競合で退避）" })] }, practice: null } }];
+  const r = sync.mergeDecks(local, {}, rows);
+  assert.deepEqual(r.decks[0].versions.map((v) => v.ver), [2]);            // 退避分 ver.6 はまとまる
+  assert.deepEqual(r.decks[0].versions[0].cards.map((c) => c.name), ["ナミイルカ", "大漁ネット"]);
+  assert.equal(r.uploads.length, 1);                                       // クラウドを公式名に更新
+  assert.deepEqual(r.uploads[0].payload.deck.versions[0].cards.map((c) => c.name), ["ナミイルカ", "大漁ネット"]);
+});
+
+test("旧名と公式名が同じバージョンに並んでいれば合算する", () => {
+  const rows = [{ deck_id: "d", deleted: false, updated_at: "2026-12-12T00:00:00.000Z",
+    payload: { deck: { id: "d", name: "x", versions: [{ ver: 1, memo: "m", createdAt: "2026-12-01",
+      cards: [{ name: "スイッチ", count: 2 }, { name: "ポケモンいれかえ", count: 1, kind: "trainer" }] }] }, practice: null } }];
+  const r = sync.mergeDecks([], {}, rows);
+  assert.deepEqual(r.decks[0].versions[0].cards, [{ name: "ポケモンいれかえ", count: 3, kind: "trainer" }]);
 });
