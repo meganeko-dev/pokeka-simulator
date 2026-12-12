@@ -1135,57 +1135,15 @@
 /* ================= CARD DATA (verified where noted) ================= */
 var TCOL={grass:'#3d9e46',psychic:'#a855c7',fighting:'#c05621',lightning:'#eab308',water:'#2f80ed',fire:'#e2483d',colorless:'#9aa39d',dark:'#3f4756',metal:'#7d8a99',dragon:'#6d5bd0'};
 var TCHAR={grass:'草',psychic:'超',fighting:'闘',lightning:'雷',water:'水',fire:'炎',colorless:'無',dark:'悪',metal:'鋼',dragon:'竜'};
-var PK={
- /* 公式確認済み: たね/HP300/無色/弱点闘×2/にげる3/メガシンカex(きぜつ時サイド3枚)
-    特性おつかいダッシュ / ワザはマシンガンコンボのみ */
- 'メガガルーラex':{hp:300,type:'colorless',weak:'fighting',ability:'おつかいダッシュ：バトル場にいるなら、自分の番に1回、山札を2枚引く。別の「おつかいダッシュ」を使った番は使えない',abilityKind:'otsukai',attacks:[{n:'マシンガンコンボ',cost:['colorless','colorless','colorless'],dmg:200,coinPlus:true}]},
- 'ニャースex':{hp:170,type:'colorless',weak:'fighting',ability:'おくのてキャッチ：自分の番に、このカードを手札からベンチに出したとき、1回使える。自分の山札からサポートを1枚選び、相手に見せて、手札に加える。そして山札を切る（現状は仮置き・効果なし）',attacks:[{n:'しっぽをまく',cost:['colorless','colorless','colorless'],dmg:60}]},
- 'ラティアスex':{hp:210,type:'psychic',weak:'dark',ability:'スカイライン：このポケモンがいる限り、自分のたねポケモンのにげるエネルギーはすべてなくなる（常時・自動）',attacks:[{n:'むげんのやいば',cost:['psychic','psychic','colorless'],dmg:200}]},
- 'リーリエのピッピex':{hp:190,type:'psychic',weak:'metal',ability:'フェアリーゾーン',attacks:[{n:'フルムーンロンド',cost:['psychic'],dmg:20}]},
- /* 公式確認済み: たね/HP210/草/テラスタル/弱点炎×2/にげる1
-    特性みどりのまい / ワザまんようしぐれ 草草草 30+ */
- 'オーガポンex（みどりのめん）':{hp:210,type:'grass',weak:'fire',terastal:true,ability:'みどりのまい：自分の番に1回、手札から基本草エネルギーを1枚選び、このポケモンにつけ、その後、山札を1枚引く',abilityKind:'midori',attacks:[{n:'まんようしぐれ',cost:['grass','grass','grass'],dmg:30,manYou:true}]},
- /* 公式確認済み（2026-12-11是正、TCGdex SV6-038）: すすりなく 無/20 次番にげられない、
-    げきりゅうポンプ 水無無/100 任意でエネ3個山札戻し→ベンチ1匹に120 */
- 'オーガポンex（いどのめん）':{hp:210,type:'water',weak:'lightning',ability:'',attacks:[{n:'すすりなく',cost:['colorless'],dmg:20},{n:'げきりゅうポンプ',cost:['water','colorless','colorless'],dmg:100}]},
- 'ファイアローex':{hp:280,type:'colorless',weak:'lightning',stage:'2進化',evolvesFrom:'ヒノヤコマ',ability:'エキサイトダイブ：自分の番に、このカードが手札にあり、自分の場に無色タイプの「メガシンカex」がいるなら、1回使える。このカードをベンチに出す',attacks:[{n:'かぎづめハント',cost:['colorless','colorless'],dmg:150}]},
- /* 公式確認済み（課題9・2026-12-10、TCGdex M6）: ファイアローexの進化連鎖。
-    ヤヤコマ M6-060 たね/HP60/無色/弱点雷×2/抵抗闘-30/にげる1、
-    ヒノヤコマ M6-061 1進化/HP80/無色/弱点雷×2/抵抗闘-30/にげる0。
-    通常はカタログ（seed）から再構築されるため、これはフォールバック値 */
- 'ヤヤコマ':{hp:60,type:'colorless',weak:'lightning',ability:'',attacks:[{n:'ふいをつく',cost:['colorless'],dmg:30}]},
- 'ヒノヤコマ':{hp:80,type:'colorless',weak:'lightning',stage:'1進化',evolvesFrom:'ヤヤコマ',ability:'',attacks:[{n:'わしづかみ',cost:['colorless','colorless'],dmg:40}]},
- /* 公式確認済み（2026-12-12是正、MC 425/742）: たね/HP230/闘/テラスタル/弱点超×2/にげる2、特性なし。
-    ひひいろのキバ 闘無色/50+、インパクトブロー 闘闘無色/200（次の自分の番は同ワザ不可） */
- 'コライドンex':{hp:230,type:'fighting',weak:'psychic',terastal:true,ability:'',attacks:[{n:'ひひいろのキバ',cost:['fighting','colorless'],dmg:50},{n:'インパクトブロー',cost:['fighting','fighting','colorless'],dmg:200}]},
- 'タケルライコex':{hp:240,type:'dragon',weak:null,ability:'',attacks:[{n:'はじけるほうこう',cost:['colorless'],dmg:0},{n:'きょくらいごう',cost:['lightning','fighting'],dmg:70}]},
- 'キチキギスex':{hp:210,type:'dark',weak:'fighting',ability:'さかてにとる：前の相手の番に、自分のポケモンがきぜつしていたなら、自分の番に1回使える。自分の山札を3枚引く。この番、すでに別の「さかてにとる」を使っていたなら、この特性は使えない。',attacks:[{n:'クルーエルアロー',cost:['colorless','colorless','colorless'],dmg:100}]},
- 'パオジアン':{hp:120,type:'water',weak:'metal',ability:'ゆきにしずめる：場に出た時、スタジアムをトラッシュする（自動）',attacks:[{n:'アイシクルループ',cost:['water','water','colorless'],dmg:120}]},
- /* 公式確認済み（2026-12-12是正、SVM 046/175）: サンダーコネクト 雷無色/60＋ベンチ×20 */
- 'カプ・コケコex':{hp:200,type:'lightning',weak:'fighting',ability:'',attacks:[{n:'サンダーコネクト',cost:['lightning','colorless'],dmg:60}]},
- 'テツノイサハex':{hp:220,type:'grass',weak:'fire',ability:'ラピッドバーニア：自分の番に、このカードを手札からベンチに出したとき、1回使える。このポケモンをバトルポケモンと入れ替える。入れ替えた場合、自分の場のポケモンについているエネルギーを好きなだけ選び、このポケモンにつけ替える（現状は仮置き・効果なし）',attacks:[{n:'プリズムエッジ',cost:['grass','grass','colorless'],dmg:180}]},
- 'ナミイルカ':{hp:70,type:'water',weak:'lightning',attacks:[{n:'アクアスラッシュ',cost:['water'],dmg:30}]},
- 'イルカマン（変化）':{hp:100,type:'water',weak:'lightning',stage:'1進化',evolvesFrom:'ナミイルカ',ability:'マイティチェンジ',attacks:[{n:'スプラッシュ',cost:['water','colorless'],dmg:30}]},
- 'イルカマン':{hp:150,type:'water',weak:'lightning',stage:'1進化',evolvesFrom:'ナミイルカ',attacks:[{n:'ヴァンガードパンチ',cost:['water'],dmg:130},{n:'ダブルアタック',cost:['water','colorless','colorless'],dmg:0,coinTimes:2,coinPerHeads:90}]},
- 'イルカマンex':{hp:340,type:'water',weak:'lightning',stage:'1進化',evolvesFrom:'ナミイルカ',attacks:[{n:'ギガインパクト',cost:['water'],dmg:250}]},
- 'ノコッチ':{hp:60,type:'colorless',weak:'fighting',attacks:[{n:'かじる',cost:['colorless'],dmg:10},{n:'あなをほる',cost:['colorless','colorless'],dmg:30}]},
- 'ノココッチ':{hp:140,type:'colorless',weak:'fighting',stage:'1進化',evolvesFrom:'ノコッチ',ability:'にげあしドロー：自分の番に1回使える。自分の山札を3枚引く。その後、このポケモンと、ついているすべてのカードを、山札にもどして切る（現状は仮置き・効果なし）',attacks:[{n:'ランドクラッシュ',cost:['colorless','colorless','colorless'],dmg:90}]},
- 'スボミー':{hp:30,type:'grass',weak:'fire',attacks:[{n:'むずむずかふん',cost:[],dmg:10}]},
- 'ドロンチ':{hp:90,type:'dragon',weak:null,attacks:[{n:'リューズヘッド',cost:['fire','psychic'],dmg:70}]},
- 'ドラメシヤ':{hp:70,type:'dragon',weak:null,attacks:[{n:'ちょっとうらむ',cost:['psychic'],dmg:10},{n:'かみつく',cost:['fire','psychic'],dmg:40}]},
- 'ドラパルトex':{hp:320,type:'dragon',weak:null,stage:'2進化',evolvesFrom:'ドロンチ',attacks:[{n:'ジェットヘッド',cost:['colorless'],dmg:70},{n:'ファントムダイブ',cost:['fire','psychic'],dmg:200}]},
- 'モモワロウ':{hp:80,type:'dark',weak:'fighting',ability:'もうどくしはい：このポケモンがバトル場にいるかぎり、相手のどくのポケモンは、どくでのせるダメカンの数が5個多くなる',attacks:[{n:'ポイズンチェーン',cost:['dark','colorless'],dmg:10}]},
- 'マシマシラ':{hp:110,type:'psychic',weak:'dark',ability:'アドレナブレイン',attacks:[{n:'サイコトリップ',cost:['psychic','colorless'],dmg:60}]},
- 'ファイヤー':{hp:120,type:'fire',weak:'water',attacks:[{n:'とうしのつばさ',cost:['fire'],dmg:20}]}
-};
+/* ポケモンの性能（HP・タイプ・弱点・抵抗力・進化・特性・ワザ・サイド枚数）は、
+   カードDB（card-db/seed → js/catalog-snapshot.js）だけを正とする。
+   ここは空で宣言し、js/catalog-engine.js がカタログから全件を組み立てて入れる。
+   カードの追加・修正は seed 側で行い、この本体には手書きしない。 */
+var PK={};
 function pk(n){return PK[n]||{hp:100,type:'colorless',prizeValue:1,resist:null,attacks:[{n:'こうげき',cost:['colorless'],dmg:30}]}}
 /* ===== Layer2: カードデータ値（prizeValue／弱点倍率／抵抗力）はカードDB側の値として保持する =====
    prizeValue: きぜつ時に相手が取るサイド枚数の基礎値（メガex=3／ex=2／その他=1）。
    resist: 抵抗力を持つタイプ（ダメージ −RESIST_VALUE）。weak は既存どおりタイプ名、倍率は RULE_PARAMS.weakMult。 */
-Object.keys(PK).forEach(function(n){var d=PK[n];
- if(d.prizeValue==null)d.prizeValue=(/メガ/.test(n)&&/ex/.test(n))?3:(/ex/.test(n)?2:1);
- if(d.resist===undefined)d.resist=null;
-});
 function prizeValueOf(name){var d=pk(name);return d.prizeValue||1}
 var RULE_PARAMS={weakMult:2,resistValue:30,prizeCount:6,openingHand:7,benchMax:5};
 var TRAINER_TXT={
@@ -3150,12 +3108,6 @@ function attackDamagePreviewText(a){
    }
    return a.dmg+'+（盤面の状況で変動）';
  }
- if(a.coinPlus)return a.dmg+'+（ウラが出るまでコインを投げ、オモテ×50追加）';
- if(a.coinTimes)return 'コインを'+a.coinTimes+'回投げ、オモテ×'+a.coinPerHeads+'ダメージ';
- if(a.manYou){
-   var en=(S.you.active?S.you.active.energies.length:0)+(S.cpu.active?S.cpu.active.energies.length:0);
-   return (a.dmg+en*30)+'（現在の盤面で計算：'+a.dmg+'＋おたがいのバトルポケモンのエネルギー'+en+'個×30）';
- }
  return String(a.dmg);
 }
 function renderCmdSheet(){
@@ -3518,7 +3470,6 @@ function execAttack(atkIdx){
  var res=calcAttackDamage(y,o,atk);
  o.active.dmg+=res.dmg;
  addLog('attack','自分 '+y.active.name+' のワザ「'+atk.n+'」→ 相手 '+o.active.name+' に '+res.dmg+' ダメージ'+(res.notes.length?'（'+res.notes.join('／')+'）':''));
- if(atk.coinPlus)toast('マシンガンコンボ：'+res.dmg+'ダメージ！');
  if(window.catalogOnAttackResolved)window.catalogOnAttackResolved('you',atk);
  S.turnActions.attacked=true;
  /* きぜつはワザ解決の途中では処理しない。解決後のチェックポイントでまとめて処理し、

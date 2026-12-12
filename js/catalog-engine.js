@@ -146,11 +146,10 @@ clogPrivate(k, who+' '+(CAT_ZONE_LABEL[origin]||origin)+'から'+(CAT_ZONE_LABEL
 }
 function oppKeyOf(k){ return k==='you'?'cpu':'you'; }
 
-/* ---------- 段階A: PK をカタログから再構築 ---------- */
+/* ---------- PK をカタログから組み立てる（本体の PK は空。ポケモンの性能はカタログだけが正） ---------- */
 var CAT_RETREAT={}; /* name -> カタログのにげるコスト（エンジン本体に無い項目のためブリッジが保持） */
 SNAP.definitions.forEach(function(def){
   if(def.category!=='pokemon')return;
-  var old=PK[def.name]||{};
   var entry={};
   entry.hp=def.hp;
   entry.type=catType((def.types||['colorless'])[0]);
@@ -161,7 +160,7 @@ SNAP.definitions.forEach(function(def){
   if(def.stage==='stage1')entry.stage='1進化';
   else if(def.stage==='stage2')entry.stage='2進化';
   if(def.evolvesFrom)entry.evolvesFrom=def.evolvesFrom;
-  if(old.terastal||def.isTerastal)entry.terastal=true; /* テラスタル属性: seed の isTerastal を優先し、本体の手書き値も残す */
+  if(def.isTerastal)entry.terastal=true;
   var ab=abilityActionOf(def);
   if(ab){
     entry.ability=ab.name+'：'+(ab.officialText||'');
