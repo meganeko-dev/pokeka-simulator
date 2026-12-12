@@ -593,6 +593,48 @@
   .trashbox .cardthumb{width:auto;height:100%;max-height:30px;border:none}
   .stadium .cardthumb{width:auto;height:24px;border:none}
   .dlg-in .opts button .cardthumb{width:30px;vertical-align:middle;margin-right:8px}
+
+  /* ---------- カード画像フルタイル表示（2026-12-12 実機指摘対応） ----------
+     画像があるカードはタイルの大半をカード画像で占め、名前・HP・エネルギー等は
+     オーバーレイで読める形にする。タイル外寸（--tile-w/--btile-w・手札高さ・
+     ベンチ行の総幅/高さ）は一切変えない。画像が無い／読み込み失敗（.noimg）の
+     カードは従来のテキストタイルに戻る（:not(.noimg) でゲート）。 */
+  .poke.hasimg:not(.noimg),.hcard.hasimg:not(.noimg),.mtile.hasimg:not(.noimg){padding:0;overflow:hidden}
+  /* 盤面タイル（バトル場・ベンチ共通） */
+  #screenBattle .poke.hasimg:not(.noimg){padding:0}
+  #screenBattle .poke.hasimg:not(.noimg) .art,
+  #screenBattle .poke.benchc.hasimg:not(.noimg) .art{display:flex;flex:1 1 auto;height:auto;min-height:0;margin:0;border-radius:9px}
+  .poke.hasimg:not(.noimg) .art img.cardimg{object-fit:cover;object-position:50% 50%}
+  #screenBattle .poke.hasimg:not(.noimg) .pokename{position:absolute;top:0;left:0;z-index:2;height:auto;max-width:calc(100% - 30px);background:rgba(255,255,255,.9);color:#1c2420;padding:2px 6px;border-radius:0 0 8px 0;font-size:10.5px;line-height:1.25}
+  #screenBattle .poke.benchc.hasimg:not(.noimg) .pokename{font-size:9.5px;max-width:calc(100% - 24px)}
+  #screenBattle .poke.hasimg:not(.noimg) .pokehp{position:absolute;left:0;bottom:0;z-index:2;background:rgba(255,255,255,.9);padding:1px 6px;border-radius:0 8px 0 0;font-size:10px}
+  #screenBattle .poke.benchc.hasimg:not(.noimg) .pokehp{font-size:9px}
+  #screenBattle .poke.hasimg:not(.noimg) .energies{position:absolute;right:2px;bottom:2px;z-index:2;min-height:0;background:rgba(0,0,0,.35);border-radius:999px;padding:1px 3px}
+  #screenBattle .poke.hasimg:not(.noimg) .energies:empty{display:none}
+  #screenBattle .poke.hasimg:not(.noimg) .dmg{z-index:3}
+  /* 特性使用済／どうぐ／状態異常バッジは縦積みコンテナで重ならない表示に */
+  .pokebadges{position:absolute;left:4px;bottom:3px;z-index:3;display:flex;flex-direction:column;gap:2px;align-items:flex-start;max-width:calc(100% - 8px)}
+  .pokebadges .used{position:static;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #screenBattle .poke.hasimg:not(.noimg) .pokebadges{bottom:24px}
+  /* 手札カード */
+  .hcard.hasimg:not(.noimg){display:flex;flex-direction:column}
+  .hcard.hasimg:not(.noimg) .art{display:flex;flex:1 1 auto;height:auto;min-height:0;aspect-ratio:0.716;margin:0;border-radius:8px}
+  .hcard.hasimg:not(.noimg) .art img.cardimg{object-fit:cover;object-position:50% 50%}
+  .hcard.hasimg:not(.noimg) .kind{position:absolute;top:4px;left:4px;z-index:2;margin:0;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+  .hcard.hasimg:not(.noimg) .nm{position:absolute;top:24px;left:4px;right:4px;z-index:2;min-height:0;background:rgba(255,255,255,.9);border-radius:6px;padding:1px 5px;font-size:10.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hcard.hasimg:not(.noimg) .txt{display:none}
+  #screenBattle .hcard.hasimg:not(.noimg) .art{aspect-ratio:auto}
+  /* 手札タイル一覧（マリガン／トラッシュ内容／選択系）も手札と同じ表示に */
+  .mtile.hasimg:not(.noimg){display:flex;flex-direction:column}
+  .mtile.hasimg:not(.noimg) .art{display:flex;flex:1 1 auto;height:auto;min-height:0;aspect-ratio:0.716;margin:0;border-radius:8px}
+  .mtile.hasimg:not(.noimg) .art img.cardimg{object-fit:cover;object-position:50% 50%}
+  .mtile.hasimg:not(.noimg) .kind{position:absolute;top:4px;left:4px;z-index:2;margin:0;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+  .mtile.hasimg:not(.noimg) .nm{position:absolute;top:24px;left:4px;right:4px;z-index:2;background:rgba(255,255,255,.9);border-radius:6px;padding:1px 5px;font-size:10.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mtile.hasimg:not(.noimg) .hp2{position:absolute;left:0;bottom:0;z-index:2;background:rgba(255,255,255,.9);padding:1px 6px;border-radius:0 8px 0 0}
+  .mtile.hasimg:not(.noimg) .cnt{z-index:3}
+  /* 選択モーダル：サムネイルを大きくし、ラベルと横並びに */
+  .dlg-in .opts button{display:flex;align-items:center;gap:10px}
+  .dlg-in .opts button .cardthumb{width:46px;margin-right:0}
 </style>
 </head>
 <body>
@@ -1002,17 +1044,29 @@ function cardImageUrl(name,quality){
  var b=cardImageBase(name);
  return b?b+'/'+(quality==='high'?'high':'low')+'.webp':null;
 }
-/* タイルの .art 領域用：下地にタイプ文字を置き、画像が読めたら覆う。失敗時は img を除去して文字表示に戻る */
+function hasCardImage(name){return !!cardImageUrl(name,'low')}
+/* 画像読み込み失敗時：タイルを .noimg にして従来のテキスト表示へ戻し、img を除去する */
+function cardImgError(el){var t=el.closest?el.closest('.hasimg'):null; if(t)t.classList.add('noimg'); el.remove();}
+/* タイルの .art 領域用：下地にタイプ文字を置き、画像が読めたら覆う。失敗時はテキスト表示に戻る */
 function cardArtHTML(name,bg,char){
  var url=cardImageUrl(name,'low');
  return '<div class="art" style="background:'+bg+'">'+char
-  +(url?'<img class="cardimg" src="'+url+'" alt="" loading="lazy" decoding="async" onerror="this.remove()">':'')
+  +(url?'<img class="cardimg" src="'+url+'" alt="" loading="lazy" decoding="async" onerror="cardImgError(this)">':'')
   +'</div>';
 }
 /* 一覧・選択肢用の小さいサムネイル。画像が無ければ何も出さない */
 function cardThumbHTML(name){
  var url=cardImageUrl(name,'low');
  return url?'<img class="cardthumb" src="'+url+'" alt="" loading="lazy" decoding="async" onerror="this.remove()">':'';
+}
+/* 選択肢ラベル用：末尾に補足（HP残り等）が付いたラベルでもカード名部分で画像を引く */
+function cardThumbForLabel(label){
+ if(!label)return '';
+ var t=cardThumbHTML(label); if(t)return t;
+ var names=Object.keys(window.CARD_IMAGE_BASE||{}).concat(Object.keys(window.CARD_IMAGE_ALIAS||{}));
+ names.sort(function(a,b){return b.length-a.length});
+ for(var i=0;i<names.length;i++){ if(label.indexOf(names[i])===0)return cardThumbHTML(names[i]); }
+ return '';
 }
 
 /* ================= STATE & SCREENS (Phase1) ================= */
@@ -1044,7 +1098,7 @@ function handTilesHTML(names){
    var kindCol=kind==='pokemon'?TCOL[d.type]:kind==='energy'?TCOL[energyType(n)]:kk==='supporter'?'#b45309':kk==='stadium'?'#0f766e':'#64748b';
    var artBg=kind==='pokemon'?TCOL[d.type]:TCOL[energyType(n)]||'#64748b';
    var artChar=kind==='pokemon'?TCHAR[d.type]:kind==='energy'?TCHAR[energyType(n)]:kk==='supporter'?'サ':kk==='stadium'?'ス':'グ';
-   return '<div class="mtile">'
+   return '<div class="mtile'+(hasCardImage(n)?' hasimg':'')+'">'
      +(cnt>1?'<span class="cnt">×'+cnt+'</span>':'')
      +'<span class="kind" style="background:'+kindCol+'">'+kindLabel+'</span>'
      +'<div class="nm">'+esc(n)+'</div>'
@@ -2227,7 +2281,7 @@ function renderPendingDlgOpts(){
  var p=S.pending; if(!p)return; var box=document.getElementById('pendingDlgOpts'); box.innerHTML='';
  (p.candidates||[]).forEach(function(cand){
    var b=document.createElement('button'); b.type='button'; b.className='btn'+(pendingUiSel.indexOf(cand.value)>=0?' sel':'');
-   b.innerHTML=cardThumbHTML(cand.label)+esc(cand.label);
+   b.innerHTML=cardThumbForLabel(cand.label)+esc(cand.label);
    b.addEventListener('click',function(){
      var ix=pendingUiSel.indexOf(cand.value);
      if(ix>=0)pendingUiSel.splice(ix,1);
@@ -2280,7 +2334,7 @@ function enHTML(list){return list.map(function(e){var t=attachedEnergyType(e);re
 function pokeHTML(p,bench,sideKey,zone,idx){
  if(!p)return '<div class="slot-empty">'+(zone==='active'?'バトル場':'ベンチ')+'<br>空き</div>';
  var d=pk(p.name);
- var cls='poke '+(bench?'benchc':'');
+ var cls='poke '+(bench?'benchc ':'')+(hasCardImage(p.name)?'hasimg':'');
  var attrs=' data-side="'+sideKey+'" data-name="'+esc(p.name)+'" data-zone="'+zone+'" data-idx="'+idx+'"';
  if(attachMode&&sideKey==='you'){cls+=' targetable'; attrs+=' data-attach="1"';}
  else if(S&&isSetupPlacing()){
@@ -2290,9 +2344,11 @@ function pokeHTML(p,bench,sideKey,zone,idx){
    if(boardSel&&boardSel.zone===zone&&boardSel.idx===idx)cls+=' boardsel';}
  return '<div class="'+cls+'"'+attrs+'>'
   +(p.dmg>0?'<span class="dmg">'+p.dmg+'</span>':'')
+  +'<div class="pokebadges">'
   +(p.abilityUsed&&d.abilityKind?'<span class="used">特性 使用済</span>':'')
   +(p.tool?'<span class="used" style="background:#0369a1">どうぐ：'+esc(p.tool.name)+'</span>':'')
   +((p.conditions&&p.conditions.length)?'<span class="used" style="background:#6d28a8">'+p.conditions.map(function(cn){return {poisoned:'どく',burned:'やけど',asleep:'ねむり',paralyzed:'まひ',confused:'こんらん'}[cn]||cn}).join('・')+'</span>':'')
+  +'</div>'
   +'<div class="pokename">'+esc(p.name)+'</div>'
   +'<div class="pokehp">HP '+Math.max(0,p.hp-p.dmg)+'/'+p.maxhp+'</div>'
   +cardArtHTML(p.name,TCOL[d.type]||'#888',TCHAR[d.type])
@@ -2383,7 +2439,7 @@ function renderAll(){
    var artBg=c.kind==='pokemon'?TCOL[d.type]:TCOL[energyType(c.name)]||'#64748b';
    var artChar=c.kind==='pokemon'?TCHAR[d.type]:c.kind==='energy'?TCHAR[energyType(c.name)]:k==='supporter'?'サ':k==='stadium'?'ス':'グ';
    var legal=isSetupPlacing()?(c.kind==='pokemon'&&isBasicPokemon(c.name)):canPlayHand(c,i);
-   return '<button type="button" class="hcard '+(legal?'legal':'')+' '+(selHand===i?'selected':'')+'" data-hand="'+i+'">'
+   return '<button type="button" class="hcard '+(legal?'legal':'')+' '+(selHand===i?'selected':'')+(hasCardImage(c.name)?' hasimg':'')+'" data-hand="'+i+'">'
     +'<span class="kind" style="background:'+kindCol+'">'+kindLabel+'</span>'
     +'<div class="nm">'+esc(c.name)+'</div>'
     +cardArtHTML(c.name,artBg,artChar)
@@ -3275,7 +3331,7 @@ function cpuTurn(isSolo){
 /* ================= PICKER DIALOG ================= */
 var pickerCb=null;
 function openPicker(title,note,options,cb){ var dlg=document.getElementById('picker'); document.getElementById('pickerTitle').textContent=title; document.getElementById('pickerNote').textContent=note||''; document.getElementById('coinBox').classList.add('hidden'); var box=document.getElementById('pickerOpts'); box.innerHTML=''; pickerCb=cb;
- options.forEach(function(o,i){var b=document.createElement('button');b.type='button';b.className='btn';b.innerHTML=cardThumbHTML(o.label)+esc(o.label);b.addEventListener('click',function(){dlg.close();if(pickerCb)pickerCb(o.value)});box.appendChild(b)});
+ options.forEach(function(o,i){var b=document.createElement('button');b.type='button';b.className='btn';b.innerHTML=cardThumbForLabel(o.label)+esc(o.label);b.addEventListener('click',function(){dlg.close();if(pickerCb)pickerCb(o.value)});box.appendChild(b)});
  dlg.showModal();
 }
 document.getElementById('pickerClose').addEventListener('click',function(){document.getElementById('picker').close()});
