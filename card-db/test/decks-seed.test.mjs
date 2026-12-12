@@ -527,3 +527,20 @@ test("公式照合（2026-12-12）: コライドンexは MC 425/742 版（ひひ
   assert.deepEqual(blow.costs[0].energy.types, ["fighting", "fighting", "colorless"]);
   assert.equal(blow.effectProgram.steps[0].effect.modify.value.attackName, "インパクトブロー");
 });
+
+test("公式照合（2026-12-12）: トウコは進化ポケモンとエネルギーを1枚ずつサーチする（SV11W-085）", () => {
+  // 旧プログラム（手札を山札に戻して5枚引く）は別カードの効果だった
+  const d = defByName("トウコ");
+  assert.equal(d.fieldStatus.officialText, "verified-tcgdex");
+  const a = seed.actions.find((x) => x.id === "hilda#a1");
+  assert.equal(a.officialTextStatus, "verified-tcgdex");
+  assert.equal(a.officialText, "自分の山札から進化ポケモンとエネルギーを1枚ずつ選び、相手に見せて、手札に加える。そして山札を切る。");
+  const steps = a.effectProgram.steps;
+  assert.deepEqual(steps.map((s) => s.op),
+    ["searchDeck", "searchDeck", "revealCards", "revealCards", "moveCards", "moveCards", "shuffleDeck"]);
+  assert.deepEqual(steps[0].filter, { category: "pokemon", isBasicPokemon: false });
+  assert.deepEqual(steps[0].count, { kind: "upTo", value: 1 });
+  assert.deepEqual(steps[1].filter, { category: "energy" });
+  assert.deepEqual(steps[1].count, { kind: "upTo", value: 1 });
+  assert.equal(steps.some((s) => s.op === "draw"), false);
+});

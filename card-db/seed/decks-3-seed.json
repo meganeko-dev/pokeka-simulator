@@ -2131,10 +2131,10 @@
    "implementationStatus": "draft",
    "fieldStatus": {
     "subCategory": "confirmed",
-    "officialText": "app-recorded-summary",
+    "officialText": "verified-tcgdex",
     "effect": "draft"
    },
-   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
+   "sourceNote": "TCGdex SV11W-085（ホワイトフレア）で公式テキストを確認（2026-12-12）。旧データはアプリ内 TRAINER_TXT の要約で、別カード（手札を戻して5枚引く）の効果になっていた。",
    "actions": [
     "hilda#a1"
    ]
@@ -5936,8 +5936,8 @@
    "sortOrder": 1,
    "kind": "trainer_effect",
    "name": null,
-   "officialText": "サポート：手札をすべて山札に戻し、5枚引く",
-   "officialTextStatus": "app-recorded-summary",
+   "officialText": "自分の山札から進化ポケモンとエネルギーを1枚ずつ選び、相手に見せて、手札に加える。そして山札を切る。",
+   "officialTextStatus": "verified-tcgdex",
    "trigger": {
     "type": "played_from_hand",
     "window": "immediate"
@@ -5947,29 +5947,58 @@
     "schemaVersion": 1,
     "steps": [
      {
-      "op": "moveCards",
-      "cards": {
-       "owner": "self",
-       "zone": "hand",
-       "selection": "auto"
+      "op": "searchDeck",
+      "bind": "evolution",
+      "count": {
+       "kind": "upTo",
+       "value": 1
       },
-      "to": "deck"
+      "filter": {
+       "category": "pokemon",
+       "isBasicPokemon": false
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": false
+     },
+     {
+      "op": "searchDeck",
+      "bind": "energy",
+      "count": {
+       "kind": "upTo",
+       "value": 1
+      },
+      "filter": {
+       "category": "energy"
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": false
+     },
+     {
+      "op": "revealCards",
+      "cards": "$evolution"
+     },
+     {
+      "op": "revealCards",
+      "cards": "$energy"
+     },
+     {
+      "op": "moveCards",
+      "cards": "$evolution",
+      "to": "hand"
+     },
+     {
+      "op": "moveCards",
+      "cards": "$energy",
+      "to": "hand"
      },
      {
       "op": "shuffleDeck",
       "owner": "self"
-     },
-     {
-      "op": "draw",
-      "count": {
-       "kind": "fixed",
-       "value": 5
-      }
      }
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "アプリ文面準拠（シャッフルは現行コード実装に合わせる）。"
+   "sourceNote": "TCGdex SV11W-085 で公式テキストを確認（2026-12-12）。旧プログラム（手札を山札に戻して5枚引く）は別カードの効果だったため差し替えた。進化ポケモンとエネルギーを別々の searchDeck で選び、両方を公開して手札に加え、山札を切る。進化ポケモンは isBasicPokemon: false で表す。エネルギーは基本・特殊を問わない。どちらも upTo 1（見つからない場合は0枚で確定できる）。"
   },
   {
    "id": "haidai#a1",

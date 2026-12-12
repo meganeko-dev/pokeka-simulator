@@ -1224,7 +1224,8 @@ function cpuCardUseScore(ctx, card){
   }else{
     var k=cardKind(card);
     if(k==='supporter'){
-      if(/リーリエの決心|トウコ|ジャッジマン|ハイダイ/.test(card.name))score+=side.hand.length<=5?75:40;
+      if(/リーリエの決心|ジャッジマン|ハイダイ/.test(card.name))score+=side.hand.length<=5?75:40;
+      else if(card.name==='トウコ')score+=60;
       else if(card.name==='ボスの指令')score+=55;
       else if(card.name==='アカマツ'||card.name==='シアノ')score+=60;
       else score+=45;

@@ -1195,7 +1195,7 @@ var TRAINER_TXT={
  'アンフェアスタンプ':'ACE SPEC：前の相手の番に、自分のポケモンがきぜつしていなければ使えない。おたがいの手札をすべて山札にもどして切る。その後、自分は5枚、相手は2枚引く',
  'ポケパッド':'グッズ：たねポケモンを1匹手札に加える','なかよしポフィン':'グッズ：HP70以下のたねポケモンを2匹までベンチに出す',
  'ポケモンいれかえ':'グッズ：自分のバトルポケモンとベンチポケモンを1匹入れ替える','ふうせん':'どうぐ：このカードをつけているポケモンは、にげるためのエネルギーが2個ぶん少なくなる','グレートキャッチャーネット':'グッズ：相手のベンチポケモンをバトル場に出す',
- 'リーリエの決心':'サポート：山札を6枚引く（サイドが6枚なら8枚）','トウコ':'サポート：手札をすべて山札に戻し、5枚引く','ハイダイ':'サポート：自分の手札を2枚選び、好きな順番に入れ替えて、山札の下にもどす。その後、山札を4枚引く。（自分の手札を2枚もどせないなら、このカードは使えない。）',
+ 'リーリエの決心':'サポート：山札を6枚引く（サイドが6枚なら8枚）','トウコ':'サポート：自分の山札から進化ポケモンとエネルギーを1枚ずつ選び、相手に見せて、手札に加える。そして山札を切る。','ハイダイ':'サポート：自分の手札を2枚選び、好きな順番に入れ替えて、山札の下にもどす。その後、山札を4枚引く。（自分の手札を2枚もどせないなら、このカードは使えない。）',
  'なみのりビーチ':'スタジアム：水ポケモンのにげるエネルギーがなくなる','ゼロの大空洞':'スタジアム：ベンチに出せる数が8匹になる（テラスタルがいる時）',
  'クラッシュハンマー':'グッズ：コインを1回投げオモテなら、相手の場のポケモンについているエネルギーを1個選び、トラッシュする','メイのはげまし':'サポート：このカードは、自分のサイドの残り枚数が、相手のサイドの残り枚数より多いときにしか使えない。自分のトラッシュから基本エネルギーを2枚まで選び、自分の2進化ポケモン1匹につける',
  '夜のタンカ2':'グッズ','ともだちてちょう':'グッズ：自分のトラッシュからサポートを2枚まで選び、相手に見せて、山札にもどして切る','ジャッジマン':'サポート：おたがいの手札を山札に戻し、自分は4枚、相手は4枚引く'};
@@ -3289,7 +3289,7 @@ function applyTrainer(name,whoKey){
    shuffle(side.deck); return;
  }
  if(name==='リーリエの決心'){ drawCards(side,who, side.prizes.length===6?8:6,'リーリエの決心'); return; }
- if(name==='トウコ'){ var old=side.hand.splice(0); side.deck=shuffle(side.deck.concat(old)); addLog(whoKey,who+' トウコ：手札'+old.length+'枚を山札に戻した'); drawCards(side,who,5,'トウコ'); return; }
+ if(name==='トウコ'){ var gotT=[]; var ei=side.deck.findIndex(function(c){return c.kind==='pokemon'&&!isBasicPokemon(c.name)}); if(ei>=0)gotT.push(side.deck.splice(ei,1)[0]); var ni=side.deck.findIndex(function(c){return c.kind==='energy'}); if(ni>=0)gotT.push(side.deck.splice(ni,1)[0]); gotT.forEach(function(c){side.hand.push(c)}); if(gotT.length)addLog(whoKey,who+' トウコで '+gotT.map(function(c){return c.name}).join('、')+' を相手に見せて手札に加えた'); else addLog(whoKey,who+' トウコ：山札に進化ポケモンもエネルギーもなかった'); shuffle(side.deck); return; }
  if(name==='ボスの指令'){ if(opp.bench.length){var bi2=0,bs=-1e9; opp.bench.forEach(function(bp,i){var sc=prizeValueOf(bp.name)*100-(bp.hp-bp.dmg); if(sc>bs){bs=sc;bi2=i;}}); var t=opp.bench.splice(bi2,1)[0]; var oldA=opp.active; opp.active=t; if(oldA)opp.bench.push(oldA); addLog(whoKey,who+' ボスの指令：相手のバトル場を '+t.name+' に入れ替えた')} else addLog(whoKey,who+' ボスの指令：相手のベンチが空のため入れ替えなし'); return; }
  if(normalizeCardName(name)==='ポケモンいれかえ'||name==='グレートキャッチャーネット'){ return; }
  if(name==='ポケパッド'||name==='なかよしポフィン'){
@@ -3456,7 +3456,8 @@ function cpuHandCardUseScore(view,playerKey,card){
  }else{
    var k=cardKind(card);
    if(k==='supporter'){
-     if(/リーリエの決心|トウコ|ジャッジマン|ハイダイ/.test(card.name))score+=side.hand.length<=5?75:40;
+     if(/リーリエの決心|ジャッジマン|ハイダイ/.test(card.name))score+=side.hand.length<=5?75:40;
+     else if(card.name==='トウコ')score+=60;
      else if(card.name==='ボスの指令')score+=55;
      else if(card.name==='アカマツ'||card.name==='シアノ')score+=60;
      else score+=45;
@@ -3583,7 +3584,7 @@ function cpuSupporterScore(view,playerKey,name,legal){
  var hand=side.hand.length, oppHand=opp.hand.length, deck=side.deck.length;
  switch(name){
   case 'リーリエの決心': return deck<=7?-1:(hand<=3?90:hand<=5?70:hand<=7?35:10);
-  case 'トウコ': return deck<=6?-1:(hand<=3?85:hand<=5?55:-1);
+  case 'トウコ': return deck<=4?-1:60; /* 進化ポケモンとエネルギーのサーチ。山札僅少なら使わない */
   case 'ジャッジマン': return (hand<=3&&oppHand>=5)?80:((hand<=2&&oppHand>=4)?60:-1);
   case 'ハイダイ': return deck<=6?-1:(hand>=3?60:-1);
   case 'シアノ': return deck<=4?-1:(cpuBenchSpaceView(view,playerKey)>0?75:40);
