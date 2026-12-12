@@ -469,10 +469,20 @@
     return (st && Array.isArray(st.decks)) ? st : null;
   }
   function cloneJson(x) { return x == null ? x : JSON.parse(JSON.stringify(x)); }
+  /* キー順に依存しない JSON 文字列。Supabase の jsonb はオブジェクトの
+   * キーを並べ替えて返す（例: {name,count,kind} → {kind,name,count}）ため、
+   * そのまま JSON.stringify で比べると同じ内容でも別物と判定してしまう。 */
+  function stableStringify(x) {
+    if (x === undefined) return 'null';
+    if (x === null || typeof x !== 'object') return JSON.stringify(x);
+    if (Array.isArray(x)) return '[' + x.map(stableStringify).join(',') + ']';
+    return '{' + Object.keys(x).filter(function (k) { return x[k] !== undefined; }).sort()
+      .map(function (k) { return JSON.stringify(k) + ':' + stableStringify(x[k]); }).join(',') + '}';
+  }
   function deckContentHash(deck, practice) {
     var d = cloneJson(deck) || {};
     delete d.updatedAt;
-    return JSON.stringify({ deck: d, practice: practice || null });
+    return stableStringify({ deck: d, practice: practice || null });
   }
   function snapshotDeckHashes() {
     var st = deckStore(); knownDeckHashes = {};
@@ -485,7 +495,7 @@
 
   function versionKey(v) {
     var memo = String((v && v.memo) || '').replace(/（同期競合で退避）$/, '');
-    return (v && v.createdAt || '') + '|' + memo + '|' + JSON.stringify((v && v.cards) || []);
+    return (v && v.createdAt || '') + '|' + memo + '|' + stableStringify((v && v.cards) || []);
   }
   function mergeVersions(localVers, cloudVers, localNewer) {
     var byVer = {};
@@ -716,7 +726,7 @@
     if (deckSyncedUserId === session.user.id && !deckSyncPending) return;
     syncDecks();
   }
-  window.__deckSync = { mergeDecks: mergeDecks, syncDecks: syncDecks };
+  window.__deckSync = { mergeDecks: mergeDecks, syncDecks: syncDecks, stableStringify: stableStringify };
 
   /* ---------------- 対戦ログのクラウド保存 ----------------
    * pushHistoryRecord は本体スクリプトのトップレベル function 宣言
