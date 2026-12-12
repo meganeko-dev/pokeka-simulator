@@ -1136,6 +1136,11 @@ export const CONTINUOUS_DURATIONS = new Set([
   "permanent",
 ]);
 
+// 置換効果の事象（replaces.event）の語彙（2026-12-12 で一般化）。
+// attackDamageOrEffect: ワザのダメージと効果、attackDamage: ワザのダメージだけ、
+// attackEffect: ワザのダメージ以外の効果だけ、をそれぞれ受けない（handlerProgram が空のとき）。
+export const REPLACEMENT_EVENTS = new Set(["attackDamageOrEffect", "attackDamage", "attackEffect"]);
+
 export function validateContinuousEffect(effect, path = "continuousEffect") {
   const errors = [];
   if (!isPlainObject(effect)) {
@@ -1206,6 +1211,12 @@ export function validateContinuousEffect(effect, path = "continuousEffect") {
     } else {
       if (typeof effect.replaces.event !== "string" || effect.replaces.event.length === 0) {
         addError(errors, `${path}.replaces.event`, "continuous-effect-replaces-event", "replaces.event が必須");
+      } else if (!REPLACEMENT_EVENTS.has(effect.replaces.event)) {
+        addError(errors, `${path}.replaces.event`, "continuous-effect-replaces-event", `未知の replaces.event: ${effect.replaces.event}（${[...REPLACEMENT_EVENTS].join(" / ")}）`);
+      }
+      if (effect.replaces.attackerFilter !== undefined) {
+        // 攻撃してくるポケモンの絞り込み（例:「ポケモンex からワザのダメージを受けない」）
+        errors.push(...validateFilterExpr(effect.replaces.attackerFilter, `${path}.replaces.attackerFilter`).errors);
       }
       if (effect.replaces.handlerProgram !== undefined) {
         errors.push(...validateEffectProgram(effect.replaces.handlerProgram, `${path}.replaces.handlerProgram`).errors);

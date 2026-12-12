@@ -538,65 +538,143 @@ window.pokemonCheck=function(){
 };
 
 /* ================= 置換／予防効果レジストリ（設計書 7.1 / 7.2） =================
-   addModifier（kind: "replacement"）で登録される「事象を置き換える効果」のうち、
-   replaces.event === "attackDamageOrEffect" で handlerProgram が空
-   （＝その事象を無効化する）ものを、予防効果として接続する。
-   現在この形に該当するのは ノコッチ「あなをほる」
-   （コインを1回投げオモテなら、次の相手の番、このポケモンは
-     ワザのダメージや効果を受けない）だけだが、登録・照会はカード名に
-   依存しない一般機構として実装する。
-   登録先は対象ポケモンの __attackShield:
-     { name, ownerKey, oppTurnsAtSet, source }
-   持続期間（duration: "untilEndOfOpponentTurn"）は、登録した側の相手の
-   直後の1つの番の間だけ有効として解釈する。相手の番は相手サイドの
-   ownTurns が進むことで数え、登録時点の相手 ownTurns を oppTurnsAtSet に
-   持ち、有効なのは相手 ownTurns が oppTurnsAtSet+1 の間（＝相手の次の番）
-   だけとする。相手の次の次の番（+2）では失効する。
-   照会タイミング:
-   - ワザのダメージ適用時: 本体 calcAttackDamage のラッパー（バトル場）と、
-     beforeDamage 経路の damageAgainstTarget（ベンチ対象）
-   - ワザの追加効果の適用時: インタプリタ execStep の各 op
-     （placeDamageCounters / damage / applyCondition / にげる禁止の addModifier）
-   効果はポケモンにかかるものなので、ベンチへ下がると失われる
-   （renderAll の不変条件で除去する）。進化・入れ替えで名前が変わった場合も
-   登録時の名前と照合して失効扱いにする。 */
+   「ワザの事象を受けない」形の置換効果（handlerProgram が空＝事象の無効化）を、
+   カード名に依存しない一般機構として扱う。
+   事象の種類（replaces.event）:
+     - attackDamageOrEffect : ワザのダメージと効果の両方を受けない（例: あなをほる）
+     - attackDamage         : ワザのダメージだけを受けない
+     - attackEffect         : ワザのダメージ以外の効果だけを受けない
+   任意の絞り込み replaces.attackerFilter（FilterExpr）: 攻撃してくるポケモンが
+     一致するときだけ無効化する（例:「ポケモンex からワザのダメージを受けない」）。
+   登録経路は2つ:
+     (1) addModifier（ワザ等の解決中に登録）: 対象ポケモンの __replacements に載せる。
+         持続期間は untilEndOfTurn / untilEndOfOpponentTurn / untilEndOfNextTurn /
+         permanent / whileSourceInPlay に対応する。
+     (2) 行動定義の continuousEffects（常時効果）: 場の発生源から毎回集める。
+         発生源はポケモン（特性。sourceZone と ロケット団の監視塔 を考慮）、
+         ポケモンのどうぐ・特殊エネルギー（appliesTo: "$host"）。
+         appliesTo は "$self" / "$host" / TargetSpec（owner・zone・filter。発生源の
+         持ち主基準）、condition は持ち主基準で evalDeclaration により判定する。
+   ポケモンにかかる効果なので、(1) はベンチへ下がると消え（renderAll の不変条件）、
+   進化・入れ替えで名前が変わった場合も失効扱いにする。
+   未対応（理由を明記）:
+     - handlerProgram が空でない「〜するかわりに別の処理をする」形。置換後の処理を
+       解決窓（5.5）のどこで実行するかを決める必要があり、該当カードもまだ無い。
+     - ワザ以外の事象（きぜつ、特性・トレーナーズの効果等）の置換。
+   複数の無効化が同時に成立しても結果は同じ（どれか1つで無効）なので、
+   適用順の選択（7.2）は無効化形では不要。 */
+var REPLACEMENT_EVENTS={attackDamageOrEffect:{damage:true, effect:true}, attackDamage:{damage:true}, attackEffect:{effect:true}};
+var REPLACEMENT_DURATIONS=['untilEndOfTurn','untilEndOfOpponentTurn','untilEndOfNextTurn','permanent','whileSourceInPlay'];
 function replacementSupported(e){
   if(!e||e.kind!=='replacement')return false;
   var r=e.replaces||{};
-  if(r.event!=='attackDamageOrEffect')return false;
+  if(!REPLACEMENT_EVENTS[r.event])return false;
   var hp=r.handlerProgram;
-  if(hp&&hp.steps&&hp.steps.length)return false; /* 空プログラム＝無効化のみ対応。それ以外は未接続 */
+  if(hp&&hp.steps&&hp.steps.length)return false; /* 「かわりに別の処理」形は未対応 */
+  if(e.duration&&REPLACEMENT_DURATIONS.indexOf(e.duration)<0)return false;
   return true;
 }
-window.attackShieldActive=function(poke, attackerKey){
-  if(!poke||!poke.__attackShield||typeof S==='undefined'||!S)return false;
-  var sh=poke.__attackShield;
-  if(poke.name!==sh.name)return false; /* 進化・入れ替えで個体が変わったら効果は消える */
-  if(attackerKey===sh.ownerKey)return false;
-  var atkSide=sideOfKey(S, attackerKey);
-  if(!atkSide)return false;
-  return atkSide.ownTurns>sh.oppTurnsAtSet&&atkSide.ownTurns<=sh.oppTurnsAtSet+1;
+var REPLACEMENT_LABEL={attackDamageOrEffect:'ワザのダメージや効果', attackDamage:'ワザのダメージ', attackEffect:'ワザの効果'};
+var REPLACEMENT_DURATION_LABEL={untilEndOfTurn:'この番', untilEndOfOpponentTurn:'次の相手の番', untilEndOfNextTurn:'次の自分の番の終わりまで', permanent:'場にいるかぎり', whileSourceInPlay:'場にいるかぎり'};
+/* 登録済み（addModifier 由来）の1件が、いま有効かどうか */
+function registeredReplacementLive(state, poke, r){
+  if(poke.name!==r.name)return false; /* 進化・入れ替えで個体が変わったら効果は消える */
+  var own=sideOfKey(state, r.ownerKey), opp=sideOfKey(state, oppKeyOf(r.ownerKey));
+  if(!own||!opp)return false;
+  switch(r.duration){
+    case 'untilEndOfTurn': return own.ownTurns===r.ownAtSet&&isTurnOf(state, r.ownerKey);
+    case 'untilEndOfOpponentTurn': return opp.ownTurns>r.oppAtSet&&opp.ownTurns<=r.oppAtSet+1&&isTurnOf(state, oppKeyOf(r.ownerKey));
+    case 'untilEndOfNextTurn': return own.ownTurns<=r.ownAtSet+1;
+    default: return true; /* permanent / whileSourceInPlay: ポケモンが場にいる間 */
+  }
+}
+/* 常時効果（continuousEffects）由来の置換を、poke（持ち主 pokeKey）について集める */
+function staticReplacementsFor(state, poke, pokeKey){
+  var out=[];
+  SNAP.actions.forEach(function(act){
+    (act.continuousEffects||[]).forEach(function(eff){
+      if(!replacementSupported(eff))return;
+      var srcDef=CAT_DEF_BY_ID[act.definitionId]; if(!srcDef)return;
+      if(eff.appliesTo==='$host'){
+        /* どうぐ・特殊エネルギー: poke に付着しているときだけ */
+        var attached=(poke.tool&&poke.tool.name===srcDef.name)||
+          normalizeAttachedEnergies(poke).some(function(rec){return rec.definitionId===srcDef.definitionId||attachedEnergyName(rec)===srcDef.name});
+        if(attached)out.push({event:eff.replaces.event, attackerFilter:eff.replaces.attackerFilter, source:srcDef.name});
+        return;
+      }
+      if(srcDef.category!=='pokemon')return;
+      ['you','cpu'].forEach(function(ck){
+        var sd=sideOfKey(state, ck);
+        sidePokesArr(sd).forEach(function(src){
+          if(src.name!==srcDef.name)return;
+          var srcZone=sd.active===src?'active':'bench';
+          if(eff.sourceZone&&eff.sourceZone!=='field'&&srcZone!==eff.sourceZone)return;
+          if(act.kind==='ability'&&watchtowerNegates(src))return; /* 特性がなくなっている */
+          var at=eff.appliesTo;
+          if(!at||at==='$self'){ if(src!==poke)return; }
+          else if(typeof at==='object'){
+            var wantKey=at.owner==='opponent'?oppKeyOf(ck):ck;
+            if(at.owner!=='both'&&at.owner!=='either'&&wantKey!==pokeKey)return;
+            var tsd=sideOfKey(state, pokeKey);
+            if(at.zone==='active'&&tsd.active!==poke)return;
+            if(at.zone==='bench'&&tsd.bench.indexOf(poke)<0)return;
+            if(at.filter&&!cardMatchesFilter({name:poke.name, kind:'pokemon'}, at.filter))return;
+          }else return;
+          if(eff.condition&&!evalDeclaration(state, ck, eff.condition))return;
+          out.push({event:eff.replaces.event, attackerFilter:eff.replaces.attackerFilter, source:src.name});
+        });
+      });
+    });
+  });
+  return out;
+}
+/* poke が、attackerKey 側のワザの kind（'damage' | 'effect'）を受けないかどうか。
+   attackerPoke を渡すと attackerFilter も判定する（省略時はバトル場のポケモン） */
+window.catalogAttackPrevented=function(poke, attackerKey, kind, attackerPoke){
+  if(!poke||typeof S==='undefined'||!S)return null;
+  var loc=locatePoke(poke); if(!loc)return null;
+  if(loc.sideKey===attackerKey)return null; /* 自分のワザは対象外 */
+  var atk=attackerPoke||(sideOfKey(S, attackerKey)||{}).active||null;
+  function hit(r){
+    var ev=REPLACEMENT_EVENTS[r.event]; if(!ev||!ev[kind])return false;
+    if(r.attackerFilter&&!(atk&&cardMatchesFilter({name:atk.name, kind:'pokemon'}, r.attackerFilter)))return false;
+    return true;
+  }
+  var list=(poke.__replacements||[]).slice();
+  if(poke.__attackShield){ /* 旧形式（あなをほる、更新前に登録された分）の互換 */
+    var sh=poke.__attackShield;
+    list.push({name:sh.name, ownerKey:sh.ownerKey, event:'attackDamageOrEffect', duration:'untilEndOfOpponentTurn', oppAtSet:sh.oppTurnsAtSet, ownAtSet:0});
+  }
+  var regs=list.filter(function(r){return registeredReplacementLive(S, poke, r)});
+  for(var i=0;i<regs.length;i++)if(hit(regs[i]))return regs[i];
+  var stat=staticReplacementsFor(S, poke, loc.sideKey);
+  for(var j=0;j<stat.length;j++)if(hit(stat[j]))return stat[j];
+  return null;
 };
-function registerAttackShield(ctx, e){
+/* 旧インタフェース（ワザのダメージを受けないか）。互換のため残す */
+window.attackShieldActive=function(poke, attackerKey){
+  return !!window.catalogAttackPrevented(poke, attackerKey, 'damage');
+};
+function registerReplacement(ctx, e){
   var tgt=null;
   if(!e.appliesTo||e.appliesTo==='$self')tgt=ctx.sourcePoke;
   if(!tgt){ clog('置換効果の対象を特定できないため登録をスキップしました'); return; }
-  if(e.duration&&e.duration!=='untilEndOfOpponentTurn'){
-    clog('未対応の持続期間（'+e.duration+'）のため置換効果の登録をスキップしました');
-    return;
-  }
-  var oppSide=sideOfKey(S, oppKeyOf(ctx.actorKey));
-  tgt.__attackShield={name:tgt.name, ownerKey:ctx.actorKey,
-    oppTurnsAtSet:oppSide?oppSide.ownTurns:0, source:ctx.actionName};
-  clog(''+tgt.name+' は次の相手の番、ワザのダメージや効果を受けない（置換／予防効果を登録）');
+  var own=sideOfKey(S, ctx.actorKey), opp=sideOfKey(S, oppKeyOf(ctx.actorKey));
+  var dur=e.duration||'untilEndOfOpponentTurn';
+  if(!tgt.__replacements)tgt.__replacements=[];
+  tgt.__replacements.push({name:tgt.name, ownerKey:ctx.actorKey, event:e.replaces.event,
+    attackerFilter:e.replaces.attackerFilter||null, duration:dur,
+    ownAtSet:own?own.ownTurns:0, oppAtSet:opp?opp.ownTurns:0, source:ctx.actionName});
+  clog(''+tgt.name+' は'+(REPLACEMENT_DURATION_LABEL[dur]||dur)+'、'+(REPLACEMENT_LABEL[e.replaces.event]||e.replaces.event)+'を受けない（置換／予防効果を登録）');
 }
 /* ワザの追加効果が、予防中のポケモンに及ぶかどうか（特性・トレーナーズ等の
-   ワザ以外の効果は予防の対象外なので、発生源がワザのときだけ判定する） */
-function attackEffectPrevented(ctx, poke){
+   ワザ以外の効果は予防の対象外なので、発生源がワザのときだけ判定する）。
+   kind 省略時は 'effect'（ダメージ以外の効果） */
+function attackEffectPrevented(ctx, poke, kind){
   if(!poke)return false;
   var act=CAT_ACTION_BY_ID[ctx.actionId];
   if(!act||act.kind!=='attack')return false;
-  return window.attackShieldActive(poke, ctx.actorKey);
+  return !!window.catalogAttackPrevented(poke, ctx.actorKey, kind||'effect', ctx.sourcePoke||null);
 }
 /* ワザのダメージ適用時の照会: バトル場の対象が予防中ならダメージを 0 にする。
    本体 calcAttackDamage はグローバル束縛のため差し替え可能（段階Aと同じ方式） */
@@ -604,7 +682,7 @@ var __origCalcAttackDamage=calcAttackDamage;
 window.calcAttackDamage=function(attackerSide, defSide, atk){
   if(typeof S!=='undefined'&&S&&defSide&&defSide.active){
     var defKey=defSide===S.you?'you':(defSide===S.cpu?'cpu':null);
-    if(defKey&&window.attackShieldActive(defSide.active, oppKeyOf(defKey))){
+    if(defKey&&window.catalogAttackPrevented(defSide.active, oppKeyOf(defKey), 'damage', attackerSide&&attackerSide.active)){
       return {dmg:0, mult:1, notes:[''+defSide.active.name+' はワザのダメージを受けない（置換／予防効果）']};
     }
   }
@@ -1018,7 +1096,8 @@ window.renderAll=function(){
   if(typeof S!=='undefined'&&S&&S.you){
     ['you','cpu'].forEach(function(k){
       sideOfKey(S,k).bench.forEach(function(p){
-        if(p.__attackShield)delete p.__attackShield; /* 置換／予防効果も、ポケモンにかかる効果としてベンチへ下がると消える */
+        if(p.__attackShield)delete p.__attackShield;
+        if(p.__replacements)delete p.__replacements; /* 置換／予防効果も、ポケモンにかかる効果としてベンチへ下がると消える */
         if(p.keepConditionsOnBench)return;
         if(p.conditions&&p.conditions.length)window.clearSpecialConditions(p);
       });
@@ -1672,7 +1751,7 @@ var k3=step.target.owner==='opponent'?oppKeyOf(ctx.actorKey):ctx.actorKey;
 var a3=sideOfKey(S,k3).active; if(a3)targets3=[a3];
 }
 targets3.forEach(function(p){
-if(attackEffectPrevented(ctx, p)){ clog(''+p.name+' はワザの効果を受けないため、ダメージを受けない（置換／予防効果）'); return; }
+if(attackEffectPrevented(ctx, p, 'damage')){ clog(''+p.name+' はワザのダメージを受けない（置換／予防効果）'); return; }
 var loc=locatePoke(p), d=amount;
 if(loc&&loc.zone==='bench'&&pk(p.name).terastal){ clog(''+p.name+' はテラスタルのため、ベンチではワザのダメージを受けない'); return; }
 if(loc&&loc.zone==='active'&&loc.sideKey!==ctx.actorKey&&ctx.sourcePoke){
@@ -1754,7 +1833,7 @@ var e=step.effect||{}, mod=e.modify||{};
 if(e.kind==='replacement'){
 /* 置換／予防効果の登録（設計書 7.1）。対応形（attackDamageOrEffect の無効化）だけを
    レジストリへ登録し、それ以外は未接続としてスキップする */
-if(replacementSupported(e))registerAttackShield(ctx, e);
+if(replacementSupported(e))registerReplacement(ctx, e);
 else clog('未対応の置換効果のため登録をスキップしました');
 }else if(mod.field==='attackUsage'&&mod.operation==='prohibit'&&ctx.sourcePoke){
 if(mod.value&&mod.value.attackName){
