@@ -9,6 +9,7 @@
   - `docs/cpu-audit-2026-12-13.md`（現状監査）
   - `docs/selfplay-cli-design-2026-12-13.md`（自己対戦CLIの設計メモ）
   - `docs/cpu-review-2026-12-13.md`（muse によるレビュー）
+  - `docs/cpu-review-round2-2026-12-13.md`（muse による再レビュー）
 
 この文書には、次の3つをまとめる。
 
@@ -150,7 +151,7 @@
 | 作業 | 状態 |
 |---|---|
 | 現状監査（計画書 6.1） | 完了。`docs/cpu-audit-2026-12-13.md` |
-| 自己対戦CLI | ゲートA：第1版は muse の判定「修正後着手可」（`docs/cpu-review-2026-12-13.md`）。必須の修正 R1〜R9 を反映した第2版が再レビュー待ち。`docs/selfplay-cli-design-2026-12-13.md` |
+| 自己対戦CLI | ゲートA：第2版は muse の再レビュー判定「条件付き着手可」（`docs/cpu-review-round2-2026-12-13.md`）。必須確認A〜Eを設計メモ第15節に追記済み。ユーザーの了承待ち。`docs/selfplay-cli-design-2026-12-13.md` |
 | 非公開情報の漏れ（マイティチェンジなど） | 既知。CLIの作業で棚卸しと検査テストを作り、修正は別の作業単位にする |
 | 公式テキストと未照合のカード8枚の確認 | 未着手 |
 | NotebookLM の抽出結果 | ユーザーが準備中 |
