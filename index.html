@@ -822,6 +822,21 @@
     .my-controls .btn{min-height:38px;padding:6px 12px;font-size:13.5px}
     .trashbox.has .trash-top{font-size:8.5px}
   }
+
+  /* ---------- v21: ボタン縦積み＋山札/トラッシュと同幅（2026-12-12 実機指摘） ----------
+     1) 「番を終える」の下に「1手戻す」を縦積みし、記号は削除。
+     2) ボタン幅は山札・トラッシュと同じ補助カラム幅（--sidecol-w）に揃え、
+        右カラムの真下に右端を合わせて置く。
+     3) コンテナ高さは2ボタン分で固定（「番を終える」非表示時も盤面が動かない）。
+        高さは fitBattle() が offsetHeight で読むため寸法計算に自動反映される。 */
+  .my-controls{flex-direction:column;justify-content:flex-start;align-items:stretch;align-self:flex-end;
+    width:var(--sidecol-w);height:calc(38px*2 + 6px);gap:6px}
+  .my-controls .btn{width:100%;min-height:38px;height:38px;padding:6px 1px;white-space:nowrap;letter-spacing:-.02em;
+    font-size:min(13.5px,calc(var(--tile-w)*0.12))}
+  @media (max-width:640px){
+    .my-controls{height:calc(36px*2 + 6px)}
+    .my-controls .btn{min-height:36px;height:36px;padding:5px 1px}
+  }
 </style>
 </head>
 <body>
@@ -1005,8 +1020,8 @@
           <div class="stack"><div class="deckbox"><img class="cardback" src="https://images.pokemontcg.io/cardback.png" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()"><b id="myDeckN">60</b><span>山札</span></div><button class="trashbox" id="myTrashBtn" type="button" aria-label="自分のトラッシュを見る">トラッシュ<span class="trashbadge zero" id="myTrashN">0</span></button></div>
         </div>
         <div class="my-controls" id="myControls">
-          <button class="btn small" id="btnUndo" type="button" disabled>↩ 1手戻す</button>
-          <button class="btn small endturn" id="btnEnd" type="button">番を終える →</button>
+          <button class="btn small endturn" id="btnEnd" type="button">番を終える</button>
+          <button class="btn small" id="btnUndo" type="button" disabled>1手戻す</button>
         </div>
         <div class="bench" id="myBench"></div>
       </div>
@@ -1558,7 +1573,7 @@ function fitBattle(){
     余白は相手盤面上寄せ／自分盤面下寄せで盤面中央に集まる（v19）。 */
  var centerGap=wide?30:18; /* 両バトル場の間に確保する間隔（余白はここに集まる） */
  var ctrl=document.getElementById('myControls');
- var ctrlH=(ctrl?ctrl.offsetHeight:42)+sideGap; /* 自分のトラッシュ下のボタン行＋サイド内gap */
+ var ctrlH=(ctrl?ctrl.offsetHeight:82)+sideGap; /* 自分のトラッシュ下の縦積みボタン2段＋サイド内gap（v21） */
  var fixed=2*(stateH+2+sideGap+stateHB+2)+cpuactH+4+handH+4+boardPad+centerGap+setupH+ctrlH;
  var availH=vh-barH-scrPad-fixed;
  var twH=availH/4.973;
