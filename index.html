@@ -3713,7 +3713,13 @@ var CPU_ATTACK_EFFECT_BONUS={'むずむずかふん':60,'ポイズンチェー�
 function cpuAttackOptions(view,playerKey,legal){
  var side=view[playerKey], opp=view[cpuOppKey(playerKey)];
  if(!side.active||!opp.active)return [];
- return legal.filter(function(m){return m.type==='attack'&&m.legal}).map(function(m){
+ return legal.filter(function(m){
+   if(m.type!=='attack'||!m.legal)return false;
+   /* 「このワザは失敗」が確定しているワザ（ルナトーンのいないコスモビーム等）は候補にしない。
+      候補が無ければ、にげる／いれかえの判断や番の終了に回る */
+   var a0=pk(side.active.name).attacks[m.attackIndex];
+   return !(window.catalogAttackFails&&window.catalogAttackFails(view,playerKey,a0));
+ }).map(function(m){
    var atk=pk(side.active.name).attacks[m.attackIndex];
    var est=cpuEstDamage(view,playerKey,atk,side.active,opp.active,'active');
    var ko=est>=cpuRemain(opp.active)&&est>0;
