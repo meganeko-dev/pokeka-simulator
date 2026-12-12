@@ -1194,7 +1194,7 @@ var TRAINER_TXT={
  'ガラスのラッパ':'グッズ：このカードは、自分の場に「テラスタル」のポケモンがいるときにしか使えない。自分のベンチのポケモンを2匹まで選び、トラッシュから基本エネルギーを1枚ずつつける','スペシャルレッドカード':'グッズ：このカードは、相手のサイドの残り枚数が3枚以下のときにしか使えない。相手は相手自身の手札をすべてウラにして切り、山札の下にもどす。その後、相手は山札を3枚引く',
  'アンフェアスタンプ':'ACE SPEC：前の相手の番に、自分のポケモンがきぜつしていなければ使えない。おたがいの手札をすべて山札にもどして切る。その後、自分は5枚、相手は2枚引く',
  'ポケパッド':'グッズ：自分の山札からポケモン（「ルールを持つポケモン」をのぞく）を1枚選び、相手に見せて、手札に加える。そして山札を切る。','なかよしポフィン':'グッズ：HP70以下のたねポケモンを2匹までベンチに出す',
- 'ポケモンいれかえ':'グッズ：自分のバトルポケモンとベンチポケモンを1匹入れ替える','ふうせん':'どうぐ：このカードをつけているポケモンは、にげるためのエネルギーが2個ぶん少なくなる','グレートキャッチャーネット':'グッズ：相手のベンチポケモンをバトル場に出す',
+ 'ポケモンいれかえ':'グッズ：自分のバトルポケモンとベンチポケモンを1匹入れ替える','ふうせん':'どうぐ：このカードをつけているポケモンは、にげるためのエネルギーが2個ぶん少なくなる','大漁ネット':'グッズ：自分のトラッシュから水ポケモンと「基本水エネルギー」をそれぞれ3枚まで選び、相手に見せて、山札にもどして切る。',
  'リーリエの決心':'サポート：自分の手札をすべて山札にもどして切る。その後、山札を6枚引く。自分のサイドの残り枚数が6枚なら、引く枚数は8枚になる。','トウコ':'サポート：自分の山札から進化ポケモンとエネルギーを1枚ずつ選び、相手に見せて、手札に加える。そして山札を切る。','ハイダイ':'サポート：自分の手札を2枚選び、好きな順番に入れ替えて、山札の下にもどす。その後、山札を4枚引く。（自分の手札を2枚もどせないなら、このカードは使えない。）',
  'なみのりビーチ':'スタジアム：水ポケモンのにげるエネルギーがなくなる','ゼロの大空洞':'スタジアム：ベンチに出せる数が8匹になる（テラスタルがいる時）',
  'クラッシュハンマー':'グッズ：コインを1回投げオモテなら、相手の場のポケモンについているエネルギーを1個選び、トラッシュする','メイのはげまし':'サポート：このカードは、自分のサイドの残り枚数が、相手のサイドの残り枚数より多いときにしか使えない。自分のトラッシュから基本エネルギーを2枚まで選び、自分の2進化ポケモン1匹につける',
@@ -1235,9 +1235,10 @@ function seedRng(seed){ _rngState=(seed>>>0)||1; if(S)S.rngState=_rngState; }
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(rng()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
 /* ===== 旧カード名の正規化 =====
-   公式名への改名（スイッチ→ポケモンいれかえ。definitionId は switch のまま）に合わせ、
+   公式名への改名（スイッチ→ポケモンいれかえ。definitionId は switch のまま／
+   グレートキャッチャーネット→大漁ネット。definitionId は great-catch-net のまま）に合わせ、
    保存済みデッキや入力テキストに残る旧名を読み込み・参照時に新名へ寄せる。 */
-var CARD_NAME_ALIASES={'スイッチ':'ポケモンいれかえ'};
+var CARD_NAME_ALIASES={'スイッチ':'ポケモンいれかえ','グレートキャッチャーネット':'大漁ネット'};
 function normalizeCardName(name){ return CARD_NAME_ALIASES[name]||name; }
 function escAttr(s){ return esc(s).replace(/"/g,'&quot;'); }
 
@@ -1664,7 +1665,7 @@ try{
   if(!Array.isArray(store.records))store.records=[];
   /* デッキ0件でも組み込みデッキは再投入しない（既存ユーザーの保存済みデッキはそのまま残る） */
 }catch(e){ store=emptyStore(); }
-/* 保存済みデッキ内の旧名（スイッチ）を公式名へ正規化する（同名が並ぶ場合は合算） */
+/* 保存済みデッキ内の旧名（スイッチ／グレートキャッチャーネット）を公式名へ正規化する（同名が並ぶ場合は合算） */
 (function normalizeStoreCardNames(){
  (store.decks||[]).forEach(function(d){ (d.versions||[]).forEach(function(v){
    var merged={},order=[];
@@ -3294,7 +3295,17 @@ function applyTrainer(name,whoKey){
  if(name==='リーリエの決心'){ var oldL=side.hand.splice(0); side.deck=shuffle(side.deck.concat(oldL)); addLog(whoKey,who+' リーリエの決心：手札'+oldL.length+'枚を山札にもどして切った'); drawCards(side,who, side.prizes.length===6?8:6,'リーリエの決心'); return; }
  if(name==='トウコ'){ var gotT=[]; var ei=side.deck.findIndex(function(c){return c.kind==='pokemon'&&!isBasicPokemon(c.name)}); if(ei>=0)gotT.push(side.deck.splice(ei,1)[0]); var ni=side.deck.findIndex(function(c){return c.kind==='energy'}); if(ni>=0)gotT.push(side.deck.splice(ni,1)[0]); gotT.forEach(function(c){side.hand.push(c)}); if(gotT.length)addLog(whoKey,who+' トウコで '+gotT.map(function(c){return c.name}).join('、')+' を相手に見せて手札に加えた'); else addLog(whoKey,who+' トウコ：山札に進化ポケモンもエネルギーもなかった'); shuffle(side.deck); return; }
  if(name==='ボスの指令'){ if(opp.bench.length){var bi2=0,bs=-1e9; opp.bench.forEach(function(bp,i){var sc=prizeValueOf(bp.name)*100-(bp.hp-bp.dmg); if(sc>bs){bs=sc;bi2=i;}}); var t=opp.bench.splice(bi2,1)[0]; var oldA=opp.active; opp.active=t; if(oldA)opp.bench.push(oldA); addLog(whoKey,who+' ボスの指令：相手のバトル場を '+t.name+' に入れ替えた')} else addLog(whoKey,who+' ボスの指令：相手のベンチが空のため入れ替えなし'); return; }
- if(normalizeCardName(name)==='ポケモンいれかえ'||name==='グレートキャッチャーネット'){ return; }
+ if(normalizeCardName(name)==='ポケモンいれかえ'){ return; }
+ if(name==='大漁ネット'){
+   var netGot=[], netP=0, netE=0;
+   for(var ni2=side.trash.length-1;ni2>=0;ni2--){ var tc=side.trash[ni2];
+     if(tc.kind==='pokemon'&&pk(tc.name).type==='water'&&netP<3){ netP++; netGot.push(side.trash.splice(ni2,1)[0]); }
+     else if(tc.kind==='energy'&&tc.name==='基本水エネルギー'&&netE<3){ netE++; netGot.push(side.trash.splice(ni2,1)[0]); } }
+   netGot.forEach(function(c){ side.deck.push(c); });
+   if(netGot.length)addLog(whoKey,who+' 大漁ネットで '+netGot.map(function(c){return c.name}).join('、')+' を相手に見せて山札にもどした');
+   else addLog(whoKey,who+' 大漁ネット：トラッシュに対象のカードがなかった');
+   shuffle(side.deck); return;
+ }
  if(name==='ポケパッド'){
    var pi=side.deck.findIndex(function(c){return c.kind==='pokemon'&&!/ex$|ex（/.test(c.name)});
    if(pi>=0){ var pp=side.deck.splice(pi,1)[0]; side.hand.push(pp); addLog(whoKey,who+' ポケパッドで '+pp.name+' を相手に見せて手札に加えた'); }
@@ -3639,7 +3650,12 @@ function cpuItemScore(view,playerKey,name,legal){
     var trashSup=side.trash.some(function(c){return cardKind(c)==='supporter'});
     return (deck<=12&&trashSup)?55:-1;
   }
-  case 'ポケモンいれかえ': case 'スイッチ': case 'カウンターキャッチャー': case 'グレートキャッチャーネット':
+  case '大漁ネット': {
+    /* トラッシュの水ポケモン・基本水エネルギーを山札へ戻す。山札が減ってきたら使う */
+    var netTargets=side.trash.filter(function(c){return (c.kind==='pokemon'&&pk(c.name).type==='water')||c.name==='基本水エネルギー'}).length;
+    return netTargets>=2?(deck<=20?60:35):(netTargets===1&&deck<=10?40:-1);
+  }
+  case 'ポケモンいれかえ': case 'スイッチ': case 'カウンターキャッチャー':
   case 'エネルギーつけかえ': return -2; /* 後段の判断で扱う */
   default: return 25;
  }
@@ -3782,7 +3798,7 @@ function cpuChooseAction(view,legal,playerKey,blocked){
    var boss=trainerMoves('supporter').find(function(mm){return mm.cardName==='ボスの指令'});
    if(boss)return boss;
    var gustItem=trainerMoves('item').find(function(mm){
-     return mm.cardName==='カウンターキャッチャー'||mm.cardName==='グレートキャッチャーネット';
+     return mm.cardName==='カウンターキャッチャー';
    });
    if(gustItem)return gustItem;
  }

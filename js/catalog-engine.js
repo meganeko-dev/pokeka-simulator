@@ -97,12 +97,15 @@ function computeSnapshotHash(deckNamesBySide){
 function catType(t){ return t==='darkness'?'dark':t; }
 var CAT_DEF_BY_NAME={}, CAT_DEF_BY_ID={}, CAT_ACTION_BY_ID={}, CAT_ACTIONS_BY_DEF={};
 SNAP.definitions.forEach(function(d){ CAT_DEF_BY_NAME[d.name]=d; CAT_DEF_BY_ID[d.definitionId]=d; });
-/* 旧名「スイッチ」→公式名「ポケモンいれかえ」（definitionId: switch）の橋渡し。
+/* 旧名→公式名の橋渡し（スイッチ→ポケモンいれかえ〈switch〉、
+   グレートキャッチャーネット→大漁ネット〈great-catch-net〉）。
    スナップショットがどちらの表記でも、両方の名前で定義を引けるようにする */
 window.CATALOG_DEF_BY_NAME=CAT_DEF_BY_NAME; /* UI側のカテゴリ判定・詳細表示用 */
 (function(){
   var sw=CAT_DEF_BY_ID['switch']||CAT_DEF_BY_NAME['スイッチ']||CAT_DEF_BY_NAME['ポケモンいれかえ'];
   if(sw){ CAT_DEF_BY_NAME['スイッチ']=sw; CAT_DEF_BY_NAME['ポケモンいれかえ']=sw; }
+  var net=CAT_DEF_BY_ID['great-catch-net'];
+  if(net){ CAT_DEF_BY_NAME['グレートキャッチャーネット']=net; CAT_DEF_BY_NAME['大漁ネット']=net; }
 })();
 SNAP.actions.forEach(function(a){
   CAT_ACTION_BY_ID[a.id]=a;
@@ -1834,7 +1837,7 @@ function energyTypeOfPoke(p){ return pk(p.name).type;}
 本体の applyTrainer(name, whoKey) をラップする。カード本体は呼び出し側
 （doAction / execCpuMove）が既にトラッシュへ移している。 */
 var CAT_TRAINER_PROGRAMS=['ボスの指令','リーリエの決心','暗号マニアの解読','アンフェアスタンプ','ポケパッド',
-'なかよしポフィン','ポケモンいれかえ','グレートキャッチャーネット','トウコ','ジャッジマン','カウンターキャッチャー',
+'なかよしポフィン','ポケモンいれかえ','大漁ネット','トウコ','ジャッジマン','カウンターキャッチャー',
 'アカマツ','エネルギーつけかえ','夜のタンカ','ガラスのラッパ','スペシャルレッドカード','ハイダイ',
 'クラッシュハンマー','メイのはげまし','ともだちてちょう'];
 var __origApplyTrainer=applyTrainer;

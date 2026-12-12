@@ -2055,7 +2055,7 @@
   {
    "definitionId": "great-catch-net",
    "revision": 1,
-   "name": "グレートキャッチャーネット",
+   "name": "大漁ネット",
    "category": "trainer",
    "subCategory": "グッズ",
    "stage": null,
@@ -2073,12 +2073,36 @@
    "implementationStatus": "draft",
    "fieldStatus": {
     "subCategory": "confirmed",
-    "officialText": "app-recorded-summary",
+    "officialText": "confirmed-official",
     "effect": "draft"
    },
-   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
+   "sourceNote": "2026-12-12: 公式名「大漁ネット」に是正（ユーザー確認済み）。旧名「グレートキャッチャーネット」は実在しないアプリ内表記で、旧要約「相手のベンチポケモンをバトル場に出す」も別効果の推測だった。英語名 Great Haul Net（me04-078）。definitionId \"great-catch-net\" は維持。公式カードDB M4 073/083（ニンジャスピナー）でグッズ分類と公式テキストを確認した。",
    "actions": [
     "great-catch-net#a1"
+   ],
+   "formerNames": [
+    "グレートキャッチャーネット"
+   ],
+   "verificationSources": [
+    {
+     "source": "official-card-db",
+     "cardId": "50157",
+     "set": "M4",
+     "localId": "073",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/50157/regu/all",
+     "fields": [
+      "subCategory",
+      "officialText"
+     ]
+    },
+    {
+     "source": "tcgdex",
+     "cardId": "M4-073",
+     "url": "https://api.tcgdex.net/v2/ja/cards/M4-073",
+     "fields": [
+      "officialText"
+     ]
+    }
    ]
   },
   {
@@ -5868,8 +5892,8 @@
    "sortOrder": 1,
    "kind": "trainer_effect",
    "name": null,
-   "officialText": "グッズ：相手のベンチポケモンをバトル場に出す",
-   "officialTextStatus": "app-recorded-summary",
+   "officialText": "自分のトラッシュから水ポケモンと「基本水エネルギー」をそれぞれ3枚まで選び、相手に見せて、山札にもどして切る。",
+   "officialTextStatus": "verified-official",
    "trigger": {
     "type": "played_from_hand",
     "window": "immediate"
@@ -5879,26 +5903,72 @@
     "schemaVersion": 1,
     "steps": [
      {
-      "op": "chooseTarget",
-      "bind": "target",
-      "target": {
-       "min": 1,
-       "max": 1,
-       "owner": "opponent",
-       "selection": "byActor",
-       "selectionRequirement": "mandatoryIfCandidates",
-       "skipIfNoCandidates": true,
-       "zone": "bench"
-      }
+      "op": "chooseCards",
+      "bind": "pokemon",
+      "from": {
+       "owner": "self",
+       "zone": "discard"
+      },
+      "filter": {
+       "category": "pokemon",
+       "types": [
+        "water"
+       ]
+      },
+      "count": {
+       "kind": "upTo",
+       "value": 3
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": true
      },
      {
-      "op": "switchActive",
-      "withPokemon": "$target"
+      "op": "chooseCards",
+      "bind": "energy",
+      "from": {
+       "owner": "self",
+       "zone": "discard"
+      },
+      "filter": {
+       "category": "energy",
+       "subCategory": "基本エネルギー",
+       "types": [
+        "water"
+       ]
+      },
+      "count": {
+       "kind": "upTo",
+       "value": 3
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": true
+     },
+     {
+      "op": "revealCards",
+      "cards": "$pokemon"
+     },
+     {
+      "op": "revealCards",
+      "cards": "$energy"
+     },
+     {
+      "op": "moveCards",
+      "cards": "$pokemon",
+      "to": "deck"
+     },
+     {
+      "op": "moveCards",
+      "cards": "$energy",
+      "to": "deck"
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "self"
      }
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "D5 決定により本来の効果を行動定義化。現行アプリでは効果が発動しない（即return）点と食い違う。対象の細部（ex限定等）は公式照合未完了。"
+   "sourceNote": "公式カードDB M4 073/083 と TCGdex M4-073 で公式テキストを確認（2026-12-12）。トラッシュから水ポケモンと基本水エネルギーをそれぞれ0〜3枚選び、公開して山札にもどし、山札を切る。旧プログラム（相手のベンチポケモンとの入れ替え）は実在しないカード名からの推測だったため差し替えた。"
   },
   {
    "id": "lillies-determination#a1",

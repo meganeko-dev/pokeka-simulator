@@ -10,8 +10,8 @@
    2026-12-12追補: 未収録15件をTCGdexで再確認（画像なしのまま）し、公式カード検索
    （pokemon-card.com）で14件の公式画像URLを取得・HTTP 200確認して追加した。
    収録版は seed の verificationSources（無いものは公式詳細でテキスト照合した版）に合わせた。
-   残り1件「グレートキャッチャーネット」は公式カード検索・TCGdexとも該当カードが無く
-   （公式名自体が未確認）、推測紐付けせずテキストタイル表示にフォールバックする。
+   残り1件「グレートキャッチャーネット」は公式名が「大漁ネット」と判明した（2026-12-12、
+   ユーザー確認）ため、公式 M4 073/083 の画像を追加し、63件すべてに画像がある。
    あわせてカプ・コケコexを SV3a-019（別ワザ）から SVM 046/175 公式画像に差し替えた。 */
 window.CARD_IMAGE_BASE={
  "メガガルーラex":"https://www.pokemon-card.com/assets/images/card_images/large/M1S/048466_P_MGARURAEX.jpg" /* M1S-080 公式 */,
@@ -55,6 +55,7 @@ window.CARD_IMAGE_BASE={
  "ポケモンいれかえ":"https://www.pokemon-card.com/assets/images/card_images/large/M2/048508_T_POKEMONIREKAE.jpg" /* M2-102 公式 */,
  "ふうせん":"https://www.pokemon-card.com/assets/images/card_images/large/SV11B/047618_T_FUUSEN.jpg" /* SV11B-082 公式 */,
  "リーリエの決心":"https://www.pokemon-card.com/assets/images/card_images/large/M1L/047795_T_RIRIENOKESSHIN.jpg" /* M1L-062 公式 */,
+ "大漁ネット":"https://www.pokemon-card.com/assets/images/card_images/large/M4/050157_T_TAIRIXYOUNETTO.jpg" /* M4-073 公式 */,
  "トウコ":"https://www.pokemon-card.com/assets/images/card_images/large/SV11W/047707_T_TOUKO.jpg" /* SV11W-085 公式 */,
  "ハイダイ":"https://assets.tcgdex.net/ja/SV/SV7/099" /* SV7-099 */,
  "なみのりビーチ":"https://www.pokemon-card.com/assets/images/card_images/large/M4/050211_T_NAMINORIBICHI.jpg" /* M4-112 公式 */,

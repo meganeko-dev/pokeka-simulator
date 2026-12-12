@@ -206,7 +206,8 @@ test("公式照合（2026-12-08）: 確定した定義には出典（verificatio
   // 課題9（2026-12-10）でヤヤコマ／ヒノヤコマ（出典つき）を加え 45。
   // 2026-12-11 にアンフェアスタンプ（SV5a-053）を公式照合し 46。
   // 2026-12-12 にポケモンいれかえ（M2-102）を公式照合し 47。
-  assert.equal(withSources.length, 47);
+  // 2026-12-12 に大漁ネット（M4-073、旧名グレートキャッチャーネット）を公式照合し 48。
+  assert.equal(withSources.length, 48);
   for (const d of withSources) {
     for (const v of d.verificationSources) {
       assert.ok(["official-card-db", "tcgdex"].includes(v.source), d.name);
@@ -571,4 +572,26 @@ test("公式照合（2026-12-12）: リーリエの決心は手札をもどし�
   assert.equal(steps[2].when.value, 6);
   assert.deepEqual(steps[2].steps, [{ op: "draw", count: { kind: "fixed", value: 8 } }]);
   assert.deepEqual(steps[2].elseSteps, [{ op: "draw", count: { kind: "fixed", value: 6 } }]);
+});
+
+test("公式照合（2026-12-12）: グレートキャッチャーネットは大漁ネット（M4-073）に是正", () => {
+  // 旧名は実在しないアプリ内表記。definitionId は維持する
+  assert.equal(defByName("グレートキャッチャーネット"), undefined);
+  const d = defByName("大漁ネット");
+  assert.equal(d.definitionId, "great-catch-net");
+  assert.equal(d.subCategory, "グッズ");
+  assert.deepEqual(d.formerNames, ["グレートキャッチャーネット"]);
+  assert.ok(d.verificationSources.some((v) => v.set === "M4" && v.localId === "073"));
+  const a = seed.actions.find((x) => x.id === "great-catch-net#a1");
+  assert.equal(a.officialText, "自分のトラッシュから水ポケモンと「基本水エネルギー」をそれぞれ3枚まで選び、相手に見せて、山札にもどして切る。");
+  const steps = a.effectProgram.steps;
+  assert.deepEqual(steps.map((s) => s.op),
+    ["chooseCards", "chooseCards", "revealCards", "revealCards", "moveCards", "moveCards", "shuffleDeck"]);
+  assert.deepEqual(steps[0].from, { owner: "self", zone: "discard" });
+  assert.deepEqual(steps[0].filter, { category: "pokemon", types: ["water"] });
+  assert.deepEqual(steps[0].count, { kind: "upTo", value: 3 });
+  assert.deepEqual(steps[1].filter, { category: "energy", subCategory: "基本エネルギー", types: ["water"] });
+  assert.deepEqual(steps[1].count, { kind: "upTo", value: 3 });
+  assert.equal(steps[4].to, "deck");
+  assert.equal(steps[5].to, "deck");
 });
