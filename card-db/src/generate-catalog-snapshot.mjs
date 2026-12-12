@@ -78,7 +78,7 @@ for (const def of definitions) {
     if (existing && existing.definitionId !== def.definitionId) {
       throw new Error(`printing ${printingId} が複数の定義を指しています: ${existing.definitionId} / ${def.definitionId}`);
     }
-    printings.set(printingId, { id: printingId, setCode: source.set, collectorNumber: source.localId, definitionId: def.definitionId });
+    printings.set(printingId, { id: printingId, setCode: source.set, collectorNumber: source.localId, definitionId: def.definitionId, regulationMark: source.regulationMark ?? existing?.regulationMark ?? null });
     printingByDefinition.set(def.definitionId, printingId);
   }
 }

@@ -298,6 +298,8 @@
   .validbox{border-radius:12px;padding:10px 12px;font-size:13.5px;font-weight:700;margin:10px 0}
   .validbox.ok{background:#dcfce7;color:#14532d;border:1px solid #86efac}
   .validbox.ng{background:#fee2e2;color:#7f1d1d;border:1px solid #fca5a5}
+  .validbox.warn{background:#fef3c7;color:#78350f;border:1px solid #fcd34d;font-weight:600}
+  @media(prefers-color-scheme:dark){.validbox.warn{background:#3a2a0a;color:#fde68a}}
   @media(prefers-color-scheme:dark){.validbox.ok{background:#12351f;color:#bbf7d0}.validbox.ng{background:#3d1414;color:#fecaca}}
   .validbox ul{margin:4px 0 0;padding-left:18px;font-weight:600}
   .editrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
@@ -1639,6 +1641,43 @@ function buildCatalog(){
   return list;
 }
 var CATALOG=buildCatalog();
+/* ---------- レギュレーション（TDD デッキ検証 V-4） ----------
+   現行スタンダードで使えるレギュレーションマーク。毎年1月下旬に入れ替わるため、
+   改定時はこの配列と since を更新する（2026-01-23 改定で G が外れ H・I・J）。
+   マークはカタログの性能定義 regulationMarks（同一カードとして扱う収録版の
+   マークの和集合）から引く。基本エネルギーはマークに関係なく使える。
+   練習用シミュレーターのため、適合しないカードは保存を止めず警告に留める。 */
+var STANDARD_REGULATION={marks:['H','I','J'], since:'2026-01-23'};
+var __regMarksByName=null;
+function regulationMarksOfName(name){
+  if(/^基本.*エネルギー$/.test(name))return {basic:true, marks:[]};
+  if(!__regMarksByName){
+    __regMarksByName={};
+    var snap=window.CATALOG_SNAPSHOT;
+    ((snap&&snap.definitions)||[]).forEach(function(d){ if(Array.isArray(d.regulationMarks))__regMarksByName[d.name]=d.regulationMarks; });
+  }
+  var m=__regMarksByName[normalizeCardName(name)];
+  return m?{marks:m}:null;
+}
+/* 'legal' | 'notLegal' | 'unknown' */
+function standardLegality(name){
+  var r=regulationMarksOfName(name);
+  if(!r)return {status:'unknown', marks:[]};
+  if(r.basic)return {status:'legal', marks:[]};
+  if(!r.marks.length)return {status:'unknown', marks:[]};
+  var ok=r.marks.some(function(m){ return STANDARD_REGULATION.marks.indexOf(m)>=0; });
+  return {status:ok?'legal':'notLegal', marks:r.marks};
+}
+function regulationWarnings(counts){
+  var w=[];
+  counts.forEach(function(c){
+    if(!c.count)return;
+    var lg=standardLegality(c.name);
+    if(lg.status==='notLegal')w.push('「'+c.name+'」はスタンダードで使えません（マーク '+lg.marks.join('・')+'。現行は '+STANDARD_REGULATION.marks.join('・')+'）');
+    else if(lg.status==='unknown')w.push('「'+c.name+'」はレギュレーションマークが未確認です');
+  });
+  return w;
+}
 function validateCounts(counts){
   var total=0,errors=[],byName={};
   counts.forEach(function(c){ total+=c.count; byName[c.name]=c.count; });
@@ -1650,7 +1689,7 @@ function validateCounts(counts){
   if(!hasBasic)errors.push('たねポケモンが1枚も入っていません（対戦準備が終わりません）');
   var aceTotal=0; counts.forEach(function(c){ if(isAceSpecName(c.name))aceTotal+=c.count; });
   if(aceTotal>1)errors.push('ACE SPECはデッキ全体で1枚までです（現在 '+aceTotal+' 枚）');
-  return {total:total,errors:errors,ok:errors.length===0};
+  return {total:total,errors:errors,ok:errors.length===0,warnings:regulationWarnings(counts)};
 }
 function emptyStore(){
   return {decks:[],practice:{},records:[]};
@@ -1791,7 +1830,10 @@ function renderDeckDetail(){
     return '<div class="deckcell" data-card-name="'+escAttr(c.name)+'">'+cardFaceHTML(c.name)
       +'<div class="cellcount">×'+c.count+'</div></div>';
   }).join('');
-  document.getElementById('deckDetailTotal').textContent='合計 '+v.cards.reduce(function(a,c){return a+c.count},0)+' 枚';
+  var regW=regulationWarnings(v.cards), regLabel='スタンダード（'+STANDARD_REGULATION.marks.join('・')+'）';
+  document.getElementById('deckDetailTotal').innerHTML=esc('合計 '+v.cards.reduce(function(a,c){return a+c.count},0)+' 枚')
+    +(regW.length?'<details class="validbox warn"><summary>'+esc(regLabel+'：要確認 '+regW.length+'件')+'</summary><ul>'+regW.map(function(e){return '<li>'+esc(e)+'</li>'}).join('')+'</ul></details>'
+      :' ／ '+esc(regLabel+'で使用可'));
   /* practice */
   var pr=store.practice[currentDeckId]||{oppDeckId: store.decks.find(function(x){return x.id!==currentDeckId})?store.decks.find(function(x){return x.id!==currentDeckId}).id:currentDeckId, oppVer:1};
   fillDeckSelect(document.getElementById('practiceDeckSel'),pr.oppDeckId);
@@ -1904,6 +1946,7 @@ function renderEditor(){
   document.getElementById('editTotal').textContent='（'+v.total+'／60枚）';
   var box=document.getElementById('editValid');
   box.innerHTML='<div class="validbox '+(v.ok?'ok':'ng')+'">'+(v.ok?'✓ 保存できます：60枚／たねあり／ACE SPEC 1枚まで／同名4枚まで（基本エネルギー除く）':'保存できません：<ul>'+v.errors.map(function(e){return '<li>'+esc(e)+'</li>'}).join('')+'</ul>')+'</div>';
+  if(v.warnings.length)box.innerHTML+='<div class="validbox warn">スタンダード（'+esc(STANDARD_REGULATION.marks.join('・'))+'）の確認：<ul>'+v.warnings.map(function(e){return '<li>'+esc(e)+'</li>'}).join('')+'</ul>保存と対戦はできます。</div>';
   document.getElementById('btnSaveDeck').disabled=!v.ok;
   document.getElementById('editList').innerHTML=counts.length?'<div class="deckgrid3">'+counts.map(function(c){
     /* 編集画面もカード画像＋枚数のみ（カード名は画像と長押し拡大で確認する。ACE SPECのみバッジ表示） */

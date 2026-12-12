@@ -57,9 +57,14 @@
       "stage",
       "retreatCost",
       "attackText"
-     ]
+     ],
+     "regulationMark": "I"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 M1S-080 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "meowth-ex",
@@ -115,9 +120,14 @@
       "ability",
       "attackText",
       "retreatCost"
-     ]
+     ],
+     "regulationMark": "I"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 M3-061 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "latias-ex",
@@ -180,9 +190,14 @@
       "attackText",
       "attackAdditionalEffect",
       "ability"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 SV7a-019 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "lillies-clefairy-ex",
@@ -237,9 +252,14 @@
       "stage",
       "ability",
       "attackText"
-     ]
+     ],
+     "regulationMark": "I"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 SV9-033 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "ogerpon-teal-mask-ex",
@@ -296,9 +316,14 @@
       "stage",
       "retreatCost",
       "attackText"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 SV6-016 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "ogerpon-wellspring-mask-ex",
@@ -355,9 +380,14 @@
       "stage",
       "ability",
       "attackText"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 SV6-038 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "talonflame-ex",
@@ -417,9 +447,14 @@
       "ability",
       "attackText",
       "retreatCost"
-     ]
+     ],
+     "regulationMark": "J"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "J"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 M6-062 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "koraidon-ex",
@@ -478,10 +513,15 @@
       "retreatCost",
       "ability",
       "attackText"
-     ]
+     ],
+     "regulationMark": "J"
     }
    ],
-   "isTerastal": true
+   "isTerastal": true,
+   "regulationMarks": [
+    "J"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 MC-425 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "raging-bolt-ex",
@@ -534,9 +574,14 @@
       "ability",
       "attackText",
       "retreatCost"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 SV5K-053 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "fezandipiti-ex",
@@ -589,7 +634,8 @@
      "fields": [
       "resistance",
       "stage"
-     ]
+     ],
+     "regulationMark": "H"
     },
     {
      "source": "tcgdex",
@@ -601,9 +647,14 @@
       "abilityText",
       "attackText",
       "retreatCost"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 SV6a-038, SV6a-038 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "chien-pao",
@@ -659,9 +710,14 @@
       "ability",
       "attackText",
       "retreatCost"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 SV8-032 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "tapu-koko-ex",
@@ -717,7 +773,9 @@
       "attackText"
      ]
     }
-   ]
+   ],
+   "regulationMarks": [],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 SVM-046 のレギュレーションマークを取得。マーク未確認: TCGdex に記載がなく、公式カード検索の詳細ページにもマークの表記がない。同名の SV3a 収録版（G）はHP・ワザが異なる別カードのため流用しない。"
   },
   {
    "definitionId": "iron-leaves-ex",
@@ -773,9 +831,14 @@
       "ability",
       "attackText",
       "retreatCost"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 SV5M-016 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "finizen",
@@ -834,9 +897,14 @@
       "ability",
       "attackText",
       "attackAdditionalEffect"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 SV6-034 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "palafin-shift",
@@ -892,9 +960,14 @@
       "retreatCost",
       "attackText",
       "attackAdditionalEffect"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 SV6-035 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "palafin",
@@ -950,9 +1023,14 @@
       "retreatCost",
       "attackText",
       "attackAdditionalEffect"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 SV5K-023 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "palafin-ex",
@@ -1008,9 +1086,14 @@
       "retreatCost",
       "attackText",
       "attackAdditionalEffect"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 SV6-036 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "dunsparce",
@@ -1066,9 +1149,14 @@
       "stage",
       "ability",
       "attackText"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 SV5K-056 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "dudunsparce",
@@ -1125,9 +1213,14 @@
       "ability",
       "attackText",
       "retreatCost"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 SV5K-057 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "budew",
@@ -1180,7 +1273,8 @@
       "resistance",
       "stage",
       "ability"
-     ]
+     ],
+     "regulationMark": "H"
     },
     {
      "source": "tcgdex",
@@ -1190,9 +1284,14 @@
      "url": "https://api.tcgdex.net/v2/ja/cards/SV8a-001",
      "fields": [
       "attackText"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 SV8a-001, SV8a-001 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "drakloak",
@@ -1244,9 +1343,14 @@
       "ability",
       "attackText",
       "retreatCost"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 SV6-080 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "dreepy",
@@ -1299,9 +1403,14 @@
       "ability",
       "attackText",
       "retreatCost"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 SV6-079 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "dragapult-ex",
@@ -1355,9 +1464,14 @@
       "ability",
       "attackText",
       "retreatCost"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 SV6-081 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "pecharunt",
@@ -1413,9 +1527,14 @@
       "ability",
       "attackText",
       "retreatCost"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 SV8-075 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "munkidori",
@@ -1474,9 +1593,14 @@
       "ability",
       "attackText",
       "retreatCost"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 SV6-055 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "moltres",
@@ -1531,9 +1655,14 @@
       "ability",
       "attackText",
       "retreatCost"
-     ]
+     ],
+     "regulationMark": "I"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 M2-014 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "crispin",
@@ -1573,9 +1702,14 @@
      "fields": [
       "officialText",
       "effect"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（9件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。マーク記載のない収録版: SVK-030, SVLN-018, SVLS-018。"
   },
   {
    "definitionId": "cyrano",
@@ -1604,7 +1738,11 @@
    "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
    "actions": [
     "cyrano#a1"
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（2件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。"
   },
   {
    "definitionId": "bosss-orders",
@@ -1633,7 +1771,14 @@
    "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
    "actions": [
     "bosss-orders#a1"
-   ]
+   ],
+   "regulationMarks": [
+    "D",
+    "F",
+    "G",
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（15件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。マーク記載のない収録版: SVK-039, SVLN-022, SVLS-022。"
   },
   {
    "definitionId": "cryptomaniacs-deciphering",
@@ -1672,9 +1817,14 @@
      "url": "https://api.tcgdex.net/v2/ja/cards/SV5M-067",
      "fields": [
       "officialText"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（4件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。"
   },
   {
    "definitionId": "ultra-ball",
@@ -1703,7 +1853,14 @@
    "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
    "actions": [
     "ultra-ball#a1"
-   ]
+   ],
+   "regulationMarks": [
+    "A",
+    "F",
+    "G",
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（27件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。マーク記載のない収録版: BW8a-058, S9-126, SM1S-071, SM1p-045, SM5M-056, SM6-079, SM7-081, SM7a-049, SM8-078, SVK-020, SVLN-014, SVLS-015。"
   },
   {
    "definitionId": "energy-switch",
@@ -1743,9 +1900,17 @@
      "fields": [
       "officialText",
       "effect"
-     ]
+     ],
+     "regulationMark": "J"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "A",
+    "F",
+    "I",
+    "J"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（7件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。マーク記載のない収録版: SM6b-053, SM7a-045。"
   },
   {
    "definitionId": "night-stretcher",
@@ -1785,9 +1950,15 @@
      "fields": [
       "officialText",
       "effect"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H",
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（9件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。"
   },
   {
    "definitionId": "glass-trumpet",
@@ -1827,9 +1998,14 @@
      "fields": [
       "officialText",
       "effect"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（4件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。"
   },
   {
    "definitionId": "special-red-card",
@@ -1869,9 +2045,14 @@
      "fields": [
       "officialText",
       "effect"
-     ]
+     ],
+     "regulationMark": "J"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "J"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（3件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。"
   },
   {
    "definitionId": "unfair-stamp",
@@ -1911,9 +2092,14 @@
      "fields": [
       "officialText",
       "effect"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（2件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。"
   },
   {
    "definitionId": "poke-pad",
@@ -1942,7 +2128,12 @@
    "sourceNote": "TCGdex M3-070 で公式テキストを確認（2026-12-12）。旧データはアプリ内 TRAINER_TXT の要約で、対象が「たねポケモン」に限定されていた。",
    "actions": [
     "poke-pad#a1"
-   ]
+   ],
+   "regulationMarks": [
+    "I",
+    "J"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（6件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。"
   },
   {
    "definitionId": "buddy-buddy-poffin",
@@ -1971,7 +2162,12 @@
    "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
    "actions": [
     "buddy-buddy-poffin#a1"
-   ]
+   ],
+   "regulationMarks": [
+    "H",
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（11件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。マーク記載のない収録版: SVK-018。"
   },
   {
    "definitionId": "switch",
@@ -2011,9 +2207,17 @@
      "fields": [
       "subCategory",
       "officialText"
-     ]
+     ],
+     "regulationMark": "I"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "A",
+    "F",
+    "G",
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（28件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。マーク記載のない収録版: PMCG1-073, SM1M-056, SM1M-072, SM6-081, SM6b-059, SM7-083, SM7a-050, SM8-080, SVK-022, SVLN-017, SVLS-017。"
   },
   {
    "definitionId": "air-balloon",
@@ -2054,9 +2258,15 @@
      "fields": [
       "officialText",
       "continuousEffect"
-     ]
+     ],
+     "regulationMark": "I"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "D",
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（7件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。"
   },
   {
    "definitionId": "great-catch-net",
@@ -2099,7 +2309,8 @@
      "fields": [
       "subCategory",
       "officialText"
-     ]
+     ],
+     "regulationMark": "J"
     },
     {
      "source": "tcgdex",
@@ -2109,7 +2320,11 @@
       "officialText"
      ]
     }
-   ]
+   ],
+   "regulationMarks": [
+    "J"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（1件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。"
   },
   {
    "definitionId": "lillies-determination",
@@ -2138,7 +2353,11 @@
    "sourceNote": "TCGdex M1L-062 で公式テキストを確認（2026-12-12）。旧データはアプリ内 TRAINER_TXT の要約で、手札を山札にもどす工程が抜けていた。",
    "actions": [
     "lillies-determination#a1"
-   ]
+   ],
+   "regulationMarks": [
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（8件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。"
   },
   {
    "definitionId": "hilda",
@@ -2167,7 +2386,11 @@
    "sourceNote": "TCGdex SV11W-085（ホワイトフレア）で公式テキストを確認（2026-12-12）。旧データはアプリ内 TRAINER_TXT の要約で、別カード（手札を戻して5枚引く）の効果になっていた。",
    "actions": [
     "hilda#a1"
-   ]
+   ],
+   "regulationMarks": [
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（6件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。"
   },
   {
    "definitionId": "haidai",
@@ -2207,9 +2430,14 @@
      "fields": [
       "officialText",
       "effect"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（3件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。"
   },
   {
    "definitionId": "surfing-beach",
@@ -2251,9 +2479,14 @@
       "officialText",
       "subCategory",
       "continuousEffect"
-     ]
+     ],
+     "regulationMark": "I"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（2件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。"
   },
   {
    "definitionId": "area-zero-underdepths",
@@ -2294,9 +2527,14 @@
      "fields": [
       "officialText",
       "continuousEffect"
-     ]
+     ],
+     "regulationMark": "H"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（4件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。マーク記載のない収録版: SV7-135。"
   },
   {
    "definitionId": "crushing-hammer",
@@ -2336,9 +2574,15 @@
      "fields": [
       "officialText",
       "effect"
-     ]
+     ],
+     "regulationMark": "J"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "G",
+    "J"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（8件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。マーク記載のない収録版: SM1S-053, SM5M-054, SM5M-076。"
   },
   {
    "definitionId": "rosas-encouragement",
@@ -2378,9 +2622,14 @@
      "fields": [
       "officialText",
       "effect"
-     ]
+     ],
+     "regulationMark": "I"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（3件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。"
   },
   {
    "definitionId": "pal-pad",
@@ -2420,9 +2669,15 @@
      "fields": [
       "officialText",
       "effect"
-     ]
+     ],
+     "regulationMark": "G"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "B",
+    "G"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（3件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。マーク記載のない収録版: SM5S-054。"
   },
   {
    "definitionId": "judge",
@@ -2451,7 +2706,14 @@
    "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
    "actions": [
     "judge#a1"
-   ]
+   ],
+   "regulationMarks": [
+    "B",
+    "E",
+    "G",
+    "J"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（12件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。マーク記載のない収録版: SM6-087, SM7a-057, SM7a-066。"
   },
   {
    "definitionId": "counter-catcher",
@@ -2491,9 +2753,14 @@
      "fields": [
       "subCategory",
       "officialText"
-     ]
+     ],
+     "regulationMark": "G"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "G"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（7件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。マーク記載のない収録版: SM4S-046, SM4S-060, SM8b-114, SV4M-094, SVK-013。"
   },
   {
    "definitionId": "team-rockets-watchtower",
@@ -2534,9 +2801,14 @@
      "fields": [
       "subCategory",
       "officialText"
-     ]
+     ],
+     "regulationMark": "I"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（2件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。"
   },
   {
    "definitionId": "risky-ruins",
@@ -2577,9 +2849,14 @@
      "fields": [
       "subCategory",
       "officialText"
-     ]
+     ],
+     "regulationMark": "I"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "I"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（1件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。"
   },
   {
    "definitionId": "basic-grass-energy",
@@ -2816,9 +3093,14 @@
      "url": "https://api.tcgdex.net/v2/ja/cards/M4-082",
      "fields": [
       "energyEffect"
-     ]
+     ],
+     "regulationMark": "J"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "J"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で同名カードの全収録版（2件）のレギュレーションマークを取得し和集合をとった（トレーナーズ・特殊エネルギーは同名なら同一カードとして再録扱い）。"
   },
   {
    "definitionId": "fletchling",
@@ -2880,9 +3162,14 @@
       "ability",
       "attackText",
       "attackAdditionalEffect"
-     ]
+     ],
+     "regulationMark": "J"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "J"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 M6-060 のレギュレーションマークを取得。"
   },
   {
    "definitionId": "fletchinder",
@@ -2945,9 +3232,14 @@
       "ability",
       "attackText",
       "attackAdditionalEffect"
-     ]
+     ],
+     "regulationMark": "J"
     }
-   ]
+   ],
+   "regulationMarks": [
+    "J"
+   ],
+   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 M6-061 のレギュレーションマークを取得。"
   }
  ],
  "actions": [

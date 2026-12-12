@@ -600,3 +600,16 @@ test("公式照合（2026-12-12）: テラスタルは オーガポンex 2種・
   const tera = seed.definitions.filter((d) => d.isTerastal === true).map((d) => d.name).sort();
   assert.deepEqual(tera, ["オーガポンex（いどのめん）", "オーガポンex（みどりのめん）", "コライドンex", "ドラパルトex"].sort());
 });
+
+test("レギュレーションマーク: 基本エネルギー以外の全定義に regulationMarks を持ち、未確認は理由つき", () => {
+  for (const def of seed.definitions) {
+    if (def.subCategory === "基本エネルギー") { assert.equal(def.regulationMarks, undefined, def.name); continue; }
+    assert.ok(Array.isArray(def.regulationMarks), `${def.name} に regulationMarks がない`);
+    if (def.regulationMarks.length === 0) assert.ok(def.regulationMarksNote && /未確認/.test(def.regulationMarksNote), def.name);
+  }
+  const byName = Object.fromEntries(seed.definitions.map((d) => [d.name, d.regulationMarks]));
+  assert.deepEqual(byName["ドラパルトex"], ["H"]);
+  assert.deepEqual(byName["カウンターキャッチャー"], ["G"]);
+  assert.ok(byName["ハイパーボール"].includes("I"));
+  assert.deepEqual(byName["カプ・コケコex"], []);
+});

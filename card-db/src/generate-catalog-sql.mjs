@@ -154,6 +154,7 @@ for (const def of definitions) {
       setCode: source.set,
       collectorNumber: source.localId,
       definitionId: def.definitionId,
+      regulationMark: source.regulationMark ?? existing?.regulationMark ?? null,
     });
     printingByDefinition.set(def.definitionId, printingId);
   }
@@ -195,8 +196,8 @@ lines.push("");
 lines.push("-- ---------- card_printings ----------");
 for (const p of [...printings.values()].sort((a, b) => a.id.localeCompare(b.id))) {
   lines.push(
-    "insert into public.card_printings (id, set_code, collector_number) values " +
-    `(${sqlStr(p.id)}, ${sqlStr(p.setCode)}, ${sqlStr(p.collectorNumber)}) on conflict (id) do nothing;`,
+    "insert into public.card_printings (id, set_code, collector_number, regulation_mark) values " +
+    `(${sqlStr(p.id)}, ${sqlStr(p.setCode)}, ${sqlStr(p.collectorNumber)}, ${p.regulationMark ? sqlStr(p.regulationMark) : "null"}) on conflict (id) do nothing;`,
   );
 }
 lines.push("");

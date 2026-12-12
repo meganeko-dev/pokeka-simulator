@@ -1416,6 +1416,20 @@ export function validateCardSeedFile(seed, path = "cardSeed") {
       }
     }
     if (!isPlainObject(def.fieldStatus)) addError(errors, `${p}.fieldStatus`, "definition-field-status", "fieldStatus（項目単位の確定状態）が必須");
+    // レギュレーションマーク（2026-12-12 追加）: 同一カードとして扱う収録版のマークの和集合。
+    // 基本エネルギーはマークを持たない（常に使用可）。未確認は空配列とし、理由を regulationMarksNote に書く。
+    if (def.regulationMarks !== undefined) {
+      if (!Array.isArray(def.regulationMarks) || !def.regulationMarks.every((m) => typeof m === "string" && /^[A-Z]$/.test(m))) {
+        addError(errors, `${p}.regulationMarks`, "definition-regulation-marks", "regulationMarks は英大文字1字の配列でなければならない");
+      } else if (def.regulationMarks.length === 0 && !(typeof def.regulationMarksNote === "string" && def.regulationMarksNote.length > 0)) {
+        addError(errors, `${p}.regulationMarksNote`, "definition-regulation-unknown", "regulationMarks が空（未確認）の場合は regulationMarksNote に理由が必須");
+      }
+    }
+    for (const [j, src] of (def.verificationSources ?? []).entries()) {
+      if (src && src.regulationMark !== undefined && !(typeof src.regulationMark === "string" && /^[A-Z]$/.test(src.regulationMark))) {
+        addError(errors, `${p}.verificationSources[${j}].regulationMark`, "printing-regulation-mark", "収録版の regulationMark は英大文字1字でなければならない");
+      }
+    }
     if (!Array.isArray(def.actions)) addError(errors, `${p}.actions`, "definition-actions", "actions は行動IDの配列でなければならない");
   });
   const actionIds = new Set();
