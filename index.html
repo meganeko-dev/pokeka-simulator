@@ -280,6 +280,11 @@
   /* Phase1 deck-centric */
   .deck-list{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
   @media(max-width:760px){.deck-list{grid-template-columns:1fr}}
+  /* TOP右下のフローティング「＋」（デッキ新規作成）。screenHome内にあるため
+     他画面（対戦・ログイン等）では親のhiddenで自動的に消える */
+  #screenHome{padding-bottom:104px}
+  .fab-new-deck{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));z-index:60;width:60px;height:60px;border-radius:50%;border:none;background:var(--gold);color:#fff;font-size:30px;font-weight:800;line-height:1;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.32);display:flex;align-items:center;justify-content:center}
+  .fab-new-deck:active{transform:scale(.96)}
   .dcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow);text-align:left;width:100%;cursor:pointer;color:var(--ink)}
   .dcard h3{margin:0 0 4px;font-size:17px}.dcard p{margin:0;color:var(--muted);font-size:13px}
   .badge{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:2px 9px;background:var(--panel2);border:1px solid var(--line)}
@@ -846,14 +851,17 @@
     <h1 class="rounded">ポケカ 1人回しシミュレーター</h1>
     <p>デッキを選んで対戦を始めます。デッキはバージョン管理され、編集は新しいバージョンとして保存されます。勝率はバージョンごとに、決着したCPU戦だけで集計します。</p>
     <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn gold" id="btnNewDeck" type="button" style="min-height:44px">＋ 新規作成</button>
       <button class="btn" id="btnLogHistory" type="button" style="min-height:44px">対戦ログ履歴</button>
       <span class="pill" id="storageNote">保存先：このブラウザ（再読み込みしても残ります）</span>
     </div>
   </div>
-  <h2 class="rounded" style="margin:18px 0 4px;font-size:18px">デッキ一覧</h2>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 4px">
+    <h2 class="rounded" style="margin:0;font-size:18px">デッキ一覧</h2>
+    <button class="btn gold" id="btnNewDeck" type="button" style="min-height:44px;margin-left:auto">＋ デッキを新規作成</button>
+  </div>
   <p style="color:var(--muted);font-size:13px;margin:0">デッキをタップすると、そのデッキの画面（1人回し／CPU対戦／編集／バージョン履歴）へ進みます。</p>
   <div class="deck-list" id="deckList"></div>
+  <button class="fab-new-deck" id="btnNewDeckFab" type="button" aria-label="デッキを新規作成" title="デッキを新規作成">＋</button>
 </div>
 
 <div class="screen hidden" id="screenHistory">
@@ -1734,8 +1742,8 @@ function renderDeckList(){
   var el=document.getElementById('deckList'); if(!el)return;
   if(!store.decks.length){
     el.innerHTML='<div class="dcard" style="cursor:default"><h3>デッキがまだありません</h3>'
-      +'<p style="color:var(--muted);font-size:13px;margin:8px 0 12px">「新規作成」から最初のデッキを作ってください。ログインすると、作成したデッキがクラウドにも同期されます。</p>'
-      +'<button type="button" class="btn gold" id="btnNewDeckEmpty" style="min-height:44px">＋ 新規作成</button></div>';
+      +'<p style="color:var(--muted);font-size:13px;margin:8px 0 12px">「デッキを新規作成」から最初のデッキを作ってください。ログインすると、作成したデッキがクラウドにも同期されます。</p>'
+      +'<button type="button" class="btn gold" id="btnNewDeckEmpty" style="min-height:44px">＋ デッキを新規作成</button></div>';
     var nb=document.getElementById('btnNewDeckEmpty');
     if(nb)nb.addEventListener('click',function(){ openEditor(null); });
     return;
@@ -4108,6 +4116,7 @@ document.querySelectorAll('[data-nav]').forEach(function(b){ b.addEventListener(
   else if(t==='back-editor'){ if(editing.deckId){ renderDeckDetail(); showScreen('screenDeck'); } else { renderDeckList(); showScreen('screenHome'); } }
 });});
 document.getElementById('btnNewDeck').addEventListener('click',function(){ openEditor(null); });
+document.getElementById('btnNewDeckFab').addEventListener('click',function(){ openEditor(null); });
 document.getElementById('btnLogHistory').addEventListener('click',function(){ historyCurrentId=null; var det=document.getElementById('historyDetail'); if(det)det.classList.add('hidden'); renderHistoryList(); showScreen('screenHistory'); });
 document.getElementById('btnHistoryFromDeck').addEventListener('click',function(){ historyCurrentId=null; var det=document.getElementById('historyDetail'); if(det)det.classList.add('hidden'); renderHistoryList(); showScreen('screenHistory'); });
 document.getElementById('historyCopy').addEventListener('click',function(){ var r=currentHistoryRecord(); if(r)copyPlainText(recordFileText(r),'完全プレイログをコピーしました'); });
