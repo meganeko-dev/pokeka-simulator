@@ -2308,8 +2308,10 @@ function inferVisibility(kind,text){
  return 'public';
 }
 function addLog(kind,text,vis){
- actionNo++; logLines.push({n:actionNo,turn:S?S.turn:1,kind:kind,text:text,visibility:vis||inferVisibility(kind,text),matchId:S?S.matchId:null,phase:S?S.matchPhase:null});
- if(mode==='cpu'&&kind!=='draw'&&/^相手/.test(text))lastCpuAction=text;
+ var visibility=vis||inferVisibility(kind,text);
+ actionNo++; logLines.push({n:actionNo,turn:S?S.turn:1,kind:kind,text:text,visibility:visibility,matchId:S?S.matchId:null,phase:S?S.matchPhase:null});
+ /* 直近行動バーには公開ログだけを出す（非公開のカード名を相手に見せない） */
+ if(mode==='cpu'&&kind!=='draw'&&visibility==='public'&&/^相手/.test(text))lastCpuAction=text;
  renderLog(); updateCpuAct();
 }
 function eventVisibleToViewer(l){
@@ -2667,8 +2669,9 @@ function completePending(selection){
  }
  if(p.kind==='costDiscard'&&p.purpose==='hyperBall'){
    var idxs=(selection||[]).slice().sort(function(a,b){return b-a});
-   idxs.forEach(function(ix){ if(S.you.hand[ix])S.you.trash.push(S.you.hand.splice(ix,1)[0]); });
-   addLog('you','自分 ハイパーボールのコスト：手札'+idxs.length+'枚をトラッシュ（効果によるトラッシュ）');
+   var hbNames=[];
+   idxs.forEach(function(ix){ if(S.you.hand[ix]){ var hc=S.you.hand.splice(ix,1)[0]; S.you.trash.push(hc); hbNames.push(hc.name); } });
+   addLog('you','自分 ハイパーボールのコスト：手札'+hbNames.length+'枚（'+hbNames.join('、')+'）をトラッシュ（効果によるトラッシュ）');
    var pokeIdxs=[]; S.you.deck.forEach(function(dc,ix2){ if(dc.kind==='pokemon')pokeIdxs.push(ix2); });
    if(!pokeIdxs.length){ addLog('you','自分 ハイパーボール：山札にポケモンがなかった'); clearPending(); renderAll(); return; }
    setPending({kind:'searchSelect',purpose:'hyperBall',responder:'you',min:0,max:1,resume:'hyperBallDone',

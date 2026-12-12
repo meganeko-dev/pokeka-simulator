@@ -114,6 +114,33 @@ function defActions(def, kind){
 function abilityActionOf(def){ var as=defActions(def,'ability'); return as.length?as[0]:null; }
 function trainerActionOf(def){ var as=defActions(def,'trainer_effect').concat(defActions(def,'stadium_effect')); return as.length?as[0]:null; }
 function clog(text){ if(typeof S!=='undefined'&&S&&typeof addLog==='function')addLog('sys',text); }
+/* 非公開のカード名を、持ち主本人にだけ見えるログとして残す（完全ログ 2-14／非公開情報 2-16）。
+   CPU戦の対戦中は持ち主以外に表示されず、試合終了後の完全ログでは全件見える */
+function clogPrivate(ownerKey, text){ if(typeof S!=='undefined'&&S&&typeof addLog==='function')addLog('sys',text,'private:'+ownerKey); }
+var CAT_ZONE_LABEL={hand:'手札',deck:'山札',deckTop:'山札の上',deckBottom:'山札の下',discard:'トラッシュ',bench:'ベンチ'};
+var CAT_MOVE_VERB={hand:'を手札に加えた',deck:'を山札にもどした',deckTop:'を山札の上にもどした',deckBottom:'を山札の下にもどした',discard:'をトラッシュした',bench:'をベンチに出した'};
+/* moveCards の移動を、カード名つきでログに残す。
+   手札・山札から手札・山札へ動き、公開もされていないカードは、相手には枚数だけを公開し、
+   カード名は持ち主本人向けの非公開ログに残す */
+function logCardMove(ctx, entries, dest){
+var hiddenDest=['hand','deck','deckTop','deckBottom'].indexOf(dest)>=0;
+var groups={};
+entries.forEach(function(en){
+var hidden=hiddenDest&&en.hiddenOrigin&&!en.revealed;
+var g=groups[en.ownerKey]||(groups[en.ownerKey]={pub:[], hid:{}});
+if(hidden){ (g.hid[en.origin]||(g.hid[en.origin]=[])).push(en.label); }
+else g.pub.push(en.label);
+});
+Object.keys(groups).forEach(function(k){
+var g=groups[k], who=sideLabel(k), verb=CAT_MOVE_VERB[dest]||('を'+(CAT_ZONE_LABEL[dest]||dest)+'へ移動した');
+if(g.pub.length)clog(who+' '+g.pub.join('・')+' '+verb);
+Object.keys(g.hid).forEach(function(origin){
+var names=g.hid[origin];
+clog(who+' '+(CAT_ZONE_LABEL[origin]||origin)+'のカード '+names.length+' 枚'+verb);
+clogPrivate(k, who+' '+(CAT_ZONE_LABEL[origin]||origin)+'から'+(CAT_ZONE_LABEL[dest]||dest)+'へ：'+names.join('・'));
+});
+});
+}
 function oppKeyOf(k){ return k==='you'?'cpu':'you'; }
 
 /* ---------- 段階A: PK をカタログから再構築 ---------- */
@@ -1486,12 +1513,14 @@ sel.forEach(function(cd){ removeItem(ctx, cd); side.hand.push(cd);});
 rest.forEach(function(cd){ removeItem(ctx, cd);});
 if(step.remainder==='deckBottom')rest.slice().reverse().forEach(function(cd){ side.deck.unshift(cd);});
 else rest.forEach(function(cd){ side.deck.push(cd);});
-clog('山札の上から '+top.length+' 枚を見て '+sel.length+' 枚を手札に加えた');
+clog(sideLabel(ctx.actorKey)+' 山札の上から '+top.length+' 枚を見て '+sel.length+' 枚を手札に加えた');
+clogPrivate(ctx.actorKey, sideLabel(ctx.actorKey)+' 山札の上から見たカード：'+top.map(function(cd){return cd.name}).join('・')+'／手札に加えた：'+(sel.length?sel.map(function(cd){return cd.name}).join('・'):'なし'));
 }})?CAT_SUSPEND:null;
 }
 case 'revealCards':{
 var list=resolveBound(ctx, step.cards);
 if(list.length)clog(''+list.map(itemLabel).join('・')+' を公開した');
+ctx.revealed=(ctx.revealed||[]).concat(list);
 return null;
 }
 case 'moveCards':{
@@ -1518,8 +1547,13 @@ return null;
 if(typeof step.cards==='string')items=resolveBound(ctx, step.cards);
 else if(step.cards&&step.cards.zone)items=zoneItems(ctx, step.cards);
 else items=[];
+var moveEntries=items.map(function(it){
+var ok=ownerKeyOfItem(ctx, it), osd=sideOfKey(S, ok);
+var origin=(osd&&osd.hand.indexOf(it)>=0)?'hand':(osd&&osd.deck.indexOf(it)>=0)?'deck':null;
+return {ownerKey:ok, origin:origin, hiddenOrigin:!!origin, revealed:(ctx.revealed||[]).indexOf(it)>=0, label:itemLabel(it)};
+});
 placeItems(ctx, items, step.to);
-if(items.length)clog('カード '+items.length+' 枚を移動');
+if(items.length)logCardMove(ctx, moveEntries, step.to);
 return null;
 }
 case 'shuffleDeck':{
@@ -1532,6 +1566,8 @@ var items2;
 if(typeof step.cards==='string')items2=resolveBound(ctx, step.cards);
 else if(step.cards&&step.cards.zone)items2=zoneItems(ctx, step.cards);
 else items2=[];
+var discardLabels={};
+items2.forEach(function(it){ var ok=ownerKeyOfItem(ctx, it); (discardLabels[ok]||(discardLabels[ok]=[])).push(itemLabel(it)); });
 items2.forEach(function(item){
 /* 付着物のトラッシュ先は持ち主側（相手のエネルギーをトラッシュする効果のため。v1.2.9） */
 var trashSide=(item&&(item.__energy||item.__tool))?sideOfKey(S, ownerKeyOfItem(ctx, item)):side;
@@ -1540,7 +1576,7 @@ else if(item.__tool){ removeItem(ctx, item); trashSide.trash.push({name:item.nam
 else if(item.__stadium){ removeItem(ctx, item); side.trash.push({name:item.name, kind:'trainer'});}
 else { removeItem(ctx, item); side.trash.push(item);}
 });
-if(items2.length)clog(''+items2.length+' 枚をトラッシュ');
+Object.keys(discardLabels).forEach(function(k){ clog(sideLabel(k)+' '+discardLabels[k].join('・')+' をトラッシュした'); });
 return null;
 }
 case 'chooseCards':{
