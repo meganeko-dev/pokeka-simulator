@@ -1754,11 +1754,9 @@ function renderDeckList(){
     var lv=latestVer(d); var st=winStats(d.id,lv);
     var winTxt=st.total?('CPU戦 '+st.wins+'勝／'+st.total+'戦、'+st.pct+'%'):('CPU戦 0勝／0戦');
     return '<button type="button" class="dcard" data-deck="'+d.id+'"><h3>'+esc(d.name)+'</h3>'
-      +'<p>'+esc(d.note||'')+'</p>'
       +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><span class="badge">最新 ver.'+lv+'</span>'
       +(d.estimated?'<span class="badge warnb">練習用・推定補完</span>':'')
-      +'<span class="badge winb">'+winTxt+'（最新版）</span></div>'
-      +'<div style="margin-top:10px;font-weight:900;color:var(--accent)">このデッキの画面へ →</div></button>';
+      +'<span class="badge winb">'+winTxt+'（最新版）</span></div></button>';
   }).join('');
   el.querySelectorAll('[data-deck]').forEach(function(b){ b.addEventListener('click',function(){ openDeck(b.getAttribute('data-deck')); }); });
 }
@@ -4161,8 +4159,7 @@ document.getElementById('btnDoCopy').addEventListener('click',function(){
 });
 document.getElementById('btnImportText').addEventListener('click',function(){
   var r=parseTextList(document.getElementById('textIn').value);
-  document.getElementById('textWarn').textContent=r.warnings?r.warnings.join(' / '):'';
-  document.getElementById('textWarn').textContent=r.warnings.length?r.warnings.join(' ／ '):'';
+  document.getElementById('textWarn').textContent=r.warns.length?r.warns.join(' ／ '):'';
   renderEditor(); toast(r.added+'枚を読み込みました');
 });
 document.getElementById('btnExportCode').addEventListener('click',function(){
