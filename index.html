@@ -1193,7 +1193,7 @@ var TRAINER_TXT={
  'エネルギーつけかえ':'グッズ：自分の場のポケモンについている基本エネルギーを1個選び、自分の別のポケモンにつけ替える','夜のタンカ':'グッズ：自分のトラッシュからポケモンまたは基本エネルギーを1枚選び、相手に見せて、手札に加える',
  'ガラスのラッパ':'グッズ：このカードは、自分の場に「テラスタル」のポケモンがいるときにしか使えない。自分のベンチのポケモンを2匹まで選び、トラッシュから基本エネルギーを1枚ずつつける','スペシャルレッドカード':'グッズ：このカードは、相手のサイドの残り枚数が3枚以下のときにしか使えない。相手は相手自身の手札をすべてウラにして切り、山札の下にもどす。その後、相手は山札を3枚引く',
  'アンフェアスタンプ':'ACE SPEC：前の相手の番に、自分のポケモンがきぜつしていなければ使えない。おたがいの手札をすべて山札にもどして切る。その後、自分は5枚、相手は2枚引く',
- 'ポケパッド':'グッズ：たねポケモンを1匹手札に加える','なかよしポフィン':'グッズ：HP70以下のたねポケモンを2匹までベンチに出す',
+ 'ポケパッド':'グッズ：自分の山札からポケモン（「ルールを持つポケモン」をのぞく）を1枚選び、相手に見せて、手札に加える。そして山札を切る。','なかよしポフィン':'グッズ：HP70以下のたねポケモンを2匹までベンチに出す',
  'ポケモンいれかえ':'グッズ：自分のバトルポケモンとベンチポケモンを1匹入れ替える','ふうせん':'どうぐ：このカードをつけているポケモンは、にげるためのエネルギーが2個ぶん少なくなる','グレートキャッチャーネット':'グッズ：相手のベンチポケモンをバトル場に出す',
  'リーリエの決心':'サポート：山札を6枚引く（サイドが6枚なら8枚）','トウコ':'サポート：自分の山札から進化ポケモンとエネルギーを1枚ずつ選び、相手に見せて、手札に加える。そして山札を切る。','ハイダイ':'サポート：自分の手札を2枚選び、好きな順番に入れ替えて、山札の下にもどす。その後、山札を4枚引く。（自分の手札を2枚もどせないなら、このカードは使えない。）',
  'なみのりビーチ':'スタジアム：水ポケモンのにげるエネルギーがなくなる','ゼロの大空洞':'スタジアム：ベンチに出せる数が8匹になる（テラスタルがいる時）',
@@ -3292,7 +3292,13 @@ function applyTrainer(name,whoKey){
  if(name==='トウコ'){ var gotT=[]; var ei=side.deck.findIndex(function(c){return c.kind==='pokemon'&&!isBasicPokemon(c.name)}); if(ei>=0)gotT.push(side.deck.splice(ei,1)[0]); var ni=side.deck.findIndex(function(c){return c.kind==='energy'}); if(ni>=0)gotT.push(side.deck.splice(ni,1)[0]); gotT.forEach(function(c){side.hand.push(c)}); if(gotT.length)addLog(whoKey,who+' トウコで '+gotT.map(function(c){return c.name}).join('、')+' を相手に見せて手札に加えた'); else addLog(whoKey,who+' トウコ：山札に進化ポケモンもエネルギーもなかった'); shuffle(side.deck); return; }
  if(name==='ボスの指令'){ if(opp.bench.length){var bi2=0,bs=-1e9; opp.bench.forEach(function(bp,i){var sc=prizeValueOf(bp.name)*100-(bp.hp-bp.dmg); if(sc>bs){bs=sc;bi2=i;}}); var t=opp.bench.splice(bi2,1)[0]; var oldA=opp.active; opp.active=t; if(oldA)opp.bench.push(oldA); addLog(whoKey,who+' ボスの指令：相手のバトル場を '+t.name+' に入れ替えた')} else addLog(whoKey,who+' ボスの指令：相手のベンチが空のため入れ替えなし'); return; }
  if(normalizeCardName(name)==='ポケモンいれかえ'||name==='グレートキャッチャーネット'){ return; }
- if(name==='ポケパッド'||name==='なかよしポフィン'){
+ if(name==='ポケパッド'){
+   var pi=side.deck.findIndex(function(c){return c.kind==='pokemon'&&!/ex$|ex（/.test(c.name)});
+   if(pi>=0){ var pp=side.deck.splice(pi,1)[0]; side.hand.push(pp); addLog(whoKey,who+' ポケパッドで '+pp.name+' を相手に見せて手札に加えた'); }
+   else addLog(whoKey,who+' ポケパッド：山札に対象のポケモンがなかった');
+   shuffle(side.deck); return;
+ }
+ if(name==='なかよしポフィン'){
    var want=name==='なかよしポフィン'?2:1, got2=0;
    for(var q=side.deck.length-1;q>=0&&got2<want;q--){var pc=side.deck[q]; if(pc.kind==='pokemon'&&isBasicPokemon(pc.name)){ side.deck.splice(q,1); if(name==='なかよしポフィン'&&side.bench.length<5){side.bench.push(mkPoke(pc.name,side.ownTurns));addLog(whoKey,who+' '+name+'で '+pc.name+' をベンチに出した')} else {side.hand.push(pc);addLog(whoKey,who+' '+name+'で '+pc.name+' を手札に加えた')} got2++; }}
    shuffle(side.deck); return;
@@ -3465,7 +3471,8 @@ function cpuHandCardUseScore(view,playerKey,card){
    }else if(k==='stadium'){
      score+=view.stadium===card.name?5:40;
    }else{
-     if(/ポケパッド|なかよしポフィン|ハイパーボール/.test(card.name))score+=cpuBenchSpaceView(view,playerKey)>0?65:25;
+     if(/なかよしポフィン|ハイパーボール/.test(card.name))score+=cpuBenchSpaceView(view,playerKey)>0?65:25;
+     else if(card.name==='ポケパッド')score+=cpuBenchSpaceView(view,playerKey)>0?65:45;
      else if(/夜のタンカ|ガラスのラッパ|エネルギーつけかえ|クラッシュハンマー/.test(card.name))score+=50;
      else if(normalizeCardName(card.name)==='ポケモンいれかえ')score+=20;
      else score+=35;
@@ -3604,7 +3611,7 @@ function cpuItemScore(view,playerKey,name,legal){
  var hand=side.hand.length, oppHand=opp.hand.length, deck=side.deck.length;
  var benchSpace=cpuBenchSpaceView(view,playerKey);
  switch(name){
-  case 'ポケパッド': return (benchSpace>0&&deck>=4)?70:-1;
+  case 'ポケパッド': return deck>=4?(benchSpace>0?70:50):-1; /* 進化ポケモンも対象なのでベンチ満杯でも使える */
   case 'なかよしポフィン': return (benchSpace>=1&&deck>=4)?(benchSpace>=2?78:65):-1;
   case 'ハイパーボール': return (hand>=4&&deck>=4&&(benchSpace>0||!side.active))?70:((hand>=6&&deck>=4)?40:-1);
   case '夜のタンカ': {

@@ -1930,10 +1930,10 @@
    "implementationStatus": "draft",
    "fieldStatus": {
     "subCategory": "confirmed",
-    "officialText": "app-recorded-summary",
+    "officialText": "verified-tcgdex",
     "effect": "draft"
    },
-   "sourceNote": "元データはアプリ内 TRAINER_TXT（公式文面ではなくアプリ内の要約文）。",
+   "sourceNote": "TCGdex M3-070 で公式テキストを確認（2026-12-12）。旧データはアプリ内 TRAINER_TXT の要約で、対象が「たねポケモン」に限定されていた。",
    "actions": [
     "poke-pad#a1"
    ]
@@ -5706,8 +5706,8 @@
    "sortOrder": 1,
    "kind": "trainer_effect",
    "name": null,
-   "officialText": "グッズ：たねポケモンを1匹手札に加える",
-   "officialTextStatus": "app-recorded-summary",
+   "officialText": "自分の山札からポケモン（「ルールを持つポケモン」をのぞく）を1枚選び、相手に見せて、手札に加える。そして山札を切る。",
+   "officialTextStatus": "verified-tcgdex",
    "trigger": {
     "type": "played_from_hand",
     "window": "immediate"
@@ -5725,7 +5725,7 @@
       },
       "filter": {
        "category": "pokemon",
-       "isBasicPokemon": true
+       "isPokemonEx": false
       },
       "selectionRequirement": "optional",
       "skipIfNoCandidates": false
@@ -5746,7 +5746,7 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "アプリ文面準拠。"
+   "sourceNote": "TCGdex M3-070 で公式テキストを確認（2026-12-12）。旧フィルタ（たねポケモン限定）は誤りだったため、進化段階を問わず「ルールを持つポケモン」以外を対象にした。FilterExpr に「ルールを持つ」の語彙が無いため isPokemonEx: false で表す。現行カタログでルールを持つポケモンは ex だけなので結果は同じだが、かがやくポケモン等を追加する際はフィルタ語彙の拡張が要る。"
   },
   {
    "id": "buddy-buddy-poffin#a1",

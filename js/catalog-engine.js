@@ -1233,7 +1233,8 @@ function cpuCardUseScore(ctx, card){
     }else if(k==='stadium'){
       score+=S.stadium===card.name?5:40;
     }else{
-      if(/ポケパッド|なかよしポフィン|ハイパーボール/.test(card.name))score+=cpuBenchSpace(side,ctx.actorKey)>0?65:25;
+      if(/なかよしポフィン|ハイパーボール/.test(card.name))score+=cpuBenchSpace(side,ctx.actorKey)>0?65:25;
+      else if(card.name==='ポケパッド')score+=cpuBenchSpace(side,ctx.actorKey)>0?65:45;
       else if(/夜のタンカ|ガラスのラッパ|エネルギーつけかえ|クラッシュハンマー/.test(card.name))score+=50;
       else if((typeof normalizeCardName==='function'?normalizeCardName(card.name):card.name)==='ポケモンいれかえ')score+=20;
       else score+=35;

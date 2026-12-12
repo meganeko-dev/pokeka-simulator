@@ -544,3 +544,17 @@ test("公式照合（2026-12-12）: トウコは進化ポケモンとエネル�
   assert.deepEqual(steps[1].count, { kind: "upTo", value: 1 });
   assert.equal(steps.some((s) => s.op === "draw"), false);
 });
+
+test("公式照合（2026-12-12）: ポケパッドはルールを持つポケモン以外を1枚サーチする（M3-070）", () => {
+  // 旧フィルタ（たねポケモン限定）は誤り。進化ポケモンも対象
+  const a = seed.actions.find((x) => x.id === "poke-pad#a1");
+  assert.equal(a.officialTextStatus, "verified-tcgdex");
+  assert.equal(a.officialText, "自分の山札からポケモン（「ルールを持つポケモン」をのぞく）を1枚選び、相手に見せて、手札に加える。そして山札を切る。");
+  const steps = a.effectProgram.steps;
+  assert.deepEqual(steps.map((s) => s.op), ["searchDeck", "revealCards", "moveCards", "shuffleDeck"]);
+  assert.deepEqual(steps[0].filter, { category: "pokemon", isPokemonEx: false });
+  assert.deepEqual(steps[0].count, { kind: "upTo", value: 1 });
+  // 現行カタログでルールを持つポケモンは ex だけであること（isPokemonEx で代用できる前提）
+  const ruleLike = seed.definitions.filter((d) => d.category === "pokemon" && /ex$|ex（/.test(d.name));
+  assert.ok(ruleLike.every((d) => d.isPokemonEx === true));
+});
