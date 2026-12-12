@@ -147,9 +147,8 @@ SNAP.definitions.forEach(function(def){
   PK[def.name]=entry;
   CAT_RETREAT[def.name]=def.retreatCost!=null?def.retreatCost:0;
 });
-/* 段階A: デッキ編集のカード検索（本体 CATALOG は内蔵3デッキ＋基本エネルギー
-   由来で、カタログ由来ではない）にも、カタログにあって内蔵デッキに無い
-   カードを出す。課題9（2026-12-10）のヤヤコマ／ヒノヤコマが該当する
+/* 段階A: デッキ編集のカード検索（本体 CATALOG は基本エネルギーのみで、
+   カード定義はここでカタログから追加する。組み込みデッキは廃止済み）。課題9（2026-12-10）のヤヤコマ／ヒノヤコマが該当する
    （進化連鎖専用で内蔵デッキ未収録。この接続が無いと検索に出ず、
    進化ルートを使うデッキを組めない）。本体 CATALOG の配列へ不足分を
    追加する形で接続し、既存の並びは変えない。 */
@@ -2255,8 +2254,8 @@ var out=[];
 cards.forEach(function(c){ var n=c.count||1; for(var i=0;i<n;i++)out.push(c.name);});
 return out;
 }
-return { you:names(battleCtx.myDeckId, battleCtx.myVer, MY_DECK),
-cpu:names(battleCtx.oppDeckId, battleCtx.oppVer, PALAFIN_DECK)};
+return { you:names(battleCtx.myDeckId, battleCtx.myVer, []),
+cpu:names(battleCtx.oppDeckId, battleCtx.oppVer, [])};
 }
 var __origNewGame=newGame;
 window.newGame=function(){

@@ -1191,25 +1191,8 @@ var TRAINER_TXT={
  'なみのりビーチ':'スタジアム：水ポケモンのにげるエネルギーがなくなる','ゼロの大空洞':'スタジアム：ベンチに出せる数が8匹になる（テラスタルがいる時）',
  'クラッシュハンマー':'グッズ：コインを1回投げオモテなら、相手の場のポケモンについているエネルギーを1個選び、トラッシュする','メイのはげまし':'サポート：このカードは、自分のサイドの残り枚数が、相手のサイドの残り枚数より多いときにしか使えない。自分のトラッシュから基本エネルギーを2枚まで選び、自分の2進化ポケモン1匹につける',
  '夜のタンカ2':'グッズ','ともだちてちょう':'グッズ：自分のトラッシュからサポートを2枚まで選び、相手に見せて、山札にもどして切る','ジャッジマン':'サポート：おたがいの手札を山札に戻し、自分は4枚、相手は4枚引く'};
-function rep(n,c){var a=[];for(var i=0;i<c;i++)a.push({name:n,kind:PK[n]?'pokemon':'trainer'});return a}
-function repE(n,c){var a=[];for(var i=0;i<c;i++)a.push({name:n,kind:'energy'});return a}
-/* Basic Box採用リスト: サポートは アカマツ/シアノ/ボスの指令/暗号マニアの解読 のみ */
-var MY_DECK=[].concat(
- rep('メガガルーラex',4),rep('ニャースex',3),rep('ラティアスex',2),rep('リーリエのピッピex',2),rep('オーガポンex（みどりのめん）',2),
- rep('ファイアローex',1),rep('オーガポンex（いどのめん）',1),rep('コライドンex',1),rep('タケルライコex',1),rep('キチキギスex',1),
- rep('パオジアン',1),rep('カプ・コケコex',1),rep('テツノイサハex',1),
- rep('アカマツ',4),rep('シアノ',2),rep('ボスの指令',2),rep('暗号マニアの解読',1),
- rep('ハイパーボール',4),rep('エネルギーつけかえ',4),rep('夜のタンカ',2),rep('ガラスのラッパ',1),rep('スペシャルレッドカード',1),rep('アンフェアスタンプ',1),rep('ゼロの大空洞',3),
- repE('基本草エネルギー',6),repE('基本超エネルギー',3),repE('基本闘エネルギー',2),repE('基本雷エネルギー',2),repE('基本水エネルギー',1));
-var PALAFIN_DECK=[].concat(
- rep('ナミイルカ',4),rep('イルカマン（変化）',3),rep('イルカマン',1),rep('イルカマンex',3),rep('ノコッチ',3),rep('ノココッチ',3),rep('キチキギスex',1),rep('スボミー',1),
- rep('ポケパッド',4),rep('なかよしポフィン',4),rep('ハイパーボール',3),rep('ポケモンいれかえ',4),rep('グレートキャッチャーネット',1),rep('アンフェアスタンプ',1),rep('ふうせん',3),
- rep('リーリエの決心',4),rep('トウコ',3),rep('ハイダイ',2),rep('なみのりビーチ',3),repE('基本水エネルギー',8),repE('バブル水エネルギー',1));
-var DRAPA_DECK=[].concat(
- rep('ドラメシヤ',4),rep('ドロンチ',4),rep('ドラパルトex',3),rep('スボミー',2),rep('ニャースex',1),rep('キチキギスex',1),rep('マシマシラ',2),rep('ファイヤー',1),rep('ラティアスex',1),rep('モモワロウ',1),
- rep('リーリエの決心',4),rep('ボスの指令',3),rep('ジャッジマン',1),rep('メイのはげまし',1),
- rep('ハイパーボール',3),rep('なかよしポフィン',4),rep('クラッシュハンマー',4),rep('エネルギーつけかえ',2),rep('夜のタンカ',3),rep('ポケパッド',2),rep('カウンターキャッチャー',2),rep('アンフェアスタンプ',1),rep('ロケット団の監視塔',1),rep('危ない廃墟',1),
- repE('基本炎エネルギー',3),repE('基本超エネルギー',3),repE('基本悪エネルギー',2));
+/* 組み込みデッキは廃止（2026-12-12）。新規ユーザーはデッキ0件から始める。
+   カード定義はカタログ（catalog-snapshot.js / catalog-engine.js）が保持する。 */
 function cardKind(card){
  if(card.kind==='pokemon')return 'pokemon'; if(card.kind==='energy')return 'energy';
  if(/スタジアム|大空洞|ビーチ/.test(card.name))return 'stadium';
@@ -1537,7 +1520,7 @@ document.getElementById('cardDetailDlg').addEventListener('click',function(e){ i
 
 /* ================= STATE & SCREENS (Phase1) ================= */
 var mode='solo';
-var battleCtx={mode:'solo',myDeckId:'basicbox',myVer:1,oppDeckId:'palafin',oppVer:1};
+var battleCtx={mode:'solo',myDeckId:'',myVer:1,oppDeckId:'',oppVer:1};
 var S=null;
 var selHand=-1, attachMode=false, logFilter='all', logLines=[], actionNo=0;
 var boardSel=null;
@@ -1545,7 +1528,7 @@ var __autoTrainerSide=null; /* 自動実行中のトレーナーズ使用者（a
 var lastPhaseShown=null, turnBannerTimer=null, turnBannerHideTimer=null;
 var undoStack=[], cpuSeq=0, lastCpuAction='', cpuTimer=null;
 function stopCpuTimer(){ cpuSeq++; if(cpuTimer){clearTimeout(cpuTimer);cpuTimer=null;} }
-var currentDeckId='basicbox', currentVer=1;
+var currentDeckId='', currentVer=1;
 
 /* ===== 対戦画面の動的フィット =====
    実測した可視領域（visualViewport＝iPhone Safariのアドレスバー込み）から、
@@ -1642,7 +1625,7 @@ function expandCounts(counts){
 }
 function buildCatalog(){
   var seen={},list=[];
-  [MY_DECK,PALAFIN_DECK,DRAPA_DECK].forEach(function(d){ d.forEach(function(c){ if(!seen[c.name]){seen[c.name]=1;list.push({name:c.name,kind:c.kind});} }); });
+  /* カード定義本体はカタログ接続（catalog-engine.js）が CATALOG へ追加する */
   ['基本草エネルギー','基本超エネルギー','基本闘エネルギー','基本雷エネルギー','基本水エネルギー','基本炎エネルギー','基本悪エネルギー','基本鋼エネルギー'].forEach(function(n){ if(!seen[n]){seen[n]=1;list.push({name:n,kind:'energy'});} });
   return list;
 }
@@ -1660,20 +1643,19 @@ function validateCounts(counts){
   if(aceTotal>1)errors.push('ACE SPECはデッキ全体で1枚までです（現在 '+aceTotal+' 枚）');
   return {total:total,errors:errors,ok:errors.length===0};
 }
-function seedStore(){
-  return {
-    decks:[
-      {id:'basicbox',name:'Basic Box（採用リスト）',note:'2026-12-03 更新リスト。ミライドンex枠はカプ・コケコex、ACE SPECはアンフェアスタンプ。',versions:[{ver:1,memo:'採用リストとして登録',createdAt:'2026-12-03',cards:toCounts(MY_DECK)}]},
-      {id:'palafin',name:'イルカマンex',note:'知人のリスト（約57枚の共有情報）をもとに推定で補完した練習用デッキです。',estimated:true,versions:[{ver:1,memo:'練習用・推定補完として登録',createdAt:'2026-12-03',cards:toCounts(PALAFIN_DECK)}]},
-      {id:'dragapult',name:'ドラパルトex（炎型）',note:'2026-12-01 採用の炎型ドラパルト。',versions:[{ver:1,memo:'採用リストとして登録',createdAt:'2026-12-01',cards:toCounts(DRAPA_DECK)}]}
-    ],
-    practice:{basicbox:{oppDeckId:'palafin',oppVer:1}},
-    records:[]
-  };
+function emptyStore(){
+  return {decks:[],practice:{},records:[]};
 }
 var store;
-try{ var raw=localStorage.getItem(LS_KEY); store=raw?JSON.parse(raw):seedStore(); if(!store.decks||!store.decks.length)store=seedStore(); }
-catch(e){ store=seedStore(); }
+try{
+  var raw=localStorage.getItem(LS_KEY);
+  store=raw?JSON.parse(raw):emptyStore();
+  if(!store||typeof store!=='object')store=emptyStore();
+  if(!Array.isArray(store.decks))store.decks=[];
+  if(!store.practice||typeof store.practice!=='object')store.practice={};
+  if(!Array.isArray(store.records))store.records=[];
+  /* デッキ0件でも組み込みデッキは再投入しない（既存ユーザーの保存済みデッキはそのまま残る） */
+}catch(e){ store=emptyStore(); }
 /* 保存済みデッキ内の旧名（スイッチ）を公式名へ正規化する（同名が並ぶ場合は合算） */
 (function normalizeStoreCardNames(){
  (store.decks||[]).forEach(function(d){ (d.versions||[]).forEach(function(v){
@@ -1750,6 +1732,14 @@ function saveMatchRecord(winner,finished){
 /* ---------- TOP: deck list ---------- */
 function renderDeckList(){
   var el=document.getElementById('deckList'); if(!el)return;
+  if(!store.decks.length){
+    el.innerHTML='<div class="dcard" style="cursor:default"><h3>デッキがまだありません</h3>'
+      +'<p style="color:var(--muted);font-size:13px;margin:8px 0 12px">「新規作成」から最初のデッキを作ってください。ログインすると、作成したデッキがクラウドにも同期されます。</p>'
+      +'<button type="button" class="btn gold" id="btnNewDeckEmpty" style="min-height:44px">＋ 新規作成</button></div>';
+    var nb=document.getElementById('btnNewDeckEmpty');
+    if(nb)nb.addEventListener('click',function(){ openEditor(null); });
+    return;
+  }
   el.innerHTML=store.decks.map(function(d){
     var lv=latestVer(d); var st=winStats(d.id,lv);
     var winTxt=st.total?('CPU戦 '+st.wins+'勝／'+st.total+'戦、'+st.pct+'%'):('CPU戦 0勝／0戦');
@@ -1868,7 +1858,8 @@ function copyPlainText(txt,okMsg){
 /* ---------- Battle start ---------- */
 function startSolo(){
   var pr=store.practice[currentDeckId];
-  var oppId=pr?pr.oppDeckId:(currentDeckId==='palafin'?'basicbox':'palafin');
+  var other=store.decks.find(function(x){return x.id!==currentDeckId});
+  var oppId=pr?pr.oppDeckId:(other?other.id:currentDeckId);
   var oppVer=pr?pr.oppVer:latestVer(getDeck(oppId));
   battleCtx={mode:'solo',myDeckId:currentDeckId,myVer:currentVer,oppDeckId:oppId,oppVer:oppVer};
   mode='solo'; newGame();
@@ -1889,8 +1880,13 @@ function openEditor(deckId,ver){
   document.getElementById('editMemo').value='';
   editing.counts=deckId?countsToMap(getVersionCards(deckId,ver||latestVer(getDeck(deckId)))):{};
   document.getElementById('editorTitle').textContent=deckId?('編集：'+getDeck(deckId).name+'（保存すると ver.'+(latestVer(getDeck(deckId))+1)+' になります）'):'デッキを新規作成（保存すると ver.1）';
-  fillDeckSelect(document.getElementById('copyDeckSel'),store.decks[0].id);
-  fillVerSelect(document.getElementById('copyVerSel'),store.decks[0].id,latestVer(store.decks[0]));
+  if(store.decks.length){
+    fillDeckSelect(document.getElementById('copyDeckSel'),store.decks[0].id);
+    fillVerSelect(document.getElementById('copyVerSel'),store.decks[0].id,latestVer(store.decks[0]));
+  }else{
+    document.getElementById('copyDeckSel').innerHTML='<option value="">コピー元デッキがありません</option>';
+    document.getElementById('copyVerSel').innerHTML='';
+  }
   renderEditor(); renderSearch('');
   showScreen('screenEditor');
 }
@@ -1983,6 +1979,7 @@ function newGame(){
  var keepSeries=!!(seriesCtx&&seriesCtx.preserveSeries);
  var myCards = expandCounts(getVersionCards(battleCtx.myDeckId,battleCtx.myVer));
  var oppCards = expandCounts(getVersionCards(battleCtx.oppDeckId,battleCtx.oppVer));
+ if(!myCards.length||!oppCards.length){ toast('対戦に使うデッキがありません。先にデッキを作成してください'); return; }
  var seed=(Date.now()%900000000)+Math.floor(Math.random()*99999)+11;
  var matchId='m'+Date.now()+'-'+Math.floor(Math.random()*100000);
  S={turn:1,phase:'対戦準備',over:false,stadium:null,started:false,turnActions:{attacked:false,drawn:false,retreated:false},otsukaiUsed:false,recordSaved:false,
@@ -1994,7 +1991,7 @@ function newGame(){
    rngSeed:seed,rngState:seed,
    setup:{step:'coin',coinWinner:null,chooser:null,mulliganYou:0,mulliganCpu:0,extraYou:0,extraCpu:0,mullStage:null,pendingCpuHand:null,placingSide:null,youPlaced:false,cpuPlaced:false}};
  seedRng(seed); /* 山札シャッフルも含め、この対戦の乱数はすべてシード系列で進める */
- S.you=newSide(myCards.length?myCards:MY_DECK); S.cpu=newSide(oppCards.length?oppCards:PALAFIN_DECK);
+ S.you=newSide(myCards); S.cpu=newSide(oppCards);
  if(keepSeries){ addLog('sys','タイブレーク開始（親マッチ '+seriesCtx.parentMatchId+'）— 準備を最初からやり直します。サイドは6枚ずつ、盤面・手札は引き継ぎません'); }
  else { logLines=[];actionNo=0;boardSnapshots=[]; }
  selHand=-1;attachMode=false;boardSel=null;closeCmdSheet();
@@ -4138,7 +4135,8 @@ document.getElementById('btnPlaySolo').addEventListener('click',function(){ curr
 document.getElementById('btnPlayCpu').addEventListener('click',function(){
   currentVer=parseInt(document.getElementById('playVerSel').value,10)||currentVer;
   document.getElementById('cpuSelectInfo').textContent='自分：'+deckName(currentDeckId)+' ver.'+currentVer;
-  var defOpp=currentDeckId==='palafin'?'basicbox':'palafin';
+  var otherDeck=store.decks.find(function(x){return x.id!==currentDeckId});
+  var defOpp=otherDeck?otherDeck.id:currentDeckId;
   fillDeckSelect(document.getElementById('cpuOppDeckSel'),defOpp);
   fillVerSelect(document.getElementById('cpuOppVerSel'),defOpp,latestVer(getDeck(defOpp)));
   showScreen('screenCpuSelect');
