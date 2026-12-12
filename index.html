@@ -696,6 +696,38 @@
   .cd-body h4{margin:10px 0 3px;font-size:13px;color:var(--muted)}
   .cd-body p{margin:2px 0}
   .cd-state{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-weight:700}
+
+  /* ---------- v17: 動的フィット（スマホ／タブレット横）＋デッキ3カラム（2026-12-12 実機指摘） ----------
+     盤面タイル幅 --tile-w と手札高 --hand-h は fitBattle() が実測（visualViewport含む）から
+     設定する。CSS側の式はJS実行前のフォールバック。dvh固定係数式はタブレット横で
+     タイルが極小になるため使わない。 */
+  #screenBattle{height:100dvh;max-height:100dvh}
+  body.in-battle{height:100dvh;position:fixed;inset:0;width:100%}
+  #screenBattle .handzone{height:var(--hand-h,150px)}
+  #screenBattle .cpuact{height:38px;min-height:38px}
+  #screenBattle .stadium{height:24px}
+  @media (min-width:900px){#screenBattle .board{padding:12px 20px}}
+  #screenBattle .battlebar{flex:none;flex-wrap:nowrap}
+  #screenBattle .battlebar .pill{overflow:hidden;text-overflow:ellipsis}
+  @media (max-width:640px){
+    #screenBattle{padding:4px 6px calc(4px + env(safe-area-inset-bottom))}
+    #screenBattle .board{padding:8px}
+    #screenBattle .cpuact{height:38px;min-height:38px;font-size:13px}
+    #screenBattle .stadium{height:20px;font-size:11px}
+    .battlebar .btn.small{padding:5px 9px;font-size:13px}
+  }
+  /* デッキ詳細・編集・検索: カード画像3カラム＋枚数（編集は − 枚数 ＋） */
+  .deckgrid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 12px;margin-top:10px}
+  .deckcell{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .deckcell .cardface{border:2.5px solid #d6d3c8;box-shadow:0 3px 9px rgba(20,40,25,.12)}
+  .deckcell .cellname{font-size:12px;font-weight:800;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .deckcell .cellcount{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:900;font-size:16px;min-height:38px}
+  .deckcell .cellcount .cntbtn{width:38px;height:38px;min-height:38px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-size:19px;font-weight:900;cursor:pointer;line-height:1;padding:0}
+  .deckcell .cellcount .cntbtn:active{background:var(--panel2)}
+  .deckcell .cellcount .cntbtn:disabled{opacity:.35;cursor:not-allowed}
+  .deckcell .cellbadge{text-align:center}
+  .searchres{display:block;max-height:560px;overflow:auto}
+  @media (max-width:640px){.deckgrid3{gap:10px 8px}.deckcell .cellname{font-size:11px}}
 </style>
 </head>
 <body>
@@ -762,7 +794,7 @@
       </div>
       <p class="hint" style="display:block">編集して保存すると新しいバージョンになります（上書きされません）。</p>
       <h3 style="margin-top:16px">デッキ内容（選択中バージョン）</h3>
-      <ul id="deckDetailList" style="margin:0;padding-left:0;list-style:none;font-size:13.5px"></ul>
+      <div id="deckDetailList" class="deckgrid3"></div><p id="deckDetailTotal" style="font-weight:800;margin:10px 0 0"></p>
     </div>
     <div>
       <div class="panelbox" style="margin-bottom:12px">
@@ -1400,12 +1432,51 @@ var selHand=-1, attachMode=false, logFilter='all', logLines=[], actionNo=0;
 var boardSel=null;
 var __autoTrainerSide=null; /* 自動実行中のトレーナーズ使用者（applyTrainer の自動分岐判定用） */
 var lastPhaseShown=null, turnBannerTimer=null, turnBannerHideTimer=null;
-var undoStack=[], cpuSeq=0, lastCpuAction='';
+var undoStack=[], cpuSeq=0, lastCpuAction='', cpuTimer=null;
+function stopCpuTimer(){ cpuSeq++; if(cpuTimer){clearTimeout(cpuTimer);cpuTimer=null;} }
 var currentDeckId='basicbox', currentVer=1;
+
+/* ===== 対戦画面の動的フィット =====
+   実測した可視領域（visualViewport＝iPhone Safariのアドレスバー込み）から、
+   手札高 --hand-h と盤面タイル幅 --tile-w を決める。盤面全体（両サイド＋
+   スタジアム＋相手行動バー＋手札）がスクロールなしで収まる最大のタイル幅にする。
+   寸法の内訳: 1サイド = バトル場行(tile-h+状態帯) + gap + ベンチ行(btile-h+状態帯)。
+   tile-h=tw*88/63, btile-h=tw*0.78*88/63 なので両サイド合計 = tw*4.973 + 固定分。 */
+function fitBattle(){
+ var scr=document.getElementById('screenBattle');
+ if(!scr||scr.classList.contains('hidden'))return;
+ var vv=window.visualViewport;
+ var vw=vv?vv.width:window.innerWidth, vh=vv?vv.height:window.innerHeight;
+ var wide=vw>=900;
+ var handH=wide?Math.max(128,Math.min(152,vh*0.19)):Math.max(112,Math.min(150,vh*0.175));
+ var stateH=vh<980?18:22, stateHB=vh<980?16:20;
+ var bar=scr.querySelector('.battlebar');
+ var barH=bar?bar.offsetHeight:44;
+ var scrPad=wide?12:8;
+ var boardPad=wide?24:(vw<=640?16:24);
+ var cpuactH=38, stadiumH=vw<=640?20:24;
+ var setup=document.getElementById('setupPanel');
+ var setupH=(setup&&!setup.classList.contains('hidden'))?setup.offsetHeight+10:0;
+ var fixed=2*(stateH+2+6+stateHB+2)+stadiumH+4+cpuactH+8+handH+8+boardPad+setupH;
+ var availH=vh-barH-scrPad-fixed;
+ var twH=availH/4.973;
+ var boardW=Math.min(vw,1180)-16;
+ var innerW=boardW-(wide?40:(vw<=640?16:24));
+ var twW=Math.min((innerW-24)/3.9,(innerW-16)/2.36);
+ var tw=Math.max(38,Math.min(twH,twW,wide?168:104));
+ document.documentElement.style.setProperty('--hand-h',Math.round(handH)+'px');
+ document.documentElement.style.setProperty('--state-h',stateH+'px');
+ document.documentElement.style.setProperty('--state-h-b',stateHB+'px');
+ document.documentElement.style.setProperty('--tile-w',tw.toFixed(1)+'px');
+}
+window.addEventListener('resize',fitBattle);
+window.addEventListener('orientationchange',function(){ setTimeout(fitBattle,60); });
+if(window.visualViewport)window.visualViewport.addEventListener('resize',fitBattle);
 function showScreen(id){
  ['screenHome','screenDeck','screenCpuSelect','screenEditor','screenBattle','screenHistory'].forEach(function(x){var el=document.getElementById(x); if(el)el.classList.toggle('hidden',x!==id)});
  document.body.classList.toggle('in-battle',id==='screenBattle');
  window.scrollTo(0,0);
+ if(id==='screenBattle')requestAnimationFrame(fitBattle);
 }
 /* Group a list of card names into tiles (same-name cards combined as ×N).
    Used for every public hand reveal (mulligan etc.) instead of prose lists. */
@@ -1596,8 +1667,13 @@ function renderDeckDetail(){
   document.getElementById('deckDetailWin').textContent='ver.'+currentVer+' CPU戦：'+(stAll.total?(stAll.wins+'勝／'+stAll.total+'戦、'+stAll.pct+'%'):'0勝／0戦');
   fillVerSelect(document.getElementById('playVerSel'),currentDeckId,currentVer);
   var v=getVersionObj(currentDeckId,currentVer);
-  document.getElementById('deckDetailList').innerHTML=v.cards.map(function(c){return '<li style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0;border-bottom:1px dashed var(--line)"><span style="display:flex;align-items:center;gap:8px">'+cardThumbHTML(c.name)+esc(c.name)+(isAceSpecName(c.name)?' <span class="badge warnb">ACE SPEC</span>':'')+(isBasicEnergyName(c.name)?' <span class="badge">基本エネルギー</span>':'')+'</span><b>×'+c.count+'</b></li>'}).join('')
-    +'<li style="padding-top:6px;font-weight:800">合計 '+v.cards.reduce(function(a,c){return a+c.count},0)+' 枚</li>';
+  document.getElementById('deckDetailList').innerHTML=v.cards.map(function(c){
+    return '<div class="deckcell" data-card-name="'+escAttr(c.name)+'">'+cardFaceHTML(c.name)
+      +'<div class="cellname">'+esc(c.name)+'</div>'
+      +((isAceSpecName(c.name)||isBasicEnergyName(c.name))?'<div class="cellbadge"><span class="badge'+(isAceSpecName(c.name)?' warnb':'')+'">'+(isAceSpecName(c.name)?'ACE SPEC':'基本エネルギー')+'</span></div>':'')
+      +'<div class="cellcount">×'+c.count+'</div></div>';
+  }).join('');
+  document.getElementById('deckDetailTotal').textContent='合計 '+v.cards.reduce(function(a,c){return a+c.count},0)+' 枚';
   /* practice */
   var pr=store.practice[currentDeckId]||{oppDeckId: store.decks.find(function(x){return x.id!==currentDeckId})?store.decks.find(function(x){return x.id!==currentDeckId}).id:currentDeckId, oppVer:1};
   fillDeckSelect(document.getElementById('practiceDeckSel'),pr.oppDeckId);
@@ -1705,19 +1781,25 @@ function renderEditor(){
   var box=document.getElementById('editValid');
   box.innerHTML='<div class="validbox '+(v.ok?'ok':'ng')+'">'+(v.ok?'✓ 保存できます：60枚／たねあり／ACE SPEC 1枚まで／同名4枚まで（基本エネルギー除く）':'保存できません：<ul>'+v.errors.map(function(e){return '<li>'+esc(e)+'</li>'}).join('')+'</ul>')+'</div>';
   document.getElementById('btnSaveDeck').disabled=!v.ok;
-  document.getElementById('editList').innerHTML=counts.length?counts.map(function(c){
-    return '<div class="editrow">'+cardThumbHTML(c.name)+'<span class="nm">'+esc(c.name)+(isAceSpecName(c.name)?' <span class="badge warnb">ACE SPEC</span>':'')+'</span><button class="btn small" data-dec="'+esc(c.name)+'" type="button">−</button><b>×'+c.count+'</b><button class="btn small" data-inc="'+esc(c.name)+'" type="button">＋</button><button class="btn small danger" data-del="'+esc(c.name)+'" type="button">削除</button></div>';
-  }).join(''):'<p style="color:var(--muted)">まだカードがありません。上のタブから追加してください。</p>';
+  document.getElementById('editList').innerHTML=counts.length?'<div class="deckgrid3">'+counts.map(function(c){
+    return '<div class="deckcell" data-card-name="'+escAttr(c.name)+'">'+cardFaceHTML(c.name)
+      +'<div class="cellname">'+esc(c.name)+(isAceSpecName(c.name)?'（ACE SPEC）':'')+'</div>'
+      +'<div class="cellcount"><button class="cntbtn" data-dec="'+escAttr(c.name)+'" type="button" aria-label="1枚減らす">−</button><span>'+c.count+'</span><button class="cntbtn" data-inc="'+escAttr(c.name)+'" type="button" aria-label="1枚増やす">＋</button></div></div>';
+  }).join('')+'</div>':'<p style="color:var(--muted)">まだカードがありません。上のタブから追加してください。</p>';
   document.querySelectorAll('[data-inc]').forEach(function(b){b.addEventListener('click',function(){var n=b.getAttribute('data-inc');editing.counts[n]=(editing.counts[n]||0)+1;renderEditor();});});
   document.querySelectorAll('[data-dec]').forEach(function(b){b.addEventListener('click',function(){var n=b.getAttribute('data-dec');editing.counts[n]=Math.max(0,(editing.counts[n]||0)-1);renderEditor();});});
   document.querySelectorAll('[data-del]').forEach(function(b){b.addEventListener('click',function(){delete editing.counts[b.getAttribute('data-del')];renderEditor();});});
 }
 function renderSearch(q){
   var res=CATALOG.filter(function(c){return !q||c.name.indexOf(q)>=0}).slice(0,40);
-  document.getElementById('searchRes').innerHTML=res.map(function(c){
-    return '<div class="editrow">'+cardThumbHTML(c.name)+'<span class="nm">'+esc(c.name)+' <span style="color:var(--muted);font-size:12px">'+(c.kind==='pokemon'?(isBasicPokemon(c.name)?'たね':'進化'):c.kind==='energy'?'エネルギー':'トレーナーズ')+(isAceSpecName(c.name)?'／ACE SPEC':'')+'</span></span><span style="font-size:13px">現在 ×'+(editing.counts[c.name]||0)+'</span><button class="btn small primary" data-add="'+esc(c.name)+'" type="button">追加 ＋1</button></div>';
-  }).join('')||'<p style="color:var(--muted)">内蔵カードデータに見つかりませんでした。</p>';
+  document.getElementById('searchRes').innerHTML=res.length?'<div class="deckgrid3">'+res.map(function(c){
+    var cur=editing.counts[c.name]||0;
+    return '<div class="deckcell" data-card-name="'+escAttr(c.name)+'">'+cardFaceHTML(c.name)
+      +'<div class="cellname">'+esc(c.name)+'</div>'
+      +'<div class="cellcount"><button class="cntbtn" data-sdec="'+escAttr(c.name)+'" type="button" aria-label="1枚減らす"'+(cur?'':' disabled')+'>−</button><span>'+cur+'</span><button class="cntbtn" data-add="'+escAttr(c.name)+'" type="button" aria-label="1枚増やす">＋</button></div></div>';
+  }).join('')+'</div>':'<p style="color:var(--muted)">内蔵カードデータに見つかりませんでした。</p>';
   document.querySelectorAll('[data-add]').forEach(function(b){b.addEventListener('click',function(){var n=b.getAttribute('data-add');editing.counts[n]=(editing.counts[n]||0)+1;renderEditor();renderSearch(document.getElementById('cardSearch').value.trim());});});
+  document.querySelectorAll('[data-sdec]').forEach(function(b){b.addEventListener('click',function(){var n=b.getAttribute('data-sdec');editing.counts[n]=Math.max(0,(editing.counts[n]||0)-1);renderEditor();renderSearch(document.getElementById('cardSearch').value.trim());});});
 }
 function parseTextList(txt){
   var added=0,warns=[];
@@ -1797,7 +1879,7 @@ function newGame(){
  else { logLines=[];actionNo=0;boardSnapshots=[]; }
  selHand=-1;attachMode=false;boardSel=null;closeCmdSheet();
  lastPhaseShown=null; var tb0=document.getElementById('turnBanner'); if(tb0){tb0.classList.add('hidden');tb0.classList.remove('show')}
- undoStack=[];cpuSeq++;lastCpuAction='';
+ undoStack=[];stopCpuTimer();lastCpuAction='';
  document.getElementById('winnerBox').classList.remove('show');
  document.getElementById('modePill').textContent=(mode==='cpu'?'CPU対戦':'1人回し')+' ｜ '+deckName(battleCtx.myDeckId)+' ver.'+battleCtx.myVer+' vs '+deckName(battleCtx.oppDeckId)+' ver.'+battleCtx.oppVer;
  var myEl=document.getElementById('menuYou'); if(myEl)myEl.textContent='あなた（YOU）：'+deckName(battleCtx.myDeckId)+' ver.'+battleCtx.myVer;
@@ -2102,7 +2184,7 @@ function inferVisibility(kind,text){
 }
 function addLog(kind,text,vis){
  actionNo++; logLines.push({n:actionNo,turn:S?S.turn:1,kind:kind,text:text,visibility:vis||inferVisibility(kind,text),matchId:S?S.matchId:null,phase:S?S.matchPhase:null});
- if((kind==='cpu'||kind==='attack')&&/^相手/.test(text))lastCpuAction=text;
+ if(mode==='cpu'&&kind!=='draw'&&/^相手/.test(text))lastCpuAction=text;
  renderLog(); updateCpuAct();
 }
 function eventVisibleToViewer(l){
@@ -2126,7 +2208,7 @@ function pushUndo(){
 function doUndo(){
  if(!S||!undoStack.length){toast('戻せる手がありません');return}
  var snap; try{ snap=JSON.parse(undoStack.pop()); }catch(e){ return; }
- cpuSeq++; /* 進行中のCPUステップ連鎖を止める */
+ stopCpuTimer(); /* 進行中のCPUステップ連鎖を止める */
  for(var i=snap.logLen;i<logLines.length;i++){ if(logLines[i])logLines[i].cancelled=true; }
  S=snap.S;
  lastPhaseShown=S.phase; /* 巻き戻しではターンバナーを出さない */
@@ -3605,7 +3687,9 @@ function cpuRunTurn(playerKey,opts){
  lastCpuAction='CPUが考えています…';
  renderAll();
  var stage='draw', actions=0, blocked={};
- var delay=opts.delay!=null?opts.delay:(mode==='cpu'?420:300);
+ /* CPU対戦は1手1秒で進め、直近の行動表示（cpuActBar）で追えるようにする。
+    1人回しの自動進行と自己対戦（delay明示）には遅延を入れない。 */
+ var delay=opts.delay!=null?opts.delay:(mode==='cpu'&&playerKey==='cpu'?1000:0);
  function finish(){
    if(S.over){renderAll();return}
    pushUndo();
@@ -3634,8 +3718,8 @@ function cpuRunTurn(playerKey,opts){
  }
  function tick(){
    if(mySeq!==cpuSeq)return; /* 「1手戻す」で取り消されたら残りは実行しない */
-   if(S.over){renderAll();return}
-   if(S.pending){ setTimeout(tick,500); return; } /* 人間の選択待ちが終わるまで待つ */
+   if(S.over){cpuTimer=null;renderAll();return}
+   if(S.pending){ cpuTimer=setTimeout(tick,300); return; } /* 人間の選択待ちが終わるまで待つ */
    if(stage==='draw'){
      stage='act';
      pushUndo();
@@ -3647,7 +3731,7 @@ function cpuRunTurn(playerKey,opts){
        drawCards(side,who,1,'ターン開始');
      }
      if(!opts.firstTurn)addLog(playerKey,who+' ターン'+S.turn+' 開始');
-     renderAll(); setTimeout(tick,delay); return;
+     renderAll(); cpuTimer=setTimeout(tick,delay); return;
    }
    if(stage==='finish'){ finish(); return; }
    var attempts=0;
@@ -3665,7 +3749,7 @@ function cpuRunTurn(playerKey,opts){
      break;
    }
    if(actions>80)stage='finish'; /* 安全上限: 番が終わらない事態を防ぐ */
-   renderAll(); setTimeout(tick,delay);
+   renderAll(); cpuTimer=setTimeout(tick,delay);
  }
  tick();
 }
