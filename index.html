@@ -639,7 +639,6 @@
   #screenBattle .poke.legal,#screenBattle .poke.targetable,#screenBattle .poke.boardsel,#screenBattle .poke.selected{outline:none}
   .pokestate{height:var(--state-h);flex:none;display:flex;align-items:center;gap:4px;overflow:hidden;background:rgba(0,0,0,.38);border-radius:7px;padding:1px 5px;color:#fff;font-size:9.5px;font-weight:800;white-space:nowrap}
   .pokestate .hpstate{color:#fecaca;flex:none}
-  .pokestate .dmgstate{background:#dc2626;color:#fff;border-radius:999px;padding:0 6px;flex:none}
   .pokestate .energies{display:flex;gap:2px;flex:none;min-height:0}
   .pokestate .en{width:14px;height:14px;font-size:8px;border-width:1px}
   .pokestate .stbadge{background:#47524a;color:#fff;border-radius:999px;padding:0 6px;overflow:hidden;text-overflow:ellipsis}
@@ -843,6 +842,550 @@
   @media (max-width:640px){
     .my-controls{height:calc(36px*2 + 6px)}
     .my-controls .btn{min-height:36px;height:36px;padding:5px 1px}
+  }
+
+  /* ---------- v22: スマホUIリバランス（2026-12-13、ポケバディ参考） ----------
+     1) サイドは6枚並べず、重ねた山＋枚数バッジで表示する。補助カラムを細く
+        （0.68→0.56）し、その分バトル場・ベンチを大きくする。
+     2) ベンチ比率 0.78→0.80（スマホのみ。PC／タブレット横は従来どおり）。
+     3) 「番を終える」「1手戻す」は補助カラム幅に縛らず広げ、文字を大きくする。
+        高さは fitBattle() が offsetHeight で読むため寸法計算に自動反映される。 */
+  :root{--btile-w:calc(var(--tile-w)*0.80);--sidecol-w:calc(var(--tile-w)*0.56)}
+  @media (min-width:900px){:root{--btile-w:calc(var(--tile-w)*0.78);--sidecol-w:calc(var(--tile-w)*0.68)}}
+  #screenBattle .bench{--bench-gap:4px}
+  @media (min-width:900px){#screenBattle .bench{--bench-gap:9px}}
+  .field-top .prizes{display:block;height:100%}
+  .prizepile{position:relative;width:calc(100% - 6px);aspect-ratio:63/88;margin:6px 0 0 0}
+  .prize-layer{position:absolute;inset:0;border-radius:8px;overflow:hidden;border:1.5px solid #ffffff55;box-shadow:0 3px 8px rgba(0,0,0,.35);background:#1e3a5f}
+  .prize-layer img.cardback{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .prizepile.empty .prize-layer{display:none}
+  .prizecount{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:3px;
+    background:rgba(0,0,0,.72);color:#fff;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:800;white-space:nowrap}
+  .prizecount b{font-size:15px;color:#fde68a}
+  .my-controls{width:min(240px,52vw);height:calc(40px*2 + 6px)}
+  .my-controls .btn{min-height:40px;height:40px;padding:6px 8px;font-size:15px;font-weight:800}
+  @media (max-width:640px){
+    .my-controls{width:min(220px,54vw);height:calc(44px*2 + 6px)}
+    .my-controls .btn{min-height:44px;height:44px;font-size:15px}
+    .prizecount{font-size:10.5px;padding:2px 8px}
+    .prizecount b{font-size:14px}
+  }
+
+  /* ---------- v23: スマホUIリバランス第2弾（2026-12-13、ポケバディ参考・モダン調） ----------
+     1) 盤面は白基調。相手側は白、自分側は淡青で色分けし、角丸パネルにする。
+     2) 手札は黒い帯（相手手札は裏面矩形＋枚数、自分手札は画像横並び＋枚数）。
+     3) 状態帯は黒帯＋HPバー＋数値。エネルギーはアイコン表示（従来どおり）。
+     4) 特性が使える自分のポケモンは緑枠（カード外周の枠。カード面への重ね表示ではない）。
+     5) 条件を満たしていない手札カードは暗く表示する（タップ時の理由表示は従来どおり）。
+     直近ログの常時表示は入れない（従来仕様「対戦中は途中経過ログを表示しない」を維持）。
+     寸法は fitBattle() の固定分に相手手札帯・パネル余白を加えて再計算する。 */
+  #screenBattle{background:#f4f6f9;color:#1f2937}
+  #screenBattle .battlebar .pill.turn{background:#fff;border:1px solid #e5e7eb;color:#374151}
+  #screenBattle #btnMenu{background:#fff;border:1px solid #e5e7eb;color:#374151;border-radius:999px}
+  #screenBattle .board{background:#fff;border:1px solid #e5e7eb;border-radius:20px;color:#1f2937;box-shadow:0 8px 24px rgba(15,23,42,.06)}
+  #screenBattle .sidefield{border-radius:16px;padding:3px}
+  #oppField{background:#ffffff;border:1px solid #e5e7eb}
+  #myField{background:linear-gradient(180deg,#eef4ff,#dbeafe);border:1px solid #bfdbfe}
+  #screenBattle .slot-empty{border-color:#cbd5e1;color:#94a3b8;background:rgba(255,255,255,.55)}
+  .stadium-empty{background:#1e293b;color:#e2e8f0;border-color:#475569}
+  .trashbox{background:rgba(255,255,255,.75);color:#334155;border-color:#cbd5e1}
+  .field-top .deckbox{border-color:#cbd5e1}
+  .prize-layer{border-color:#cbd5e1}
+  /* 相手手札の黒帯：裏面の小さい矩形＋枚数 */
+  .opphand{position:static;flex:none;display:flex;align-items:center;gap:8px;width:100%;height:26px;
+    background:#111827;color:#fff;border-radius:10px;padding:3px 10px;font-size:11px;font-weight:800}
+  .opphand .oppbacks{display:flex;gap:3px;margin:0 auto}
+  .opphand .oppback{width:13px;height:18px;border-radius:3px;background:linear-gradient(160deg,#b91c1c,#7f1d1d);border:1px solid #fca5a5;flex:none}
+  /* PC／タブレット横は寸法を変えないため、相手手札は従来のチップ表示に戻す */
+  @media (min-width:900px){
+    .opphand{position:absolute;top:0;right:2px;width:auto;height:auto;background:rgba(17,24,39,.85);border-radius:999px;padding:2px 10px}
+    .opphand .oppbacks{display:none}
+    #screenBattle .sidefield{padding:0}
+  }
+  #screenBattle .cpuact{height:26px;min-height:26px;font-size:12.5px;padding:2px 10px}
+  .opphand b{font-size:14px}
+  /* 自分手札の黒帯 */
+  #screenBattle .handzone{background:#111827;color:#fff;border:none;border-radius:16px;box-shadow:0 8px 24px rgba(15,23,42,.18)}
+  #screenBattle .handzone h2{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#d1d5db;margin:0}
+  #handCountLabel{color:#fff!important;font-size:15px!important;font-weight:900}
+  #screenBattle #hand p{color:#d1d5db!important}
+  /* 状態帯：黒帯＋HPバー */
+  #screenBattle .poke{gap:0}
+  #screenBattle .poke .cardface{border-radius:8px 8px 0 0;border-color:#e5e7eb;box-shadow:0 4px 12px rgba(15,23,42,.14)}
+  .pokestate{background:#111827;border-radius:0 0 8px 8px;padding:1px 6px}
+  .pokestate .hpstate{color:#fff}
+  .pokestate .hpbar{flex:1 1 auto;min-width:16px;height:5px;background:#374151;border-radius:999px;overflow:hidden}
+  .pokestate .hpbar i{display:block;height:100%;background:#22c55e;border-radius:999px}
+  .pokestate .hpbar.low i{background:#f59e0b}
+  .pokestate .hpbar.crit i{background:#ef4444}
+  /* 特性が使えるポケモンの緑枠（カード外周） */
+  #screenBattle .poke.ability-ok .cardface{outline:3px solid #22c55e;outline-offset:1px}
+  #screenBattle .hcard.ability-ok .cardface{outline:3px solid #22c55e;outline-offset:1px}
+  /* 条件を満たしていない手札カードは暗くする */
+  #screenBattle .hcard.unusable .cardface{filter:brightness(.55) saturate(.7)}
+  #screenBattle .hcard.legal .cardface{outline:3px solid #facc15;outline-offset:1px}
+  /* 操作ボタン：番を終える＝濃色、1手戻す＝白 */
+  .my-controls .btn.endturn{background:#1f2937;border-color:#1f2937;color:#fff;box-shadow:0 4px 12px rgba(15,23,42,.25);border-radius:12px}
+  .my-controls .btn:not(.endturn){background:#fff;border:1px solid #d1d5db;color:#374151;border-radius:12px}
+  .my-controls .btn:disabled{opacity:.45}
+  /* 相手行動バー：白基調 */
+  #screenBattle .cpuact{background:#fff;color:#334155;border:1px solid #e5e7eb;border-radius:12px;box-shadow:none}
+  #screenBattle #cpuActText{color:#334155}
+  /* 配置画面・コマンドシートのモダン化 */
+  #screenBattle .setup-panel{background:#fff;border:1px solid #e5e7eb;border-radius:16px;box-shadow:0 8px 24px rgba(15,23,42,.08)}
+  #screenBattle .setup-panel .sactions .btn{background:#1f2937;border-color:#1f2937;color:#fff;border-radius:12px;font-weight:800}
+  #screenBattle .setup-panel .sactions .btn:disabled{background:#e5e7eb;border-color:#e5e7eb;color:#9ca3af}
+  .sheet{background:#fff;color:#1f2937;border-radius:20px 20px 0 0}
+  .sheet .cmdrow{background:#f9fafb;border:1px solid #e5e7eb;border-radius:14px}
+  .sheet button.cmdrow:hover{border-color:#22c55e}
+  .sheet .cmdrow.disabled{opacity:.55;background:#f3f4f6}
+  .sheet .cmdrow .cd{color:#6b7280}
+  .toast{background:rgba(17,24,39,.88);border-radius:14px}
+  /* ---------- v24: スマホ実機レビュー反映（2026-12-13） ----------
+     1) カードフレーム等の border-radius を小さくする。
+     2) HPゲージは状態帯の下端に全幅ストリップとして置き、途中で切れないようにする
+        （数値・エネルギー等はその上の行。帯の高さは従来どおり固定）。
+     3) フォントを全体に少し小さくし、山札・トラッシュ・サイドのバッジを
+        コンポーネント幅に収まる大きさにする（左右の補助カラムが画面端で切れない）。
+     4) 相手手札帯と盤面上部の間の余白を詰める。
+     5) 「番を終える」「1手戻す」は小さくする（文字13.5px・高さ38px）。
+     6) スタジアムのラベル切れ・縦割れを直す。配置画面は盤面を中央に寄せ、
+        片側だけ表示の間はタイルを大きくして上下の空白を減らす（fitBattle側）。
+     PC・タブレット横（900px以上）は寸法を変えない（HPゲージとラベル短縮のみ共通）。 */
+  /* HPゲージ：状態帯の下端に全幅（全画面共通の不具合修正） */
+  .pokestate{position:relative;padding-bottom:5px}
+  .pokestate .hpbar{position:absolute;left:0;right:0;bottom:0;height:3px;min-width:0;border-radius:0}
+  .pokestate .hpbar i{border-radius:0}
+  /* スタジアム：ラベルは1行に収め、空き表示は縦に割らない */
+  .stadium-slot .pokestate{justify-content:center}
+  .stadium-slot .pokestate span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stadium-empty{white-space:nowrap;line-height:1.35}
+  /* 補助カラムのはみ出し防止（バッジ類をカラム内に収める） */
+  .field-top{min-width:0}
+  .field-top .stack{min-width:0;overflow:hidden}
+  .prizepile{width:calc(100% - 4px);margin:4px 0 0 2px}
+  .prizecount{max-width:calc(100% + 2px);font-size:9.5px;padding:1px 6px;gap:2px;bottom:-7px}
+  .prizecount b{font-size:12px}
+  .field-top .deckbox b{top:2px;right:2px;min-width:22px;height:18px;font-size:11px;padding:0 5px;border-width:1.5px}
+  .field-top .deckbox span{font-size:9px;padding:0 6px}
+  .trashbadge{font-size:11px;min-width:21px;padding:0 6px}
+  @media (max-width:899px){
+    /* 角丸を小さく */
+    #screenBattle .board{border-radius:12px}
+    #screenBattle .sidefield{border-radius:10px;padding:2px}
+    #screenBattle .poke .cardface{border-radius:4px 4px 0 0}
+    .pokestate{border-radius:0 0 4px 4px}
+    #screenBattle .hcard .cardface{border-radius:4px}
+    .prize-layer{border-radius:4px}
+    .stadium-empty{border-radius:4px}
+    #screenBattle .slot-empty{border-radius:6px}
+    .opphand{border-radius:6px}
+    #screenBattle .handzone{border-radius:10px}
+    #screenBattle .cpuact{border-radius:8px}
+    #screenBattle .setup-panel{border-radius:10px}
+    .my-controls .btn{border-radius:8px}
+    .sheet{border-radius:14px 14px 0 0}
+    .sheet .cmdrow{border-radius:10px}
+    /* フォントを少し小さく */
+    #screenBattle .battlebar .pill{font-size:12px}
+    .oppturn-top{font-size:11.5px;padding:5px 10px}
+    .opphand{height:24px;font-size:10px;padding:2px 8px}
+    .opphand b{font-size:12px}
+    .opphand .oppback{width:11px;height:15px}
+    #screenBattle .cpuact{font-size:11.5px}
+    #screenBattle .handzone h2{font-size:11px}
+    #handCountLabel{font-size:13px!important}
+    .pokestate{font-size:9px}
+    #screenBattle .bench .poke.benchc .pokestate{font-size:8px}
+    .stadium-slot .pokestate{font-size:8px}
+    .stadium-empty{font-size:8.5px;padding:2px}
+    #screenBattle .slot-empty{font-size:9px}
+    .trashbox{font-size:9.5px}
+    #screenBattle .setup-panel p{font-size:11.5px}
+    #screenBattle .setup-panel .sactions .btn{font-size:12.5px}
+    /* 相手手札帯と盤面上部の余白を詰める */
+    #screenBattle .sidefield{gap:4px}
+    #screenBattle .board{padding-top:6px}
+    #oppBench{margin:0}
+    /* 操作ボタン：小さく（読みやすさは維持） */
+    .my-controls{width:min(168px,44vw);height:calc(38px*2 + 6px)}
+    .my-controls .btn{min-height:38px;height:38px;font-size:13.5px;padding:5px 6px}
+    /* バトル場とスタジアムの間隔を詰め、左右カラムに余裕を持たせる */
+    #screenBattle .active-wrap{gap:10px}
+    /* 補助カラムを少し広げ（0.56→0.64）、山札・トラッシュ・サイドが切れないようにする */
+    :root{--sidecol-w:calc(var(--tile-w)*0.64)}
+    .prizecount{flex-direction:column;gap:0;line-height:1.1;padding:2px 6px;font-size:8.5px}
+    .prizecount b{font-size:12px}
+    .trashbox{padding:2px;gap:3px}
+    .trashbox svg{display:none}
+    .trashbadge{min-width:19px;font-size:10.5px;padding:0 5px}
+    /* 配置画面：片側だけ表示の間は盤面を中央に寄せ、上下の空白を減らす */
+    #screenBattle .board.setup #oppField,#screenBattle .board.setup #myField{justify-content:center}
+  }
+  /* ---------- v25: スマホ実機レビュー第2弾（レイアウト崩れ是正、2026-12-13） ----------
+     原因: 両サイドパネルが flex:1 1 0 の等分なのに、自分側は操作ボタン分だけ
+     約58px多く高さが必要で、自分側だけがパネルをはみ出していた（バトル場が
+     相手エリアへ侵食／ベンチがパネル下へはみ出し）。合計高さは足りていた。
+     1) パネルは内容高さを基準（flex-basis:auto）にし、余りは両パネルへ等分する。
+        非対称な必要高さがそのまま確保され、はみ出し・侵食が起きない。
+     2) HPゲージは状態帯の角丸に切られないよう、左右と下に余白を取った
+        角丸ストリップにする。
+     3) 相手手札帯はパネルの角丸からはみ出さないよう左右に余白を取る。
+     4) 「番を終える」「1手戻す」はさらに小さくする（高さ32px・文字12.5px）。
+     fitBattle() の固定分も実CSSと突き合わせて是正した（下記）。 */
+  /* HPゲージ：状態帯の内側に収まる角丸ストリップ（全画面共通） */
+  .pokestate .hpbar{left:6px;right:6px;bottom:1px;height:3px;border-radius:999px}
+  .pokestate .hpbar i{border-radius:999px}
+  /* 両サイドパネル：内容高さ基準＋余り等分（全画面共通。合計寸法は不変） */
+  #screenBattle .sidefield{flex:1 1 auto}
+  @media (max-width:899px){
+    /* 相手手札帯：パネル内側に収める */
+    .opphand{width:auto;margin:0 2px}
+  }
+  @media (max-width:640px){
+    /* 操作ボタン：さらに小さく（読みやすさは維持） */
+    .my-controls{width:min(132px,36vw);height:calc(32px*2 + 6px)}
+    .my-controls .btn{min-height:32px;height:32px;font-size:12.5px;padding:4px 6px}
+  }
+  /* ---------- v26: スマホ実機レビュー第3弾（2026-12-13） ----------
+     1) 山札・サイド・トラッシュも場のポケモン／スタジアムのように黒い外枠を持ち、
+        カードの下に「山札」「サイド」「トラッシュ」と記述する（参考画像の形）。
+        フレームの高さは従来の各パーツの高さのまま（山札フレーム=従来の山札高、
+        サイドフレーム=山札と同高、トラッシュ=スタック残り高）で、ラベル分は
+        フレーム内側のカードを小さくして吸収する。盤面の高さ配分は不変のため
+        fitBattle() の固定分は変更しない。
+     2) 「番を終える」「1手戻す」は幅を文字に寄せる（fit-content＋左右padding）。
+        高さ・文字サイズは v25 のまま。
+     スマホ（899px以下）のみ。PC・タブレット横は従来表示のまま
+     （フレーム用ラッパーは display:contents で無効化する）。 */
+  .prizeframe,.trash-inner{display:contents}
+  .pilelabel,.trashlabel{display:none}
+  .prizecount i{font-style:normal}
+  @media (max-width:899px){
+    /* 山札：黒フレーム＋カード＋下ラベル（フレーム高は従来の山札高のまま） */
+    .field-top .deckbox{background:#111827;border:none;border-radius:6px;padding:3px 3px 0;
+      display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow:hidden}
+    .field-top .deckbox img.cardback{position:static;flex:none;height:calc(100% - 13px);width:auto;
+      aspect-ratio:63/88;object-fit:cover;border-radius:3px}
+    .field-top .deckbox span{margin-top:auto;height:13px;line-height:13px;font-size:min(9.5px,calc(var(--sidecol-w)*0.19));
+      letter-spacing:.08em;background:none;padding:0;color:#fff;font-weight:800;white-space:nowrap}
+    .field-top .deckbox b{top:auto;bottom:16px;right:5px}
+    /* サイド：黒フレーム＋重ね山＋下ラベル（フレーム高は山札と同高） */
+    .field-top .prizes{width:100%}
+    .prizeframe{display:flex;flex-direction:column;align-items:center;width:100%;
+      height:calc(var(--sidecol-w)*88/63);background:#111827;border-radius:6px;
+      padding:3px 3px 0;overflow:hidden}
+    .prizepile{flex:1 1 auto;min-height:0;width:auto;aspect-ratio:63/88;margin:0}
+    .prizecount{left:auto;right:3px;bottom:3px;transform:none;flex-direction:row;padding:1px 6px}
+    .prizecount i{display:none}
+    .pilelabel{display:block;margin-top:auto;height:13px;line-height:13px;font-size:min(9.5px,calc(var(--sidecol-w)*0.19));
+      letter-spacing:.08em;color:#fff;font-weight:800;white-space:nowrap}
+    /* トラッシュ：黒フレーム＋内側（空=破線＋×／有=一番上のカード）＋下ラベル */
+    .trashbox{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;
+      background:#111827;border:none;border-radius:6px;padding:3px 3px 0;color:#fff}
+    .trashbox.has{background:#111827;border:none;padding:3px 3px 0}
+    .trash-inner{display:flex;flex:1 1 auto;min-height:0;position:relative;
+      align-items:center;justify-content:center;border-radius:4px;overflow:hidden}
+    .trash-inner.empty{border:1.5px dashed #475569;background:#1e293b}
+    .trash-inner.empty::before{content:"×";color:#64748b;font-size:16px;font-weight:800;line-height:1}
+    .trash-inner.empty .trashbadge{position:absolute;right:3px;bottom:3px}
+    .trashbox.has .trashbadge{top:5px;right:5px}
+    .trashbox .cardthumb{height:100%}
+    .trashbox.has .trash-top{bottom:16px;left:5px;right:5px}
+    .trashlabel{display:block;margin-top:auto;height:13px;line-height:13px;font-size:min(9.5px,calc(var(--sidecol-w)*0.19));
+      letter-spacing:.08em;color:#fff;font-weight:800;text-align:center;white-space:nowrap}
+    /* 操作ボタン：幅を文字に寄せる（高さ・文字は v25 のまま） */
+    .my-controls{width:fit-content}
+    .my-controls .btn{width:auto;padding:5px 16px}
+  }
+  @media (max-width:640px){
+    .my-controls .btn{padding:4px 14px}
+  }
+
+  /* ---------- v27: スマホ実機レビュー第4弾（レイアウト崩れ根本是正、2026-12-13） ----------
+     原因: fitBattle() が visualViewport.height をレイアウト高として使っていたが、
+     iPhone Safariではツールバー表示状態により実レイアウト高（100dvh）より
+     大きい値が返る／古い値のままになることがあり、タイルが横幅上限まで
+     大きくなって盤面がはみ出していた（相手手札帯の切れ、バトル場の侵食、
+     ベンチのはみ出し）。v27では盤面要素の実測高（clientHeight）から
+     タイル幅を決めるため、ビューポート計測のずれに影響されない。
+     あわせて、万一の過大時にも隣エリアへ侵食しないようパネル内クリップを入れる。 */
+  #screenBattle .sidefield{overflow:hidden}
+
+  /* ---------- v28: スマホ実機レビュー第5弾（2026-12-13） ----------
+     1) 山札・サイド・トラッシュ・スタジアムのラベル文字を小さく・細くする。
+        「トラッシュ」5文字がフレーム内幅に収まるよう、文字サイズは
+        補助カラム幅から逆算する（5文字×文字サイズ ≦ カラム幅−余白）。
+        ラベル高13pxは不変のため fitBattle() の前提は壊れない。
+     2) 特性が使える緑枠はカード面（.cardface）ではなく、カード＋下のHP帯を
+        含む外枠（.poke）全体を囲む。黄枠（使える）・青枠（付着先）・
+        橙枠（選択中）も同じ中途半端さがあったため外枠に揃える。
+        手札の緑枠・黄枠・橙枠もボタン外枠に移す（従来は overflow:hidden の
+        内側で枠が切れていた）。outline はレイアウトに影響しない。 */
+  #screenBattle .poke{border-radius:8px}
+  #screenBattle .poke.ability-ok{outline:3px solid #22c55e;outline-offset:0}
+  #screenBattle .poke.legal{outline:3px solid #facc15;outline-offset:0}
+  #screenBattle .poke.targetable{outline:3px solid #38bdf8;outline-offset:0}
+  #screenBattle .poke.boardsel,#screenBattle .poke.selected{outline:3px solid #f97316;outline-offset:0}
+  #screenBattle .poke.ability-ok .cardface,#screenBattle .poke.legal .cardface,
+  #screenBattle .poke.targetable .cardface,#screenBattle .poke.boardsel .cardface,
+  #screenBattle .poke.selected .cardface{outline:none}
+  #screenBattle .hcard{border-radius:8px}
+  #screenBattle .hcard.ability-ok{outline:3px solid #22c55e;outline-offset:0}
+  #screenBattle .hcard.legal{outline:3px solid #facc15;outline-offset:0}
+  #screenBattle .hcard.selected{outline:3px solid #f97316;outline-offset:0}
+  #screenBattle .hcard.ability-ok .cardface,#screenBattle .hcard.legal .cardface,
+  #screenBattle .hcard.selected .cardface{outline:none}
+  @media (max-width:899px){
+    #screenBattle .poke,#screenBattle .hcard{border-radius:5px}
+    /* 山札・サイド・トラッシュのラベル：小さく・細く、枠内に収める */
+    .field-top .deckbox span,.pilelabel,.trashlabel{
+      font-size:min(9px,calc(var(--sidecol-w)*0.2 - 1.5px));
+      font-weight:600;letter-spacing:0}
+    /* スタジアムのラベル・空き表示：小さく・細く */
+    .stadium-slot .pokestate{font-size:7.5px;font-weight:600;letter-spacing:0}
+    .stadium-empty{font-size:8px;font-weight:600}
+    /* トラッシュ一番上のカード名も細く */
+    .trashbox.has .trash-top{font-weight:600}
+  }
+
+  /* ---------- v29: スマホ実機レビュー第6弾（2026-12-13） ----------
+     1) ベンチポケモンのHP文字を小さくする（スマホのみ 8px→7px）。
+     2) 手札の黄枠（使える札）は廃止する。使えない札の暗転のみで表す。
+        緑枠（手札特性）・橙枠（選択中）は維持し、黄枠より優先して出す。
+        盤面側の黄枠（.poke.legal）はJSで付与されておらず未使用のため対象外。
+     3) ベンチの枠とフレームの間の余白をなくす。ベンチタイルは padding:4px が
+        残っており、外枠（.poke）の outline とカード面の間に余白が見えていた。
+        padding を消すとカード面が大きくなって行高を超えるため、outline を
+        padding 分だけ内側へ寄せてフレーム（カード面＋HP帯）に沿わせる。
+     4) ついているエネルギーはHP帯ではなくカード画像の右下に小さな色丸で表示する
+        （ユーザーの明示要望による、カード面オーバーレイ禁止仕様の限定的な例外。
+        右下の小さい丸のみで、名前・ワザ等の文字は覆わない。種類は色で示し、
+        文字は入れない。詳細は長押し拡大モーダルの「ついているエネルギー」で確認）。
+        HP帯からは外すため、HP表示の見切れも解消する。バトル場も同じ形に揃える。 */
+  /* 手札の黄枠を廃止（暗転のみ）。緑・橙は後段で再主張して優先させる */
+  #screenBattle .hcard.legal{outline:none;box-shadow:none;border-color:transparent}
+  #screenBattle .hcard.legal .cardface{outline:none}
+  #screenBattle .hcard.ability-ok{outline:3px solid #22c55e;outline-offset:0}
+  #screenBattle .hcard.selected{outline:3px solid #f97316;outline-offset:0}
+  /* ベンチの枠をフレームに沿わせる（padding:4px 分を内側へ） */
+  #screenBattle .bench .poke.benchc.ability-ok,
+  #screenBattle .bench .poke.benchc.legal,
+  #screenBattle .bench .poke.benchc.targetable,
+  #screenBattle .bench .poke.benchc.boardsel,
+  #screenBattle .bench .poke.benchc.selected{outline-offset:-4px}
+  /* エネルギーの色丸：カード画像の右下 */
+  #screenBattle .poke .cardwrap{position:relative;width:100%;flex:none}
+  #screenBattle .poke .en-dots{position:absolute;right:3px;bottom:3px;z-index:2;
+    display:flex;flex-wrap:wrap;justify-content:flex-end;align-content:flex-end;
+    gap:2px;max-width:64%;pointer-events:none}
+  #screenBattle .poke .en-dot{width:13px;height:13px;border-radius:50%;flex:none;
+    border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.45)}
+  #screenBattle .bench .poke.benchc .en-dot{width:11px;height:11px;border-width:1px}
+  .en-dot.grass{background:#3d9e46}.en-dot.psychic{background:#a855c7}
+  .en-dot.fighting{background:#c05621}.en-dot.lightning{background:#eab308}
+  .en-dot.water{background:#2f80ed}.en-dot.fire{background:#e2483d}
+  .en-dot.colorless{background:#9aa39d}.en-dot.dark{background:#3f4756}
+  .en-dot.metal{background:#7d8a99}.en-dot.dragon{background:#6d5bd0}
+  @media (max-width:899px){
+    /* ベンチのHP文字を小さく */
+    #screenBattle .bench .poke.benchc .pokestate{font-size:7px;letter-spacing:-.02em}
+  }
+
+  /* ---------- v32: 選択中の橙枠を廃止（2026-12-13、ユーザー決定） ----------
+     橙枠は「タップして選択中（コマンドシートの対象）」の表示だったが、
+     特性使用済みの表示に見えるため、盤面・手札とも表示だけを外す。
+     選択状態そのもの（boardSel / selHand）とコマンドシートの動作は不変。
+     緑枠（特性が使える）・青枠（付着先）は維持する。選択中と重なった
+     場合に緑枠が消えないよう、橙枠の無効化の後で緑枠を再主張する。
+     選択ダイアログ内の橙枠（.selcard.sel、選んだ候補の表示）は対象外。 */
+  #screenBattle .poke.boardsel,#screenBattle .poke.selected{outline:none}
+  #screenBattle .poke.boardsel .cardface,#screenBattle .poke.selected .cardface{outline:none}
+  #screenBattle .hcard.selected{outline:none;box-shadow:none;border-color:transparent}
+  #screenBattle .hcard.selected .cardface{outline:none}
+  #screenBattle .poke.ability-ok{outline:3px solid #22c55e;outline-offset:0}
+  #screenBattle .hcard.ability-ok{outline:3px solid #22c55e;outline-offset:0}
+  #screenBattle .bench .poke.benchc.ability-ok{outline-offset:-4px}
+
+  /* ---------- v35: デッキ選択・ログイン等、対戦画面以外の配色統一（2026-12-13） ----------
+     対戦画面（v23〜）のモダン調パレット（背景 #f4f6f9／白パネル／淡青
+     #eef4ff→#dbeafe／黒帯 #111827／濃色ボタン #1f2937／枠 #e5e7eb）に、
+     TOP・デッキ一覧・デッキ詳細・編集・新規作成・CPU相手選択・対戦ログ履歴・
+     ログイン画面（js/cloud-sync.js 注入分を含む）・ダイアログ類を揃える。
+     レイアウト・寸法・機能は変えない（色のみ）。対戦画面は常に明色のため、
+     ダークモードでも同じ明色パレットに統一する。 */
+  :root{
+    color-scheme:light;
+    --bg:#f4f6f9; --panel:#ffffff; --panel2:#f9fafb; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+    --accent:#2563eb; --card:#ffffff; --card-ink:#1f2937;
+    --shadow:0 8px 24px rgba(15,23,42,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#f4f6f9; --panel:#ffffff; --panel2:#f9fafb; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+      --card:#ffffff; --shadow:0 8px 24px rgba(15,23,42,.08); }
+    .pill.turn{background:#fff;color:#374151;border-color:#e5e7eb}
+    .stuck.ok{background:#dcfce7;color:#14532d}.stuck.bad{background:#fee2e2;color:#7f1d1d}
+    .setup-panel{background:#fff}
+    .oppturn{background:#fff;color:#374151}
+    .oppturn-top{background:#fff;color:#374151}
+    .badge.winb{background:#dcfce7;color:#14532d}
+    .validbox.warn{background:#fef3c7;color:#78350f}
+    .validbox.ok{background:#dcfce7;color:#14532d}.validbox.ng{background:#fee2e2;color:#7f1d1d}
+  }
+  /* 共通ボタン：通常＝白、primary＝濃色（番を終える と同じ）、gold＝淡青 */
+  .btn{border-color:#d1d5db;border-radius:12px}
+  .btn:hover{border-color:#93c5fd}
+  .btn.primary{background:#1f2937;border-color:#1f2937;color:#fff}
+  .btn.primary:hover{border-color:#111827}
+  .btn.gold{background:linear-gradient(180deg,#eef4ff,#dbeafe);border-color:#bfdbfe;color:#1e40af}
+  .btn.gold:hover{border-color:#93c5fd}
+  .pill{background:#fff;border-color:#e5e7eb;color:#374151}
+  .pill.turn{background:#fff;border-color:#e5e7eb;color:#374151}
+  /* TOPヒーローは手札と同じ黒帯 */
+  .home-hero{background:#111827;color:#fff;border-radius:16px;box-shadow:0 8px 24px rgba(15,23,42,.18)}
+  .home-hero p{color:#d1d5db}
+  .home-hero .btn{background:#fff;border-color:#fff;color:#1f2937}
+  .home-hero .pill{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#e5e7eb}
+  /* TOPのクラウド状態バー（cloud-sync.js 注入）も黒帯に揃える */
+  #cloudBar{background:#111827;color:#fff;border:none;border-radius:16px;box-shadow:0 8px 24px rgba(15,23,42,.18)}
+  #cloudBar #cloudTopSync{color:#d1d5db!important}
+  #cloudBar .btn{background:transparent;border-color:rgba(255,255,255,.4);color:#fff}
+  #cloudBar .btn.primary{background:#fff;border-color:#fff;color:#111827}
+  /* パネル・カード類：白＋薄い枠（対戦画面の盤面と同じ） */
+  .panelbox,.menu-card,.dcard,.deckcard,.histrow{border-color:#e5e7eb;box-shadow:0 8px 24px rgba(15,23,42,.06)}
+  .dcard:hover,.menu-card:hover{border-color:#93c5fd}
+  .verrow,.matchrow,.menuinfo,.cd-state,.coinbox{background:#f9fafb;border-color:#e5e7eb}
+  .stat{background:#f9fafb;border-color:#e5e7eb}
+  .logline:nth-child(odd){background:#f9fafb}
+  /* デッキ詳細の対戦パネルは自分側と同じ淡青 */
+  #screenDeck .grid2>.panelbox:first-child{background:linear-gradient(180deg,#eef4ff,#dbeafe);border-color:#bfdbfe}
+  /* フローティング「＋」は濃色 */
+  .fab-new-deck{background:#111827;box-shadow:0 8px 22px rgba(15,23,42,.32)}
+  /* 入力欄・選択欄 */
+  textarea.ta,input.ti,.field-row select,#textDlgBody,.logfull{border-color:#d1d5db;background:#fff}
+  textarea.ta:focus,input.ti:focus,.field-row select:focus{border-color:#2563eb;outline:2px solid #bfdbfe;outline-offset:0}
+  /* タブ・チップの選択状態は濃色 */
+  .chip{border-color:#d1d5db;background:#fff}
+  .chip.on,.tabs .chip.on{background:#1f2937;color:#fff;border-color:#1f2937}
+  /* カード画像の枠（デッキ詳細・編集・選択ダイアログ） */
+  .deckcell .cardface,.selcard .cardface,.cd-face .cardface{border-color:#e5e7eb;box-shadow:0 4px 12px rgba(15,23,42,.10)}
+  .deckcell .cellcount .cntbtn{border-color:#d1d5db}
+  .mtile{border-color:#e5e7eb;box-shadow:0 4px 12px rgba(15,23,42,.10)}
+  /* ダイアログ・ログパネル・トースト */
+  dialog{border-color:#e5e7eb;box-shadow:0 8px 24px rgba(15,23,42,.18)}
+  dialog::backdrop{background:rgba(17,24,39,.5)}
+  aside.log{border-left-color:#e5e7eb}
+  .logscrim,.sheet-scrim{background:rgba(17,24,39,.45)}
+  .toast{background:#111827}
+  .dlg-in .opts button.sel{background:#1f2937;border-color:#1f2937}
+
+  /* ---------- v37: iPad横画面のバランス是正（2026-12-13 実機指摘） ----------
+     原因: iPad横（幅1180px等）は幅900px以上のPC向け寸法が適用され、手札高
+     116px以上・操作ボタン86px（幅240px）・中央間隔24px・gap9px等の固定分が
+     大きい一方、ブラウザのタブ／ツールバーで実効高は640〜710px程度まで
+     減るため、盤面タイルだけが極端に小さくなっていた（実効高640pxで約38px）。
+     対策: 幅900〜1400px・高さ920px以下・横向き（タブレット横）では、
+     スマホ版と同じ幾何（ベンチ比率0.80・補助カラム0.64・黒フレーム＋ラベル）と
+     圧縮した周辺クローム（ボタン32px・gap4px・盤面padding縮小）を使う。
+     fitBattle() 側も同じ条件（shortWide）で固定分・係数を切り替える。
+     iPad縦・スマホ（幅899px以下）とPC（幅1400px超／高さ920px超）は不変。 */
+  @media (min-width:900px) and (max-width:1400px) and (max-height:920px) and (orientation:landscape){
+    :root{--btile-w:calc(var(--tile-w)*0.80);--sidecol-w:calc(var(--tile-w)*0.64)}
+    #screenBattle{padding:4px 8px calc(4px + env(safe-area-inset-bottom))}
+    #screenBattle .battlebar{min-height:36px;margin-bottom:4px}
+    #screenBattle .battlebar .pill{font-size:12px}
+    #screenBattle .board{padding:8px 12px;border-radius:12px}
+    #screenBattle .sidefield{padding:2px;gap:4px;border-radius:10px}
+    #screenBattle .bench{--bench-gap:6px}
+    #screenBattle .active-wrap{gap:10px}
+    #screenBattle .cpuact{height:24px;min-height:24px;font-size:11.5px}
+    #screenBattle .handzone{padding:6px 10px;border-radius:10px}
+    #screenBattle .handzone h2{font-size:12px}
+    #handCountLabel{font-size:13px!important}
+    .pokestate{font-size:9px}
+    #screenBattle .bench .poke.benchc .pokestate{font-size:7.5px}
+    #screenBattle .slot-empty{font-size:9px;border-radius:6px}
+    #screenBattle .poke .cardface{border-radius:4px 4px 0 0}
+    .pokestate{border-radius:0 0 4px 4px}
+    /* 操作ボタン：スマホ版と同じく幅を文字に寄せ、高さ32px */
+    .my-controls{width:fit-content;height:calc(32px*2 + 6px);gap:6px}
+    .my-controls .btn{width:auto;min-height:32px;height:32px;font-size:12.5px;padding:4px 14px;border-radius:8px}
+    /* 山札・サイド・トラッシュ：スマホ版と同じ黒フレーム＋下ラベル（v26/v28） */
+    .field-top .deckbox{background:#111827;border:none;border-radius:6px;padding:3px 3px 0;
+      display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow:hidden}
+    .field-top .deckbox img.cardback{position:static;flex:none;height:calc(100% - 13px);width:auto;
+      aspect-ratio:63/88;object-fit:cover;border-radius:3px}
+    .field-top .deckbox span{margin-top:auto;height:13px;line-height:13px;
+      font-size:min(9px,calc(var(--sidecol-w)*0.2 - 1.5px));letter-spacing:0;
+      background:none;padding:0;color:#fff;font-weight:600;white-space:nowrap}
+    .field-top .deckbox b{top:auto;bottom:16px;right:5px}
+    .field-top .prizes{width:100%}
+    .prizeframe{display:flex;flex-direction:column;align-items:center;width:100%;
+      height:calc(var(--sidecol-w)*88/63);background:#111827;border-radius:6px;
+      padding:3px 3px 0;overflow:hidden}
+    .prizepile{flex:1 1 auto;min-height:0;width:auto;aspect-ratio:63/88;margin:0}
+    .prizecount{left:auto;right:3px;bottom:3px;transform:none;flex-direction:row;padding:1px 6px}
+    .prizecount i{display:none}
+    .pilelabel{display:block;margin-top:auto;height:13px;line-height:13px;
+      font-size:min(9px,calc(var(--sidecol-w)*0.2 - 1.5px));letter-spacing:0;
+      color:#fff;font-weight:600;white-space:nowrap}
+    .trashbox{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;
+      background:#111827;border:none;border-radius:6px;padding:3px 3px 0;color:#fff}
+    .trashbox.has{background:#111827;border:none;padding:3px 3px 0}
+    .trash-inner{display:flex;flex:1 1 auto;min-height:0;position:relative;
+      align-items:center;justify-content:center;border-radius:4px;overflow:hidden}
+    .trash-inner.empty{border:1.5px dashed #475569;background:#1e293b}
+    .trash-inner.empty::before{content:"×";color:#64748b;font-size:16px;font-weight:800;line-height:1}
+    .trash-inner.empty .trashbadge{position:absolute;right:3px;bottom:3px}
+    .trashbox.has .trashbadge{top:5px;right:5px}
+    .trashbox .cardthumb{height:100%}
+    .trashbox.has .trash-top{bottom:16px;left:5px;right:5px;font-weight:600}
+    .trashlabel{display:block;margin-top:auto;height:13px;line-height:13px;
+      font-size:min(9px,calc(var(--sidecol-w)*0.2 - 1.5px));letter-spacing:0;
+      color:#fff;font-weight:600;text-align:center;white-space:nowrap}
+    .stadium-slot .pokestate{font-size:7.5px;font-weight:600;letter-spacing:0}
+    .stadium-empty{font-size:8px;font-weight:600;border-radius:4px}
+  }
+
+  /* ---------- v38: iPad横画面のパーツ拡大（2026-12-13 実機指摘） ----------
+     v37で幾何はスマホ版に寄せたが、縦の固定分（手札帯約100px＋操作ボタン
+     2段70px＋相手行動バー）が実効高640px前後では盤面を圧迫し、タイルは
+     約50pxのままだった。横画面は横方向に余白が大きいため、手札を盤面右の
+     カラムへ移し（カードは折り返し表示で大きく）、操作ボタンは横並び1段に
+     して、空いた縦を盤面タイルへ回す。ベンチ比率0.90・補助カラム0.80に
+     上げ、山札／サイド／トラッシュ／スタジアムも大きくする。
+     fitBattle() の shortWide 計算も対応させる（手札高を盤面高から引かない、
+     横幅は手札カラム分を除く、係数はベンチ比率0.90）。 */
+  @media (min-width:900px) and (max-width:1400px) and (max-height:920px) and (orientation:landscape){
+    :root{--btile-w:calc(var(--tile-w)*0.90);--sidecol-w:calc(var(--tile-w)*0.80)}
+    #screenBattle .board{display:grid;grid-template-columns:minmax(0,1fr) 332px;
+      grid-template-rows:minmax(0,1fr) minmax(0,1fr) auto;column-gap:8px}
+    #oppField{grid-column:1;grid-row:1;min-height:0}
+    #myField{grid-column:1;grid-row:2;min-height:0}
+    #screenBattle .cpuact{grid-column:1;grid-row:3}
+    #screenBattle .handzone{grid-column:2;grid-row:1/4;height:auto!important;
+      max-height:none;margin-top:0;min-height:0}
+    #screenBattle .hand{flex-wrap:wrap;align-content:flex-start;overflow-x:hidden;overflow-y:auto}
+    #screenBattle .hcard{height:auto}
+    /* 操作ボタン：横並び1段（高さ32px） */
+    .my-controls{flex-direction:row;width:fit-content;height:32px;gap:6px}
+    .my-controls .btn{width:auto;min-height:32px;height:32px;padding:4px 16px}
+  }
+
+  /* ---------- v39: iPad横画面の見切れ是正（2026-12-13 実機指摘） ----------
+     原因: v38の盤面グリッドは両サイド行を 1fr ずつ等分していたが、自分側は
+     操作ボタン1段（32px）＋gap分だけ相手側より約36px多く高さが必要なため、
+     自分側パネルだけが内容をはみ出し、上部が見切れていた（v25でスマホ側を
+     内容高さ基準に直した非対称問題の再発）。初期配置画面は片側だけ表示で
+     タイルを大きく計算するのに、表示側パネルが等分行の半分に押し込められ、
+     上下が見切れていた。
+     対策: 対戦中は両サイド行を内容高さ（auto）で確保し、余りは行間へ配る。
+     初期配置中は表示側パネルを2行分に広げ、内容を中央に置く。
+     fitBattle() の固定分・係数は実CSSと一致しているため変更しない。 */
+  @media (min-width:900px) and (max-width:1400px) and (max-height:920px) and (orientation:landscape){
+    #screenBattle .board{grid-template-rows:auto auto auto;align-content:space-between}
+    #screenBattle .board.setup{grid-template-rows:minmax(0,1fr) minmax(0,1fr) auto;align-content:normal}
+    #screenBattle .board.setup #oppField,#screenBattle .board.setup #myField{grid-row:1/3;justify-content:center}
   }
 </style>
 </head>
@@ -1512,44 +2055,73 @@ var currentDeckId='', currentVer=1;
 function fitBattle(){
  var scr=document.getElementById('screenBattle');
  if(!scr||scr.classList.contains('hidden'))return;
- var vv=window.visualViewport;
- var vw=vv?vv.width:window.innerWidth, vh=vv?vv.height:window.innerHeight;
- var wide=vw>=900;
- var handH=wide?Math.max(116,Math.min(134,vh*0.16)):Math.max(112,Math.min(150,vh*0.175));
+ var board=scr.querySelector('.board');
+ if(!board||!board.clientHeight)return;
+ /* v27: 高さは visualViewport ではなく盤面要素の実測（clientHeight）から決める。
+    iPhone Safariでは visualViewport.height が実レイアウト高（100dvh）より
+    大きく返る／ツールバー変化に追随しないことがあり、その分タイルが
+    大きくなりすぎて盤面がはみ出していた。board は flex:1・min-height:0 で
+    高さがコンテナ側で決まるため、タイル寸法に依存せず実測できる。
+    上部バー・準備パネル・safe-area等の固定分は盤面高に既に反映されている。 */
+ var vw=window.innerWidth, wide=vw>=900;
+ var vh=scr.clientHeight||window.innerHeight;
+ /* v37: タブレット横（幅900〜1400px・実効高920px以下・横向き）はPC向けの
+    大きい固定分のままではタイルだけが極小になるため、スマホ版と同じ幾何と
+    圧縮した周辺クロームで計算する（CSS側の同条件メディアクエリと対応）。 */
+ var shortWide=wide&&vw<=1400&&vh<920&&vw>vh;
+ var handH=shortWide?Math.max(96,Math.min(110,vh*0.15))
+        :wide?Math.max(116,Math.min(134,vh*0.16)):Math.max(96,Math.min(118,vh*0.14));
  var stateH=vh<980?18:22, stateHB=vh<980?16:20;
- var bar=scr.querySelector('.battlebar');
- var barH=bar?bar.offsetHeight:44;
- var scrPad=wide?12:8;
- var boardPad=wide?24:(vw<=640?16:24);
- var cpuactH=32; /* スタジアムはバトル場の右に配置し、中央帯の高さは無い（v18） */
- var sideGap=wide?9:6; /* 各サイド内のベンチ行とバトル場行の間隔 */
- var setup=document.getElementById('setupPanel');
- var setupH=(setup&&!setup.classList.contains('hidden'))?setup.offsetHeight+10:0;
- /* 固定分: 状態帯等＋相手行動バー(margin6)＋手札(margin6)＋盤面padding。
-    余白は相手盤面上寄せ／自分盤面下寄せで盤面中央に集まる（v19）。 */
- var centerGap=wide?30:18; /* 両バトル場の間に確保する間隔（余白はここに集まる） */
+ var bcs=getComputedStyle(board);
+ var boardInnerH=board.clientHeight-parseFloat(bcs.paddingTop)-parseFloat(bcs.paddingBottom);
+ var boardInnerW=board.clientWidth-parseFloat(bcs.paddingLeft)-parseFloat(bcs.paddingRight);
+ var cpuact=scr.querySelector('.cpuact');
+ var cpuactH=(cpuact?cpuact.offsetHeight:26)+4; /* margin-top 4 */
  var ctrl=document.getElementById('myControls');
- var ctrlH=(ctrl?ctrl.offsetHeight:82)+sideGap; /* 自分のトラッシュ下の縦積みボタン2段＋サイド内gap（v21） */
- var fixed=2*(stateH+2+sideGap+stateHB+2)+cpuactH+4+handH+4+boardPad+centerGap+setupH+ctrlH;
- var availH=vh-barH-scrPad-fixed;
- var twH=availH/4.973;
- var boardW=Math.min(vw,1180)-16;
- var innerW=boardW-(wide?40:(vw<=640?16:24));
- /* 横幅: ベンチ行(3.9tw+gap) と バトル場行(3.92tw＋スタジアム間隔2つ＋左右カラム間隔2つ) */
- var activeGap=Math.max(14,Math.min(26,vw*0.022)), colGap=wide?12:8;
- var twW=Math.min((innerW-36)/3.9,(innerW-2*activeGap-2*colGap)/3.92);
- var tw=Math.max(38,Math.min(twH,twW,wide?168:104));
+ var ctrlH=ctrl?ctrl.offsetHeight:70;
+ var setup=document.getElementById('setupPanel');
+ var setupMode=!!(setup&&!setup.classList.contains('hidden'));
+ /* 各サイドの固定分（タイル幅に比例しない高さ）。
+    相手: パネル上下(padding+border)＋相手手札帯24(スマホのみ)＋gap＋状態帯2行分。
+    自分: パネル上下＋gap2つ＋操作ボタン＋状態帯2行分。 */
+ var gap=(wide&&!shortWide)?9:4;
+ var panelPadV=(wide&&!shortWide)?2:6;
+ var rowFixed=(stateH+2)+(stateHB+2);
+ var oppFixed=panelPadV+(wide?gap:(24+2*gap))+rowFixed;
+ var myFixed=panelPadV+2*gap+ctrlH+rowFixed;
+ /* タイル比例分: 1サイド = バトル場行(tile-h) + ベンチ行(btile-h)。
+    tile-h=tw*88/63、btile-h=tw*0.80*88/63（スマホ・タブレット横）／
+    tw*0.78*88/63（PC）。配置画面は片側だけ表示なので1サイド分で計算する。 */
+ var coefSide=shortWide?2.654:(wide?2.486:2.514); /* shortWideはベンチ比率0.90（v38） */
+ var sidesFixed=setupMode?Math.max(oppFixed,myFixed):(oppFixed+myFixed);
+ var coef=setupMode?coefSide:coefSide*2;
+ var centerGap=shortWide?8:(wide?24:4); /* 両バトル場の間に確保する間隔 */
+ /* v38: shortWideは手札が右カラムに移るため盤面高から手札高を引かない */
+ var availH=boardInnerH-cpuactH-(shortWide?0:(handH+4))-sidesFixed-centerGap;
+ var twH=availH/coef;
+ /* 横幅: パネル内側幅から。ベンチ行(スマホ4.0tw+gap16／タブレット横4.0tw+gap24／
+    PC3.9tw+gap36)とバトル場行(スマホ・タブレット横3.88tw+36／PC3.92tw+間隔) */
+ var panelInnerW=boardInnerW-((wide&&!shortWide)?2:6)-(shortWide?340:0); /* v38: 手札カラム332+gap8 */
+ var activeGap=(wide&&!shortWide)?Math.max(14,Math.min(26,vw*0.022)):10;
+ var colGap=(wide&&!shortWide)?12:8;
+ var twW=shortWide?Math.min((panelInnerW-24)/4.5,(panelInnerW-36)/4.4)
+        :wide?Math.min((panelInnerW-36)/3.9,(panelInnerW-2*activeGap-2*colGap)/3.92)
+             :Math.min((panelInnerW-16)/4.0,(panelInnerW-36)/3.88);
+ var tw=Math.max(38,Math.min(twH,twW,shortWide?128:(wide?168:112)));
  document.documentElement.style.setProperty('--hand-h',Math.round(handH)+'px');
  /* 手札カード幅は手札エリア高さだけから決める（枚数によらず一定。あふれは横スクロール） */
  var handCardH=Math.max(64,handH-38);
- document.documentElement.style.setProperty('--hand-card-w',Math.round(handCardH*63/88)+'px');
+ /* v38: shortWideは右カラム内で折り返すため手札カードを大きくする（3枚/行） */
+ document.documentElement.style.setProperty('--hand-card-w',shortWide?'92px':Math.round(handCardH*63/88)+'px');
  document.documentElement.style.setProperty('--state-h',stateH+'px');
  document.documentElement.style.setProperty('--state-h-b',stateHB+'px');
  document.documentElement.style.setProperty('--tile-w',tw.toFixed(1)+'px');
 }
 window.addEventListener('resize',fitBattle);
-window.addEventListener('orientationchange',function(){ setTimeout(fitBattle,60); });
+window.addEventListener('orientationchange',function(){ setTimeout(fitBattle,60); setTimeout(fitBattle,350); });
 if(window.visualViewport)window.visualViewport.addEventListener('resize',fitBattle);
+window.addEventListener('load',function(){ requestAnimationFrame(fitBattle); });
+if(document.fonts&&document.fonts.ready&&document.fonts.ready.then)document.fonts.ready.then(function(){ fitBattle(); });
 function showScreen(id){
  ['screenHome','screenDeck','screenCpuSelect','screenEditor','screenBattle','screenHistory'].forEach(function(x){var el=document.getElementById(x); if(el)el.classList.toggle('hidden',x!==id)});
  document.body.classList.toggle('in-battle',id==='screenBattle');
@@ -2417,7 +2989,7 @@ function abilityMoveState(state,playerKey,p,zone){
  var d=pk(p.name);
  if(!d.abilityKind)return {has:false,passive:d.ability||''};
  if(!isTurnOf(state,playerKey))return {has:true,ok:false,why:'自分の番にのみ使えます'};
- if(p.abilityUsed)return {has:true,ok:false,why:'このポケモンの特性はこのターン使用済みです（ターン開始時にリセット）'};
+ if(p.abilityUsed)return {has:true,ok:false,why:''}; /* 使用済みの説明文は出さない（緑枠が無いことで分かるため。v33） */
  if(d.abilityKind==='otsukai'){
    if(zone!=='active')return {has:true,ok:false,why:'おつかいダッシュはバトル場にいる時だけ使えます'};
    if(state.otsukaiUsed)return {has:true,ok:false,why:'このターンは別の「おつかいダッシュ」を使ったため使えません'};
@@ -2929,6 +3501,8 @@ function logText(){ return formatLogLines(logLines); }
 function logTextVisible(){ return formatLogLines(visibleLogLines()); }
 /* ================= RENDER ================= */
 function enHTML(list){return list.map(function(e){var t=attachedEnergyType(e);return '<span class="en '+t+'" title="'+esc(attachedEnergyName(e))+'">'+TCHAR[t]+'</span>'}).join('')}
+/* ついているエネルギー：カード画像右下の色丸（文字なし。種類は色、詳細は拡大モーダル） */
+function enDotsHTML(list){return '<span class="en-dots">'+list.map(function(e){var t=attachedEnergyType(e);return '<span class="en-dot '+t+'" title="'+esc(attachedEnergyName(e))+'"></span>'}).join('')+'</span>'}
 function pokeHTML(p,bench,sideKey,zone,idx){
  if(!p)return '<div class="slot-empty">'+(zone==='active'?'バトル場':'ベンチ')+'<br>空き</div>';
  var d=pk(p.name);
@@ -2939,19 +3513,28 @@ function pokeHTML(p,bench,sideKey,zone,idx){
    if(sideKey===placingKey()){cls+=' clickable'; attrs+=' data-unplace="1"';}
  }
  else if(sideKey==='you'){cls+=' clickable'; attrs+=' data-board="1"';
-   if(boardSel&&boardSel.zone===zone&&boardSel.idx===idx)cls+=' boardsel';}
+   /* boardsel は「タップして選択中（コマンドシートの対象）」の状態。
+      特性使用済みの表示ではない。橙枠の表示は v32 で廃止した
+      （選択状態そのものとコマンドシートの動作は不変） */
+   if(boardSel&&boardSel.zone===zone&&boardSel.idx===idx)cls+=' boardsel';
+   /* 特性が今使えるポケモンは緑枠で示す（v23）。判定はエンジン（abilityMoveState）に委譲 */
+   if(S&&S.setupComplete&&!S.over&&S.phase==='自分の番'){
+     var ast=abilityMoveState(S,'you',p,zone);
+     if(ast&&ast.has&&ast.ok)cls+=' ability-ok';
+   }}
  /* 対戦状態はカード面の下の状態帯に表示する（画像へのオーバーレイはしない）。
     帯の高さは固定なので、状態の有無・画像の有無でタイル寸法は変わらない */
+ var hpLeft=Math.max(0,p.hp-p.dmg), hpPct=p.maxhp?Math.round(hpLeft/p.maxhp*100):0;
  var state='<div class="pokestate">'
-  +'<span class="hpstate">HP '+Math.max(0,p.hp-p.dmg)+'</span>'
-  +(p.dmg>0?'<span class="dmgstate">−'+p.dmg+'</span>':'')
-  +(p.energies.length?'<span class="energies">'+enHTML(p.energies)+'</span>':'')
+  +'<span class="hpstate">HP <b>'+hpLeft+'</b></span>'
+  +'<span class="hpbar'+(hpPct<=25?' crit':(hpPct<=50?' low':''))+'"><i style="width:'+hpPct+'%"></i></span>'
+  /* 受けたダメージの赤バッジは出さない（残りHP表示で分かるため。v34） */
   +((p.conditions&&p.conditions.length)?'<span class="stbadge cond">'+p.conditions.map(function(cn){return {poisoned:'どく',burned:'やけど',asleep:'ねむり',paralyzed:'まひ',confused:'こんらん'}[cn]||cn}).join('・')+'</span>':'')
   +(p.tool?'<span class="stbadge tool">どうぐ：'+esc(p.tool.name)+'</span>':'')
   +(p.evo&&p.evo.length?'<span class="stbadge" title="重なっている進化元カード">進化元：'+p.evo.map(esc).join(' → ')+'</span>':'')
-  +(p.abilityUsed&&d.abilityKind?'<span class="stbadge">特性済</span>':'')
+  /* 特性使用済みバッジは出さない（緑枠が無いことで分かるため。v30） */
   +'</div>';
- return '<div class="'+cls+'"'+attrs+'>'+cardFaceHTML(p.name)+state+'</div>';
+ return '<div class="'+cls+'"'+attrs+'><div class="cardwrap">'+cardFaceHTML(p.name)+(p.energies.length?enDotsHTML(p.energies):'')+'</div>'+state+'</div>';
 }
 function benchHTML(side,sideKey){
  var h=''; var slots=Math.max(5,side.bench.length); for(var i=0;i<slots;i++){ if(side.bench[i])h+=pokeHTML(side.bench[i],true,sideKey,'bench',i); else h+='<div class="slot-empty">ベンチ<br>空き</div>'; }
@@ -2966,8 +3549,12 @@ function cardBackImgHTML(){
  return '<img class="cardback" src="'+escAttr(url)+'" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()">';
 }
 function prizesHTML(side){
- if(S&&!S.setupComplete){var h0=''; for(var i0=0;i0<6;i0++)h0+='<div class="prize notset" aria-hidden="true"></div>'; return h0;}
- var h=''; for(var i=0;i<6;i++){h+='<div class="prize '+(i<side.prizes.length?'':'taken')+'" aria-hidden="true">'+cardBackImgHTML()+'</div>'} return h;
+ /* サイドは6枚並べず、重ねた山＋枚数で表示する（v22、ポケバディ参考）。
+    取得はエンジン側で位置ID指定のまま。表示は残り枚数のみ。 */
+ var n=(S&&S.setupComplete)?side.prizes.length:6;
+ var layers=''; for(var i=0;i<Math.min(n,3);i++)layers+='<div class="prize-layer" style="transform:translate('+(i*2)+'px,'+(-i*2)+'px)">'+cardBackImgHTML()+'</div>';
+ return '<div class="prizeframe"><div class="prizepile'+(n?'':' empty')+'" role="img" aria-label="サイド 残り'+n+'枚">'+layers
+   +'<span class="prizecount"><b>'+n+'</b><i>サイド</i></span></div><span class="pilelabel">サイド</span></div>';
 }
 function isSetupPlacing(){
  return S&&!S.setupComplete&&(S.setup.step==='placeYou'||S.setup.step==='placeCpu');
@@ -2993,11 +3580,11 @@ function renderTrashBtn(btnId,side){
  var n=side.trash.length;
  if(!n){
    btn.classList.remove('has');
-   btn.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg><span class="trashbadge zero">0</span>';
+   btn.innerHTML='<span class="trash-inner empty"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg><span class="trashbadge zero">0</span></span><span class="trashlabel">トラッシュ</span>';
  } else {
    var last=side.trash[n-1];
    btn.classList.add('has');
-   btn.innerHTML=cardThumbHTML(last.name)+'<span class="trash-top" title="'+esc(last.name)+'">'+esc(last.name)+'</span><span class="trashbadge">'+n+'</span>';
+   btn.innerHTML='<span class="trash-inner has">'+cardThumbHTML(last.name)+'<span class="trash-top" title="'+esc(last.name)+'">'+esc(last.name)+'</span><span class="trashbadge">'+n+'</span></span><span class="trashlabel">トラッシュ</span>';
  }
 }
 function renderAll(){
@@ -3018,14 +3605,19 @@ function renderAll(){
  if(stadSlot){
    if(S.stadium){
      stadSlot.setAttribute('data-card-name',S.stadium);
-     var ownerLabel=S.stadiumOwner==='you'?'スタジアム（自分）':(S.stadiumOwner==='cpu'?'スタジアム（相手）':'スタジアム');
+     var ownerLabel=S.stadiumOwner==='you'?'スタジアム・自分':(S.stadiumOwner==='cpu'?'スタジアム・相手':'スタジアム');
      stadSlot.innerHTML=cardFaceHTML(S.stadium)+'<div class="pokestate"><span>'+ownerLabel+'</span></div>';
    }else{
      stadSlot.removeAttribute('data-card-name');
      stadSlot.innerHTML='<div class="stadium-empty">スタジアム<br>なし</div><div class="pokestate"><span>スタジアム</span></div>';
    }
  }
- var ohc=document.getElementById('oppHandChip'); if(ohc)ohc.textContent='相手の手札 '+S.cpu.hand.length+'枚';
+ var ohc=document.getElementById('oppHandChip');
+ if(ohc){ /* 相手手札は黒帯に裏面矩形＋枚数で表示する（v23）。中身は表示しない */
+   var obn=S.cpu.hand.length, obacks='';
+   for(var obi=0;obi<Math.min(obn,10);obi++)obacks+='<span class="oppback"></span>';
+   ohc.innerHTML='<span>相手の手札</span><span class="oppbacks">'+obacks+'</span><b>'+obn+'</b>';
+ }
  document.getElementById('turnPill').textContent=S.setupComplete?('ターン '+S.turn+' ・ '+(S.phase||'')):'対戦準備中';
  renderSetupPanel();
  /* 対戦準備中は操作していない側の盤面を表示しない（ポケバディ式：操作中の側だけを広く見せる）。
@@ -3034,6 +3626,7 @@ function renderAll(){
  var cpuOperating=isSetupPlacing()&&placingKey()==='cpu';
  var elOppF=document.getElementById('oppField'), elMyF=document.getElementById('myField'),
      elOppL=document.getElementById('oppSideLabel'), elMyL=document.getElementById('mySideLabel');
+ var elBoard=document.querySelector('#screenBattle .board'); if(elBoard)elBoard.classList.toggle('setup',inSetup);
  if(elOppF)elOppF.style.display=(inSetup&&!cpuOperating)?'none':'';
  if(elOppL)elOppL.style.display=(inSetup&&!cpuOperating)?'none':'';
  if(elMyF)elMyF.style.display=(inSetup&&cpuOperating)?'none':'';
@@ -3044,9 +3637,17 @@ function renderAll(){
  var dh=displayHandSide();
  var ht=document.getElementById('handTitle'); if(ht)ht.textContent=isSetupPlacing()&&dh.key==='cpu'?'相手の手札（1人回し：配置を操作中）':'あなたの手札';
  document.getElementById('handCountLabel').textContent='（'+dh.side.hand.length+'枚）';
+ /* 手札の表示状態（v23、v29で黄枠廃止）: 手札から使える特性は緑枠、
+    条件を満たしていないカードは暗くする。判定はエンジン（legalMoves）に委譲し、
+    タップ時の不可理由表示は従来どおり selectHand 経由で出す */
+ var handAbilityOk={};
+ if(!isSetupPlacing()&&S.setupComplete&&!S.over){
+   legalMoves(S,'you').forEach(function(m){ if(m.type==='useHandAbility'&&m.legal)handAbilityOk[m.handIndex]=true; });
+ }
  handEl.innerHTML=dh.side.hand.map(function(c,i){
    var legal=isSetupPlacing()?(c.kind==='pokemon'&&isBasicPokemon(c.name)):canPlayHand(c,i);
-   return '<button type="button" class="hcard '+(legal?'legal':'')+' '+(selHand===i?'selected':'')+'" data-hand="'+i+'" data-card-name="'+escAttr(c.name)+'" aria-label="'+escAttr(c.name)+'">'
+   var hcls='hcard '+(legal?'legal':'unusable')+(handAbilityOk[i]?' ability-ok':'')+(selHand===i?' selected':'');
+   return '<button type="button" class="'+hcls+'" data-hand="'+i+'" data-card-name="'+escAttr(c.name)+'" aria-label="'+escAttr(c.name)+'">'
     +cardFaceHTML(c.name)+'</button>';
  }).join('')||'<p style="color:var(--muted)">'+(S.setupComplete?'手札がありません。番を終えて次のターンを進めてください（ドローはターン開始時に自動で行われます）。':'まだ手札は配られていません。コインで先攻・後攻を決めると手札が配られます。')+'</p>';
  handEl.querySelectorAll('[data-hand]').forEach(function(el){el.addEventListener('click',function(){selectHand(parseInt(el.getAttribute('data-hand'),10))})});
@@ -3063,7 +3664,7 @@ function renderAll(){
      selHand=-1; renderAll(); openCmdSheet();
    })});
  }
- renderActionBar(); if(sheetOpen)renderCmdSheet(); renderLog(); renderControls(); showPendingUI(); maybeShowTurnBanner();
+ renderActionBar(); if(sheetOpen)renderCmdSheet(); renderLog(); renderControls(); showPendingUI(); maybeShowTurnBanner(); fitBattle();
 }
 function renderActionBar(){
  /* 選択待ちの案内はレイアウト内に出さない。盤面上部に重なるフローティングヒント
@@ -3160,11 +3761,21 @@ function renderCmdSheet(){
      var cost=a.cost.map(function(t){return '<span class="en '+t+'">'+TCHAR[t]+'</span>'}).join('');
      var dmgTxt=attackDamagePreviewText(a);
      var atkText=attackInfoOf(a).text;
-     h+=cmdRowHTML({title:a.n,desc:esc((dmgTxt?'ダメージ '+dmgTxt:'ダメージなし')+(atkText?'／'+atkText:'')),ok:!!(am&&am.legal),reason:am?am.reason:'',act:'attack',idx:i,right:'<span class="costchips">'+cost+'</span>'});
+     /* エネルギー不足の説明行は出さない（コスト表示で分かるため。v31）。
+        「先攻の最初の番はワザを使えません」も出さない（v36。
+        ワザの使用可否判定そのものは不変）。
+        他の不可理由（相手バトル場が空等）は従来どおり表示する */
+     var atkReason=(am&&am.reason&&!/^(エネルギーが足りません|先攻の最初の番はワザを使えません)/.test(am.reason))?am.reason:'';
+     h+=cmdRowHTML({title:a.n,desc:esc((dmgTxt?'ダメージ '+dmgTxt:'ダメージなし')+(atkText?'／'+atkText:'')),ok:!!(am&&am.legal),reason:atkReason,act:'attack',idx:i,right:'<span class="costchips">'+cost+'</span>'});
    });
    h+='<div class="cmdsec">にげる</div>';
    var rm=lm.find(function(m){return m.type==='retreat'});
-   h+=cmdRowHTML({title:'にげる',desc:'バトル場のポケモンとベンチのポケモンを入れ替えます（1ターンに1回まで）',ok:!!(rm&&rm.legal),reason:rm?rm.reason:'',act:'retreat'});
+   /* にげるのエネルギー不足の説明行も出さない（v31。理由は catalog-engine 側で
+      付与されるため表示側で抑止する。ベンチ不在等の他の理由は従来どおり）。
+      「この番はもうにげたので、にげられません」も出さない（v34。
+      にげるの可否判定そのものは不変） */
+   var retReason=(rm&&rm.reason&&!/^(にげるにはエネルギーが|この番はもうにげたので)/.test(rm.reason))?rm.reason:'';
+   h+=cmdRowHTML({title:'にげる',desc:'バトル場のポケモンとベンチのポケモンを入れ替えます（1ターンに1回まで）',ok:!!(rm&&rm.legal),reason:retReason,act:'retreat'});
  }
  if(zone!=='active'&&!st.has&&!d.ability&&evoIdx<0){
    h+='<p style="color:var(--muted);font-size:13px;margin:10px 0 0">このポケモンに今使えるコマンドはありません。ワザと「にげる」はバトル場のポケモンだけが使えます。</p>';
