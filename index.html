@@ -2121,7 +2121,7 @@ window.addEventListener('resize',fitBattle);
 window.addEventListener('orientationchange',function(){ setTimeout(fitBattle,60); setTimeout(fitBattle,350); });
 if(window.visualViewport)window.visualViewport.addEventListener('resize',fitBattle);
 window.addEventListener('load',function(){ requestAnimationFrame(fitBattle); });
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){ fitBattle(); });
+if(document.fonts&&document.fonts.ready&&document.fonts.ready.then)document.fonts.ready.then(function(){ fitBattle(); });
 function showScreen(id){
  ['screenHome','screenDeck','screenCpuSelect','screenEditor','screenBattle','screenHistory'].forEach(function(x){var el=document.getElementById(x); if(el)el.classList.toggle('hidden',x!==id)});
  document.body.classList.toggle('in-battle',id==='screenBattle');
