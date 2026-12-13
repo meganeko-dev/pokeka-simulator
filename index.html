@@ -1023,6 +1023,31 @@
     /* 配置画面：片側だけ表示の間は盤面を中央に寄せ、上下の空白を減らす */
     #screenBattle .board.setup #oppField,#screenBattle .board.setup #myField{justify-content:center}
   }
+  /* ---------- v25: スマホ実機レビュー第2弾（レイアウト崩れ是正、2026-12-13） ----------
+     原因: 両サイドパネルが flex:1 1 0 の等分なのに、自分側は操作ボタン分だけ
+     約58px多く高さが必要で、自分側だけがパネルをはみ出していた（バトル場が
+     相手エリアへ侵食／ベンチがパネル下へはみ出し）。合計高さは足りていた。
+     1) パネルは内容高さを基準（flex-basis:auto）にし、余りは両パネルへ等分する。
+        非対称な必要高さがそのまま確保され、はみ出し・侵食が起きない。
+     2) HPゲージは状態帯の角丸に切られないよう、左右と下に余白を取った
+        角丸ストリップにする。
+     3) 相手手札帯はパネルの角丸からはみ出さないよう左右に余白を取る。
+     4) 「番を終える」「1手戻す」はさらに小さくする（高さ32px・文字12.5px）。
+     fitBattle() の固定分も実CSSと突き合わせて是正した（下記）。 */
+  /* HPゲージ：状態帯の内側に収まる角丸ストリップ（全画面共通） */
+  .pokestate .hpbar{left:6px;right:6px;bottom:1px;height:3px;border-radius:999px}
+  .pokestate .hpbar i{border-radius:999px}
+  /* 両サイドパネル：内容高さ基準＋余り等分（全画面共通。合計寸法は不変） */
+  #screenBattle .sidefield{flex:1 1 auto}
+  @media (max-width:899px){
+    /* 相手手札帯：パネル内側に収める */
+    .opphand{width:auto;margin:0 2px}
+  }
+  @media (max-width:640px){
+    /* 操作ボタン：さらに小さく（読みやすさは維持） */
+    .my-controls{width:min(132px,36vw);height:calc(32px*2 + 6px)}
+    .my-controls .btn{min-height:32px;height:32px;font-size:12.5px;padding:4px 6px}
+  }
 </style>
 </head>
 <body>
@@ -1698,7 +1723,7 @@ function fitBattle(){
  var stateH=vh<980?18:22, stateHB=vh<980?16:20;
  var bar=scr.querySelector('.battlebar');
  var barH=bar?bar.offsetHeight:44;
- var scrPad=wide?12:8;
+ var scrPad=wide?12:14; /* v25: スマホは画面padding8＋上部バーmargin6 */
  var boardPad=wide?24:(vw<=640?16:24);
  var cpuactH=26; /* v23: 相手行動バーを細く */ /* スタジアムはバトル場の右に配置し、中央帯の高さは無い（v18） */
  var sideGap=wide?9:4; /* v24: スマホはサイド内gapを詰める */ /* 各サイド内のベンチ行とバトル場行の間隔 */
@@ -1708,10 +1733,11 @@ function fitBattle(){
     余白は相手盤面上寄せ／自分盤面下寄せで盤面中央に集まる（v19）。 */
  var centerGap=wide?24:4; /* v22/v23: ボタン拡大と相手手札帯の分を中央間隔で相殺 */ /* 両バトル場の間に確保する間隔（余白はここに集まる） */
  var ctrl=document.getElementById('myControls');
- var ctrlH=(ctrl?ctrl.offsetHeight:82)+sideGap; /* 自分のトラッシュ下の縦積みボタン2段＋サイド内gap（v21） */
- var oppHandH=wide?0:24+4; /* v24: 相手手札帯24px＋サイド内gap4 */ /* v23: 相手手札の黒帯＋サイド内gap（PCはチップ表示で高さなし） */
+ var ctrlH=(ctrl?ctrl.offsetHeight:82)+(wide?sideGap:0); /* 自分のトラッシュ下の縦積みボタン2段（v21）。スマホのサイド内gapは下の固定分で数える（v25） */
+ var oppHandH=wide?0:24; /* v25: 相手手札帯24px（サイド内gapは下の固定分で数える） */ /* v23: 相手手札の黒帯（PCはチップ表示で高さなし） */
  var fieldPad=wide?4:12; /* v24: パネルpadding圧縮分 */ /* v23: 両サイドパネルの上下padding＋border */
- var fixed=2*(stateH+2+sideGap+stateHB+2)+cpuactH+4+handH+4+boardPad+centerGap+setupH+ctrlH+oppHandH+fieldPad;
+ /* v25: スマホは各サイド内にgapが2つある（相手:手札帯/ベンチ/バトル場、自分:バトル場/ボタン/ベンチ） */
+ var fixed=2*(stateH+2+(wide?sideGap:2*sideGap)+stateHB+2)+cpuactH+4+handH+4+boardPad+centerGap+setupH+ctrlH+oppHandH+fieldPad;
  var availH=vh-barH-scrPad-fixed;
  var twH=availH/(wide?4.973:((setupH>0)?2.514:5.028)); /* v22: ベンチ比率0.80。v24: 配置画面は片側表示なので1サイド分（2.514）で計算しタイルを大きくする */
  var boardW=Math.min(vw,1180)-16;
