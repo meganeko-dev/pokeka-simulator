@@ -3221,6 +3221,7 @@ function execAutoMove(move){
    var rcost=window.catalogRetreatCost?window.catalogRetreatCost(S,sideKey,old):0;
    for(var ri=0;ri<rcost&&old.energies.length;ri++){ var paid=old.energies.pop(); c.trash.push({name:attachedEnergyName(paid),kind:'energy'}); }
    if(rcost)addLog(sideKey,who+' にげるコストとして '+old.name+' のエネルギーを '+rcost+' 個トラッシュ（にげるコスト）');
+   if(window.cpuClearHeldPromotion)window.cpuClearHeldPromotion(old);
    c.active=incoming; c.bench.push(old); S.turnActions.retreated=true;
    addLog(sideKey,who+' にげる：'+old.name+' → '+incoming.name+' をバトル場に出した');
    return;
@@ -3362,6 +3363,7 @@ function processKOQueue(context){
      }
      /* 自動側の繰り上げ: 方針の promote.attackKO（既定 'front' はベンチの先頭） */
      var pIx=window.cpuPromoteIndex?window.cpuPromoteIndex(item.sideKey,koSide.bench,'attackKO',function(bp){return cpuRemain(bp)+(cpuDeficit(bp).deficit===0?200:0)}):0;
+     if(window.cpuNoteHeldPromotion)window.cpuNoteHeldPromotion(item.sideKey,koSide.bench[pIx],'attackKO',koSide.ownTurns);
      var nb=koSide.bench.splice(pIx,1)[0]; koSide.active=nb; item.promoted=true;
      addLog(item.sideKey,(item.sideKey==='cpu'?'相手':'自分')+' ベンチから '+nb.name+' をバトル場に出した','public');
    }
@@ -3801,6 +3803,7 @@ function startRetreat(){
    var rcost=window.catalogRetreatCost?window.catalogRetreatCost(S,'you',old):0;
    for(var ri=0;ri<rcost&&old.energies.length;ri++){ var paidEnergy=old.energies.pop(); y.trash.push({name:attachedEnergyName(paidEnergy),kind:'energy'}); }
    if(rcost)addLog('you','自分 にげるコストとして '+old.name+' のエネルギーを '+rcost+' 個トラッシュ（にげるコスト）');
+   if(window.cpuClearHeldPromotion)window.cpuClearHeldPromotion(old);
    y.active=t; y.bench.push(old); boardSel=null; S.turnActions.retreated=true;
    addLog('you','自分 にげる：'+old.name+' → '+t.name+' をバトル場に出した'); renderAll();
  });

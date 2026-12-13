@@ -214,6 +214,40 @@ test("G-L09 は既定: 方針の指定なしでも保留出しをし、いなけ
   assert.equal(runIn(b.win, "cpuPromoteIndex('cpu', S.cpu.bench, 'catalogKO', function(bp){return bp.hp-bp.dmg})"), 1, "点数: メガガルーラex");
 });
 
+test("保留出しの印（指針の後半）: 保留出しで出たポケモンに印が付き、直後の番だけ activeHeldPromotion が真。にげると消える", () => {
+  const b = board("cpu");
+  const cond = `{metric:'activeHeldPromotion', eq:true}`;
+  const held = () => runIn(b.win, `cpuPolicyCond(projectView(S,'cpu'),'cpu',${cond},legalMoves(projectView(S,'cpu'),'cpu'))`);
+  b.S.cpu.bench.splice(0);
+  b.S.cpu.bench.push(b.win.mkPoke("ニャースex", 1), b.win.mkPoke("スボミー", 1));
+  // 既定（保留出し）: にげるコスト0のスボミーを出すので印が付く。値は出したときの持ち主の番数
+  runIn(b.win, "var ix=cpuPromoteIndex('cpu', S.cpu.bench, 'attackKO', null); cpuNoteHeldPromotion('cpu', S.cpu.bench[ix], 'attackKO', S.cpu.ownTurns); S.cpu.bench.push(S.cpu.active); S.cpu.active=S.cpu.bench.splice(ix,1)[0];");
+  assert.equal(b.S.cpu.active.name, "スボミー");
+  assert.equal(b.S.cpu.active.heldPromotion, 2);
+  assert.equal(held(), true, "出した番");
+  b.S.cpu.ownTurns = 3;
+  assert.equal(held(), true, "直後の自分の番");
+  b.S.cpu.ownTurns = 4;
+  assert.equal(held(), false, "その次の番では偽");
+  b.S.cpu.ownTurns = 3;
+  // にげると印が消える
+  runIn(b.win, "S.turnActions.retreated=false; applyMove(S,{type:'retreat',player:'cpu',benchIndex:0})");
+  assert.notEqual(b.S.cpu.active.name, "スボミー");
+  assert.equal(b.S.cpu.bench.find((p) => p.name === "スボミー").heldPromotion, undefined);
+  assert.equal(held(), false);
+  // 以前の既定（先頭）の方針では、にげるコスト0のポケモンを出しても印は付かない（保留出しを選んでいない）
+  const PRE = pol("promote-front-scored", "basicbox-v3", "dragapult-fire-v1").resolved;
+  runIn(b.win, "window.CPU_POLICIES={cpu:" + JSON.stringify(PRE) + "};");
+  const p = b.win.mkPoke("スボミー", 1);
+  b.win.cpuNoteHeldPromotion("cpu", p, "attackKO", 3);
+  assert.equal(p.heldPromotion, undefined);
+  // にげるコストが0でないポケモンには、既定でも印は付かない（保留出しの戻り先で出た場合）
+  runIn(b.win, "window.CPU_POLICIES=null;");
+  const q = b.win.mkPoke("ニャースex", 1);
+  b.win.cpuNoteHeldPromotion("cpu", q, "attackKO", 3);
+  assert.equal(q.heldPromotion, undefined);
+});
+
 test("G-L09: 実際の対戦のきぜつで、方針どおりに繰り上がる", () => {
   const L09 = pol("l09-retreat-zero-hold", "basicbox-v3", "dragapult-fire-v1").resolved;
   const PRE = pol("promote-front-scored", "basicbox-v3", "dragapult-fire-v1").resolved;

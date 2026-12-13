@@ -106,7 +106,8 @@
      条件: {all:[...]} / {any:[...]} / {not:条件} /
            {metric:名前, who:'self'|'opp', atLeast?, atMost?, eq?, name?, maxDeficit?}
      metric: prizesLeft, handCount, deckCount, benchCount, ownTurns, readyAttackers,
-             activeCanAttack, hasOnField, activeName, isFirstPlayer, stadium, oppActiveKoReachable */
+             activeCanAttack, hasOnField, activeName, isFirstPlayer, stadium, oppActiveKoReachable,
+             activeHeldPromotion（2026-12-13。バトル場が保留出しで出たポケモンで、その直後の番か） */
   function metricValue(view, playerKey, c, legal){
     var me=playerKey, op=playerKey==='you'?'cpu':'you';
     var sd=view[c.who==='opp'?op:me];
@@ -128,6 +129,8 @@
       case 'activeName': return sd.active?sd.active.name:null;
       case 'isFirstPlayer': return view.firstPlayer===(c.who==='opp'?op:me);
       case 'stadium': return view.stadium||null;
+      /* バトル場のポケモンが保留出しで出たもので、出た後の最初の自分の番まで（出たのが自分の番の途中なら、その番の残りも含む） */
+      case 'activeHeldPromotion': return !!(sd.active&&sd.active.heldPromotion!=null&&(sd.ownTurns||0)<=sd.active.heldPromotion+1);
     }
     throw new Error('方針の条件: 知らない metric '+c.metric);
   }
@@ -209,6 +212,26 @@
     }
     return byMode(mode);
   };
+
+  /* ---------- 保留出しの印（指針の後半、2026-12-13 ゲートA） ----------
+     繰り上げで保留出し（retreatZeroHold で、にげるコスト0のポケモン）を選んだとき、出したポケモンに
+     heldPromotion＝そのときの持ち主の番数（ownTurns）を付ける。条件の語彙 activeHeldPromotion が
+     「保留出しの直後の番か」をこの印で判定する。繰り上げは公開の情報で、自分の場のポケモンの印なので、
+     判断の材料に非公開の情報は増えない。ログには書かない。
+     cpuPromoteIndex には副作用を持たせない（自己対戦の記録が比べる相手の方針で呼び直すため）。
+     呼び出し側（繰り上げを実際に行う2か所）が、選んだポケモンを出す直前にこれを呼ぶ。 */
+  window.cpuNoteHeldPromotion=function(playerKey, poke, path, sideOwnTurns){
+    if(!poke)return;
+    if(poke.heldPromotion!=null)delete poke.heldPromotion;
+    var pol=cpuPolicyFor(playerKey), pr=pol.promote||{};
+    var mode=pr[path]||BASELINE.promote[path];
+    if(mode!=='retreatZeroHold')return;
+    var st=(typeof S!=='undefined')?S:null;
+    var rc=window.catalogRetreatCost?window.catalogRetreatCost(st, playerKey, poke):1;
+    if(rc===0)poke.heldPromotion=sideOwnTurns||0;
+  };
+  /* にげる・入れ替えでバトル場を離れたら印を消す */
+  window.cpuClearHeldPromotion=function(poke){ if(poke&&poke.heldPromotion!=null)delete poke.heldPromotion; };
 
   /* ---------- 先攻・後攻（コインに勝った側が選ぶ） ---------- */
   window.cpuChooseFirstFor=function(winnerKey){

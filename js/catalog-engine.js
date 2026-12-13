@@ -2108,6 +2108,7 @@ var loc=locatePoke(chosen);
 if(!loc||loc.zone==='active')return;
 var sd=loc.side, prev=sd.active;
 var prevConds=prev?pokeConditions(prev).slice():[];
+if(prev&&window.cpuClearHeldPromotion)window.cpuClearHeldPromotion(prev);
 sd.bench[loc.idx]=prev; sd.active=chosen;
 if(prev){
 /* マイティチェンジの誘発登録（特殊状態の解除前に、引き継ぎ用スナップショット付きで）。
@@ -2258,6 +2259,7 @@ candidates:sd.bench.map(function(bp,i){return{value:i, benchIndex:i, label:bp.na
 /* 選び方は方針の promote.catalogKO（js/cpu-policy.js。既定 'scored' はこの点数） */
 var scoreFnP=function(bp){ return cpuPokeRemain(bp)+(cpuAttackDeficit(bp).deficit===0?200:0); };
 var bestIx=window.cpuPromoteIndex?window.cpuPromoteIndex(playerKey, sd.bench, 'catalogKO', scoreFnP):0;
+if(window.cpuNoteHeldPromotion)window.cpuNoteHeldPromotion(playerKey, sd.bench[bestIx], 'catalogKO', sd.ownTurns);
 var promoted=sd.bench.splice(bestIx,1)[0];
 sd.active=promoted;
 addLog(playerKey,(playerKey==='cpu'?'相手':'自分')+' ベンチから '+promoted.name+' をバトル場に出した','public');
