@@ -1206,6 +1206,78 @@
   #screenBattle .poke.ability-ok{outline:3px solid #22c55e;outline-offset:0}
   #screenBattle .hcard.ability-ok{outline:3px solid #22c55e;outline-offset:0}
   #screenBattle .bench .poke.benchc.ability-ok{outline-offset:-4px}
+
+  /* ---------- v35: デッキ選択・ログイン等、対戦画面以外の配色統一（2026-12-13） ----------
+     対戦画面（v23〜）のモダン調パレット（背景 #f4f6f9／白パネル／淡青
+     #eef4ff→#dbeafe／黒帯 #111827／濃色ボタン #1f2937／枠 #e5e7eb）に、
+     TOP・デッキ一覧・デッキ詳細・編集・新規作成・CPU相手選択・対戦ログ履歴・
+     ログイン画面（js/cloud-sync.js 注入分を含む）・ダイアログ類を揃える。
+     レイアウト・寸法・機能は変えない（色のみ）。対戦画面は常に明色のため、
+     ダークモードでも同じ明色パレットに統一する。 */
+  :root{
+    color-scheme:light;
+    --bg:#f4f6f9; --panel:#ffffff; --panel2:#f9fafb; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+    --accent:#2563eb; --card:#ffffff; --card-ink:#1f2937;
+    --shadow:0 8px 24px rgba(15,23,42,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#f4f6f9; --panel:#ffffff; --panel2:#f9fafb; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+      --card:#ffffff; --shadow:0 8px 24px rgba(15,23,42,.08); }
+    .pill.turn{background:#fff;color:#374151;border-color:#e5e7eb}
+    .stuck.ok{background:#dcfce7;color:#14532d}.stuck.bad{background:#fee2e2;color:#7f1d1d}
+    .setup-panel{background:#fff}
+    .oppturn{background:#fff;color:#374151}
+    .oppturn-top{background:#fff;color:#374151}
+    .badge.winb{background:#dcfce7;color:#14532d}
+    .validbox.warn{background:#fef3c7;color:#78350f}
+    .validbox.ok{background:#dcfce7;color:#14532d}.validbox.ng{background:#fee2e2;color:#7f1d1d}
+  }
+  /* 共通ボタン：通常＝白、primary＝濃色（番を終える と同じ）、gold＝淡青 */
+  .btn{border-color:#d1d5db;border-radius:12px}
+  .btn:hover{border-color:#93c5fd}
+  .btn.primary{background:#1f2937;border-color:#1f2937;color:#fff}
+  .btn.primary:hover{border-color:#111827}
+  .btn.gold{background:linear-gradient(180deg,#eef4ff,#dbeafe);border-color:#bfdbfe;color:#1e40af}
+  .btn.gold:hover{border-color:#93c5fd}
+  .pill{background:#fff;border-color:#e5e7eb;color:#374151}
+  .pill.turn{background:#fff;border-color:#e5e7eb;color:#374151}
+  /* TOPヒーローは手札と同じ黒帯 */
+  .home-hero{background:#111827;color:#fff;border-radius:16px;box-shadow:0 8px 24px rgba(15,23,42,.18)}
+  .home-hero p{color:#d1d5db}
+  .home-hero .btn{background:#fff;border-color:#fff;color:#1f2937}
+  .home-hero .pill{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#e5e7eb}
+  /* TOPのクラウド状態バー（cloud-sync.js 注入）も黒帯に揃える */
+  #cloudBar{background:#111827;color:#fff;border:none;border-radius:16px;box-shadow:0 8px 24px rgba(15,23,42,.18)}
+  #cloudBar #cloudTopSync{color:#d1d5db!important}
+  #cloudBar .btn{background:transparent;border-color:rgba(255,255,255,.4);color:#fff}
+  #cloudBar .btn.primary{background:#fff;border-color:#fff;color:#111827}
+  /* パネル・カード類：白＋薄い枠（対戦画面の盤面と同じ） */
+  .panelbox,.menu-card,.dcard,.deckcard,.histrow{border-color:#e5e7eb;box-shadow:0 8px 24px rgba(15,23,42,.06)}
+  .dcard:hover,.menu-card:hover{border-color:#93c5fd}
+  .verrow,.matchrow,.menuinfo,.cd-state,.coinbox{background:#f9fafb;border-color:#e5e7eb}
+  .stat{background:#f9fafb;border-color:#e5e7eb}
+  .logline:nth-child(odd){background:#f9fafb}
+  /* デッキ詳細の対戦パネルは自分側と同じ淡青 */
+  #screenDeck .grid2>.panelbox:first-child{background:linear-gradient(180deg,#eef4ff,#dbeafe);border-color:#bfdbfe}
+  /* フローティング「＋」は濃色 */
+  .fab-new-deck{background:#111827;box-shadow:0 8px 22px rgba(15,23,42,.32)}
+  /* 入力欄・選択欄 */
+  textarea.ta,input.ti,.field-row select,#textDlgBody,.logfull{border-color:#d1d5db;background:#fff}
+  textarea.ta:focus,input.ti:focus,.field-row select:focus{border-color:#2563eb;outline:2px solid #bfdbfe;outline-offset:0}
+  /* タブ・チップの選択状態は濃色 */
+  .chip{border-color:#d1d5db;background:#fff}
+  .chip.on,.tabs .chip.on{background:#1f2937;color:#fff;border-color:#1f2937}
+  /* カード画像の枠（デッキ詳細・編集・選択ダイアログ） */
+  .deckcell .cardface,.selcard .cardface,.cd-face .cardface{border-color:#e5e7eb;box-shadow:0 4px 12px rgba(15,23,42,.10)}
+  .deckcell .cellcount .cntbtn{border-color:#d1d5db}
+  .mtile{border-color:#e5e7eb;box-shadow:0 4px 12px rgba(15,23,42,.10)}
+  /* ダイアログ・ログパネル・トースト */
+  dialog{border-color:#e5e7eb;box-shadow:0 8px 24px rgba(15,23,42,.18)}
+  dialog::backdrop{background:rgba(17,24,39,.5)}
+  aside.log{border-left-color:#e5e7eb}
+  .logscrim,.sheet-scrim{background:rgba(17,24,39,.45)}
+  .toast{background:#111827}
+  .dlg-in .opts button.sel{background:#1f2937;border-color:#1f2937}
 </style>
 </head>
 <body>
