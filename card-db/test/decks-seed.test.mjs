@@ -86,22 +86,32 @@ test("ファイアローexの仮置きは課題9で解消（ヒノヤコマ定�
   assert.equal(der.evolvesFrom, "ヤヤコマ");
 });
 
-test("D2: にげるコストは原則0（無し）。例外は公式値で記録されている", () => {
+test("D2: にげるコストは原則0（無し）だったが、すべて公式値で照合済みになっている", () => {
   const exceptions = { "メガガルーラex": 3, "オーガポンex（みどりのめん）": 1, "ラティアスex": 2, "ナミイルカ": 1, "イルカマンex": 2, "イルカマン（変化）": 1, "イルカマン": 2, "ニャースex": 1, "タケルライコex": 3, "キチキギスex": 1, "パオジアン": 1, "テツノイサハex": 1, "ノココッチ": 3, "ドロンチ": 1, "ドラメシヤ": 1, "ドラパルトex": 1, "マシマシラ": 1, "ファイヤー": 1, "モモワロウ": 1, "コライドンex": 2 };
   // 課題9（2026-12-10）で追加した2種は、最初から公式値で登録したため
   // fieldStatus は confirmed-tcgdex（D2例外の扱いとは区別する）。
   // 2026-12-12 追加分も最初から公式値（バシャーモexは販売店2件の一致）で登録した。
   const officialNew = { "ヤヤコマ": 1, "ヒノヤコマ": 0, "アチャモ": 1, "ワカシャモ": 2, "イーユイ": 1, "バシャーモex": 2, "リオル": 2, "メガルカリオex": 2, "ソルロック": 1, "ルナトーン": 1, "メレシー": 1 };
+  // 2026-12-13: D2 で「未記録＝0」だった6種を照合した（G-L09 の前提。docs/p3-01-review-2026-12-13.md）。
+  // いどのめんとピッピexは公式で1（0から是正）。カプ・コケコexは SVM 046/175 版（にげる0）で、SV3a 版とは別のカード。
+  const verified1213 = {
+    "オーガポンex（いどのめん）": [1, "confirmed-official"], "リーリエのピッピex": [1, "confirmed-official"],
+    "カプ・コケコex": [0, "confirmed-official"], "スボミー": [0, "confirmed-official"],
+    "ファイアローex": [0, "confirmed-tcgdex"], "ノコッチ": [0, "confirmed-tcgdex"],
+  };
   for (const d of seed.definitions.filter((x) => x.category === "pokemon")) {
-    if (d.name in officialNew) {
+    assert.notEqual(d.fieldStatus.retreatCost, "user-decision-d2", `${d.name} のにげるコストが未照合のまま`);
+    if (d.name in verified1213) {
+      assert.equal(d.retreatCost, verified1213[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, verified1213[d.name][1], d.name);
+    } else if (d.name in officialNew) {
       assert.equal(d.retreatCost, officialNew[d.name], d.name);
       assert.ok(["confirmed-tcgdex", "confirmed-secondary-2sources"].includes(d.fieldStatus.retreatCost), d.name);
     } else if (d.name in exceptions) {
       assert.equal(d.retreatCost, exceptions[d.name], d.name);
       assert.equal(d.fieldStatus.retreatCost, "confirmed-official-d2-exception", d.name);
     } else {
-      assert.equal(d.retreatCost, 0, d.name);
-      assert.equal(d.fieldStatus.retreatCost, "user-decision-d2", d.name);
+      assert.fail(`${d.name} は照合の一覧にない（新しいポケモンは公式値で登録し、ここに足す）`);
     }
   }
 });
