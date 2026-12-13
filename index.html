@@ -3644,8 +3644,10 @@ function renderCmdSheet(){
      var dmgTxt=attackDamagePreviewText(a);
      var atkText=attackInfoOf(a).text;
      /* エネルギー不足の説明行は出さない（コスト表示で分かるため。v31）。
-        他の不可理由（先攻1ターン目、相手バトル場が空等）は従来どおり表示する */
-     var atkReason=(am&&am.reason&&!/^エネルギーが足りません/.test(am.reason))?am.reason:'';
+        「先攻の最初の番はワザを使えません」も出さない（v36。
+        ワザの使用可否判定そのものは不変）。
+        他の不可理由（相手バトル場が空等）は従来どおり表示する */
+     var atkReason=(am&&am.reason&&!/^(エネルギーが足りません|先攻の最初の番はワザを使えません)/.test(am.reason))?am.reason:'';
      h+=cmdRowHTML({title:a.n,desc:esc((dmgTxt?'ダメージ '+dmgTxt:'ダメージなし')+(atkText?'／'+atkText:'')),ok:!!(am&&am.legal),reason:atkReason,act:'attack',idx:i,right:'<span class="costchips">'+cost+'</span>'});
    });
    h+='<div class="cmdsec">にげる</div>';
