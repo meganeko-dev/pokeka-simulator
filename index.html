@@ -639,7 +639,6 @@
   #screenBattle .poke.legal,#screenBattle .poke.targetable,#screenBattle .poke.boardsel,#screenBattle .poke.selected{outline:none}
   .pokestate{height:var(--state-h);flex:none;display:flex;align-items:center;gap:4px;overflow:hidden;background:rgba(0,0,0,.38);border-radius:7px;padding:1px 5px;color:#fff;font-size:9.5px;font-weight:800;white-space:nowrap}
   .pokestate .hpstate{color:#fecaca;flex:none}
-  .pokestate .dmgstate{background:#dc2626;color:#fff;border-radius:999px;padding:0 6px;flex:none}
   .pokestate .energies{display:flex;gap:2px;flex:none;min-height:0}
   .pokestate .en{width:14px;height:14px;font-size:8px;border-width:1px}
   .pokestate .stbadge{background:#47524a;color:#fff;border-radius:999px;padding:0 6px;overflow:hidden;text-overflow:ellipsis}
@@ -3339,7 +3338,7 @@ function pokeHTML(p,bench,sideKey,zone,idx){
  var state='<div class="pokestate">'
   +'<span class="hpstate">HP <b>'+hpLeft+'</b></span>'
   +'<span class="hpbar'+(hpPct<=25?' crit':(hpPct<=50?' low':''))+'"><i style="width:'+hpPct+'%"></i></span>'
-  +(p.dmg>0?'<span class="dmgstate">−'+p.dmg+'</span>':'')
+  /* 受けたダメージの赤バッジは出さない（残りHP表示で分かるため。v34） */
   +((p.conditions&&p.conditions.length)?'<span class="stbadge cond">'+p.conditions.map(function(cn){return {poisoned:'どく',burned:'やけど',asleep:'ねむり',paralyzed:'まひ',confused:'こんらん'}[cn]||cn}).join('・')+'</span>':'')
   +(p.tool?'<span class="stbadge tool">どうぐ：'+esc(p.tool.name)+'</span>':'')
   +(p.evo&&p.evo.length?'<span class="stbadge" title="重なっている進化元カード">進化元：'+p.evo.map(esc).join(' → ')+'</span>':'')
@@ -3580,8 +3579,10 @@ function renderCmdSheet(){
    h+='<div class="cmdsec">にげる</div>';
    var rm=lm.find(function(m){return m.type==='retreat'});
    /* にげるのエネルギー不足の説明行も出さない（v31。理由は catalog-engine 側で
-      付与されるため表示側で抑止する。ベンチ不在等の他の理由は従来どおり） */
-   var retReason=(rm&&rm.reason&&!/^にげるにはエネルギーが/.test(rm.reason))?rm.reason:'';
+      付与されるため表示側で抑止する。ベンチ不在等の他の理由は従来どおり）。
+      「この番はもうにげたので、にげられません」も出さない（v34。
+      にげるの可否判定そのものは不変） */
+   var retReason=(rm&&rm.reason&&!/^(にげるにはエネルギーが|この番はもうにげたので)/.test(rm.reason))?rm.reason:'';
    h+=cmdRowHTML({title:'にげる',desc:'バトル場のポケモンとベンチのポケモンを入れ替えます（1ターンに1回まで）',ok:!!(rm&&rm.legal),reason:retReason,act:'retreat'});
  }
  if(zone!=='active'&&!st.has&&!d.ability&&evoIdx<0){
