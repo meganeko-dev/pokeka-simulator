@@ -844,6 +844,114 @@
     .my-controls{height:calc(36px*2 + 6px)}
     .my-controls .btn{min-height:36px;height:36px;padding:5px 1px}
   }
+
+  /* ---------- v22: スマホUIリバランス（2026-12-13、ポケバディ参考） ----------
+     1) サイドは6枚並べず、重ねた山＋枚数バッジで表示する。補助カラムを細く
+        （0.68→0.56）し、その分バトル場・ベンチを大きくする。
+     2) ベンチ比率 0.78→0.80（スマホのみ。PC／タブレット横は従来どおり）。
+     3) 「番を終える」「1手戻す」は補助カラム幅に縛らず広げ、文字を大きくする。
+        高さは fitBattle() が offsetHeight で読むため寸法計算に自動反映される。 */
+  :root{--btile-w:calc(var(--tile-w)*0.80);--sidecol-w:calc(var(--tile-w)*0.56)}
+  @media (min-width:900px){:root{--btile-w:calc(var(--tile-w)*0.78);--sidecol-w:calc(var(--tile-w)*0.68)}}
+  #screenBattle .bench{--bench-gap:4px}
+  @media (min-width:900px){#screenBattle .bench{--bench-gap:9px}}
+  .field-top .prizes{display:block;height:100%}
+  .prizepile{position:relative;width:calc(100% - 6px);aspect-ratio:63/88;margin:6px 0 0 0}
+  .prize-layer{position:absolute;inset:0;border-radius:8px;overflow:hidden;border:1.5px solid #ffffff55;box-shadow:0 3px 8px rgba(0,0,0,.35);background:#1e3a5f}
+  .prize-layer img.cardback{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .prizepile.empty .prize-layer{display:none}
+  .prizecount{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:3px;
+    background:rgba(0,0,0,.72);color:#fff;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:800;white-space:nowrap}
+  .prizecount b{font-size:15px;color:#fde68a}
+  .my-controls{width:min(240px,52vw);height:calc(40px*2 + 6px)}
+  .my-controls .btn{min-height:40px;height:40px;padding:6px 8px;font-size:15px;font-weight:800}
+  @media (max-width:640px){
+    .my-controls{width:min(220px,54vw);height:calc(44px*2 + 6px)}
+    .my-controls .btn{min-height:44px;height:44px;font-size:15px}
+    .prizecount{font-size:10.5px;padding:2px 8px}
+    .prizecount b{font-size:14px}
+  }
+
+  /* ---------- v23: スマホUIリバランス第2弾（2026-12-13、ポケバディ参考・モダン調） ----------
+     1) 盤面は白基調。相手側は白、自分側は淡青で色分けし、角丸パネルにする。
+     2) 手札は黒い帯（相手手札は裏面矩形＋枚数、自分手札は画像横並び＋枚数）。
+     3) 状態帯は黒帯＋HPバー＋数値。エネルギーはアイコン表示（従来どおり）。
+     4) 特性が使える自分のポケモンは緑枠（カード外周の枠。カード面への重ね表示ではない）。
+     5) 条件を満たしていない手札カードは暗く表示する（タップ時の理由表示は従来どおり）。
+     6) 直近ログ数行を左側に小さく色分け表示する（自分＝青、相手＝赤）。
+        従来仕様「対戦中は途中経過ログを表示しない」と衝突するため要判断（報告書参照）。
+     寸法は fitBattle() の固定分に相手手札帯・パネル余白を加えて再計算する。 */
+  #screenBattle{background:#f4f6f9;color:#1f2937}
+  #screenBattle .battlebar .pill.turn{background:#fff;border:1px solid #e5e7eb;color:#374151}
+  #screenBattle #btnMenu{background:#fff;border:1px solid #e5e7eb;color:#374151;border-radius:999px}
+  #screenBattle .board{background:#fff;border:1px solid #e5e7eb;border-radius:20px;color:#1f2937;box-shadow:0 8px 24px rgba(15,23,42,.06)}
+  #screenBattle .sidefield{border-radius:16px;padding:3px}
+  #oppField{background:#ffffff;border:1px solid #e5e7eb}
+  #myField{background:linear-gradient(180deg,#eef4ff,#dbeafe);border:1px solid #bfdbfe}
+  #screenBattle .slot-empty{border-color:#cbd5e1;color:#94a3b8;background:rgba(255,255,255,.55)}
+  .stadium-empty{background:#1e293b;color:#e2e8f0;border-color:#475569}
+  .trashbox{background:rgba(255,255,255,.75);color:#334155;border-color:#cbd5e1}
+  .field-top .deckbox{border-color:#cbd5e1}
+  .prize-layer{border-color:#cbd5e1}
+  /* 相手手札の黒帯：裏面の小さい矩形＋枚数 */
+  .opphand{position:static;flex:none;display:flex;align-items:center;gap:8px;width:100%;height:26px;
+    background:#111827;color:#fff;border-radius:10px;padding:3px 10px;font-size:11px;font-weight:800}
+  .opphand .oppbacks{display:flex;gap:3px;margin:0 auto}
+  .opphand .oppback{width:13px;height:18px;border-radius:3px;background:linear-gradient(160deg,#b91c1c,#7f1d1d);border:1px solid #fca5a5;flex:none}
+  /* PC／タブレット横は寸法を変えないため、相手手札は従来のチップ表示に戻す */
+  @media (min-width:900px){
+    .opphand{position:absolute;top:0;right:2px;width:auto;height:auto;background:rgba(17,24,39,.85);border-radius:999px;padding:2px 10px}
+    .opphand .oppbacks{display:none}
+    #screenBattle .sidefield{padding:0}
+  }
+  #screenBattle .cpuact{height:26px;min-height:26px;font-size:12.5px;padding:2px 10px}
+  .opphand b{font-size:14px}
+  /* 自分手札の黒帯 */
+  #screenBattle .handzone{background:#111827;color:#fff;border:none;border-radius:16px;box-shadow:0 8px 24px rgba(15,23,42,.18)}
+  #screenBattle .handzone h2{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#d1d5db;margin:0}
+  #handCountLabel{color:#fff!important;font-size:15px!important;font-weight:900}
+  #screenBattle #hand p{color:#d1d5db!important}
+  /* 状態帯：黒帯＋HPバー */
+  #screenBattle .poke{gap:0}
+  #screenBattle .poke .cardface{border-radius:8px 8px 0 0;border-color:#e5e7eb;box-shadow:0 4px 12px rgba(15,23,42,.14)}
+  .pokestate{background:#111827;border-radius:0 0 8px 8px;padding:1px 6px}
+  .pokestate .hpstate{color:#fff}
+  .pokestate .hpbar{flex:1 1 auto;min-width:16px;height:5px;background:#374151;border-radius:999px;overflow:hidden}
+  .pokestate .hpbar i{display:block;height:100%;background:#22c55e;border-radius:999px}
+  .pokestate .hpbar.low i{background:#f59e0b}
+  .pokestate .hpbar.crit i{background:#ef4444}
+  /* 特性が使えるポケモンの緑枠（カード外周） */
+  #screenBattle .poke.ability-ok .cardface{outline:3px solid #22c55e;outline-offset:1px}
+  #screenBattle .hcard.ability-ok .cardface{outline:3px solid #22c55e;outline-offset:1px}
+  /* 条件を満たしていない手札カードは暗くする */
+  #screenBattle .hcard.unusable .cardface{filter:brightness(.55) saturate(.7)}
+  #screenBattle .hcard.legal .cardface{outline:3px solid #facc15;outline-offset:1px}
+  /* 操作ボタン：番を終える＝濃色、1手戻す＝白 */
+  .my-controls .btn.endturn{background:#1f2937;border-color:#1f2937;color:#fff;box-shadow:0 4px 12px rgba(15,23,42,.25);border-radius:12px}
+  .my-controls .btn:not(.endturn){background:#fff;border:1px solid #d1d5db;color:#374151;border-radius:12px}
+  .my-controls .btn:disabled{opacity:.45}
+  /* 相手行動バー：白基調 */
+  #screenBattle .cpuact{background:#fff;color:#334155;border:1px solid #e5e7eb;border-radius:12px;box-shadow:none}
+  #screenBattle #cpuActText{color:#334155}
+  /* 直近ログ（左側オーバーレイ、操作は透過） */
+  .recentlog{position:absolute;left:10px;top:50%;transform:translateY(-50%);z-index:6;pointer-events:none;
+    max-width:min(190px,44vw);display:flex;flex-direction:column;gap:2px}
+  .recentlog .rl{font-size:10.5px;font-weight:700;line-height:1.35;background:rgba(255,255,255,.82);
+    border-radius:6px;padding:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .recentlog .rl.you{color:#1d4ed8}
+  .recentlog .rl.cpu{color:#b91c1c}
+  .recentlog .rl.sys,.recentlog .rl.draw{color:#475569}
+  @media (max-width:640px){.recentlog{max-width:40vw}.recentlog .rl{font-size:10px}}
+  /* 配置画面・コマンドシートのモダン化 */
+  #screenBattle .setup-panel{background:#fff;border:1px solid #e5e7eb;border-radius:16px;box-shadow:0 8px 24px rgba(15,23,42,.08)}
+  #screenBattle .setup-panel .sactions .btn{background:#1f2937;border-color:#1f2937;color:#fff;border-radius:12px;font-weight:800}
+  #screenBattle .setup-panel .sactions .btn:disabled{background:#e5e7eb;border-color:#e5e7eb;color:#9ca3af}
+  .sheet{background:#fff;color:#1f2937;border-radius:20px 20px 0 0}
+  .sheet .cmdrow{background:#f9fafb;border:1px solid #e5e7eb;border-radius:14px}
+  .sheet button.cmdrow:hover{border-color:#22c55e}
+  .sheet .cmdrow.disabled{opacity:.55;background:#f3f4f6}
+  .sheet .cmdrow .cd{color:#6b7280}
+  .toast{background:rgba(17,24,39,.88);border-radius:14px}
 </style>
 </head>
 <body>
@@ -1014,6 +1122,7 @@
   </div>
   <main>
     <section class="board" aria-label="対戦盤面">
+      <div class="recentlog" id="recentLog" aria-hidden="true"></div>
       <div class="sidefield" id="oppField">
         <span class="opphand" id="oppHandChip">相手の手札 0枚</span>
         <div class="bench" id="oppBench"></div>
@@ -1515,30 +1624,35 @@ function fitBattle(){
  var vv=window.visualViewport;
  var vw=vv?vv.width:window.innerWidth, vh=vv?vv.height:window.innerHeight;
  var wide=vw>=900;
- var handH=wide?Math.max(116,Math.min(134,vh*0.16)):Math.max(112,Math.min(150,vh*0.175));
+ var handH=wide?Math.max(116,Math.min(134,vh*0.16)):Math.max(104,Math.min(118,vh*0.14)); /* v22/v23: 手札を詰めて盤面へ回す */
  var stateH=vh<980?18:22, stateHB=vh<980?16:20;
  var bar=scr.querySelector('.battlebar');
  var barH=bar?bar.offsetHeight:44;
  var scrPad=wide?12:8;
  var boardPad=wide?24:(vw<=640?16:24);
- var cpuactH=32; /* スタジアムはバトル場の右に配置し、中央帯の高さは無い（v18） */
+ var cpuactH=26; /* v23: 相手行動バーを細く */ /* スタジアムはバトル場の右に配置し、中央帯の高さは無い（v18） */
  var sideGap=wide?9:6; /* 各サイド内のベンチ行とバトル場行の間隔 */
  var setup=document.getElementById('setupPanel');
  var setupH=(setup&&!setup.classList.contains('hidden'))?setup.offsetHeight+10:0;
  /* 固定分: 状態帯等＋相手行動バー(margin6)＋手札(margin6)＋盤面padding。
     余白は相手盤面上寄せ／自分盤面下寄せで盤面中央に集まる（v19）。 */
- var centerGap=wide?30:18; /* 両バトル場の間に確保する間隔（余白はここに集まる） */
+ var centerGap=wide?24:6; /* v22/v23: ボタン拡大と相手手札帯の分を中央間隔で相殺 */ /* 両バトル場の間に確保する間隔（余白はここに集まる） */
  var ctrl=document.getElementById('myControls');
  var ctrlH=(ctrl?ctrl.offsetHeight:82)+sideGap; /* 自分のトラッシュ下の縦積みボタン2段＋サイド内gap（v21） */
- var fixed=2*(stateH+2+sideGap+stateHB+2)+cpuactH+4+handH+4+boardPad+centerGap+setupH+ctrlH;
+ var oppHandH=wide?0:26+sideGap; /* v23: 相手手札の黒帯＋サイド内gap（PCはチップ表示で高さなし） */
+ var fieldPad=wide?4:16; /* v23: 両サイドパネルの上下padding＋border */
+ var fixed=2*(stateH+2+sideGap+stateHB+2)+cpuactH+4+handH+4+boardPad+centerGap+setupH+ctrlH+oppHandH+fieldPad;
  var availH=vh-barH-scrPad-fixed;
- var twH=availH/4.973;
+ var twH=availH/(wide?4.973:5.028); /* v22: スマホはベンチ比率0.80 */
  var boardW=Math.min(vw,1180)-16;
- var innerW=boardW-(wide?40:(vw<=640?16:24));
+ var innerW=boardW-(wide?40:(vw<=640?16:24))-(wide?2:8); /* v23: サイドパネルの左右padding＋border */
  /* 横幅: ベンチ行(3.9tw+gap) と バトル場行(3.92tw＋スタジアム間隔2つ＋左右カラム間隔2つ) */
  var activeGap=Math.max(14,Math.min(26,vw*0.022)), colGap=wide?12:8;
- var twW=Math.min((innerW-36)/3.9,(innerW-2*activeGap-2*colGap)/3.92);
- var tw=Math.max(38,Math.min(twH,twW,wide?168:104));
+ /* v22: スマホはベンチ比率0.80・補助カラム0.56。ベンチ行=4.0tw+gap16、
+    バトル場行=3.72tw（補助0.56×2＋バトル場1＋スタジアム/スペーサー0.80×2） */
+ var twW=wide?Math.min((innerW-36)/3.9,(innerW-2*activeGap-2*colGap)/3.92)
+             :Math.min((innerW-16)/4.0,(innerW-2*activeGap-2*colGap)/3.72);
+ var tw=Math.max(38,Math.min(twH,twW,wide?168:112));
  document.documentElement.style.setProperty('--hand-h',Math.round(handH)+'px');
  /* 手札カード幅は手札エリア高さだけから決める（枚数によらず一定。あふれは横スクロール） */
  var handCardH=Math.max(64,handH-38);
@@ -2939,11 +3053,18 @@ function pokeHTML(p,bench,sideKey,zone,idx){
    if(sideKey===placingKey()){cls+=' clickable'; attrs+=' data-unplace="1"';}
  }
  else if(sideKey==='you'){cls+=' clickable'; attrs+=' data-board="1"';
-   if(boardSel&&boardSel.zone===zone&&boardSel.idx===idx)cls+=' boardsel';}
+   if(boardSel&&boardSel.zone===zone&&boardSel.idx===idx)cls+=' boardsel';
+   /* 特性が今使えるポケモンは緑枠で示す（v23）。判定はエンジン（abilityMoveState）に委譲 */
+   if(S&&S.setupComplete&&!S.over&&S.phase==='自分の番'){
+     var ast=abilityMoveState(S,'you',p,zone);
+     if(ast&&ast.has&&ast.ok)cls+=' ability-ok';
+   }}
  /* 対戦状態はカード面の下の状態帯に表示する（画像へのオーバーレイはしない）。
     帯の高さは固定なので、状態の有無・画像の有無でタイル寸法は変わらない */
+ var hpLeft=Math.max(0,p.hp-p.dmg), hpPct=p.maxhp?Math.round(hpLeft/p.maxhp*100):0;
  var state='<div class="pokestate">'
-  +'<span class="hpstate">HP '+Math.max(0,p.hp-p.dmg)+'</span>'
+  +'<span class="hpstate">HP <b>'+hpLeft+'</b></span>'
+  +'<span class="hpbar'+(hpPct<=25?' crit':(hpPct<=50?' low':''))+'"><i style="width:'+hpPct+'%"></i></span>'
   +(p.dmg>0?'<span class="dmgstate">−'+p.dmg+'</span>':'')
   +(p.energies.length?'<span class="energies">'+enHTML(p.energies)+'</span>':'')
   +((p.conditions&&p.conditions.length)?'<span class="stbadge cond">'+p.conditions.map(function(cn){return {poisoned:'どく',burned:'やけど',asleep:'ねむり',paralyzed:'まひ',confused:'こんらん'}[cn]||cn}).join('・')+'</span>':'')
@@ -2966,8 +3087,12 @@ function cardBackImgHTML(){
  return '<img class="cardback" src="'+escAttr(url)+'" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()">';
 }
 function prizesHTML(side){
- if(S&&!S.setupComplete){var h0=''; for(var i0=0;i0<6;i0++)h0+='<div class="prize notset" aria-hidden="true"></div>'; return h0;}
- var h=''; for(var i=0;i<6;i++){h+='<div class="prize '+(i<side.prizes.length?'':'taken')+'" aria-hidden="true">'+cardBackImgHTML()+'</div>'} return h;
+ /* サイドは6枚並べず、重ねた山＋枚数で表示する（v22、ポケバディ参考）。
+    取得はエンジン側で位置ID指定のまま。表示は残り枚数のみ。 */
+ var n=(S&&S.setupComplete)?side.prizes.length:6;
+ var layers=''; for(var i=0;i<Math.min(n,3);i++)layers+='<div class="prize-layer" style="transform:translate('+(i*3)+'px,'+(-i*3)+'px)">'+cardBackImgHTML()+'</div>';
+ return '<div class="prizepile'+(n?'':' empty')+'" role="img" aria-label="サイド 残り'+n+'枚">'+layers
+   +'<span class="prizecount"><b>'+n+'</b>サイド</span></div>';
 }
 function isSetupPlacing(){
  return S&&!S.setupComplete&&(S.setup.step==='placeYou'||S.setup.step==='placeCpu');
@@ -3000,6 +3125,18 @@ function renderTrashBtn(btnId,side){
    btn.innerHTML=cardThumbHTML(last.name)+'<span class="trash-top" title="'+esc(last.name)+'">'+esc(last.name)+'</span><span class="trashbadge">'+n+'</span>';
  }
 }
+function renderRecentLog(){
+ /* 直近ログ数行の小さな色分け表示（v23、ポケバディ参考）。
+    従来仕様「対戦中は途中経過ログを表示しない」と衝突する可能性があるため、
+    表示範囲は直近4行・公開情報のみ（visibleLogLines）に限定する。要否は要判断。 */
+ var el=document.getElementById('recentLog'); if(!el)return;
+ if(!S||!S.setupComplete){el.innerHTML='';return}
+ var lines=visibleLogLines().filter(function(l){return !l.cancelled}).slice(-4);
+ el.innerHTML=lines.map(function(l){
+   var cls=l.kind==='you'?'you':(l.kind==='cpu'?'cpu':(l.kind==='draw'?'draw':'sys'));
+   return '<div class="rl '+cls+'" title="'+escAttr(l.text)+'">'+esc(l.text)+'</div>';
+ }).join('');
+}
 function renderAll(){
  if(!S)return;
  document.getElementById('oppActive').innerHTML=pokeHTML(S.cpu.active,false,'cpu','active',0);
@@ -3025,7 +3162,12 @@ function renderAll(){
      stadSlot.innerHTML='<div class="stadium-empty">スタジアム<br>なし</div><div class="pokestate"><span>スタジアム</span></div>';
    }
  }
- var ohc=document.getElementById('oppHandChip'); if(ohc)ohc.textContent='相手の手札 '+S.cpu.hand.length+'枚';
+ var ohc=document.getElementById('oppHandChip');
+ if(ohc){ /* 相手手札は黒帯に裏面矩形＋枚数で表示する（v23）。中身は表示しない */
+   var obn=S.cpu.hand.length, obacks='';
+   for(var obi=0;obi<Math.min(obn,10);obi++)obacks+='<span class="oppback"></span>';
+   ohc.innerHTML='<span>相手の手札</span><span class="oppbacks">'+obacks+'</span><b>'+obn+'</b>';
+ }
  document.getElementById('turnPill').textContent=S.setupComplete?('ターン '+S.turn+' ・ '+(S.phase||'')):'対戦準備中';
  renderSetupPanel();
  /* 対戦準備中は操作していない側の盤面を表示しない（ポケバディ式：操作中の側だけを広く見せる）。
@@ -3044,9 +3186,17 @@ function renderAll(){
  var dh=displayHandSide();
  var ht=document.getElementById('handTitle'); if(ht)ht.textContent=isSetupPlacing()&&dh.key==='cpu'?'相手の手札（1人回し：配置を操作中）':'あなたの手札';
  document.getElementById('handCountLabel').textContent='（'+dh.side.hand.length+'枚）';
+ /* 手札の表示状態（v23）: 使えるカードは黄枠、手札から使える特性は緑枠、
+    条件を満たしていないカードは暗くする。判定はエンジン（legalMoves）に委譲し、
+    タップ時の不可理由表示は従来どおり selectHand 経由で出す */
+ var handAbilityOk={};
+ if(!isSetupPlacing()&&S.setupComplete&&!S.over){
+   legalMoves(S,'you').forEach(function(m){ if(m.type==='useHandAbility'&&m.legal)handAbilityOk[m.handIndex]=true; });
+ }
  handEl.innerHTML=dh.side.hand.map(function(c,i){
    var legal=isSetupPlacing()?(c.kind==='pokemon'&&isBasicPokemon(c.name)):canPlayHand(c,i);
-   return '<button type="button" class="hcard '+(legal?'legal':'')+' '+(selHand===i?'selected':'')+'" data-hand="'+i+'" data-card-name="'+escAttr(c.name)+'" aria-label="'+escAttr(c.name)+'">'
+   var hcls='hcard '+(legal?'legal':'unusable')+(handAbilityOk[i]?' ability-ok':'')+(selHand===i?' selected':'');
+   return '<button type="button" class="'+hcls+'" data-hand="'+i+'" data-card-name="'+escAttr(c.name)+'" aria-label="'+escAttr(c.name)+'">'
     +cardFaceHTML(c.name)+'</button>';
  }).join('')||'<p style="color:var(--muted)">'+(S.setupComplete?'手札がありません。番を終えて次のターンを進めてください（ドローはターン開始時に自動で行われます）。':'まだ手札は配られていません。コインで先攻・後攻を決めると手札が配られます。')+'</p>';
  handEl.querySelectorAll('[data-hand]').forEach(function(el){el.addEventListener('click',function(){selectHand(parseInt(el.getAttribute('data-hand'),10))})});
@@ -3063,7 +3213,7 @@ function renderAll(){
      selHand=-1; renderAll(); openCmdSheet();
    })});
  }
- renderActionBar(); if(sheetOpen)renderCmdSheet(); renderLog(); renderControls(); showPendingUI(); maybeShowTurnBanner();
+ renderActionBar(); if(sheetOpen)renderCmdSheet(); renderLog(); renderRecentLog(); renderControls(); showPendingUI(); maybeShowTurnBanner();
 }
 function renderActionBar(){
  /* 選択待ちの案内はレイアウト内に出さない。盤面上部に重なるフローティングヒント
