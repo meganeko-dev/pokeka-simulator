@@ -14,7 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { wilson, pairedDiff } from "./stats.mjs";
 
-export const ANALYZE_VERSION = "1.1.0"; // 1.1.0: きぜつ後の繰り上げの集計（CLI 1.4.0 の promotions）
+export const ANALYZE_VERSION = "1.2.0"; // 1.1.0: きぜつ後の繰り上げの集計（CLI 1.4.0 の promotions）。1.2.0: ログが違った試合の内訳（CLI 1.5.0 の lookPromotions）
 
 export function readRun(dir) {
   const meta = JSON.parse(fs.readFileSync(path.join(dir, "meta.json"), "utf8"));
@@ -115,6 +115,27 @@ export function logIdentity(treat, ctrl) {
   return out;
 }
 
+/**
+ * 処置と対照でログが違った試合の内訳（処置側の記録で分ける。CLI 1.5.0 以降の記録だけ。無ければ null）。
+ * realPromotion: 実際の繰り上げで既定と違う選択があった試合。lookaheadOnly: それは無いが、先読みの中の繰り上げ
+ * （どちらかのデッキの先読みが予想した繰り上げ）で既定と違う選択があった試合。other: どちらも無い試合
+ */
+export function logDiffCauses(treat, ctrl) {
+  const byId = new Map(ctrl.map((r) => [r.gameId, r]));
+  if (!treat.some((r) => r.lookPromotions)) return null;
+  const any = (o) => Object.values(o || {}).some((d) => Object.values(d || {}).some((e) => e.diffFromBaseline > 0));
+  const out = { logDiffGames: 0, realPromotion: 0, lookaheadOnly: 0, other: 0 };
+  for (const r of treat) {
+    const o = byId.get(r.gameId);
+    if (!o || !r.logHashNorm || !o.logHashNorm || r.logHashNorm === o.logHashNorm) continue;
+    out.logDiffGames++;
+    if (any(r.promotions)) out.realPromotion++;
+    else if (any(r.lookPromotions)) out.lookaheadOnly++;
+    else out.other++;
+  }
+  return out;
+}
+
 export function analyzePair(treatDir, ctrlDir, label = null) {
   const t = readRun(treatDir), c = readRun(ctrlDir);
   const problems = comparability(t.meta, c.meta);
@@ -126,6 +147,7 @@ export function analyzePair(treatDir, ctrlDir, label = null) {
     conditions: { treatment: conditions(t.meta), control: conditions(c.meta) },
     pairedDiff: { pairs: pd.pairs, mean: round(pd.diff && pd.diff.mean), ci95: pd.diff ? [round(pd.diff.lo), round(pd.diff.hi)] : null, method: pd.diff && pd.diff.method, excludesZero: pd.significant },
     logIdentity: logIdentity(t.games, c.games),
+    logDiffCauses: logDiffCauses(t.games, c.games),
     treatment: breakdown(t.games),
     control: breakdown(c.games),
   };

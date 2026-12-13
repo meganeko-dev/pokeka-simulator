@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { breakdown, logIdentity, comparability, analyzePair, promotionStats } from "../../tools/selfplay/analyze.mjs";
+import { breakdown, logIdentity, comparability, analyzePair, promotionStats, logDiffCauses } from "../../tools/selfplay/analyze.mjs";
 
 // 1組2試合（担当側の入れ替え）。coin: コインに勝ったデッキ、first: デッキAが先攻か
 const g = (pair, side, coin, first, winner, norm, status = "ok") => ({
@@ -86,4 +86,17 @@ test("繰り上げの集計: デッキ・経路ごとの回数と、既定と違
   assert.deepEqual(p.A.catalogKO, { promotions: 1, multi: 1, diffFromBaseline: 1, gamesWithDiff: 1 });
   assert.deepEqual(p.effectiveGames, { A: 2, B: 0 });
   assert.equal(promotionStats([{ status: "ok" }]), null);
+});
+
+test("ログが違った試合の内訳: 実際の繰り上げ／先読みの中だけ／どちらでもない", () => {
+  const diff = { A: { attackKO: { n: 1, diffFromBaseline: 1 } }, B: {} }, none = { A: {}, B: {} };
+  const ctrl = ["g1", "g2", "g3", "g4"].map((g) => ({ gameId: g, logHashNorm: "c" }));
+  const treat = [
+    { gameId: "g1", logHashNorm: "t", promotions: diff, lookPromotions: none },
+    { gameId: "g2", logHashNorm: "t", promotions: none, lookPromotions: diff },
+    { gameId: "g3", logHashNorm: "t", promotions: none, lookPromotions: none },
+    { gameId: "g4", logHashNorm: "c", promotions: diff, lookPromotions: diff }, // ログが同じ試合は数えない
+  ];
+  assert.deepEqual(logDiffCauses(treat, ctrl), { logDiffGames: 3, realPromotion: 1, lookaheadOnly: 1, other: 1 });
+  assert.equal(logDiffCauses([{ gameId: "g1", logHashNorm: "t" }], ctrl), null);
 });
