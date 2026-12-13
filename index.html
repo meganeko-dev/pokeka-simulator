@@ -1102,6 +1102,16 @@
   @media (max-width:640px){
     .my-controls .btn{padding:4px 14px}
   }
+
+  /* ---------- v27: スマホ実機レビュー第4弾（レイアウト崩れ根本是正、2026-12-13） ----------
+     原因: fitBattle() が visualViewport.height をレイアウト高として使っていたが、
+     iPhone Safariではツールバー表示状態により実レイアウト高（100dvh）より
+     大きい値が返る／古い値のままになることがあり、タイルが横幅上限まで
+     大きくなって盤面がはみ出していた（相手手札帯の切れ、バトル場の侵食、
+     ベンチのはみ出し）。v27では盤面要素の実測高（clientHeight）から
+     タイル幅を決めるため、ビューポート計測のずれに影響されない。
+     あわせて、万一の過大時にも隣エリアへ侵食しないようパネル内クリップを入れる。 */
+  #screenBattle .sidefield{overflow:hidden}
 </style>
 </head>
 <body>
@@ -1770,38 +1780,50 @@ var currentDeckId='', currentVer=1;
 function fitBattle(){
  var scr=document.getElementById('screenBattle');
  if(!scr||scr.classList.contains('hidden'))return;
- var vv=window.visualViewport;
- var vw=vv?vv.width:window.innerWidth, vh=vv?vv.height:window.innerHeight;
- var wide=vw>=900;
- var handH=wide?Math.max(116,Math.min(134,vh*0.16)):Math.max(104,Math.min(118,vh*0.14)); /* v22/v23: 手札を詰めて盤面へ回す */
+ var board=scr.querySelector('.board');
+ if(!board||!board.clientHeight)return;
+ /* v27: 高さは visualViewport ではなく盤面要素の実測（clientHeight）から決める。
+    iPhone Safariでは visualViewport.height が実レイアウト高（100dvh）より
+    大きく返る／ツールバー変化に追随しないことがあり、その分タイルが
+    大きくなりすぎて盤面がはみ出していた。board は flex:1・min-height:0 で
+    高さがコンテナ側で決まるため、タイル寸法に依存せず実測できる。
+    上部バー・準備パネル・safe-area等の固定分は盤面高に既に反映されている。 */
+ var vw=window.innerWidth, wide=vw>=900;
+ var vh=scr.clientHeight||window.innerHeight;
+ var handH=wide?Math.max(116,Math.min(134,vh*0.16)):Math.max(96,Math.min(118,vh*0.14));
  var stateH=vh<980?18:22, stateHB=vh<980?16:20;
- var bar=scr.querySelector('.battlebar');
- var barH=bar?bar.offsetHeight:44;
- var scrPad=wide?12:14; /* v25: スマホは画面padding8＋上部バーmargin6 */
- var boardPad=wide?24:(vw<=640?16:24);
- var cpuactH=26; /* v23: 相手行動バーを細く */ /* スタジアムはバトル場の右に配置し、中央帯の高さは無い（v18） */
- var sideGap=wide?9:4; /* v24: スマホはサイド内gapを詰める */ /* 各サイド内のベンチ行とバトル場行の間隔 */
- var setup=document.getElementById('setupPanel');
- var setupH=(setup&&!setup.classList.contains('hidden'))?setup.offsetHeight+10:0;
- /* 固定分: 状態帯等＋相手行動バー(margin6)＋手札(margin6)＋盤面padding。
-    余白は相手盤面上寄せ／自分盤面下寄せで盤面中央に集まる（v19）。 */
- var centerGap=wide?24:4; /* v22/v23: ボタン拡大と相手手札帯の分を中央間隔で相殺 */ /* 両バトル場の間に確保する間隔（余白はここに集まる） */
+ var bcs=getComputedStyle(board);
+ var boardInnerH=board.clientHeight-parseFloat(bcs.paddingTop)-parseFloat(bcs.paddingBottom);
+ var boardInnerW=board.clientWidth-parseFloat(bcs.paddingLeft)-parseFloat(bcs.paddingRight);
+ var cpuact=scr.querySelector('.cpuact');
+ var cpuactH=(cpuact?cpuact.offsetHeight:26)+4; /* margin-top 4 */
  var ctrl=document.getElementById('myControls');
- var ctrlH=(ctrl?ctrl.offsetHeight:82)+(wide?sideGap:0); /* 自分のトラッシュ下の縦積みボタン2段（v21）。スマホのサイド内gapは下の固定分で数える（v25） */
- var oppHandH=wide?0:24; /* v25: 相手手札帯24px（サイド内gapは下の固定分で数える） */ /* v23: 相手手札の黒帯（PCはチップ表示で高さなし） */
- var fieldPad=wide?4:12; /* v24: パネルpadding圧縮分 */ /* v23: 両サイドパネルの上下padding＋border */
- /* v25: スマホは各サイド内にgapが2つある（相手:手札帯/ベンチ/バトル場、自分:バトル場/ボタン/ベンチ） */
- var fixed=2*(stateH+2+(wide?sideGap:2*sideGap)+stateHB+2)+cpuactH+4+handH+4+boardPad+centerGap+setupH+ctrlH+oppHandH+fieldPad;
- var availH=vh-barH-scrPad-fixed;
- var twH=availH/(wide?4.973:((setupH>0)?2.514:5.028)); /* v22: ベンチ比率0.80。v24: 配置画面は片側表示なので1サイド分（2.514）で計算しタイルを大きくする */
- var boardW=Math.min(vw,1180)-16;
- var innerW=boardW-(wide?40:(vw<=640?16:24))-(wide?2:8); /* v23: サイドパネルの左右padding＋border */
- /* 横幅: ベンチ行(3.9tw+gap) と バトル場行(3.92tw＋スタジアム間隔2つ＋左右カラム間隔2つ) */
- var activeGap=wide?Math.max(14,Math.min(26,vw*0.022)):10, colGap=wide?12:8; /* v24: スマホはバトル場-スタジアム間隔10px */
- /* v22: スマホはベンチ比率0.80・補助カラム0.56。ベンチ行=4.0tw+gap16、
-    バトル場行=3.72tw（補助0.56×2＋バトル場1＋スタジアム/スペーサー0.80×2） */
- var twW=wide?Math.min((innerW-36)/3.9,(innerW-2*activeGap-2*colGap)/3.92)
-             :Math.min((innerW-16)/4.0,(innerW-2*activeGap-2*colGap)/3.88); /* v24: 補助カラム0.64×2＋バトル場1＋スタジアム/スペーサー0.80×2=3.88 */
+ var ctrlH=ctrl?ctrl.offsetHeight:70;
+ var setup=document.getElementById('setupPanel');
+ var setupMode=!!(setup&&!setup.classList.contains('hidden'));
+ /* 各サイドの固定分（タイル幅に比例しない高さ）。
+    相手: パネル上下(padding+border)＋相手手札帯24(スマホのみ)＋gap＋状態帯2行分。
+    自分: パネル上下＋gap2つ＋操作ボタン＋状態帯2行分。 */
+ var gap=wide?9:4;
+ var panelPadV=wide?2:6;
+ var rowFixed=(stateH+2)+(stateHB+2);
+ var oppFixed=panelPadV+(wide?gap:(24+2*gap))+rowFixed;
+ var myFixed=panelPadV+2*gap+ctrlH+rowFixed;
+ /* タイル比例分: 1サイド = バトル場行(tile-h) + ベンチ行(btile-h)。
+    tile-h=tw*88/63、btile-h=tw*0.80*88/63（スマホ）／tw*0.78*88/63（900px以上）。
+    配置画面は片側だけ表示なので1サイド分で計算しタイルを大きくする。 */
+ var coefSide=wide?2.486:2.514;
+ var sidesFixed=setupMode?Math.max(oppFixed,myFixed):(oppFixed+myFixed);
+ var coef=setupMode?coefSide:coefSide*2;
+ var centerGap=wide?24:4; /* 両バトル場の間に確保する間隔（余白はここに集まる） */
+ var availH=boardInnerH-cpuactH-(handH+4)-sidesFixed-centerGap;
+ var twH=availH/coef;
+ /* 横幅: パネル内側幅から。ベンチ行(スマホ4.0tw+gap16／PC3.9tw+gap36)と
+    バトル場行(スマホ3.88tw+36／PC3.92tw＋スタジアム間隔2つ＋左右カラム間隔2つ) */
+ var panelInnerW=boardInnerW-(wide?2:6);
+ var activeGap=wide?Math.max(14,Math.min(26,vw*0.022)):10, colGap=wide?12:8;
+ var twW=wide?Math.min((panelInnerW-36)/3.9,(panelInnerW-2*activeGap-2*colGap)/3.92)
+             :Math.min((panelInnerW-16)/4.0,(panelInnerW-36)/3.88);
  var tw=Math.max(38,Math.min(twH,twW,wide?168:112));
  document.documentElement.style.setProperty('--hand-h',Math.round(handH)+'px');
  /* 手札カード幅は手札エリア高さだけから決める（枚数によらず一定。あふれは横スクロール） */
@@ -1812,8 +1834,10 @@ function fitBattle(){
  document.documentElement.style.setProperty('--tile-w',tw.toFixed(1)+'px');
 }
 window.addEventListener('resize',fitBattle);
-window.addEventListener('orientationchange',function(){ setTimeout(fitBattle,60); });
+window.addEventListener('orientationchange',function(){ setTimeout(fitBattle,60); setTimeout(fitBattle,350); });
 if(window.visualViewport)window.visualViewport.addEventListener('resize',fitBattle);
+window.addEventListener('load',function(){ requestAnimationFrame(fitBattle); });
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){ fitBattle(); });
 function showScreen(id){
  ['screenHome','screenDeck','screenCpuSelect','screenEditor','screenBattle','screenHistory'].forEach(function(x){var el=document.getElementById(x); if(el)el.classList.toggle('hidden',x!==id)});
  document.body.classList.toggle('in-battle',id==='screenBattle');
@@ -3352,7 +3376,7 @@ function renderAll(){
      selHand=-1; renderAll(); openCmdSheet();
    })});
  }
- renderActionBar(); if(sheetOpen)renderCmdSheet(); renderLog(); renderControls(); showPendingUI(); maybeShowTurnBanner();
+ renderActionBar(); if(sheetOpen)renderCmdSheet(); renderLog(); renderControls(); showPendingUI(); maybeShowTurnBanner(); fitBattle();
 }
 function renderActionBar(){
  /* 選択待ちの案内はレイアウト内に出さない。盤面上部に重なるフローティングヒント
