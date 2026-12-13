@@ -18,7 +18,10 @@ node tools/selfplay/run.mjs --replay selfplay-results/exp-001/games.jsonl --game
 node tools/selfplay/run.mjs --compare selfplay-results/x/games.jsonl selfplay-results/y/games.jsonl
 
 # 変更前と変更後のエンジンで、同じ条件の試合ログが全部一致するかを確かめる（リファクタの確認）
-# エンジンのソースが違うことは許し、全試合の logHash の一致を求める。1件でも違えば終了コード1
+# エンジンのソースが違うことは許し、全試合のログの一致を求める。1件でも違えば終了コード1
+# 比べるのは、対戦開始時の release 固定の行の snapshot_hash を伏せたログ（logHashNorm）。
+# カタログを作り直すとこの行だけが変わるため（ゲートBレビュー）。伏せない logHash の一致数も参考に出る。
+# 片方が CLI 1.2.0 以前の記録（logHashNorm なし）なら、伏せない logHash で判定する
 node tools/selfplay/run.mjs --compare-logs before/games.jsonl after/games.jsonl
 ```
 
@@ -58,7 +61,7 @@ node tools/selfplay/run.mjs --compare-logs before/games.jsonl after/games.jsonl
 |---|---|
 | `meta.json` | 実行した引数（`argv`）、エンジンのコミット、未コミットの変更の有無、カタログとソースのハッシュ、デッキ・方針・先読み設定のハッシュ、停止条件 |
 | `policies/*.resolved.json` | 解決後の方針（A・B） |
-| `games.jsonl` | 1試合1行。勝者、終わり方、ログ全体のハッシュ（`logHash`。再生で照合する）、コインの勝者（`coinWinner`・`coinWinnerDeck`）と先攻（`firstPlayer`）と先攻の決め方（`firstChosenBy`: `forced`＝`--first`／`policy:you` など＝コインの勝者の方針）、区間（本戦／タイブレーク）ごとの準備とサイドを取った順、行動の回数など |
+| `games.jsonl` | 1試合1行。勝者、終わり方、ログ全体のハッシュ（`logHash`。再生で照合する）と、release 固定の行の `snapshot_hash` を伏せたログのハッシュ（`logHashNorm`。`--compare-logs` で使う）、コインの勝者（`coinWinner`・`coinWinnerDeck`）と先攻（`firstPlayer`）と先攻の決め方（`firstChosenBy`: `forced`＝`--first`／`policy:you` など＝コインの勝者の方針）、区間（本戦／タイブレーク）ごとの準備とサイドを取った順、行動の回数など |
 | `summary.json` | 完走率、失敗の理由、組を単位にした勝率と95%信頼区間、Wilson の区間（参考）、担当側別・先攻後攻別の勝率、古いトレーナー処理に入った回数、時間とメモリ |
 | `failures/<試合ID>.json` | 失敗した試合のログと盤面 |
 

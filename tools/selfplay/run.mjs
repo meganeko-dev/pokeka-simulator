@@ -11,11 +11,11 @@ import path from "node:path";
 import { Worker } from "node:worker_threads";
 import { loadSources, gitInfo, repoRoot, sha256, createEngine, runIn } from "./engine-host.mjs";
 import { resolvePolicy } from "./policy.mjs";
-import { playMatch, DEFAULT_LIMITS } from "./match.mjs";
+import { playMatch, DEFAULT_LIMITS, LOG_NORMALIZATION } from "./match.mjs";
 import { summarize, pairedDiff } from "./stats.mjs";
 import { SEED_MAPPING } from "./setup.mjs";
 
-export const CLI_VERSION = "1.2.0"; // 1.1.0: 実験のシードを混ぜてからエンジンに渡す（SEED_MAPPING）。1.2.0: CPU方針の指定（--policy-a/b）と --compare-logs
+export const CLI_VERSION = "1.3.0"; // 1.1.0: 実験のシードを混ぜてからエンジンに渡す（SEED_MAPPING）。1.2.0: CPU方針の指定（--policy-a/b）と --compare-logs。1.3.0: 比較用に snapshot_hash を伏せたログのハッシュ（logHashNorm）
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 
 function parseArgs(argv) {
@@ -179,7 +179,7 @@ async function runExperiment(args) {
   const ready = await pool.start();
   const git = gitInfo(root);
   const meta = {
-    experimentId: expId, cliVersion: CLI_VERSION, seedMapping: SEED_MAPPING, argv: process.argv.slice(2), startedAt: new Date().toISOString(),
+    experimentId: expId, cliVersion: CLI_VERSION, seedMapping: SEED_MAPPING, logNormalization: LOG_NORMALIZATION, argv: process.argv.slice(2), startedAt: new Date().toISOString(),
     engineCommit: git.commit, worktreeDirty: git.dirty, catalogHash: ready.catalogHash, engineSourceHash: ready.sourceHash,
     decks: { A: { id: deckA.id, version: deckA.version, fileHash: deckA.fileHash }, B: { id: deckB.id, version: deckB.version, fileHash: deckB.fileHash } },
     policies: {
@@ -229,7 +229,7 @@ async function runExperiment(args) {
       status: out.status, winnerSide: out.winner, winnerDeck, reasons: out.reasons, primary: out.primary, tiebreaks: out.tiebreaks,
       turns: out.turns, actions: out.actions, failure: out.failure,
       segments: out.segments.map((s) => ({ index: s.index, seed: s.seed, coinWinner: s.coinWinner, firstPlayer: s.firstPlayer, firstChosenBy: s.firstChosenBy, mulligans: s.mulligans, extra: s.extra, placement: s.placement, turns: s.turns, prizeLog: s.prizeLog, result: s.result })),
-      moveTypes: out.moveTypes, legacyTrainer: out.legacyTrainer, logHash: out.logHash || null, ms: out.ms,
+      moveTypes: out.moveTypes, legacyTrainer: out.legacyTrainer, logHash: out.logHash || null, logHashNorm: out.logHashNorm || null, ms: out.ms,
     };
     rows.push(row);
     fs.appendFileSync(gamesFile, JSON.stringify(row) + "\n");
@@ -348,7 +348,10 @@ function runCompare(args) {
 
 /**
  * 2つの実験の試合ログを1試合ずつ比べる（設計メモ 第3.1節）。エンジンのソースが違うことは許し、
- * 代わりに全試合の logHash の一致を求める。既定の方針で挙動が変わっていないことの確認に使う。
+ * 代わりに全試合のログの一致を求める。既定の方針で挙動が変わっていないことの確認に使う。
+ * 比べるのは release 固定の行の snapshot_hash を伏せたログのハッシュ（logHashNorm。ゲートBレビュー）。
+ * 両方の記録にあるときはそれで判定し、伏せない logHash の一致数も参考に出す。片方でも古い記録
+ * （CLI 1.2.0 以前で logHashNorm が無い）なら、伏せない logHash で判定し、その旨を出す。
  */
 function runCompareLogs(args) {
   const [fx, fy] = [args["compare-logs"], args._[0]];
@@ -366,18 +369,22 @@ function runCompareLogs(args) {
   same("停止条件", mx.limits, my.limits);
   if (problems.length) { console.error("比べる条件が一致しない:\n  " + problems.join("\n  ")); die("条件が違う結果のログは比べない"); }
   const byId = new Map(Y.map((r) => [r.gameId, r]));
-  let match = 0; const diffs = [];
+  let match = 0, rawMatch = 0, normUsed = 0; const diffs = [];
   for (const r of X) {
     const o = byId.get(r.gameId);
     if (!o || o.seed !== r.seed || o.deckAside !== r.deckAside || o.variant !== r.variant) { diffs.push({ gameId: r.gameId, why: "試合の条件が対応しない" }); continue; }
     if (!r.logHash || !o.logHash) { diffs.push({ gameId: r.gameId, why: "logHash が記録されていない" }); continue; }
-    if (r.logHash === o.logHash) match++;
+    if (r.logHash === o.logHash) rawMatch++;
+    const useNorm = !!(r.logHashNorm && o.logHashNorm);
+    if (useNorm) normUsed++;
+    if (useNorm ? r.logHashNorm === o.logHashNorm : r.logHash === o.logHash) match++;
     else diffs.push({ gameId: r.gameId, seed: r.seed, why: "ログが違う", X: { winner: r.winnerSide, turns: r.turns }, Y: { winner: o.winnerSide, turns: o.turns } });
   }
   const res = {
     X: { dir: path.dirname(path.resolve(fx)), engineCommit: mx.engineCommit, engineSourceHash: mx.engineSourceHash, policies: mx.policies },
     Y: { dir: path.dirname(path.resolve(fy)), engineCommit: my.engineCommit, engineSourceHash: my.engineSourceHash, policies: my.policies },
-    games: X.length, logsIdentical: match, differences: diffs.length, firstDifferences: diffs.slice(0, 10),
+    games: X.length, normalization: normUsed === X.length ? LOG_NORMALIZATION : (normUsed ? "一部の試合だけ（片方が古い記録）" : "なし（片方が古い記録。伏せない logHash で判定）"),
+    logsIdentical: match, rawLogHashIdentical: rawMatch, differences: diffs.length, firstDifferences: diffs.slice(0, 10),
     note: diffs.length ? "1件でも違えば原因を特定する（再生 --replay --keepLog で両方のログを出して比べる）" : "全試合のログが一致した",
   };
   console.log(JSON.stringify(res, null, 1));

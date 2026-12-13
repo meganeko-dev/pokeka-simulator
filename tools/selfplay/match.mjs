@@ -3,6 +3,16 @@
 import { createEngine, runIn, sha256 } from "./engine-host.mjs";
 import { installSetupHelpers, runSetup, setNewGameSeed, tiebreakSeed } from "./setup.mjs";
 
+/**
+ * ログ一致の比較用の正規化（ゲートBレビュー 2026-12-13）。対戦開始時の release 固定の行にある
+ * snapshot_hash は、カタログ（スナップショット）を作り直すたびに変わり、判断や盤面とは関係がない。
+ * その値だけを伏せた行で比べる。ほかの行・ほかの値（catalog_hash など）は変えない。
+ */
+export const LOG_NORMALIZATION = "snapshot_hash-v1";
+export function normalizeLogForCompare(lines) {
+  return lines.map((t) => (/release を固定しました/.test(t) ? t.replace(/snapshot_hash=[0-9a-f]+…?/g, "snapshot_hash=*") : t));
+}
+
 export const DEFAULT_LIMITS = {
   turnLimit: 80,          // S.turn の上限
   actionLimit: 3000,      // 1試合の行動（実盤面への applyMove）の上限
@@ -253,6 +263,7 @@ export function playMatch(cfg) {
   out.ms = Date.now() - t0;
   const fullLog = Array.from(win.logLines || [], (l) => l.text); // 実行環境の配列ではなく、こちら側の配列にする
   out.logHash = sha256(fullLog.join("\n")); // 再生のときにログ全体の一致を確かめる
+  out.logHashNorm = sha256(normalizeLogForCompare(fullLog).join("\n")); // --compare-logs で使う（snapshot_hash を伏せる）
   if (cfg.keepLog) out.log = fullLog;
   return out;
 }
