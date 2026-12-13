@@ -6,27 +6,10 @@
 import { runIn } from "./engine-host.mjs";
 
 // 実行環境の中に置く補助関数。
-// __spPlaceLikeCpu は本番の cpuPlace（index.html）と同じ規則を、指定した側に当てる。
-// cpuPlace は S.cpu 専用なので、you 側の配置にはこちらを使う。
-// 規則がずれていないことは card-db/test/selfplay-invariants.test.mjs で照合する。
+// __spPlaceLikeCpu は本番の自動配置 cpuPlaceSide（index.html。cpuPlace もこれを使う）を、指定した側に当てる。
+// 配置の優先度とベンチの上限は、その側の方針（js/cpu-policy.js）から読む。
 export const SETUP_HELPERS = `
-window.__spPlaceLikeCpu=function(key){
-  var c=sideOf(key);
-  var basics=c.hand.filter(function(x){return x.kind==='pokemon'&&isBasicPokemon(x.name)});
-  if(!basics.length)return false;
-  basics.sort(function(a,b){return cpuActiveScore(b.name)-cpuActiveScore(a.name)});
-  var first=basics[0];
-  c.hand.splice(c.hand.indexOf(first),1);
-  c.active=mkPoke(first.name,1);
-  addLog('sys','準備 配置（'+whoLabel(key)+'）：バトル場に '+first.name+' を置いた','private:'+key);
-  basics.slice(1).forEach(function(card){
-    if(c.bench.length>=5)return;
-    c.hand.splice(c.hand.indexOf(card),1);
-    c.bench.push(mkPoke(card.name,1));
-    addLog('sys','準備 配置（'+whoLabel(key)+'）：ベンチに '+card.name+' を置いた','private:'+key);
-  });
-  return true;
-};
+window.__spPlaceLikeCpu=function(key){ return cpuPlaceSide(key); };
 `;
 
 /**
@@ -61,7 +44,7 @@ export function tiebreakSeed(seed, k) {
 
 /**
  * 対戦準備を行う。newGame はすでに呼ばれていること（S.setup.step==='coin'）。
- * first: null（コインに勝った側が先攻）/ 'you' / 'cpu'（コインは必ず投げたうえで上書き）
+ * first: null（コインに勝った側が方針の chooseFirst で選ぶ）/ 'you' / 'cpu'（コインは必ず投げたうえで上書き）
  * 返り値: { coinWinner, firstPlayer, mulligans:{you,cpu}, extra:{you,cpu}, placement:{you,cpu} }
  */
 export function runSetup(win, ctrl, first) {
@@ -70,7 +53,9 @@ export function runSetup(win, ctrl, first) {
   S().autoSides = { you: true, cpu: true };
   win.doCoinFlip(); // 乱数を1回使う
   const coinWinner = S().setup.coinWinner;
-  const firstPlayer = first || coinWinner; // 本番CPUは、決定権を持てば先攻を選ぶ
+  // first の指定が無ければ、コインに勝った側が自分の方針（chooseFirst。既定は先攻）で選ぶ
+  const firstPlayer = first || win.cpuChooseFirstFor(coinWinner);
+  const firstChosenBy = first ? "forced" : "policy:" + coinWinner;
   win.chooseFirst(firstPlayer); // → dealOpeningHands → checkMulliganStep
   let guard = 0;
   while (S().setup.step === "mulligan") {
@@ -105,6 +90,7 @@ export function runSetup(win, ctrl, first) {
   return {
     coinWinner,
     firstPlayer,
+    firstChosenBy,
     mulligans: { you: S().setup.mulliganYou, cpu: S().setup.mulliganCpu },
     extra: { you: S().setup.extraYou, cpu: S().setup.extraCpu },
     placement,

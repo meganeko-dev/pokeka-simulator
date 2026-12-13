@@ -2112,9 +2112,10 @@ function doCoinFlip(){
    txt.textContent='CPUが先攻・後攻を選びます…';
    setTimeout(function(){
      if(!S||S.setup.step!=='chooseFirst')return;
-     document.getElementById('coinResultText').textContent='コインの結果：CPUが当たり、先攻を選びました';
+     var cpuPick=window.cpuChooseFirstFor?window.cpuChooseFirstFor('cpu'):'cpu'; /* 方針の chooseFirst。既定は先攻 */
+     document.getElementById('coinResultText').textContent='コインの結果：CPUが当たり、'+(cpuPick==='cpu'?'先攻':'後攻')+'を選びました';
      document.getElementById('coinDlgText').textContent='まもなく対戦準備に入ります。';
-     setTimeout(function(){chooseFirst('cpu')},800);
+     setTimeout(function(){chooseFirst(cpuPick)},800);
    },800);
  }
 }
@@ -2200,27 +2201,34 @@ function startPlacement(){
  addLog('sys','準備 配置フェイズ：まず自分がバトル場とベンチにポケモンを置く');
  renderAll();
 }
-var CPU_ACTIVE_PRIORITY={'ナミイルカ':100,'ドラメシヤ':95,'メガガルーラex':90,'ノコッチ':70,'ニャースex':65,'スボミー':5};
-function cpuActiveScore(name){
- if(CPU_ACTIVE_PRIORITY[name]!=null)return CPU_ACTIVE_PRIORITY[name];
+/* 準備でバトル場に置く優先度は方針の activePriority（js/cpu-policy.js。旧 CPU_ACTIVE_PRIORITY） */
+function cpuActiveScore(name,key){
+ var pri=cpuPolicyFor(key||'cpu').activePriority;
+ if(pri[name]!=null)return pri[name];
  var d=pk(name); var s=d.hp/10; if(/ex/.test(name))s+=20; if(d.evolvesFrom)s-=30; return s;
 }
-function cpuPlace(){
- var c=S.cpu;
+/* 自動側の準備の配置（CPU。自己対戦では you 側にも使う）。優先度とベンチの上限は方針から読む */
+function cpuPlaceSide(key){
+ var c=sideOf(key), who=key==='cpu'?'相手':'自分', pol=cpuPolicyFor(key);
  var basics=c.hand.filter(function(x){return x.kind==='pokemon'&&isBasicPokemon(x.name)});
- if(!basics.length)return;
- basics.sort(function(a,b){return cpuActiveScore(b.name)-cpuActiveScore(a.name)});
+ if(!basics.length)return false;
+ basics.sort(function(a,b){return cpuActiveScore(b.name,key)-cpuActiveScore(a.name,key)});
  var first=basics[0];
  c.hand.splice(c.hand.indexOf(first),1);
  var p=mkPoke(first.name,1); c.active=p;
  /* 準備で裏向きに置かれたポケモンの正体は、公開（対戦開始）まで相手ビュー・公開ログに渡さない */
- addLog('sys','準備 配置（相手）：バトル場に '+first.name+' を置いた','private:cpu');
+ addLog('sys','準備 配置（'+who+'）：バトル場に '+first.name+' を置いた','private:'+key);
+ var benchMax=Math.min(5,pol.setupBenchMax);
  basics.slice(1).forEach(function(card){
-   if(c.bench.length>=5)return;
+   if(c.bench.length>=benchMax)return;
    c.hand.splice(c.hand.indexOf(card),1);
    var bp=mkPoke(card.name,1); c.bench.push(bp);
-   addLog('sys','準備 配置（相手）：ベンチに '+card.name+' を置いた','private:cpu');
+   addLog('sys','準備 配置（'+who+'）：ベンチに '+card.name+' を置いた','private:'+key);
  });
+ return true;
+}
+function cpuPlace(){
+ if(!cpuPlaceSide('cpu'))return;
  S.setup.cpuPlaced=true;
 }
 function placingKey(){ return S&&S.setup.step==='placeCpu'?'cpu':'you'; }
@@ -2780,7 +2788,9 @@ function processKOQueue(context){
          candidates:koSide.bench.map(function(bp,i){return {value:i,benchIndex:i,label:bp.name+'（HP残り '+(bp.hp-bp.dmg)+'）'}})});
        renderAll(); return false;
      }
-     var nb=koSide.bench.shift(); koSide.active=nb; item.promoted=true;
+     /* 自動側の繰り上げ: 方針の promote.attackKO（既定 'front' はベンチの先頭） */
+     var pIx=window.cpuPromoteIndex?window.cpuPromoteIndex(item.sideKey,koSide.bench,'attackKO',function(bp){return cpuRemain(bp)+(cpuDeficit(bp).deficit===0?200:0)}):0;
+     var nb=koSide.bench.splice(pIx,1)[0]; koSide.active=nb; item.promoted=true;
      addLog(item.sideKey,(item.sideKey==='cpu'?'相手':'自分')+' ベンチから '+nb.name+' をバトル場に出した','public');
    }
    S.koQueue.shift();
@@ -3672,7 +3682,7 @@ function cpuEstDamage(view,playerKey,atk,attacker,target,targetZone){
  }
  return dmg;
 }
-var CPU_ATTACK_EFFECT_BONUS={'むずむずかふん':60,'ポイズンチェーン':40,'すすりなく':20,'あなをほる':30,'クルーエルアロー':30};
+/* ワザ効果の加点は方針の attackEffectBonus（js/cpu-policy.js。旧 CPU_ATTACK_EFFECT_BONUS） */
 function cpuAttackOptions(view,playerKey,legal){
  var side=view[playerKey], opp=view[cpuOppKey(playerKey)];
  if(!side.active||!opp.active)return [];
@@ -3688,9 +3698,10 @@ function cpuAttackOptions(view,playerKey,legal){
    var ko=est>=cpuRemain(opp.active)&&est>0;
    /* クルーエルアロー型（対象を選ぶワザ）はベンチKOも評価する */
    var benchKo=opp.bench.some(function(p){return cpuRemain(p)<=(atk.dmg||0)});
+   var bonusTbl=cpuPolicyFor(playerKey).attackEffectBonus, bonus=bonusTbl[atk.n]||0;
    var score=est+(ko?1000+prizeValueOf(opp.active.name)*100:0)
-     +(!ko&&benchKo&&(CPU_ATTACK_EFFECT_BONUS[atk.n]||0)>0?600:0)
-     +(CPU_ATTACK_EFFECT_BONUS[atk.n]||0);
+     +(!ko&&benchKo&&bonus>0?cpuPolicyFor(playerKey).attackEffectBenchKoBonus:0)
+     +bonus;
    return {move:m,atk:atk,est:est,ko:ko,score:score};
  }).sort(function(a,b){return b.score-a.score});
 }
@@ -3853,70 +3864,73 @@ function cpuStadiumScore(view,playerKey,name){
 function cpuMoveSig(m){
  return [m.type,m.handIndex,m.cardName,m.zone,m.idx,m.attackIndex,m.targetZone,m.targetIdx,m.action].join('|');
 }
-function cpuChooseAction(view,legal,playerKey,blocked){
- var side=view[playerKey], opp=view[cpuOppKey(playerKey)];
- var moves=legal.filter(function(m){return m.legal&&!blocked[cpuMoveSig(m)]});
- function ofType(t){ return moves.filter(function(m){return m.type===t}); }
- function trainerMoves(kind){ return moves.filter(function(m){return m.type==='playTrainer'&&m.trainerKind===kind}); }
- var i,m;
+/* 段ごとの判断（段の並びは方針の phaseOrder。既定は上のコメントの 1〜8 の順）。
+   各段は ctx から候補を作り、手を返すか null を返す。中身は段に分ける前の cpuChooseAction と同じ。
+   設計: docs/cpu-policy-design-2026-12-13.md */
+var CPU_PHASES={
  /* 1. たねを出す（場に出たときの副作用がある個体は条件付き） */
- var basics=ofType('playBasic').filter(function(mm){
-   if(mm.cardName==='テツノイサハex'){
-     var totalEnergy=cpuFieldOf(side).reduce(function(n,x){return n+x.p.energies.length},0);
-     var activeCanAttack=cpuAttackOptions(view,playerKey,legal).length>0;
-     return totalEnergy>=3||!activeCanAttack;
-   }
-   if(mm.cardName==='パオジアン'&&view.stadium){
-     if(view.stadium==='ゼロの大空洞'&&side.bench.length>=5)return false;
-     if(view.stadium==='なみのりビーチ'&&cpuFieldOf(side).some(function(x){return pk(x.p.name).type==='water'}))return false;
-   }
-   return true;
- });
- if(basics.length){
+ playBasic:function(c){
+   var view=c.view,legal=c.legal,playerKey=c.playerKey,side=c.side,pol=c.pol;
+   var basics=c.ofType('playBasic').filter(function(mm){
+     if(mm.cardName==='テツノイサハex'){
+       var totalEnergy=cpuFieldOf(side).reduce(function(n,x){return n+x.p.energies.length},0);
+       var activeCanAttack=cpuAttackOptions(view,playerKey,legal).length>0;
+       return totalEnergy>=pol.tetsunoMinTotalEnergy||!activeCanAttack;
+     }
+     if(mm.cardName==='パオジアン'&&view.stadium){
+       if(view.stadium==='ゼロの大空洞'&&side.bench.length>=5)return false;
+       if(view.stadium==='なみのりビーチ'&&cpuFieldOf(side).some(function(x){return pk(x.p.name).type==='water'}))return false;
+     }
+     return true;
+   });
+   if(!basics.length)return null;
    basics.sort(function(a,b){
      return cpuHandCardUseScore(view,playerKey,{name:b.cardName,kind:'pokemon'})
            -cpuHandCardUseScore(view,playerKey,{name:a.cardName,kind:'pokemon'});
    });
    return basics[0];
- }
+ },
  /* 1b. 手札から使う特性（エキサイトダイブ） */
- var handAb=ofType('useHandAbility');
- if(handAb.length)return handAb[0];
+ handAbility:function(c){ var handAb=c.ofType('useHandAbility'); return handAb.length?handAb[0]:null; },
  /* 1c. 進化 */
- var evos=ofType('evolve');
- if(evos.length){
+ evolve:function(c){
+   var evos=c.ofType('evolve');
+   if(!evos.length)return null;
    evos.sort(function(a,b){
      var sa=(pk(a.cardName).stage==='2進化'?50:0)+(/ex/.test(a.cardName)?20:0);
      var sb=(pk(b.cardName).stage==='2進化'?50:0)+(/ex/.test(b.cardName)?20:0);
      return sb-sa;
    });
    return evos[0];
- }
- /* 2. 起動型特性 */
- var abilities=ofType('useAbility').filter(function(mm){
-   var deck=side.deck.length;
-   switch(mm.cardName){
-    case 'メガガルーラex': return deck>=3;
-    case 'オーガポンex（みどりのめん）': return deck>=2;
-    case 'キチキギスex': return deck>=4;
-    case 'ドロンチ': return deck>=3;
-    case 'ノココッチ':
-      return (mm.zone==='bench'||(side.bench.length>=1&&!cpuAttackOptions(view,playerKey,legal).length))
-        &&side.hand.length<=7;
-    default: return true;
-   }
- });
- if(abilities.length){
-   var order={'メガガルーラex':0,'キチキギスex':1,'ドロンチ':2,'ノココッチ':3,'オーガポンex（みどりのめん）':4,'マシマシラ':5};
-   abilities.sort(function(a,b){return (order[a.cardName]!=null?order[a.cardName]:9)-(order[b.cardName]!=null?order[b.cardName]:9)});
+ },
+ /* 2. 起動型特性（使う条件と順は方針の abilityMinDeck / noctowlHandMax / abilityOrder） */
+ ability:function(c){
+   var view=c.view,legal=c.legal,playerKey=c.playerKey,side=c.side,pol=c.pol;
+   var abilities=c.ofType('useAbility').filter(function(mm){
+     var deck=side.deck.length;
+     if(mm.cardName==='ノココッチ'){
+       return (mm.zone==='bench'||(side.bench.length>=1&&!cpuAttackOptions(view,playerKey,legal).length))
+         &&side.hand.length<=pol.noctowlHandMax;
+     }
+     var minDeck=pol.abilityMinDeck[mm.cardName];
+     return minDeck!=null?deck>=minDeck:true;
+   });
+   if(!abilities.length)return null;
+   var order=pol.abilityOrder, dflt=pol.abilityDefaultRank;
+   abilities.sort(function(a,b){return (order[a.cardName]!=null?order[a.cardName]:dflt)-(order[b.cardName]!=null?order[b.cardName]:dflt)});
    return abilities[0];
- }
- /* 3. スタジアム／どうぐ／グッズ */
- var stadiums=trainerMoves('stadium').map(function(mm){return {m:mm,s:cpuStadiumScore(view,playerKey,mm.cardName)}})
-   .filter(function(x){return x.s>0}).sort(function(a,b){return b.s-a.s});
- if(stadiums.length)return stadiums[0].m;
- var tools=ofType('attachTool');
- if(tools.length){
+ },
+ /* 3. スタジアム */
+ stadium:function(c){
+   var stadiums=c.trainerMoves('stadium').map(function(mm){return {m:mm,s:cpuStadiumScore(c.view,c.playerKey,mm.cardName)}})
+     .filter(function(x){return x.s>0}).sort(function(a,b){return b.s-a.s});
+   return stadiums.length?stadiums[0].m:null;
+ },
+ /* 3. どうぐ */
+ tool:function(c){
+   var view=c.view,playerKey=c.playerKey,side=c.side;
+   var tools=c.ofType('attachTool');
+   if(!tools.length)return null;
    var bestTool=null,bestToolScore=-1e9;
    tools.forEach(function(mm){
      var target=mm.targetZone==='active'?side.active:side.bench[mm.targetIdx];
@@ -3928,33 +3942,41 @@ function cpuChooseAction(view,legal,playerKey,blocked){
      if(window.toolEffectsNegated&&window.toolEffectsNegated(view))sc=-1; /* ジャミングタワー下では効果が無い */
      if(sc>bestToolScore){bestToolScore=sc;bestTool=mm;}
    });
-   if(bestTool&&bestToolScore>0)return bestTool;
- }
- var items=trainerMoves('item').map(function(mm){return {m:mm,s:cpuItemScore(view,playerKey,mm.cardName,legal)}})
-   .filter(function(x){return x.s>0}).sort(function(a,b){return b.s-a.s});
- if(items.length)return items[0].m;
- /* 4. サポート（ボスの指令以外） */
- var sups=trainerMoves('supporter').filter(function(mm){return mm.cardName!=='ボスの指令'})
-   .map(function(mm){return {m:mm,s:cpuSupporterScore(view,playerKey,mm.cardName,legal)}})
-   .filter(function(x){return x.s>0}).sort(function(a,b){return b.s-a.s});
- if(sups.length)return sups[0].m;
- /* 5. エネルギー手貼り */
- var attaches=ofType('attachEnergy');
- if(attaches.length&&cpuFieldOf(side).length){
+   return (bestTool&&bestToolScore>0)?bestTool:null;
+ },
+ /* 3. グッズ（role: 'search' / 'other' で分けられる。null は全部） */
+ item:function(c,role){
+   var items=c.trainerMoves('item').filter(function(mm){return cpuPhaseRoleMatch(mm.cardName,role,'search',c.pol)})
+     .map(function(mm){return {m:mm,s:cpuItemScore(c.view,c.playerKey,mm.cardName,c.legal)}})
+     .filter(function(x){return x.s>0}).sort(function(a,b){return b.s-a.s});
+   return items.length?items[0].m:null;
+ },
+ /* 4. サポート（ボスの指令以外。role: 'draw' / 'other' で分けられる） */
+ supporter:function(c,role){
+   var sups=c.trainerMoves('supporter').filter(function(mm){return mm.cardName!=='ボスの指令'&&cpuPhaseRoleMatch(mm.cardName,role,'draw',c.pol)})
+     .map(function(mm){return {m:mm,s:cpuSupporterScore(c.view,c.playerKey,mm.cardName,c.legal)}})
+     .filter(function(x){return x.s>0}).sort(function(a,b){return b.s-a.s});
+   return sups.length?sups[0].m:null;
+ },
+ /* 5. エネルギー手貼り（重みは方針の attachWeights） */
+ attachEnergy:function(c){
+   var playerKey=c.playerKey,side=c.side,w=c.pol.attachWeights;
+   var attaches=c.ofType('attachEnergy');
+   if(!(attaches.length&&cpuFieldOf(side).length))return null;
    var bestAttach=null,bestAttachScore=-1e9;
    attaches.forEach(function(mm){
      var card=side.hand[mm.handIndex]; if(!card)return;
      var t=energyType(card.name);
      cpuFieldOf(side).forEach(function(x){
        var def=cpuDeficit(x.p), sc=0;
-       if(def.missing.indexOf(t)>=0)sc+=100;
-       else if(def.missing.indexOf('colorless')>=0)sc+=45;
-       if(def.deficit===1)sc+=55;
-       else if(def.deficit>1)sc+=25;
-       if(x.zone==='active')sc+=35;
-       if(def.deficit===0)sc+=x.zone==='active'?12:4;
-       sc+=prizeValueOf(x.p.name)*5;
-       if(cpuRemain(x.p)<=30)sc-=20;
+       if(def.missing.indexOf(t)>=0)sc+=w.missingType;
+       else if(def.missing.indexOf('colorless')>=0)sc+=w.missingColorless;
+       if(def.deficit===1)sc+=w.deficitOne;
+       else if(def.deficit>1)sc+=w.deficitMore;
+       if(x.zone==='active')sc+=w.active;
+       if(def.deficit===0)sc+=x.zone==='active'?w.readyActive:w.readyBench;
+       sc+=prizeValueOf(x.p.name)*w.prizeValue;
+       if(cpuRemain(x.p)<=w.lowHpThreshold)sc-=w.lowHpPenalty;
        if(sc>bestAttachScore){
          bestAttachScore=sc;
          bestAttach={type:'attachEnergy',player:playerKey,handIndex:mm.handIndex,cardName:mm.cardName,
@@ -3962,30 +3984,37 @@ function cpuChooseAction(view,legal,playerKey,blocked){
        }
      });
    });
-   if(bestAttach)return bestAttach;
- }
+   return bestAttach;
+ },
  /* 6. ボスの指令／引きずり出しグッズ */
- var gust=cpuGustTarget(view,playerKey,legal);
- if(gust){
-   var boss=trainerMoves('supporter').find(function(mm){return mm.cardName==='ボスの指令'});
+ gust:function(c){
+   var gust=cpuGustTarget(c.view,c.playerKey,c.legal);
+   if(!gust)return null;
+   var boss=c.trainerMoves('supporter').find(function(mm){return mm.cardName==='ボスの指令'});
    if(boss)return boss;
-   var gustItem=trainerMoves('item').find(function(mm){
+   var gustItem=c.trainerMoves('item').find(function(mm){
      return mm.cardName==='カウンターキャッチャー';
    });
-   if(gustItem)return gustItem;
- }
+   return gustItem||null;
+ },
  /* 7a. エネルギーつけかえ（バトル場のワザが使えるようになる場合） */
- var switchEnergy=trainerMoves('item').find(function(mm){return mm.cardName==='エネルギーつけかえ'});
- if(switchEnergy&&side.active&&!cpuAttackOptions(view,playerKey,legal).length){
-   var activeDef=cpuDeficit(side.active);
-   var benchBasic=side.bench.some(function(p){
-     return p.energies.some(function(e){return /^基本/.test(attachedEnergyName(e))});
-   });
-   if(activeDef.deficit===1&&benchBasic)return switchEnergy;
- }
+ energySwitch:function(c){
+   var side=c.side;
+   var switchEnergy=c.trainerMoves('item').find(function(mm){return mm.cardName==='エネルギーつけかえ'});
+   if(switchEnergy&&side.active&&!cpuAttackOptions(c.view,c.playerKey,c.legal).length){
+     var activeDef=cpuDeficit(side.active);
+     var benchBasic=side.bench.some(function(p){
+       return p.energies.some(function(e){return /^基本/.test(attachedEnergyName(e))});
+     });
+     if(activeDef.deficit===1&&benchBasic)return switchEnergy;
+   }
+   return null;
+ },
  /* 7b. スタジアム付与アクション（なみのりビーチ等） */
- var granted=ofType('useGrantedAction');
- if(granted.length&&side.active){
+ grantedAction:function(c){
+   var view=c.view,legal=c.legal,playerKey=c.playerKey,side=c.side;
+   var granted=c.ofType('useGrantedAction');
+   if(!(granted.length&&side.active))return null;
    var sw=cpuSwitchDecision(view,playerKey,legal);
    var gBest=null,gScore=-1e9;
    granted.forEach(function(mm){
@@ -3996,20 +4025,47 @@ function cpuChooseAction(view,legal,playerKey,blocked){
    var targetCanAttack=gBest&&cpuDeficit(side.bench[gBest.targetIdx]).deficit===0;
    var activeCanAttack2=cpuAttackOptions(view,playerKey,legal).length>0;
    if(gBest&&(sw||side.active.dmg>0||(!activeCanAttack2&&targetCanAttack)))return gBest;
- }
+   return null;
+ },
  /* 7c. ポケモンいれかえ／にげる */
- var switchDecision=cpuSwitchDecision(view,playerKey,legal);
- if(switchDecision){
-   var switchItem=trainerMoves('item').find(function(mm){return normalizeCardName(mm.cardName)==='ポケモンいれかえ'});
+ 'switch':function(c){
+   var playerKey=c.playerKey;
+   var switchDecision=cpuSwitchDecision(c.view,playerKey,c.legal);
+   if(!switchDecision)return null;
+   var switchItem=c.trainerMoves('item').find(function(mm){return normalizeCardName(mm.cardName)==='ポケモンいれかえ'});
    if(switchItem)return switchItem;
-   var retreat=ofType('retreat')[0];
+   var retreat=c.ofType('retreat')[0];
    if(retreat){
      return {type:'retreat',player:playerKey,benchIndex:switchDecision.idx};
    }
- }
+   return null;
+ },
  /* 8. ワザ（コライドンexはMC版で特性なし。旧ディノクライ前提の後段処理は撤去） */
- var atkOpts=cpuAttackOptions(view,playerKey,legal);
- if(atkOpts.length)return atkOpts[0].move;
+ attack:function(c){
+   var atkOpts=cpuAttackOptions(c.view,c.playerKey,c.legal);
+   return atkOpts.length?atkOpts[0].move:null;
+ }
+};
+/* 段の役割での分割: role が null なら全部。wantRole（'search' / 'draw'）を指定した段は、その役割のカードだけ、
+   'other' はそれ以外 */
+function cpuPhaseRoleMatch(name,role,wantRole,pol){
+ if(!role)return true;
+ var r=window.cpuCardRole?window.cpuCardRole(name,pol):'other';
+ return role===wantRole?r===wantRole:r!==wantRole;
+}
+function cpuChooseAction(view,legal,playerKey,blocked){
+ var side=view[playerKey], opp=view[cpuOppKey(playerKey)];
+ var moves=legal.filter(function(m){return m.legal&&!blocked[cpuMoveSig(m)]});
+ var ctx={view:view,legal:legal,playerKey:playerKey,side:side,opp:opp,moves:moves,pol:cpuPolicyFor(playerKey),
+   ofType:function(t){ return moves.filter(function(m){return m.type===t}); },
+   trainerMoves:function(kind){ return moves.filter(function(m){return m.type==='playTrainer'&&m.trainerKind===kind}); }};
+ var order=ctx.pol.phaseOrder;
+ for(var i=0;i<order.length;i++){
+   var parts=order[i].split(':'), fn=CPU_PHASES[parts[0]];
+   if(!fn)throw new Error('方針の phaseOrder に知らない段がある: '+order[i]);
+   var mv=fn(ctx,parts[1]||null);
+   if(mv)return mv;
+ }
  return null;
 }
 function cpuRunTurn(playerKey,opts){
@@ -4430,5 +4486,6 @@ showScreen('screenHome');
 <script src="js/catalog-snapshot.js"></script>
 <script src="js/catalog-engine.js"></script>
 <script src="js/cpu-lookahead.js"></script>
+<script src="js/cpu-policy.js"></script>
 </body>
 </html>

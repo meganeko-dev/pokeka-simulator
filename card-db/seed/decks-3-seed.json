@@ -7308,6 +7308,11 @@
     "window": "immediate"
    },
    "usageLimit": null,
+   "declaration": {
+    "kind": "benchSpaceAtLeast",
+    "owner": "self",
+    "value": 1
+   },
    "effectProgram": {
     "schemaVersion": 1,
     "steps": [
@@ -7339,7 +7344,7 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13: HP70以下の条件を FilterExpr の hpAtMost（印刷されたHPの上限）で表した。ベンチの空きより多くは選べないよう、searchDeck に limitToBenchSpace を付けた（修正依頼1、docs/cpu-fix-request-1-2026-12-13.md）。 公式サイト（pokemon-card.com）のカード検索の文面と照合（2026-12-13、docs/card-official-verification-8-2026-12-13.md）。旧文面はアプリ内の要約（「グッズ：HP70以下のたねポケモンを2匹までベンチに出す」）。"
+   "sourceNote": "2026-12-13: HP70以下の条件を FilterExpr の hpAtMost（印刷されたHPの上限）で表した。ベンチの空きより多くは選べないよう、searchDeck に limitToBenchSpace を付けた（修正依頼1、docs/cpu-fix-request-1-2026-12-13.md）。 公式サイト（pokemon-card.com）のカード検索の文面と照合（2026-12-13、docs/card-official-verification-8-2026-12-13.md）。旧文面はアプリ内の要約（「グッズ：HP70以下のたねポケモンを2匹までベンチに出す」）。 2026-12-13: ベンチがいっぱい（実効上限まで出ている）ときは使えないため、宣言要件（declaration: ベンチの空きが1以上）を追加した。公式Q&A（pokemon-card.com、museが2026-12-13に確認。docs/cpu-policy-design-review-2026-12-13.md 回答6）。ベンチが4匹のときは使え、1枚だけ出す（limitToBenchSpace）。"
   },
   {
    "id": "switch#a1",

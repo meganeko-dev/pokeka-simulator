@@ -11,7 +11,7 @@ import vm from "node:vm";
 import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
 
-export const ENGINE_FILES = ["js/catalog-snapshot.js", "js/catalog-engine.js", "js/cpu-lookahead.js"];
+export const ENGINE_FILES = ["js/catalog-snapshot.js", "js/catalog-engine.js", "js/cpu-lookahead.js", "js/cpu-policy.js"];
 
 export function repoRoot() {
   return path.resolve(path.dirname(new URL(import.meta.url).pathname), "..", "..");

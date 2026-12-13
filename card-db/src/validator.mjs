@@ -132,6 +132,8 @@ const CONDITION_KINDS = new Set([
   "variableAtLeast",
   // owner 側のサイドの残り枚数が value 枚以下か（2026-12-12 追加。例：メレシー「カウンタージュエル」）。
   "prizesRemainingAtMost",
+  // owner 側のベンチの空き（実効上限 − ベンチの数）が value 以上か（2026-12-13 追加。例：なかよしポフィン）。
+  "benchSpaceAtLeast",
   "and",
   "or",
   "not",
@@ -390,6 +392,14 @@ export function validateConditionExpr(condition, path = "when") {
       errors.push(...validateTargetSpec(condition.target, `${path}.target`).errors);
       if (condition.kind === "countAtLeast" && (!Number.isInteger(condition.value) || condition.value < 0)) {
         addError(errors, `${path}.value`, "condition-value", "countAtLeast.value は0以上の整数でなければならない");
+      }
+      break;
+    case "benchSpaceAtLeast":
+      if (!Number.isInteger(condition.value) || condition.value < 1) {
+        addError(errors, `${path}.value`, "condition-value", "benchSpaceAtLeast.value は1以上の整数でなければならない");
+      }
+      if (condition.owner != null && !["self", "opponent"].includes(condition.owner)) {
+        addError(errors, `${path}.owner`, "condition-owner", "benchSpaceAtLeast.owner は self か opponent");
       }
       break;
     case "countCompare":

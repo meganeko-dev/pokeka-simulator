@@ -1,0 +1,18 @@
+{
+ "id": "choose-second",
+ "extends": "baseline",
+ "description": "先攻・後攻の選択: コインに勝ったら後攻を選ぶ（G-BB03 / G-D01 の検証用）",
+ "rules": [
+  {
+   "id": "R-FIRST-1",
+   "source": "G-BB03",
+   "kind": "param",
+   "level": "matchup",
+   "target": "chooseFirst",
+   "value": "second",
+   "condition": null,
+   "exceptions": [],
+   "note": "既定は先攻。--first で固定する実験（先攻・後攻の有利不利の測定）とは目的が違う"
+  }
+ ]
+}

@@ -1,0 +1,246 @@
+// CPU方針のパラメーター化（docs/cpu-policy-design-2026-12-13.md）のテスト。
+// - 既定の方針が今のCPUの値そのものであること
+// - 方針ファイルの読み込み・重ねがけ・検査
+// - 実装した規則が、効く盤面で本当に判断を変えること（効いていない規則で A/B をしないため。第7節3）
+// シードは動作確認用の範囲（11〜9,999）だけを使う。
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { loadSources, createEngine, runIn, repoRoot } from "../../tools/selfplay/engine-host.mjs";
+import { WRAPPERS, playMatch } from "../../tools/selfplay/match.mjs";
+import { installSetupHelpers, runSetup, setNewGameSeed } from "../../tools/selfplay/setup.mjs";
+import { resolvePolicy, loadPolicyChain } from "../../tools/selfplay/policy.mjs";
+
+const ROOT = repoRoot();
+const loaded = loadSources(ROOT);
+const deck = (id) => JSON.parse(fs.readFileSync(path.join(ROOT, "tools/selfplay/decks", id + ".json"), "utf8"));
+const DRAPA = deck("dragapult-fire-v1");
+const BOX = deck("basicbox-v3");
+const pokemon = (name) => ({ name, kind: "pokemon" });
+const trainer = (name) => ({ name, kind: "trainer" });
+const energy = (name) => ({ name, kind: "energy" });
+
+function baselineObj() {
+  const { win } = createEngine(loaded);
+  return JSON.parse(runIn(win, "JSON.stringify(window.CPU_POLICY_BASELINE)"));
+}
+const BASE = baselineObj();
+const pol = (id, d = "dragapult-fire-v1", vs = "basicbox-v3") => resolvePolicy(id, BASE, { deck: d, vsDeck: vs });
+
+// 準備を済ませ、指定した側の番（2回目以降）にした実行環境。policies: { you, cpu }（解決済み）
+function board(key, policies = null, seed = 3300, first = "you") {
+  const { win, ctrl } = createEngine(loaded);
+  installSetupHelpers(win);
+  runIn(win, WRAPPERS);
+  win.__spDecks = {
+    __you: { id: "__you", name: DRAPA.name, versions: [{ ver: 1, cards: DRAPA.cards }] },
+    __cpu: { id: "__cpu", name: BOX.name, versions: [{ ver: 1, cards: BOX.cards }] },
+  };
+  runIn(win, "getDeck=function(id){return window.__spDecks[id]||null}; mode='cpu'; battleCtx={mode:'cpu',myDeckId:'__you',myVer:1,oppDeckId:'__cpu',oppVer:1};");
+  if (policies) runIn(win, "window.CPU_POLICIES=" + JSON.stringify(policies) + ";");
+  setNewGameSeed(ctrl, seed);
+  win.newGame();
+  const setup = runSetup(win, ctrl, first);
+  const S = win.S;
+  if (key) {
+    S.phase = key === "you" ? "自分の番" : "相手の番";
+    S.turn = 4; S.you.ownTurns = 2; S.cpu.ownTurns = 2; S.attackBanFor = null;
+    for (const k of ["you", "cpu"]) { S[k].supporterUsed = false; S[k].attachedTurn = false; }
+  }
+  return { win, ctrl, S, setup };
+}
+function choose(b, key) {
+  return JSON.parse(runIn(b.win, `(function(){var v=projectView(S,'${key}');var l=legalMoves(v,'${key}');var m=cpuChooseAction(v,l,'${key}',{});return JSON.stringify(m);})()`));
+}
+
+// ---------- 既定の方針 ----------
+
+test("既定の方針: 段の並びは段に分ける前の cpuChooseAction の順（コメントの1〜8）と同じ", () => {
+  assert.deepEqual(BASE.phaseOrder, ["playBasic", "handAbility", "evolve", "ability", "stadium", "tool", "item", "supporter",
+    "attachEnergy", "gust", "energySwitch", "grantedAction", "switch", "attack"]);
+  assert.deepEqual(BASE.guards, []);
+  assert.equal(BASE.attackGate, null);
+  assert.equal(BASE.chooseFirst, "first");
+  assert.deepEqual(BASE.promote, { attackKO: "front", catalogKO: "scored", holdFallback: null });
+  assert.equal(BASE.setupBenchMax, 5);
+});
+
+test("既定の方針: index.html に移す前の表・閾値が残っていない（二重管理にしない）", () => {
+  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  assert.ok(!/var CPU_ACTIVE_PRIORITY=/.test(html));
+  assert.ok(!/var CPU_ATTACK_EFFECT_BONUS=/.test(html));
+  assert.ok(!/var order=\{'メガガルーラex':0/.test(html));
+  assert.ok(/<script src="js\/cpu-policy\.js"><\/script>/.test(html), "画面でも読み込む");
+});
+
+test("方針ファイル baseline は差分なしで、解決後は既定の方針と同じ", () => {
+  const r = pol("baseline");
+  assert.deepEqual(r.rulesApplied, []);
+  const { id: _a, ...x } = r.resolved; const { id: _b, ...y } = BASE;
+  assert.deepEqual(x, y);
+  assert.equal(r.resolvedHash, pol("baseline").resolvedHash, "解決後のハッシュは決定的");
+});
+
+test("方針ファイル: 例の3つが読み込め、規則には出典IDがある", () => {
+  for (const id of ["l02-draw-before-search", "l09-retreat-zero-hold", "choose-second"]) {
+    const r = pol(id);
+    assert.ok(r.rulesApplied.length >= 1, id);
+    assert.notEqual(r.resolvedHash, pol("baseline").resolvedHash, id + " は既定と違う");
+    const chain = loadPolicyChain(id);
+    assert.equal(chain[0].data.id, "baseline");
+    for (const rule of chain.at(-1).data.rules) assert.match(rule.source, /^G-/);
+  }
+});
+
+test("方針ファイルの検査: 既定に無い項目・出典なし・知らない kind は拒否する", () => {
+  const dir = path.join(ROOT, "tools/selfplay/policies");
+  const tmp = (id, rules) => { fs.writeFileSync(path.join(dir, id + ".json"), JSON.stringify({ id, extends: "baseline", rules })); return id; };
+  try {
+    assert.throws(() => pol(tmp("__t1", [{ id: "x", kind: "param", source: "G-X", target: "noSuchKey", value: 1 }])), /既定の方針に無い項目/);
+    assert.throws(() => pol(tmp("__t2", [{ id: "x", kind: "param", target: "chooseFirst", value: "second" }])), /source/);
+    assert.throws(() => pol(tmp("__t3", [{ id: "x", kind: "weird", source: "G-X", target: "chooseFirst", value: 1 }])), /kind/);
+    fs.writeFileSync(path.join(dir, "__t4.json"), JSON.stringify({ id: "__t4", extends: "baseline", scope: { deck: "basicbox-v3" }, rules: [] }));
+    assert.throws(() => pol("__t4", "dragapult-fire-v1"), /デッキ basicbox-v3 用/);
+  } finally {
+    for (const f of ["__t1", "__t2", "__t3", "__t4"]) fs.rmSync(path.join(dir, f + ".json"), { force: true });
+  }
+});
+
+// ---------- 規則が効く盤面で判断が変わること ----------
+
+test("G-L02（phaseOrder）: ドローのサポートと確定サーチのグッズがあるとき、既定はグッズ、規則ありはサポートを選ぶ", () => {
+  const setHand = (b) => {
+    const y = b.S.you;
+    y.hand.splice(0); y.hand.push(trainer("ポケパッド"), trainer("リーリエの決心"), energy("基本悪エネルギー"));
+    y.attachedTurn = true; // 手貼りは済ませた扱い（段の比較だけにする）
+    y.bench.splice(0); y.active = b.win.mkPoke("ドラメシヤ", 1);
+  };
+  const b0 = board("you"); setHand(b0);
+  const m0 = choose(b0, "you");
+  assert.equal(m0.cardName, "ポケパッド");
+  const L02 = pol("l02-draw-before-search").resolved;
+  const b1 = board("you", { you: L02 }); setHand(b1);
+  const m1 = choose(b1, "you");
+  assert.equal(m1.cardName, "リーリエの決心");
+  assert.equal(runIn(b1.win, "cpuCardRole('ポケパッド', cpuPolicyFor('you'))"), "search");
+  assert.equal(runIn(b1.win, "cpuCardRole('リーリエの決心', cpuPolicyFor('you'))"), "draw");
+});
+
+test("cardRoles で役割を上書きできる", () => {
+  const p = JSON.parse(JSON.stringify(pol("l02-draw-before-search").resolved));
+  p.cardRoles = { "ポケパッド": "draw" };
+  const b = board("you", { you: p });
+  assert.equal(runIn(b.win, "cpuCardRole('ポケパッド', cpuPolicyFor('you'))"), "draw");
+});
+
+test("硬い制約（guard）: たねを出す手を禁じると、その手は選ばれない", () => {
+  const setHand = (b) => { const y = b.S.you; y.hand.splice(0); y.hand.push(pokemon("スボミー")); y.bench.splice(0); };
+  const b0 = board("you"); setHand(b0);
+  assert.equal(choose(b0, "you").cardName, "スボミー");
+  const g = JSON.parse(JSON.stringify(BASE));
+  g.guards = [{ id: "T-G1", source: "test", forbid: { type: "playBasic", cardName: "スボミー" }, condition: null }];
+  const b1 = board("you", { you: g }); setHand(b1);
+  const m1 = choose(b1, "you");
+  assert.ok(!m1 || m1.cardName !== "スボミー", JSON.stringify(m1));
+});
+
+test("硬い制約の条件はビューの値で評価される（条件を満たさなければ制約は効かない）", () => {
+  const setHand = (b) => { const y = b.S.you; y.hand.splice(0); y.hand.push(pokemon("スボミー")); y.bench.splice(0); };
+  const g = JSON.parse(JSON.stringify(BASE));
+  g.guards = [{ id: "T-G2", source: "test", forbid: { type: "playBasic" }, condition: { metric: "benchCount", who: "self", atLeast: 3 } }];
+  const b = board("you", { you: g }); setHand(b);
+  assert.equal(choose(b, "you").cardName, "スボミー", "ベンチ0匹なので制約は効かない");
+});
+
+test("攻撃の条件（attackGate）: 条件を満たさないときは攻撃しない。先読みありでも同じ", () => {
+  // バトル場にワザが使えるポケモンを置き、他に手が無い盤面
+  const setBoard = (b) => {
+    const y = b.S.you;
+    y.hand.splice(0); y.bench.splice(0); y.attachedTurn = true;
+    const a = b.win.mkPoke("ドラメシヤ", 1);
+    a.energies.push(b.win.makeAttachedEnergy(energy("基本超エネルギー")));
+    y.active = a;
+  };
+  const b0 = board("you"); setBoard(b0);
+  const m0 = choose(b0, "you");
+  assert.equal(m0 && m0.type, "attack", "前提: 既定では攻撃する " + JSON.stringify(m0));
+  const g = JSON.parse(JSON.stringify(BASE));
+  g.attackGate = { id: "T-AG", source: "test", condition: { metric: "handCount", who: "self", atLeast: 5 } };
+  const b1 = board("you", { you: g }); setBoard(b1);
+  const m1 = choose(b1, "you");
+  assert.ok(!m1 || m1.type !== "attack", JSON.stringify(m1));
+  // 先読みありでも、制約は先読みより外側で効く
+  const b2 = board("you", { you: g }); setBoard(b2);
+  runIn(b2.win, "CPU_LOOKAHEAD.enabled=true; CPU_LOOKAHEAD.players={you:true,cpu:true};");
+  const m2 = choose(b2, "you");
+  assert.ok(!m2 || m2.type !== "attack", JSON.stringify(m2));
+});
+
+test("G-L09（promote）: にげるコスト0のポケモンがベンチにいれば、既定（先頭）ではなくそれを選ぶ", () => {
+  const b0 = board(null);
+  const L09 = pol("l09-retreat-zero-hold").resolved;
+  const b1 = board(null, { cpu: L09 });
+  for (const b of [b0, b1]) {
+    b.S.cpu.bench.splice(0);
+    b.S.cpu.bench.push(b.win.mkPoke("メガガルーラex", 1), b.win.mkPoke("スボミー", 1), b.win.mkPoke("ニャースex", 1));
+  }
+  const ix0 = runIn(b0.win, "cpuPromoteIndex('cpu', S.cpu.bench, 'attackKO', null)");
+  const ix1 = runIn(b1.win, "cpuPromoteIndex('cpu', S.cpu.bench, 'attackKO', null)");
+  assert.equal(ix0, 0);
+  assert.equal(ix1, 1, "スボミー（にげるコスト0）");
+  const ixc = runIn(b1.win, "cpuPromoteIndex('cpu', S.cpu.bench, 'catalogKO', function(bp){return bp.hp-bp.dmg})");
+  assert.equal(ixc, 1, "特性・ベンチきぜつの経路でも");
+  // にげるコスト0がいなければ、経路ごとの既定に戻る
+  runIn(b1.win, "S.cpu.bench.splice(1,1)");
+  assert.equal(runIn(b1.win, "cpuPromoteIndex('cpu', S.cpu.bench, 'attackKO', null)"), 0);
+  assert.equal(runIn(b1.win, "cpuPromoteIndex('cpu', S.cpu.bench, 'catalogKO', function(bp){return bp.hp-bp.dmg})"), 0, "点数（残りHP）で選ぶ: メガガルーラex 300");
+});
+
+test("G-L09: 実際の対戦のきぜつで、方針どおりに繰り上がる", () => {
+  const L09 = pol("l09-retreat-zero-hold", "basicbox-v3", "dragapult-fire-v1").resolved;
+  const r0 = playMatch({ loaded, seed: 3400, matchId: "p0", decks: { you: DRAPA, cpu: BOX }, lookahead: { you: false, cpu: false }, keepLog: true });
+  const r1 = playMatch({ loaded, seed: 3400, matchId: "p1", decks: { you: DRAPA, cpu: BOX }, lookahead: { you: false, cpu: false }, keepLog: true, policies: { you: null, cpu: L09 } });
+  const promos = (r) => r.log.filter((l) => /^相手 ベンチから .* をバトル場に出した/.test(l));
+  assert.ok(promos(r0).length >= 1, "前提: 繰り上げが起きる");
+  assert.ok(r1.status === "ok");
+  // 規則ありでは、繰り上げたポケモンがにげるコスト0のもの（ベンチにいれば）になる。ログが違う＝判断が変わった
+  assert.notEqual(r0.logHash, r1.logHash);
+});
+
+test("先攻・後攻（chooseFirst）: コインに勝った側が方針で後攻を選ぶ", () => {
+  for (const seed of [3500, 3501, 3502, 3503]) {
+    const second = pol("choose-second").resolved;
+    const b0 = board(null, null, seed, null);
+    const b1 = board(null, { you: second, cpu: second }, seed, null);
+    assert.equal(b0.setup.firstPlayer, b0.setup.coinWinner, "既定はコインの勝者が先攻");
+    assert.equal(b1.setup.coinWinner, b0.setup.coinWinner, "コインの結果は方針で変わらない");
+    assert.notEqual(b1.setup.firstPlayer, b1.setup.coinWinner, "後攻を選ぶ");
+    assert.equal(b1.setup.firstChosenBy, "policy:" + b1.setup.coinWinner);
+  }
+});
+
+test("準備の配置（setupBenchMax）: 上限を下げるとベンチに置く数が減る", () => {
+  const p = JSON.parse(JSON.stringify(BASE)); p.setupBenchMax = 0;
+  let checked = 0;
+  for (let seed = 3600; seed < 3620 && checked < 3; seed++) {
+    const b0 = board(null, null, seed);
+    if (b0.S.cpu.bench.length === 0) continue;
+    const b1 = board(null, { cpu: p }, seed);
+    assert.equal(b1.S.cpu.bench.length, 0, "seed " + seed);
+    checked++;
+  }
+  assert.ok(checked >= 1);
+});
+
+test("先読みの設定（lookahead）は方針で上書きでき、無ければ CPU_LOOKAHEAD のまま", () => {
+  const p = JSON.parse(JSON.stringify(BASE)); p.lookahead = { attackMargin: 999 };
+  const b = board(null, { you: p });
+  assert.equal(runIn(b.win, "cpuLookaheadParam('you','attackMargin')"), 999);
+  assert.equal(runIn(b.win, "cpuLookaheadParam('cpu','attackMargin')"), runIn(b.win, "CPU_LOOKAHEAD.attackMargin"));
+});
+
+test("条件の評価器は知らない metric を拒否する（黙って真にしない）", () => {
+  const b = board("you");
+  assert.throws(() => runIn(b.win, "cpuPolicyCond(projectView(S,'you'),'you',{metric:'oppHandContents'},[])"), /知らない metric/);
+});

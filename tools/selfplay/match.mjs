@@ -82,6 +82,7 @@ function boardSummary(S) {
  *   loaded, seed, matchId,
  *   decks: { you: deckObj, cpu: deckObj },       // deckObj は tools/selfplay/decks/*.json の形
  *   lookahead: { you: bool, cpu: bool }, lookaheadConfig: {samples,...} | null,
+ *   policies: { you: 解決済みの方針, cpu: 解決済みの方針 } | null（tools/selfplay/policy.mjs）,
  *   first: null | 'you' | 'cpu',
  *   limits, onProgress(summary)                    // 番の境目ごとに呼ぶ（worker が親へ送る）
  *   traceTurns: bool                               // 番ごとの不変条件の記録（テスト用）
@@ -105,6 +106,11 @@ export function playMatch(cfg) {
   if (win.CPU_LOOKAHEAD) {
     win.CPU_LOOKAHEAD.players = { you: !!(cfg.lookahead && cfg.lookahead.you), cpu: !!(cfg.lookahead && cfg.lookahead.cpu) };
     if (cfg.lookaheadConfig) Object.assign(win.CPU_LOOKAHEAD, cfg.lookaheadConfig);
+  }
+  // 側ごとの方針（解決済み）。無ければエンジンの既定（CPU_POLICY_BASELINE）が使われる
+  if (cfg.policies) {
+    runIn(win, "window.CPU_POLICIES=" + JSON.stringify({ you: cfg.policies.you || null, cpu: cfg.policies.cpu || null }) + ";"
+      + "if(!window.CPU_POLICIES.you)delete window.CPU_POLICIES.you; if(!window.CPU_POLICIES.cpu)delete window.CPU_POLICIES.cpu;");
   }
 
   const out = {

@@ -81,6 +81,8 @@
   }
 
   function oppOf(k){ return k==='you'?'cpu':'you'; }
+  /* 先読みの設定: 方針の lookahead で上書きできる（js/cpu-policy.js。空なら CPU_LOOKAHEAD のまま） */
+  function LP(k, name){ return window.cpuLookaheadParam?window.cpuLookaheadParam(k, name):CPU_LOOKAHEAD[name]; }
   function remain(p){ return p?Math.max(0,p.hp-p.dmg):0; }
   function fieldOf(sd){ var a=[]; if(sd.active)a.push(sd.active); return a.concat(sd.bench||[]); }
   function condOf(p){ return (p&&p.conditions)||[]; }
@@ -172,7 +174,7 @@
   function bestByRollout(view, me, cands, margin){
     var base=null, best=null;
     cands.forEach(function(m, rank){
-      var v=rolloutValue(view, me, m, CPU_LOOKAHEAD.samples);
+      var v=rolloutValue(view, me, m, LP(me,'samples'));
       if(v==null)return;
       if(rank===0){ base={m:m, v:v}; return; }
       if(!best||v>best.v)best={m:m, v:v};
@@ -208,11 +210,11 @@
       if(mv.type==='attachEnergy'&&mv.target){
         var cands=attachCandidates(view, legal, playerKey, mv, blocked);
         if(cands.length<2)return mv;
-        var bestA=bestByRollout(view, playerKey, cands, CPU_LOOKAHEAD.attachMargin);
+        var bestA=bestByRollout(view, playerKey, cands, LP(playerKey,'attachMargin'));
         bump('attachDecisions');
         if(CPU_LOOKAHEAD.trace&&bestA&&bestA.m!==mv){
           var nm=function(m){ var sd=view[playerKey]; var p=m.target.zone==='active'?sd.active:sd.bench[m.target.idx]; return m.cardName+'→'+(p&&p.name)+'('+m.target.zone+')'; };
-          (CPU_LOOKAHEAD.traceLog=CPU_LOOKAHEAD.traceLog||[]).push({heur:nm(mv), look:nm(bestA.m), vHeur:Math.round(rolloutValue(view, playerKey, mv, CPU_LOOKAHEAD.samples)), vLook:Math.round(bestA.v),
+          (CPU_LOOKAHEAD.traceLog=CPU_LOOKAHEAD.traceLog||[]).push({heur:nm(mv), look:nm(bestA.m), vHeur:Math.round(rolloutValue(view, playerKey, mv, LP(playerKey,'samples'))), vLook:Math.round(bestA.v),
             field:[view[playerKey].active].concat(view[playerKey].bench).map(function(p){return p.name+':'+p.energies.length+'e'}).join(' '), opp:view[oppOf(playerKey)].active.name});
         }
         if(bestA&&bestA.m!==mv){ bump('attachChanged'); CPU_LOOKAHEAD.last={kind:'attach', target:bestA.m.target}; return bestA.m; }
@@ -230,12 +232,12 @@
         var rm={type:'retreat', player:playerKey, benchIndex:i};
         if(!blocked[cpuMoveSig(rm)])retreats.push(rm);
       });
-      var bestAtk=bestByRollout(view, playerKey, cands2, CPU_LOOKAHEAD.attackMargin);
+      var bestAtk=bestByRollout(view, playerKey, cands2, LP(playerKey,'attackMargin'));
       bump('attackDecisions');
       if(!bestAtk)return mv;
       if(retreats.length){
         var bestR=bestByRollout(view, playerKey, retreats, 0); /* にげ先どうしは最大値で比べる */
-        if(bestR&&bestR.v>bestAtk.v+CPU_LOOKAHEAD.retreatMargin){
+        if(bestR&&bestR.v>bestAtk.v+LP(playerKey,'retreatMargin')){
           bump('retreats'); CPU_LOOKAHEAD.last={kind:'retreat', gain:Math.round(bestR.v-bestAtk.v)};
           return bestR.m;
         }

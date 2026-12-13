@@ -138,6 +138,66 @@ test("ポフィン: 人が使うとき、選べる上限はベンチの空きと
   assert.ok(!names.includes("ファイヤー"), "HP120 は候補に出ない: " + names.join(","));
 });
 
+// ポフィンの宣言要件（ゲートAレビュー 回答6。公式Q&A: ベンチがいっぱいなら使えない、4匹なら使えて1枚出す）
+const poffinMove = (b, key) => {
+  const v = b.win.projectView(b.S, key);
+  return b.win.legalMoves(v, key).find((m) => m.type === "playTrainer" && m.cardName === "なかよしポフィン");
+};
+
+test("ポフィン: 宣言要件は seed にあり、ベンチの空き（実効上限から数える）が1以上", () => {
+  const d = action("buddy-buddy-poffin#a1").declaration;
+  assert.equal(d.kind, "benchSpaceAtLeast");
+  assert.equal(d.value, 1);
+  const bad = structuredClone(SEED);
+  bad.actions.find((a) => a.id === "buddy-buddy-poffin#a1").declaration.value = 0;
+  assert.equal(validateCardSeedFile(bad).ok, false, "value 0 は検査で落ちる");
+});
+
+test("ポフィン: ベンチが5匹（いっぱい）なら使えない（両側・人の操作も）", () => {
+  for (const key of ["you", "cpu"]) {
+    const b = boardFor(key);
+    if (key === "you") b.S.autoSides = { you: false, cpu: true };
+    setBench(b, key, ["ドラメシヤ", "ドラメシヤ", "モモワロウ", "マシマシラ", "スボミー"]);
+    b.S[key].deck = [pokemon("ヤヤコマ"), pokemon("スボミー"), ...FILL()];
+    b.S[key].hand.push(trainer("なかよしポフィン"));
+    const m = poffinMove(b, key);
+    assert.ok(m && m.legal === false, key + ": " + JSON.stringify(m));
+    const deckBefore = b.S[key].deck.length;
+    const r = b.win.applyMove(b.S, { type: "playTrainer", player: key, handIndex: b.S[key].hand.length - 1 });
+    assert.ok(!r || r.ok === false, key + ": 使えてしまった");
+    assert.equal(b.S[key].deck.length, deckBefore);
+    assert.ok(b.S[key].hand.some((c) => c.name === "なかよしポフィン"), "手札に残る");
+  }
+});
+
+test("ポフィン: ベンチが4匹なら使え、1枚だけ出る", () => {
+  const b = boardFor("cpu");
+  setBench(b, "cpu", ["ドラメシヤ", "ドラメシヤ", "モモワロウ", "マシマシラ"]);
+  b.S.cpu.deck = [pokemon("ヤヤコマ"), pokemon("スボミー"), ...FILL()];
+  b.S.cpu.hand.push(trainer("なかよしポフィン"));
+  assert.equal(poffinMove(b, "cpu").legal, true);
+  b.S.cpu.hand.pop();
+  playTrainerAuto(b, "cpu", "なかよしポフィン");
+  assert.equal(b.S.cpu.bench.length, 5);
+});
+
+test("ポフィン: ゼロの大空洞でベンチの上限が8なら、5匹でも使える（実効上限で数える）", () => {
+  const b = boardFor("cpu");
+  setBench(b, "cpu", ["テラパゴスex", "ドラメシヤ", "モモワロウ", "マシマシラ", "スボミー"].filter((n) => b.win.pk(n)));
+  // テラスタルのポケモンがいれば上限8。いなければこのテストは前提が成り立たないので、上限を確かめてから見る
+  b.S.stadium = "ゼロの大空洞";
+  const hasTera = b.S.cpu.bench.some((p) => b.win.pk(p.name).terastal) || (b.S.cpu.active && b.win.pk(b.S.cpu.active.name).terastal);
+  if (!hasTera) {
+    const teraName = Object.keys(b.win.PK || {}).find((n) => b.win.PK[n].terastal);
+    assert.ok(teraName, "前提: テラスタルのポケモンがカード表にある");
+    setBench(b, "cpu", [teraName, "ドラメシヤ", "モモワロウ", "マシマシラ", "スボミー"]);
+  }
+  assert.equal(b.win.catalogBenchLimit(b.S, "cpu"), 8);
+  b.S.cpu.deck = [pokemon("ヤヤコマ"), pokemon("スボミー"), ...FILL()];
+  b.S.cpu.hand.push(trainer("なかよしポフィン"));
+  assert.equal(poffinMove(b, "cpu").legal, true);
+});
+
 // ---------- 2. マイティチェンジ ----------
 
 // バトル場のイルカマン（変化）が、自動側の「にげる」でベンチにもどる → マイティチェンジが誘発する

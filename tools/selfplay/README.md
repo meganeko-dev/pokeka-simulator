@@ -16,6 +16,10 @@ node tools/selfplay/run.mjs --replay selfplay-results/exp-001/games.jsonl --game
 # 方針X と 方針Y の結果（同じ組のシードで回したもの）を組ごとの差で比べる
 # 両方の meta.json と試合ごとの条件を照合し、違えば止まる（--force で続行）
 node tools/selfplay/run.mjs --compare selfplay-results/x/games.jsonl selfplay-results/y/games.jsonl
+
+# 変更前と変更後のエンジンで、同じ条件の試合ログが全部一致するかを確かめる（リファクタの確認）
+# エンジンのソースが違うことは許し、全試合の logHash の一致を求める。1件でも違えば終了コード1
+node tools/selfplay/run.mjs --compare-logs before/games.jsonl after/games.jsonl
 ```
 
 ## 引数
@@ -26,9 +30,9 @@ node tools/selfplay/run.mjs --compare selfplay-results/x/games.jsonl selfplay-re
 | `--pairs N` | 入れ替えの組の数。合計の試合数は「組の数 × 1組あたりの試合数」 |
 | `--games N` | 入れ替えなしで回す試合数（`--pairs` と同時には使えない） |
 | `--swap side\|first\|both` | 1組の作り方。`side`＝担当側だけ入れ替えた2試合、`first`＝先攻後攻だけ入れ替えた2試合、`both`＝4通り（既定） |
-| `--first you\|cpu` | 先攻を固定する（コインは投げたうえで上書き）。`--swap first` / `both` とは同時に使えない |
+| `--first you\|cpu` | 先攻を固定する（コインは投げたうえで上書き）。`--swap first` / `both` とは同時に使えない。指定しなければ、コインに勝った側がその側の方針（`chooseFirst`、既定は先攻）で選ぶ |
 | `--seed-start` / `--seed-end` | シードの範囲（必須。11〜900,000,010）。組ごとに1つ使う。エンジンには混ぜたシード（`engineSeedOf`、`meta.json` の `seedMapping`）を渡す。連番のまま渡すと you 側の初手が偏るため（作業ログ第8節）。用途ごとの範囲と使用済みの範囲は `docs/experiments/ledger.md` |
-| `--policy-a` / `--policy-b` | 方針のID（`tools/selfplay/policies/<ID>.json`）。今は `baseline` だけ |
+| `--policy-a` / `--policy-b` | 方針のID（`tools/selfplay/policies/<ID>.json`。既定 `baseline`）。下の「方針」を参照 |
 | `--lookahead-a` / `--lookahead-b` | 先読みの `on` / `off`（既定は on） |
 | `--lookahead-config` | 先読みのサンプル数・マージン（両側共通）。既定は `policies/lookahead-default.json` |
 | `--out` | 出力先（既定 `selfplay-results/<実験ID>`。gitには入れない） |
@@ -37,12 +41,24 @@ node tools/selfplay/run.mjs --compare selfplay-results/x/games.jsonl selfplay-re
 | `--turnLimit` など | 停止条件の上書き（`turnLimit` `actionLimit` `turnActionLimit` `timerLimit` `timeLimitMs` `stuckPendingPumps` `maxTiebreaks`） |
 | `--quiet` | 途中経過を出さない |
 
+## 方針
+
+- 既定の方針は、エンジンの `js/cpu-policy.js` にある `CPU_POLICY_BASELINE`（今のCPUの順序・閾値・表そのもの）。画面の対戦も同じ既定値で動く。
+- 方針ファイルは既定値との差分を `rules` に書く。`extends` で別の方針を継承できる（根は `baseline`）。規則には `id` と出典の `source`（G-xxx）が要る。
+  - `kind: "order"` / `"param"`: `target`（`phaseOrder`、`promote.attackKO`、`chooseFirst` など、既定の方針にある項目）を `value` で置き換える
+  - `kind: "guard"`: `forbid`（`type`、`cardName` など）に当たる手を、`condition`（ビューだけで評価）を満たすとき合法手から外す。`target: "attackGate"` は攻撃してよい条件
+- `scope.deck` / `scope.vsDeck` を書いた方針は、そのデッキ・相手のときだけ使える（違えば止まる）。
+- 実行時に、重ねた結果（解決後の方針）を `policies/A.resolved.json` / `B.resolved.json` に保存し、そのハッシュ（`resolvedHash`）と当てた規則のIDを `meta.json` と台帳に記録する。再生は `resolvedHash` が違えば止まる。
+- 例: `l02-draw-before-search`（ドローのサポートを確定サーチのグッズより先に）、`l09-retreat-zero-hold`（きぜつ後の繰り上げでにげるコスト0を先に）、`choose-second`（コインに勝ったら後攻）。
+- 設計: `docs/cpu-policy-design-2026-12-13.md`
+
 ## 出力
 
 | ファイル | 内容 |
 |---|---|
 | `meta.json` | 実行した引数（`argv`）、エンジンのコミット、未コミットの変更の有無、カタログとソースのハッシュ、デッキ・方針・先読み設定のハッシュ、停止条件 |
-| `games.jsonl` | 1試合1行。勝者、終わり方、ログ全体のハッシュ（`logHash`。再生で照合する）、区間（本戦／タイブレーク）ごとの準備とサイドを取った順、行動の回数など |
+| `policies/*.resolved.json` | 解決後の方針（A・B） |
+| `games.jsonl` | 1試合1行。勝者、終わり方、ログ全体のハッシュ（`logHash`。再生で照合する）、コインの勝者（`coinWinner`・`coinWinnerDeck`）と先攻（`firstPlayer`）と先攻の決め方（`firstChosenBy`: `forced`＝`--first`／`policy:you` など＝コインの勝者の方針）、区間（本戦／タイブレーク）ごとの準備とサイドを取った順、行動の回数など |
 | `summary.json` | 完走率、失敗の理由、組を単位にした勝率と95%信頼区間、Wilson の区間（参考）、担当側別・先攻後攻別の勝率、古いトレーナー処理に入った回数、時間とメモリ |
 | `failures/<試合ID>.json` | 失敗した試合のログと盤面 |
 

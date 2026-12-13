@@ -1,5 +1,5 @@
 {
  "id": "baseline",
- "description": "現行のCPUそのもの（index.html の cpuChooseAction と js/cpu-lookahead.js の既定）。パラメーターはまだない",
- "params": {}
+ "description": "既定の方針（js/cpu-policy.js の CPU_POLICY_BASELINE そのもの。今のCPUの順序・閾値・表）。差分なし",
+ "rules": []
 }

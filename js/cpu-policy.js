@@ -1,0 +1,220 @@
+/* ============================================================
+   CPU方針（cpu-policy.js）
+   ------------------------------------------------------------
+   設計: docs/cpu-policy-design-2026-12-13.md（第9節の追補を含む）
+
+   - CPU_POLICY_BASELINE: 現在のCPUの順序・閾値・表を、そのまま既定値として
+     移したもの。既定値のときの挙動は、移す前と同じ（試合ログの一致で確認する）。
+   - 対戦で使う方針は window.CPU_POLICIES = { you: 方針, cpu: 方針 } に置く。
+     置かれていなければ既定値を使う（画面での対戦は既定値のまま）。
+     先読みの仮の盤面でも同じ方針が使われる（このグローバルは先読みで退避しない）。
+   - 方針は判断の材料を増やさない。条件の評価器（cpuPolicyCond）は
+     projectView のビューだけを受け取る。
+   - 読み込み順: index.html の本体 → catalog-engine.js → cpu-lookahead.js → このファイル。
+     硬い制約は cpuChooseAction のいちばん外側（先読みより外）で合法手から外す。
+   ============================================================ */
+(function(){
+  var BASELINE={
+    id:'baseline',
+    /* cpuChooseAction の段の並び。段の名前は index.html の CPU_PHASES と同じ。
+       item / supporter は役割で分けられる（item:search / item:other、supporter:draw / supporter:other） */
+    phaseOrder:['playBasic','handAbility','evolve','ability','stadium','tool','item','supporter',
+                'attachEnergy','gust','energySwitch','grantedAction','switch','attack'],
+    /* カードの役割の上書き（名前 → 'draw' / 'search' / 'other'）。無ければ効果プログラムから決める */
+    cardRoles:{},
+    /* 硬い制約: [{id, source, forbid:{type, cardName?, trainerKind?, targetZone?}, condition}] */
+    guards:[],
+    /* 攻撃の条件: {id, source, condition}。条件を満たさないときは攻撃しない。null は常に攻撃してよい */
+    attackGate:null,
+    /* 起動型特性の順と、使う条件（山札の残り枚数） */
+    abilityOrder:{'メガガルーラex':0,'キチキギスex':1,'ドロンチ':2,'ノココッチ':3,'オーガポンex（みどりのめん）':4,'マシマシラ':5},
+    abilityDefaultRank:9,
+    abilityMinDeck:{'メガガルーラex':3,'オーガポンex（みどりのめん）':2,'キチキギスex':4,'ドロンチ':3},
+    noctowlHandMax:7,
+    tetsunoMinTotalEnergy:3,
+    /* エネルギー手貼りの点数 */
+    attachWeights:{missingType:100,missingColorless:45,deficitOne:55,deficitMore:25,active:35,
+                   readyActive:12,readyBench:4,prizeValue:5,lowHpThreshold:30,lowHpPenalty:20},
+    /* ワザの効果の加点（CPU_ATTACK_EFFECT_BONUS から移した） */
+    attackEffectBonus:{'むずむずかふん':60,'ポイズンチェーン':40,'すすりなく':20,'あなをほる':30,'クルーエルアロー':30},
+    attackEffectBenchKoBonus:600,
+    /* 準備: バトル場に置く優先度（CPU_ACTIVE_PRIORITY から移した）と、ベンチに置く上限 */
+    activePriority:{'ナミイルカ':100,'ドラメシヤ':95,'メガガルーラex':90,'ノコッチ':70,'ニャースex':65,'スボミー':5},
+    setupBenchMax:5,
+    /* きぜつ後の繰り上げ: 'front'（ベンチの先頭）/ 'scored'（残りHP＋ワザが使えるか）/
+       'retreatZeroHold'（にげるコスト0のポケモンを先に。いなければ holdFallback の選び方）。
+       経路ごと: attackKO はワザなどのきぜつチェックポイント（index.html）、
+       catalogKO は特性・ベンチきぜつの経路（catalog-engine.js） */
+    promote:{attackKO:'front', catalogKO:'scored', holdFallback:null},
+    /* 先攻・後攻: コインに勝ったときに選ぶ。'first' / 'second' */
+    chooseFirst:'first',
+    /* 先読みの設定の上書き（空なら js/cpu-lookahead.js の CPU_LOOKAHEAD のまま） */
+    lookahead:{}
+  };
+  window.CPU_POLICY_BASELINE=BASELINE;
+
+  function cpuPolicyFor(playerKey){
+    var ps=window.CPU_POLICIES;
+    return (ps&&ps[playerKey])||BASELINE;
+  }
+  window.cpuPolicyFor=cpuPolicyFor;
+
+  /* ---------- カードの役割（draw / search / other） ----------
+     効果プログラムに自分の draw があれば 'draw'、なければ searchDeck があれば 'search'、どちらもなければ 'other'。
+     自動判定は近似（例: 暗号マニアの解読は山札の上に置くサーチで、手札は増えない）。方針の cardRoles で上書きする */
+  var roleCache={};
+  function walkSteps(steps, out){
+    (steps||[]).forEach(function(st){
+      if(!st||typeof st!=='object')return;
+      /* 相手が引く draw（owner: 'opponent'。スペシャルレッドカード等）は自分のドローに数えない */
+      out.push(st.op==='draw'&&st.owner==='opponent'?'drawOpponent':st.op);
+      ['steps','then','else','body'].forEach(function(k){ if(Array.isArray(st[k]))walkSteps(st[k], out); });
+      ['options','branches'].forEach(function(k){
+        if(Array.isArray(st[k]))st[k].forEach(function(o){ if(o&&Array.isArray(o.steps))walkSteps(o.steps, out); });
+      });
+    });
+  }
+  function autoCardRole(name){
+    if(roleCache[name])return roleCache[name];
+    var snap=window.CATALOG_SNAPSHOT, role='other';
+    if(snap){
+      var def=snap.definitions.find(function(d){return d.name===name});
+      if(def){
+        var ops=[];
+        (def.actions||[]).forEach(function(id){
+          var a=snap.actions.find(function(x){return x.id===id});
+          if(a&&a.effectProgram)walkSteps(a.effectProgram.steps, ops);
+        });
+        if(ops.indexOf('draw')>=0)role='draw';
+        else if(ops.indexOf('searchDeck')>=0)role='search';
+      }
+    }
+    roleCache[name]=role;
+    return role;
+  }
+  window.cpuAutoCardRole=autoCardRole;
+  window.cpuCardRole=function(name, pol){
+    var o=pol&&pol.cardRoles&&pol.cardRoles[name];
+    return o||autoCardRole(name);
+  };
+
+  /* ---------- 条件の評価器（ビューだけ） ----------
+     条件: {all:[...]} / {any:[...]} / {not:条件} /
+           {metric:名前, who:'self'|'opp', atLeast?, atMost?, eq?, name?, maxDeficit?}
+     metric: prizesLeft, handCount, deckCount, benchCount, ownTurns, readyAttackers,
+             activeCanAttack, hasOnField, activeName, isFirstPlayer, stadium, oppActiveKoReachable */
+  function metricValue(view, playerKey, c, legal){
+    var me=playerKey, op=playerKey==='you'?'cpu':'you';
+    var sd=view[c.who==='opp'?op:me];
+    switch(c.metric){
+      case 'prizesLeft': return sd.prizes.length;
+      case 'handCount': return sd.hand.length;
+      case 'deckCount': return sd.deck.length;
+      case 'benchCount': return sd.bench.length;
+      case 'ownTurns': return sd.ownTurns||0;
+      case 'readyAttackers':{
+        var md=c.maxDeficit!=null?c.maxDeficit:0;
+        return [sd.active].concat(sd.bench).filter(function(p){
+          return p&&!p.hidden&&cpuDeficit(p).deficit<=md;
+        }).length;
+      }
+      case 'activeCanAttack': return c.who==='opp'?null:cpuAttackOptions(view, me, legal||[]).length>0;
+      case 'oppActiveKoReachable': return cpuAttackOptions(view, me, legal||[]).some(function(o){return o.ko});
+      case 'hasOnField': return [sd.active].concat(sd.bench).some(function(p){return p&&p.name===c.name});
+      case 'activeName': return sd.active?sd.active.name:null;
+      case 'isFirstPlayer': return view.firstPlayer===(c.who==='opp'?op:me);
+      case 'stadium': return view.stadium||null;
+    }
+    throw new Error('方針の条件: 知らない metric '+c.metric);
+  }
+  function cpuPolicyCond(view, playerKey, c, legal){
+    if(c==null)return true;
+    if(c.all)return c.all.every(function(x){return cpuPolicyCond(view, playerKey, x, legal)});
+    if(c.any)return c.any.some(function(x){return cpuPolicyCond(view, playerKey, x, legal)});
+    if(c.not)return !cpuPolicyCond(view, playerKey, c.not, legal);
+    var v=metricValue(view, playerKey, c, legal);
+    if(c.atLeast!=null&&!(v>=c.atLeast))return false;
+    if(c.atMost!=null&&!(v<=c.atMost))return false;
+    if(c.eq!==undefined&&v!==c.eq)return false;
+    if(c.atLeast==null&&c.atMost==null&&c.eq===undefined&&typeof v==='boolean')return v;
+    if(c.atLeast==null&&c.atMost==null&&c.eq===undefined&&c.name!=null&&c.metric!=='hasOnField')return v===c.name;
+    return true;
+  }
+  window.cpuPolicyCond=cpuPolicyCond;
+
+  /* ---------- 硬い制約: 合法手から外す（先読みより外側） ---------- */
+  function guardMatches(f, m){
+    if(!f||m.type!==f.type)return false;
+    if(f.cardName!=null&&m.cardName!==f.cardName)return false;
+    if(f.trainerKind!=null&&m.trainerKind!==f.trainerKind)return false;
+    if(f.targetZone!=null&&!(m.target&&m.target.zone===f.targetZone)&&m.targetZone!==f.targetZone)return false;
+    return true;
+  }
+  function activeGuards(pol, view, playerKey, legal){
+    var out=[];
+    (pol.guards||[]).forEach(function(g){ if(cpuPolicyCond(view, playerKey, g.condition, legal))out.push(g); });
+    if(pol.attackGate&&!cpuPolicyCond(view, playerKey, pol.attackGate.condition, legal)){
+      out.push({id:pol.attackGate.id||'attackGate', forbid:{type:'attack'}});
+    }
+    return out;
+  }
+  window.cpuActiveGuards=activeGuards;
+  if(typeof window.cpuChooseAction==='function'){
+    var __innerChoose=window.cpuChooseAction;
+    window.cpuChooseAction=function(view, legal, playerKey, blocked){
+      var pol=cpuPolicyFor(playerKey);
+      if((!pol.guards||!pol.guards.length)&&!pol.attackGate)return __innerChoose(view, legal, playerKey, blocked);
+      var gs=activeGuards(pol, view, playerKey, legal);
+      if(!gs.length)return __innerChoose(view, legal, playerKey, blocked);
+      var legal2=legal.map(function(m){
+        if(!m.legal)return m;
+        var g=gs.find(function(x){return guardMatches(x.forbid, m)});
+        if(!g)return m;
+        var c={}; for(var k in m)c[k]=m[k];
+        c.legal=false; c.reason='方針の制約（'+g.id+'）';
+        return c;
+      });
+      return __innerChoose(view, legal2, playerKey, blocked);
+    };
+  }
+
+  /* ---------- きぜつ後の繰り上げ ----------
+     path: 'attackKO' / 'catalogKO'。scoreFn(bp) は経路ごとの今の点数（catalogKO の既定） */
+  function pickScored(bench, scoreFn){
+    var bestIx=0, best=-1e9;
+    bench.forEach(function(bp,i){ var s=scoreFn(bp); if(s>best){best=s; bestIx=i;} });
+    return bestIx;
+  }
+  window.cpuPromoteIndex=function(playerKey, bench, path, scoreFn){
+    if(!bench.length)return -1;
+    var pol=cpuPolicyFor(playerKey), pr=pol.promote||{};
+    var mode=pr[path]||BASELINE.promote[path];
+    function byMode(md){
+      if(md==='scored'&&scoreFn)return pickScored(bench, scoreFn);
+      return 0; /* front */
+    }
+    if(mode==='retreatZeroHold'){
+      var st=(typeof S!=='undefined')?S:null;
+      for(var i=0;i<bench.length;i++){
+        var rc=window.catalogRetreatCost?window.catalogRetreatCost(st, playerKey, bench[i]):1;
+        if(rc===0)return i;
+      }
+      return byMode(pr.holdFallback||BASELINE.promote[path]);
+    }
+    return byMode(mode);
+  };
+
+  /* ---------- 先攻・後攻（コインに勝った側が選ぶ） ---------- */
+  window.cpuChooseFirstFor=function(winnerKey){
+    var pol=cpuPolicyFor(winnerKey);
+    var other=winnerKey==='you'?'cpu':'you';
+    return pol.chooseFirst==='second'?other:winnerKey;
+  };
+
+  /* ---------- 先読みの設定 ---------- */
+  window.cpuLookaheadParam=function(playerKey, name){
+    var pol=cpuPolicyFor(playerKey);
+    if(pol.lookahead&&pol.lookahead[name]!=null)return pol.lookahead[name];
+    return window.CPU_LOOKAHEAD?window.CPU_LOOKAHEAD[name]:undefined;
+  };
+})();

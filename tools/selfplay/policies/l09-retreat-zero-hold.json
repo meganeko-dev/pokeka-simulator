@@ -1,0 +1,29 @@
+{
+ "id": "l09-retreat-zero-hold",
+ "extends": "baseline",
+ "description": "G-L09: きぜつ後の繰り上げで、にげるコスト0のポケモンを保留として先に出す。いなければ今までの選び方",
+ "rules": [
+  {
+   "id": "R-L09-1",
+   "source": "G-L09",
+   "kind": "param",
+   "level": "basic",
+   "target": "promote.attackKO",
+   "value": "retreatZeroHold",
+   "condition": null,
+   "exceptions": [],
+   "note": "ワザなどのきぜつの経路。既定はベンチの先頭"
+  },
+  {
+   "id": "R-L09-2",
+   "source": "G-L09",
+   "kind": "param",
+   "level": "basic",
+   "target": "promote.catalogKO",
+   "value": "retreatZeroHold",
+   "condition": null,
+   "exceptions": [],
+   "note": "特性・ベンチきぜつの経路。既定は残りHP＋ワザが使えるかの点数"
+  }
+ ]
+}

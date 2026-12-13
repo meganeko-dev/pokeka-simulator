@@ -1,0 +1,20 @@
+{
+ "id": "l02-draw-before-search",
+ "extends": "baseline",
+ "description": "G-L02: ドロー系のサポートを、確定サーチのグッズより先に使う。それ以外のグッズは今までどおりサポートより前",
+ "rules": [
+  {
+   "id": "R-L02-1",
+   "source": "G-L02",
+   "kind": "order",
+   "level": "basic",
+   "target": "phaseOrder",
+   "value": ["playBasic", "handAbility", "evolve", "ability", "stadium", "tool",
+             "item:other", "supporter:draw", "item:search", "supporter:other",
+             "attachEnergy", "gust", "energySwitch", "grantedAction", "switch", "attack"],
+   "condition": null,
+   "exceptions": ["進化やスタジアムがドローの前提になる場面（未表現。A/Bで例外範囲を測る）"],
+   "note": "既定は item（全部、点数順）→ supporter。役割（draw / search）は効果プログラムから自動で決める（cardRoles で上書きできる）"
+  }
+ ]
+}

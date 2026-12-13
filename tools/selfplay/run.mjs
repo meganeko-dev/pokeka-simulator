@@ -9,12 +9,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
-import { loadSources, gitInfo, repoRoot, sha256 } from "./engine-host.mjs";
+import { loadSources, gitInfo, repoRoot, sha256, createEngine, runIn } from "./engine-host.mjs";
+import { resolvePolicy } from "./policy.mjs";
 import { playMatch, DEFAULT_LIMITS } from "./match.mjs";
 import { summarize, pairedDiff } from "./stats.mjs";
 import { SEED_MAPPING } from "./setup.mjs";
 
-export const CLI_VERSION = "1.1.0"; // 1.1.0: 実験のシードを混ぜてからエンジンに渡す（SEED_MAPPING）
+export const CLI_VERSION = "1.2.0"; // 1.1.0: 実験のシードを混ぜてからエンジンに渡す（SEED_MAPPING）。1.2.0: CPU方針の指定（--policy-a/b）と --compare-logs
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 
 function parseArgs(argv) {
@@ -50,11 +51,14 @@ function loadDeck(id) {
   return { ...data, fileHash: hash };
 }
 
-function loadPolicy(id) {
-  const file = path.join(HERE, "policies", id + ".json");
-  if (!fs.existsSync(file)) die(`方針が見つからない: ${id}（tools/selfplay/policies/ を確認）`);
-  const { data, hash } = readJsonFile(file);
-  return { ...data, fileHash: hash };
+/** エンジンの既定の方針（js/cpu-policy.js の CPU_POLICY_BASELINE）を取り出す */
+function engineBaselinePolicy(loaded) {
+  const { win } = createEngine(loaded);
+  return JSON.parse(runIn(win, "JSON.stringify(window.CPU_POLICY_BASELINE)"));
+}
+function loadPolicy(id, loaded, deck, vsDeck) {
+  try { return resolvePolicy(id, engineBaselinePolicy(loaded), { deck, vsDeck }); }
+  catch (e) { die(e.message); }
 }
 
 function onOff(v, def) {
@@ -157,7 +161,9 @@ async function runExperiment(args) {
   if (!args.a || !args.b) die("--a と --b でデッキを指定する");
 
   const deckA = loadDeck(args.a), deckB = loadDeck(args.b);
-  const policyA = loadPolicy(args["policy-a"] || "baseline"), policyB = loadPolicy(args["policy-b"] || "baseline");
+  const loadedMain = loadSources(root);
+  const policyA = loadPolicy(args["policy-a"] || "baseline", loadedMain, deckA.id, deckB.id);
+  const policyB = loadPolicy(args["policy-b"] || "baseline", loadedMain, deckB.id, deckA.id);
   const lookA = onOff(args["lookahead-a"], true), lookB = onOff(args["lookahead-b"], true);
   const lookCfgFile = args["lookahead-config"] ? path.resolve(args["lookahead-config"]) : path.join(HERE, "policies", "lookahead-default.json");
   const lookCfg = readJsonFile(lookCfgFile);
@@ -176,12 +182,18 @@ async function runExperiment(args) {
     experimentId: expId, cliVersion: CLI_VERSION, seedMapping: SEED_MAPPING, argv: process.argv.slice(2), startedAt: new Date().toISOString(),
     engineCommit: git.commit, worktreeDirty: git.dirty, catalogHash: ready.catalogHash, engineSourceHash: ready.sourceHash,
     decks: { A: { id: deckA.id, version: deckA.version, fileHash: deckA.fileHash }, B: { id: deckB.id, version: deckB.version, fileHash: deckB.fileHash } },
-    policies: { A: { id: policyA.id, fileHash: policyA.fileHash }, B: { id: policyB.id, fileHash: policyB.fileHash } },
+    policies: {
+      A: { id: policyA.id, resolvedHash: policyA.resolvedHash, rulesApplied: policyA.rulesApplied, files: policyA.files },
+      B: { id: policyB.id, resolvedHash: policyB.resolvedHash, rulesApplied: policyB.rulesApplied, files: policyB.files },
+    },
     lookahead: { A: lookA, B: lookB, config: lookCfg.data, configHash: lookCfg.hash },
     swap, pairs, games, first, seedStart, seedEnd, limits,
     notes: "同じシードの組は関連のある組であって、同一の初期条件ではない（設計メモ 第7.2節）",
   };
   fs.writeFileSync(path.join(outDir, "meta.json"), JSON.stringify(meta, null, 1));
+  fs.mkdirSync(path.join(outDir, "policies"), { recursive: true });
+  fs.writeFileSync(path.join(outDir, "policies", "A.resolved.json"), JSON.stringify(policyA.resolved, null, 1));
+  fs.writeFileSync(path.join(outDir, "policies", "B.resolved.json"), JSON.stringify(policyB.resolved, null, 1));
 
   const rows = [];
   const gamesFile = path.join(outDir, "games.jsonl");
@@ -196,6 +208,7 @@ async function runExperiment(args) {
       decks: { you: aIsYou ? deckA : deckB, cpu: aIsYou ? deckB : deckA },
       lookahead: { you: aIsYou ? lookA : lookB, cpu: aIsYou ? lookB : lookA },
       lookaheadConfig: lookCfg.data,
+      policies: { you: aIsYou ? policyA.resolved : policyB.resolved, cpu: aIsYou ? policyB.resolved : policyA.resolved },
     };
     const r = await pool.play(job);
     let out;
@@ -210,11 +223,12 @@ async function runExperiment(args) {
     const row = {
       experimentId: expId, gameId: j.gameId, pairId: j.pairId, seed: j.seed, variant: j.variant,
       deckA: deckA.id, deckB: deckB.id, deckAside: j.deckAside, deckAfirst: seg0.firstPlayer ? seg0.firstPlayer === j.deckAside : null, // 本戦の区間の先攻（区間ごとの値は segments）
-      policyA: policyA.id, policyB: policyB.id, lookaheadA: lookA, lookaheadB: lookB,
-      firstForced: j.first, coinWinner: seg0.coinWinner || null, firstPlayer: seg0.firstPlayer || null,
+      policyA: policyA.id, policyB: policyB.id, policyAHash: policyA.resolvedHash, policyBHash: policyB.resolvedHash, lookaheadA: lookA, lookaheadB: lookB,
+      firstForced: j.first, coinWinner: seg0.coinWinner || null, firstPlayer: seg0.firstPlayer || null, firstChosenBy: seg0.firstChosenBy || null,
+      coinWinnerDeck: seg0.coinWinner ? ((seg0.coinWinner === "you") === aIsYou ? "A" : "B") : null,
       status: out.status, winnerSide: out.winner, winnerDeck, reasons: out.reasons, primary: out.primary, tiebreaks: out.tiebreaks,
       turns: out.turns, actions: out.actions, failure: out.failure,
-      segments: out.segments.map((s) => ({ index: s.index, seed: s.seed, coinWinner: s.coinWinner, firstPlayer: s.firstPlayer, mulligans: s.mulligans, extra: s.extra, placement: s.placement, turns: s.turns, prizeLog: s.prizeLog, result: s.result })),
+      segments: out.segments.map((s) => ({ index: s.index, seed: s.seed, coinWinner: s.coinWinner, firstPlayer: s.firstPlayer, firstChosenBy: s.firstChosenBy, mulligans: s.mulligans, extra: s.extra, placement: s.placement, turns: s.turns, prizeLog: s.prizeLog, result: s.result })),
       moveTypes: out.moveTypes, legacyTrainer: out.legacyTrainer, logHash: out.logHash || null, ms: out.ms,
     };
     rows.push(row);
@@ -236,7 +250,7 @@ async function runExperiment(args) {
   fs.writeFileSync(path.join(outDir, "summary.json"), JSON.stringify(summary, null, 1));
   if (args.ledger) {
     appendLedger(root, [expId, meta.startedAt.slice(0, 10), String(args.ledger === true ? "" : args.ledger), `${seedStart}〜${seedStart + units - 1}`,
-      `${deckA.id}`, `${deckB.id}`, `${policyA.id}/${policyB.id}`, `${lookA ? "on" : "off"}/${lookB ? "on" : "off"}`, String(rows.length),
+      `${deckA.id}`, `${deckB.id}`, `${policyA.id}@${policyA.resolvedHash.slice(0, 8)}/${policyB.id}@${policyB.resolvedHash.slice(0, 8)}`, `${lookA ? "on" : "off"}/${lookB ? "on" : "off"}`, String(rows.length),
       (git.commit || "").slice(0, 7), git.dirty ? "あり" : "なし", (ready.catalogHash || "").slice(0, 12), path.relative(root, outDir), "未"]);
   }
   console.log(JSON.stringify(summary, null, 1));
@@ -259,6 +273,12 @@ async function runReplay(args) {
   if ((meta.seedMapping || "identity") !== SEED_MAPPING) warnings.push(`シードの渡し方が違う（記録 ${meta.seedMapping || "identity（1.0.0）"} / 今 ${SEED_MAPPING}）。同じ試合にはならない`);
   if (deckA.fileHash !== meta.decks.A.fileHash || deckB.fileHash !== meta.decks.B.fileHash) warnings.push("デッキファイルが記録時と違う");
   const lookCfg = meta.lookahead.config;
+  let polA = null, polB = null;
+  if (meta.policies && meta.policies.A && meta.policies.A.resolvedHash) {
+    polA = loadPolicy(meta.policies.A.id, loaded, deckA.id, deckB.id);
+    polB = loadPolicy(meta.policies.B.id, loaded, deckB.id, deckA.id);
+    if (polA.resolvedHash !== meta.policies.A.resolvedHash || polB.resolvedHash !== meta.policies.B.resolvedHash) warnings.push("解決後の方針が記録時と違う（方針ファイルか既定値が変わった）");
+  }
   if (warnings.length) {
     console.error("警告:\n  " + warnings.join("\n  "));
     if (!args.force) die("条件が記録時と違うので止めた（そのまま回すときは --force）");
@@ -269,6 +289,7 @@ async function runReplay(args) {
     decks: { you: aIsYou ? deckA : deckB, cpu: aIsYou ? deckB : deckA },
     lookahead: { you: aIsYou ? meta.lookahead.A : meta.lookahead.B, cpu: aIsYou ? meta.lookahead.B : meta.lookahead.A },
     lookaheadConfig: lookCfg,
+    policies: polA ? { you: aIsYou ? polA.resolved : polB.resolved, cpu: aIsYou ? polB.resolved : polA.resolved } : null,
   });
   const logFile = path.join(dir, `replay-${row.gameId}.log`);
   fs.writeFileSync(logFile, (out.log || out.failureLog || []).join("\n"));
@@ -325,11 +346,51 @@ function runCompare(args) {
   }, null, 1));
 }
 
+/**
+ * 2つの実験の試合ログを1試合ずつ比べる（設計メモ 第3.1節）。エンジンのソースが違うことは許し、
+ * 代わりに全試合の logHash の一致を求める。既定の方針で挙動が変わっていないことの確認に使う。
+ */
+function runCompareLogs(args) {
+  const [fx, fy] = [args["compare-logs"], args._[0]];
+  if (!fx || !fy) die("--compare-logs <変更前のgames.jsonl> <変更後のgames.jsonl>");
+  const read = (f) => fs.readFileSync(f, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  const readMeta = (f) => JSON.parse(fs.readFileSync(path.join(path.dirname(path.resolve(f)), "meta.json"), "utf8"));
+  const X = read(fx), Y = read(fy), mx = readMeta(fx), my = readMeta(fy);
+  const problems = [];
+  const same = (label, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) problems.push(`${label} が違う（X: ${JSON.stringify(a)} / Y: ${JSON.stringify(b)}）`); };
+  same("シード範囲", [mx.seedStart, mx.pairs, mx.games], [my.seedStart, my.pairs, my.games]);
+  same("デッキ", [mx.decks.A.id, mx.decks.B.id], [my.decks.A.id, my.decks.B.id]);
+  same("入れ替え方式", [mx.swap, mx.first], [my.swap, my.first]);
+  same("先読み", [mx.lookahead.A, mx.lookahead.B, mx.lookahead.config], [my.lookahead.A, my.lookahead.B, my.lookahead.config]);
+  same("シードの渡し方", mx.seedMapping || "identity", my.seedMapping || "identity");
+  same("停止条件", mx.limits, my.limits);
+  if (problems.length) { console.error("比べる条件が一致しない:\n  " + problems.join("\n  ")); die("条件が違う結果のログは比べない"); }
+  const byId = new Map(Y.map((r) => [r.gameId, r]));
+  let match = 0; const diffs = [];
+  for (const r of X) {
+    const o = byId.get(r.gameId);
+    if (!o || o.seed !== r.seed || o.deckAside !== r.deckAside || o.variant !== r.variant) { diffs.push({ gameId: r.gameId, why: "試合の条件が対応しない" }); continue; }
+    if (!r.logHash || !o.logHash) { diffs.push({ gameId: r.gameId, why: "logHash が記録されていない" }); continue; }
+    if (r.logHash === o.logHash) match++;
+    else diffs.push({ gameId: r.gameId, seed: r.seed, why: "ログが違う", X: { winner: r.winnerSide, turns: r.turns }, Y: { winner: o.winnerSide, turns: o.turns } });
+  }
+  const res = {
+    X: { dir: path.dirname(path.resolve(fx)), engineCommit: mx.engineCommit, engineSourceHash: mx.engineSourceHash, policies: mx.policies },
+    Y: { dir: path.dirname(path.resolve(fy)), engineCommit: my.engineCommit, engineSourceHash: my.engineSourceHash, policies: my.policies },
+    games: X.length, logsIdentical: match, differences: diffs.length, firstDifferences: diffs.slice(0, 10),
+    note: diffs.length ? "1件でも違えば原因を特定する（再生 --replay --keepLog で両方のログを出して比べる）" : "全試合のログが一致した",
+  };
+  console.log(JSON.stringify(res, null, 1));
+  if (diffs.length || X.length !== Y.length) process.exitCode = 1;
+}
+
 const args = parseArgs(process.argv.slice(2));
 if (args.help || process.argv.length <= 2) {
   console.log(fs.readFileSync(path.join(HERE, "README.md"), "utf8"));
 } else if (args.replay) {
   await runReplay(args);
+} else if (args["compare-logs"]) {
+  runCompareLogs(args);
 } else if (args.compare) {
   runCompare(args);
 } else {

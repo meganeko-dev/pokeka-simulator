@@ -978,6 +978,17 @@ function basicEnergyCardName(type){
   return found||('基本'+(TCHAR[type]||'')+'エネルギー');
 }
 function normSub(sub){ return sub==='basic'?'基本エネルギー':sub; }
+/* 2つのフィルタ照合が扱うキー。知らないキーは黙って無視せず、キーごとに1回だけ警告する
+   （照合されない条件は「一致」と同じに働くため。card-db/test/cpu-policy-filter-keys.test.mjs で種データと照合する） */
+var CAT_CARD_FILTER_KEYS=['category','name','nameIncludes','subCategory','types','isPokemonEx','isTerastal','isBasicPokemon','hpAtMost','and','or','not'];
+var CAT_POKE_FILTER_KEYS=['hasDamage','nameIncludes','name','isPokemonEx','and','or','types','isBasicPokemon','hpAtMost','minAttachedEnergy','stage','not'];
+window.CAT_FILTER_KEYS={card:CAT_CARD_FILTER_KEYS.slice(), poke:CAT_POKE_FILTER_KEYS.slice()};
+var catFilterWarned={};
+function catWarnFilterKey(kind, key){
+  if(catFilterWarned[kind+':'+key])return;
+  catFilterWarned[kind+':'+key]=true;
+  if(typeof console!=='undefined'&&console.warn)console.warn('フィルタの知らないキーを無視した（'+kind+'）: '+key);
+}
 function cardMatchesFilter(card, filter){
   if(!filter)return true;
   var def=CAT_DEF_BY_NAME[card.name];
@@ -1004,6 +1015,7 @@ function cardMatchesFilter(card, filter){
     else if(key==='and'){ if(!v.every(function(f){return cardMatchesFilter(card,f)}))return false; }
     else if(key==='or'){ if(!v.some(function(f){return cardMatchesFilter(card,f)}))return false; }
     else if(key==='not'){ if(cardMatchesFilter(card,v))return false; }
+    else catWarnFilterKey('card', key);
   }
   return true;
 }
@@ -1028,6 +1040,7 @@ function pokeMatchesFilterImpl(p, filter, effectiveTypes){
     else if(key==='minAttachedEnergy'){ if(p.energies.length<v)return false; }
     else if(key==='stage'){ var st=!def||def.stage==='basic'?'basic':def.stage; if(st!==v)return false; }
     else if(key==='not'){ if(pokeMatchesFilterImpl(p,v,effectiveTypes))return false; }
+    else catWarnFilterKey('poke', key);
   }
   return true;
 }
@@ -2242,11 +2255,9 @@ candidates:sd.bench.map(function(bp,i){return{value:i, benchIndex:i, label:bp.na
 }else{
 /* CPU側は繰り上げも自動で決める（残りHPとワザ使用可否で選ぶ）。
    人間向けの選択待ちをCPU側に残すと番が進まなくなるため */
-var bestIx=0, bestScore=-1e9;
-sd.bench.forEach(function(bp,i){
-var sc=cpuPokeRemain(bp)+(cpuAttackDeficit(bp).deficit===0?200:0);
-if(sc>bestScore){bestScore=sc; bestIx=i;}
-});
+/* 選び方は方針の promote.catalogKO（js/cpu-policy.js。既定 'scored' はこの点数） */
+var scoreFnP=function(bp){ return cpuPokeRemain(bp)+(cpuAttackDeficit(bp).deficit===0?200:0); };
+var bestIx=window.cpuPromoteIndex?window.cpuPromoteIndex(playerKey, sd.bench, 'catalogKO', scoreFnP):0;
 var promoted=sd.bench.splice(bestIx,1)[0];
 sd.active=promoted;
 addLog(playerKey,(playerKey==='cpu'?'相手':'自分')+' ベンチから '+promoted.name+' をバトル場に出した','public');
@@ -2728,6 +2739,14 @@ function evalDeclaration(state, playerKey, d, selfCardName){
     }
     case 'countAtLeast':
       return declarationZoneCount(state, playerKey, d.target||{}, selfCardName)>=(d.value||0);
+    case 'benchSpaceAtLeast':{
+      /* owner 側（省略時は自分）のベンチの空きが value 以上か。空きは実効上限（catalogBenchLimit。
+         ゼロの大空洞などで変わる）から今のベンチの数を引いたもの（2026-12-13 追加。例：なかよしポフィン） */
+      var ownerB=d.owner==='opponent'?oppKeyOf(playerKey):playerKey;
+      var sideB=sideOfKey(state, ownerB);
+      if(!sideB)return false;
+      return window.catalogBenchLimit(state, ownerB)-sideB.bench.length>=(d.value==null?1:d.value);
+    }
     case 'countCompare':{
       var l=declarationZoneCount(state, playerKey, d.left||{}, selfCardName);
       var r=declarationZoneCount(state, playerKey, d.right||{}, selfCardName);
