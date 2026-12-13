@@ -3309,6 +3309,9 @@ function pokeHTML(p,bench,sideKey,zone,idx){
    if(sideKey===placingKey()){cls+=' clickable'; attrs+=' data-unplace="1"';}
  }
  else if(sideKey==='you'){cls+=' clickable'; attrs+=' data-board="1"';
+   /* 橙枠（boardsel）は「タップして選択中（コマンドシートの対象）」の表示。
+      特性使用済みの表示ではない。シートを閉じても選択は残るため、
+      特性を使った直後も橙枠のままになる（v31確認） */
    if(boardSel&&boardSel.zone===zone&&boardSel.idx===idx)cls+=' boardsel';
    /* 特性が今使えるポケモンは緑枠で示す（v23）。判定はエンジン（abilityMoveState）に委譲 */
    if(S&&S.setupComplete&&!S.over&&S.phase==='自分の番'){
@@ -3554,11 +3557,17 @@ function renderCmdSheet(){
      var cost=a.cost.map(function(t){return '<span class="en '+t+'">'+TCHAR[t]+'</span>'}).join('');
      var dmgTxt=attackDamagePreviewText(a);
      var atkText=attackInfoOf(a).text;
-     h+=cmdRowHTML({title:a.n,desc:esc((dmgTxt?'ダメージ '+dmgTxt:'ダメージなし')+(atkText?'／'+atkText:'')),ok:!!(am&&am.legal),reason:am?am.reason:'',act:'attack',idx:i,right:'<span class="costchips">'+cost+'</span>'});
+     /* エネルギー不足の説明行は出さない（コスト表示で分かるため。v31）。
+        他の不可理由（先攻1ターン目、相手バトル場が空等）は従来どおり表示する */
+     var atkReason=(am&&am.reason&&!/^エネルギーが足りません/.test(am.reason))?am.reason:'';
+     h+=cmdRowHTML({title:a.n,desc:esc((dmgTxt?'ダメージ '+dmgTxt:'ダメージなし')+(atkText?'／'+atkText:'')),ok:!!(am&&am.legal),reason:atkReason,act:'attack',idx:i,right:'<span class="costchips">'+cost+'</span>'});
    });
    h+='<div class="cmdsec">にげる</div>';
    var rm=lm.find(function(m){return m.type==='retreat'});
-   h+=cmdRowHTML({title:'にげる',desc:'バトル場のポケモンとベンチのポケモンを入れ替えます（1ターンに1回まで）',ok:!!(rm&&rm.legal),reason:rm?rm.reason:'',act:'retreat'});
+   /* にげるのエネルギー不足の説明行も出さない（v31。理由は catalog-engine 側で
+      付与されるため表示側で抑止する。ベンチ不在等の他の理由は従来どおり） */
+   var retReason=(rm&&rm.reason&&!/^にげるにはエネルギーが/.test(rm.reason))?rm.reason:'';
+   h+=cmdRowHTML({title:'にげる',desc:'バトル場のポケモンとベンチのポケモンを入れ替えます（1ターンに1回まで）',ok:!!(rm&&rm.legal),reason:retReason,act:'retreat'});
  }
  if(zone!=='active'&&!st.has&&!d.ability&&evoIdx<0){
    h+='<p style="color:var(--muted);font-size:13px;margin:10px 0 0">このポケモンに今使えるコマンドはありません。ワザと「にげる」はバトル場のポケモンだけが使えます。</p>';
