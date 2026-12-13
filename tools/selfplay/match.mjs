@@ -40,7 +40,14 @@ export const WRAPPERS = `
   window.drawCards=function(side,who,n,why){ if(real()&&why==='ターン開始')T.startDraws++; return dc.apply(this, arguments); };
   var am=window.applyMove;
   window.applyMove=function(st,mv){
+    /* 保留出しの直後の番に「にげる」で入れ替えた回数（CLI 1.7.0）。印はにげると消えるので、適用の前に見る */
+    var heldRet=null;
+    if(mv&&mv.type==='retreat'&&st&&st.matchId!=='lookahead'&&mv.player&&st[mv.player]){
+      var hs=st[mv.player], ha=hs.active;
+      if(ha&&ha.heldPromotion!=null&&(hs.ownTurns||0)<=ha.heldPromotion+1)heldRet=mv.player;
+    }
     var r=am.apply(this, arguments);
+    if(heldRet&&r&&r.ok&&T.switches[heldRet])T.switches[heldRet].heldRetreats++;
     if(st&&st.matchId==='lookahead'){ T.lookMoves++; return r; }
     if(r&&r.ok){ T.realMoves++; if(mv&&mv.type==='attack')T.attacks++; var who=(mv&&mv.player)||(S&&S.phase==='相手の番'?'cpu':'you'); var t=(mv&&mv.type)||'?'; var m=T.moveTypes[who]||(T.moveTypes[who]={}); m[t]=(m[t]||0)+1; if(window.__spOnMove)window.__spOnMove(); }
     return r;
@@ -94,6 +101,29 @@ export const WRAPPERS = `
         try{ window.CPU_POLICIES=window.__spPromoRef||null; base=cpi(pk, bench, path, scoreFn); } finally { window.CPU_POLICIES=saved; }
         var o=T.promotions[pk], e=o[path]||(o[path]={n:0, multi:0, diffFromBaseline:0});
         e.n++; if(bench.length>1)e.multi++; if(base!==r)e.diffFromBaseline++;
+      }
+      return r;
+    };
+  }
+  /* 入れ替えの判断（CLI 1.7.0、P3-04。段 switch の cpuSwitchDecision）。呼ばれた回数 n、保留出しの直後の盤面で
+     呼ばれた回数 held、比べる相手の方針（既定、または --promo-ref）なら違う判断（入れ替える／入れ替えない、
+     入れ替え先）だった回数 diffFromBaseline、保留出しの直後の番に「にげる」で入れ替えた回数 heldRetreats。
+     先読みの仮の盤面での呼び出しは lookSwitches に分ける */
+  T.switches={you:{n:0, held:0, diffFromBaseline:0, heldRetreats:0}, cpu:{n:0, held:0, diffFromBaseline:0, heldRetreats:0}};
+  T.lookSwitches={you:{n:0, diffFromBaseline:0}, cpu:{n:0, diffFromBaseline:0}};
+  if(typeof window.cpuSwitchDecision==='function'){
+    var csd=window.cpuSwitchDecision;
+    window.cpuSwitchDecision=function(view, pk, legal){
+      var r=csd.apply(this, arguments);
+      var sv=window.CPU_POLICIES, b=r;
+      try{ window.CPU_POLICIES=window.__spPromoRef||null; b=csd(view, pk, legal); } finally { window.CPU_POLICIES=sv; }
+      var dif=(r?r.idx:-1)!==(b?b.idx:-1);
+      if(!real()){ var lo=T.lookSwitches[pk]; if(lo){ lo.n++; if(dif)lo.diffFromBaseline++; } return r; }
+      var o=T.switches[pk];
+      if(o){
+        o.n++; if(dif)o.diffFromBaseline++;
+        var sd=view&&view[pk], a=sd&&sd.active;
+        if(a&&a.heldPromotion!=null&&(sd.ownTurns||0)<=a.heldPromotion+1)o.held++;
       }
       return r;
     };
@@ -295,6 +325,8 @@ export function playMatch(cfg) {
   out.legacyTrainer = T.legacy;
   out.promotions = T.promotions;
   out.lookPromotions = T.lookPromotions;
+  out.switches = T.switches;
+  out.lookSwitches = T.lookSwitches;
   out.ms = Date.now() - t0;
   const fullLog = Array.from(win.logLines || [], (l) => l.text); // 実行環境の配列ではなく、こちら側の配列にする
   out.logHash = sha256(fullLog.join("\n")); // 再生のときにログ全体の一致を確かめる

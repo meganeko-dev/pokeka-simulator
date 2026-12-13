@@ -58,7 +58,7 @@ node tools/selfplay/analyze.mjs --run selfplay-results/exp-001 --out docs/experi
 | `--first you\|cpu` | 先攻を固定する（コインは投げたうえで上書き）。`--swap first` / `both` とは同時に使えない。指定しなければ、コインに勝った側がその側の方針（`chooseFirst`、既定は先攻）で選ぶ |
 | `--seed-start` / `--seed-end` | シードの範囲（必須。11〜900,000,010）。組ごとに1つ使う。エンジンには混ぜたシード（`engineSeedOf`、`meta.json` の `seedMapping`）を渡す。連番のまま渡すと you 側の初手が偏るため（作業ログ第8節）。用途ごとの範囲と使用済みの範囲は `docs/experiments/ledger.md` |
 | `--policy-a` / `--policy-b` | 方針のID（`tools/selfplay/policies/<ID>.json`。既定 `baseline`）。下の「方針」を参照 |
-| `--promo-ref` | 繰り上げの記録（`promotions`・`lookPromotions` の `diffFromBaseline`）で比べる相手の方針のID。既定はエンジンの既定（`CPU_POLICY_BASELINE`）。処置が既定そのものの実験（例: 対照が `promote-front-scored`）で、処置が効いた試合を数えるのに使う。記録だけに効き、試合の進み方は変えない。`meta.json` の `promoRef` に残る。CLI 1.6.0 |
+| `--promo-ref` | 繰り上げと入れ替えの判断の記録（`promotions`・`lookPromotions`・`switches`・`lookSwitches` の `diffFromBaseline`）で比べる相手の方針のID。既定はエンジンの既定（`CPU_POLICY_BASELINE`）。処置が既定そのものの実験（例: 対照が `promote-front-scored`）で、処置が効いた試合を数えるのに使う。記録だけに効き、試合の進み方は変えない。`meta.json` の `promoRef` に残る。CLI 1.6.0 |
 | `--lookahead-a` / `--lookahead-b` | 先読みの `on` / `off`（既定は on） |
 | `--lookahead-config` | 先読みのサンプル数・マージン（両側共通）。既定は `policies/lookahead-default.json` |
 | `--out` | 出力先（既定 `selfplay-results/<実験ID>`。gitには入れない） |
@@ -84,7 +84,7 @@ node tools/selfplay/analyze.mjs --run selfplay-results/exp-001 --out docs/experi
 |---|---|
 | `meta.json` | 実行した引数（`argv`）、エンジンのコミット、未コミットの変更の有無、カタログとソースのハッシュ、デッキ・方針・先読み設定のハッシュ、停止条件 |
 | `policies/*.resolved.json` | 解決後の方針（A・B） |
-| `games.jsonl` | 1試合1行。勝者、終わり方、ログ全体のハッシュ（`logHash`。再生で照合する）と、release 固定の行の `snapshot_hash` を伏せたログのハッシュ（`logHashNorm`。`--compare-logs` で使う）、コインの勝者（`coinWinner`・`coinWinnerDeck`）と先攻（`firstPlayer`）と先攻の決め方（`firstChosenBy`: `forced`＝`--first`／`policy:you` など＝コインの勝者の方針）、区間（本戦／タイブレーク）ごとの準備とサイドを取った順、行動の回数、きぜつ後の繰り上げの記録（`promotions`。デッキA・B と経路 `attackKO`／`catalogKO` ごとに、回数 `n`、ベンチに2匹以上いた回数 `multi`、既定の方針なら違うポケモンを選んでいた回数 `diffFromBaseline`。CLI 1.4.0。比べる相手はそのときの既定（`--promo-ref` を付けたときはその方針）で、2026-12-13 に保留出し（G-L09）を既定に入れてからは保留出し入りの既定。それ以前の繰り上げは方針 `promote-front-scored` で再現できる）、先読みの仮の盤面での繰り上げ（`lookPromotions`。先読みは相手の繰り上げも相手の方針で予想するので、処置が相手の判断を変える経路になる。CLI 1.5.0）など |
+| `games.jsonl` | 1試合1行。勝者、終わり方、ログ全体のハッシュ（`logHash`。再生で照合する）と、release 固定の行の `snapshot_hash` を伏せたログのハッシュ（`logHashNorm`。`--compare-logs` で使う）、コインの勝者（`coinWinner`・`coinWinnerDeck`）と先攻（`firstPlayer`）と先攻の決め方（`firstChosenBy`: `forced`＝`--first`／`policy:you` など＝コインの勝者の方針）、区間（本戦／タイブレーク）ごとの準備とサイドを取った順、行動の回数、きぜつ後の繰り上げの記録（`promotions`。デッキA・B と経路 `attackKO`／`catalogKO` ごとに、回数 `n`、ベンチに2匹以上いた回数 `multi`、既定の方針なら違うポケモンを選んでいた回数 `diffFromBaseline`。CLI 1.4.0。比べる相手はそのときの既定（`--promo-ref` を付けたときはその方針）で、2026-12-13 に保留出し（G-L09）を既定に入れてからは保留出し入りの既定。それ以前の繰り上げは方針 `promote-front-scored` で再現できる）、先読みの仮の盤面での繰り上げ（`lookPromotions`。先読みは相手の繰り上げも相手の方針で予想するので、処置が相手の判断を変える経路になる。CLI 1.5.0）、入れ替えの判断（`switches`。デッキA・B ごとに、段 `switch` の `cpuSwitchDecision` が呼ばれた回数 `n`、保留出しの直後の盤面で呼ばれた回数 `held`、比べる相手の方針なら違う判断だった回数 `diffFromBaseline`、保留出しの直後の番に「にげる」で入れ替えた回数 `heldRetreats`。先読みの中の呼び出しは `lookSwitches`。CLI 1.7.0）など |
 | `summary.json` | 完走率、失敗の理由、組を単位にした勝率と95%信頼区間、Wilson の区間（参考）、担当側別・先攻後攻別の勝率、古いトレーナー処理に入った回数、時間とメモリ |
 | `failures/<試合ID>.json` | 失敗した試合のログと盤面 |
 

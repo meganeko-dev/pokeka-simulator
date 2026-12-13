@@ -14,7 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { wilson, pairedDiff } from "./stats.mjs";
 
-export const ANALYZE_VERSION = "1.3.0"; // 1.1.0: きぜつ後の繰り上げの集計（CLI 1.4.0 の promotions）。1.2.0: ログが違った試合の内訳（CLI 1.5.0 の lookPromotions）。1.3.0: 繰り上げの記録で比べた相手（CLI 1.6.0 の promoRef）を条件に出し、処置と対照で揃っているか確かめる
+export const ANALYZE_VERSION = "1.4.0"; // 1.1.0: きぜつ後の繰り上げの集計（CLI 1.4.0 の promotions）。1.2.0: ログが違った試合の内訳（CLI 1.5.0 の lookPromotions）。1.3.0: 繰り上げの記録で比べた相手（CLI 1.6.0 の promoRef）を条件に出し、処置と対照で揃っているか確かめる。1.4.0: 入れ替えの判断の集計（CLI 1.7.0 の switches・lookSwitches）と、ログが違った試合の内訳に「実際の入れ替え」を足す
 
 export function readRun(dir) {
   const meta = JSON.parse(fs.readFileSync(path.join(dir, "meta.json"), "utf8"));
@@ -54,6 +54,30 @@ export function promotionStats(games) {
   return out;
 }
 
+/**
+ * 入れ替えの判断の集計（CLI 1.7.0 の switches）。デッキごとに、判断の回数、保留出しの直後の盤面での回数、
+ * 比べる相手の方針と違う判断だった回数と試合数、保留出しの直後の番に「にげる」で入れ替えた回数と試合数
+ */
+export function switchStats(games) {
+  const withRec = games.filter((r) => r.switches);
+  if (!withRec.length) return null;
+  const z = () => ({ decisions: 0, heldDecisions: 0, diffFromBaseline: 0, gamesWithDiff: 0, heldRetreats: 0, gamesWithHeldRetreat: 0, lookDecisions: 0, lookDiff: 0 });
+  const out = { gamesWithRecord: withRec.length, A: z(), B: z() };
+  for (const r of withRec) {
+    for (const deck of ["A", "B"]) {
+      const e = r.switches[deck]; if (!e) continue;
+      const a = out[deck];
+      a.decisions += e.n; a.heldDecisions += e.held; a.diffFromBaseline += e.diffFromBaseline; a.heldRetreats += e.heldRetreats;
+      if (e.diffFromBaseline) a.gamesWithDiff++;
+      if (e.heldRetreats) a.gamesWithHeldRetreat++;
+      const l = r.lookSwitches && r.lookSwitches[deck];
+      if (l) { a.lookDecisions += l.n; a.lookDiff += l.diffFromBaseline; }
+    }
+  }
+  for (const deck of ["A", "B"]) out[deck].effectiveRate = round(out[deck].gamesWithDiff / withRec.length);
+  return out;
+}
+
 /** 1本の実行の内訳（失敗・引き分け、コインの勝者別、先攻・後攻別、担当側別） */
 export function breakdown(games) {
   const by = (pred) => winRate(games.filter(pred));
@@ -70,6 +94,7 @@ export function breakdown(games) {
     bySide: { deckAyou: by((r) => r.deckAside === "you"), deckAcpu: by((r) => r.deckAside === "cpu") },
     firstChosenBy: games.reduce((m, r) => { const k = r.firstChosenBy || "none"; m[k] = (m[k] || 0) + 1; return m; }, {}),
     promotions: promotionStats(games),
+    switches: switchStats(games),
   };
 }
 
@@ -120,19 +145,25 @@ export function logIdentity(treat, ctrl) {
 /**
  * 処置と対照でログが違った試合の内訳（処置側の記録で分ける。CLI 1.5.0 以降の記録だけ。無ければ null）。
  * realPromotion: 実際の繰り上げで既定と違う選択があった試合。lookaheadOnly: それは無いが、先読みの中の繰り上げ
- * （どちらかのデッキの先読みが予想した繰り上げ）で既定と違う選択があった試合。other: どちらも無い試合
+ * （どちらかのデッキの先読みが予想した繰り上げ）で既定と違う選択があった試合。other: どちらも無い試合。
+ * realSwitch（CLI 1.7.0 の記録があるときだけ）: 繰り上げは同じで、実際の入れ替えの判断が違った試合。
+ * lookaheadOnly には先読みの中の入れ替えの判断の違いも含める
  */
 export function logDiffCauses(treat, ctrl) {
   const byId = new Map(ctrl.map((r) => [r.gameId, r]));
   if (!treat.some((r) => r.lookPromotions)) return null;
   const any = (o) => Object.values(o || {}).some((d) => Object.values(d || {}).some((e) => e.diffFromBaseline > 0));
+  const anySw = (o) => Object.values(o || {}).some((e) => e && e.diffFromBaseline > 0);
+  const hasSw = treat.some((r) => r.switches);
   const out = { logDiffGames: 0, realPromotion: 0, lookaheadOnly: 0, other: 0 };
+  if (hasSw) out.realSwitch = 0;
   for (const r of treat) {
     const o = byId.get(r.gameId);
     if (!o || !r.logHashNorm || !o.logHashNorm || r.logHashNorm === o.logHashNorm) continue;
     out.logDiffGames++;
     if (any(r.promotions)) out.realPromotion++;
-    else if (any(r.lookPromotions)) out.lookaheadOnly++;
+    else if (hasSw && anySw(r.switches)) out.realSwitch++;
+    else if (any(r.lookPromotions) || (hasSw && anySw(r.lookSwitches))) out.lookaheadOnly++;
     else out.other++;
   }
   return out;

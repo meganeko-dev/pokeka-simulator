@@ -1,0 +1,43 @@
+{
+ "id": "hold-swap-box",
+ "extends": "baseline",
+ "description": "G-L09 後半（P3-04A、基本箱側）: 保留出しの直後の番に、攻撃できる入れ替え先がいれば入れ替える。入れ替え先はきぜつ優先。例外なし。仕様 docs/cpu-retreat-rule-spec-2026-12-13.md",
+ "scope": {
+  "deck": "basicbox-v3"
+ },
+ "rules": [
+  {
+   "id": "R-L09-3",
+   "source": "G-L09",
+   "kind": "param",
+   "level": "basic",
+   "target": "retreat.mode",
+   "value": "holdSwap",
+   "condition": null,
+   "exceptions": [],
+   "note": "保留出しの直後の番（activeHeldPromotion）だけ、段 switch の入れ替え条件を swapWhen で置き換える。先読みには当てない"
+  },
+  {
+   "id": "R-L09-4",
+   "source": "G-L09",
+   "kind": "param",
+   "level": "basic",
+   "target": "retreat.swapWhen",
+   "value": "attackerReady",
+   "condition": null,
+   "exceptions": [],
+   "note": "攻撃できる入れ替え先（ワザのエネルギー不足0、推定ダメージ0より大）がいれば入れ替える"
+  },
+  {
+   "id": "R-L09-5",
+   "source": "G-L09",
+   "kind": "param",
+   "level": "basic",
+   "target": "retreat.targetOrder",
+   "value": "koFirst",
+   "condition": null,
+   "exceptions": [],
+   "note": "入れ替え先は、相手をきぜつさせられるものを優先し、その中では推定ダメージ最大"
+  }
+ ]
+}

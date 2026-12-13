@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { breakdown, logIdentity, comparability, analyzePair, promotionStats, logDiffCauses } from "../../tools/selfplay/analyze.mjs";
+import { breakdown, logIdentity, comparability, analyzePair, promotionStats, logDiffCauses, switchStats } from "../../tools/selfplay/analyze.mjs";
 
 // 1組2試合（担当側の入れ替え）。coin: コインに勝ったデッキ、first: デッキAが先攻か
 const g = (pair, side, coin, first, winner, norm, status = "ok") => ({
@@ -103,4 +103,25 @@ test("ログが違った試合の内訳: 実際の繰り上げ／先読みの中
   ];
   assert.deepEqual(logDiffCauses(treat, ctrl), { logDiffGames: 3, realPromotion: 1, lookaheadOnly: 1, other: 1 });
   assert.equal(logDiffCauses([{ gameId: "g1", logHashNorm: "t" }], ctrl), null);
+});
+
+test("入れ替えの判断の集計（CLI 1.7.0）: 違う判断の回数・試合、保留出しの直後の番の入れ替え。ログの違いの内訳に実際の入れ替えを足す", () => {
+  const sw = (n, held, dif, hr) => ({ n, held, diffFromBaseline: dif, heldRetreats: hr });
+  const games = [
+    { gameId: "g1", switches: { A: sw(10, 2, 1, 1), B: sw(8, 0, 0, 0) }, lookSwitches: { A: { n: 5, diffFromBaseline: 2 }, B: { n: 3, diffFromBaseline: 0 } } },
+    { gameId: "g2", switches: { A: sw(6, 1, 0, 1), B: sw(4, 0, 0, 0) }, lookSwitches: { A: { n: 1, diffFromBaseline: 0 }, B: { n: 0, diffFromBaseline: 0 } } },
+  ];
+  const st = switchStats(games);
+  assert.equal(st.A.decisions, 16); assert.equal(st.A.heldDecisions, 3); assert.equal(st.A.diffFromBaseline, 1); assert.equal(st.A.gamesWithDiff, 1);
+  assert.equal(st.A.heldRetreats, 2); assert.equal(st.A.gamesWithHeldRetreat, 2); assert.equal(st.A.lookDiff, 2); assert.equal(st.A.effectiveRate, 0.5);
+  assert.equal(st.B.gamesWithDiff, 0);
+  assert.equal(switchStats([{ gameId: "x" }]), null);
+  const none = { A: {}, B: {} };
+  const treat = [
+    { gameId: "g1", logHashNorm: "t1", promotions: none, lookPromotions: none, switches: { A: sw(1, 1, 1, 1), B: sw(0, 0, 0, 0) }, lookSwitches: { A: { n: 0, diffFromBaseline: 0 }, B: { n: 0, diffFromBaseline: 0 } } },
+    { gameId: "g2", logHashNorm: "t2", promotions: none, lookPromotions: none, switches: { A: sw(1, 0, 0, 0), B: sw(0, 0, 0, 0) }, lookSwitches: { A: { n: 1, diffFromBaseline: 1 }, B: { n: 0, diffFromBaseline: 0 } } },
+    { gameId: "g3", logHashNorm: "same", promotions: none, lookPromotions: none, switches: { A: sw(1, 0, 0, 0), B: sw(0, 0, 0, 0) }, lookSwitches: null },
+  ];
+  const ctrl = [{ gameId: "g1", logHashNorm: "c1" }, { gameId: "g2", logHashNorm: "c2" }, { gameId: "g3", logHashNorm: "same" }];
+  assert.deepEqual(logDiffCauses(treat, ctrl), { logDiffGames: 2, realPromotion: 0, lookaheadOnly: 1, other: 0, realSwitch: 1 });
 });

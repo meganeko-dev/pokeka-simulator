@@ -248,6 +248,66 @@ test("保留出しの印（指針の後半）: 保留出しで出たポケモン
   assert.equal(q.heldPromotion, undefined);
 });
 
+// ---------- 指針の後半（holdSwap、docs/cpu-retreat-rule-spec-2026-12-13.md） ----------
+const E = (name) => `makeAttachedEnergy({name:'${name}',kind:'energy'})`;
+function swDecision(b, key) {
+  return JSON.parse(runIn(b.win, `JSON.stringify((function(){var v=projectView(S,'${key}');var r=cpuSwitchDecision(v,'${key}',legalMoves(v,'${key}'));return r&&{idx:r.idx,ko:r.ko};})())`));
+}
+
+test("holdSwap: 保留出しの直後の番だけ、攻撃できる入れ替え先がいれば入れ替える（引いたエネルギーをつけた後の盤面で判断が変わる）", () => {
+  const HB = pol("hold-swap-box", "basicbox-v3", "dragapult-fire-v1").resolved;
+  assert.deepEqual(HB.retreat, { mode: "holdSwap", swapWhen: "attackerReady", targetOrder: "koFirst", holdExceptions: [] });
+  assert.deepEqual(BASE.retreat, { mode: "baseline", swapWhen: "attackerReady", targetOrder: "maxDamage", holdExceptions: [] });
+  const b = board("cpu");
+  // 基本箱（cpu）: バトル場は保留出しで出たカプ・コケコex（ワザは使えるが相手をきぜつさせられない）。ベンチのメガガルーラexはエネルギーなし
+  runIn(b.win, `S.you.active=mkPoke('ドラパルトex',1); S.you.active.dmg=100; S.cpu.hand=[];
+    S.cpu.active=mkPoke('カプ・コケコex',1); S.cpu.active.heldPromotion=1; S.cpu.active.energies=[${E("基本雷エネルギー")},${E("基本草エネルギー")}];
+    S.cpu.bench=[mkPoke('メガガルーラex',1),mkPoke('ニャースex',1)];`);
+  assert.equal(runIn(b.win, "catalogRetreatCost(S,'cpu',S.cpu.active)"), 0, "前提: にげるコスト0");
+  runIn(b.win, "window.CPU_POLICIES={cpu:" + JSON.stringify(HB) + "};");
+  assert.equal(swDecision(b, "cpu"), null, "攻撃できる入れ替え先がいなければ入れ替えない");
+  // 引いたエネルギーをメガガルーラexにつけ終えた盤面
+  runIn(b.win, `S.cpu.bench[0].energies=[${E("基本草エネルギー")},${E("基本草エネルギー")},${E("基本草エネルギー")}];`);
+  assert.deepEqual(swDecision(b, "cpu"), { idx: 0, ko: true }, "入れ替える");
+  assert.deepEqual(choose(b, "cpu"), { type: "retreat", player: "cpu", benchIndex: 0 }, "段 switch が、にげるを選ぶ");
+  // 既定では、バトル場がワザを使え、残りHPも60より多いので入れ替えない（今の3条件のまま）
+  runIn(b.win, "window.CPU_POLICIES=null;");
+  assert.equal(swDecision(b, "cpu"), null);
+  // 直後の番を過ぎたら holdSwap でも今の判断に戻る
+  runIn(b.win, "window.CPU_POLICIES={cpu:" + JSON.stringify(HB) + "}; S.cpu.ownTurns=3;");
+  assert.equal(swDecision(b, "cpu"), null);
+  // 印が無ければ（保留出しで出たのでなければ）今の判断
+  runIn(b.win, "S.cpu.ownTurns=2; delete S.cpu.active.heldPromotion;");
+  assert.equal(swDecision(b, "cpu"), null);
+});
+
+test("holdSwap の例外: スボミーは入れ替え先で相手をきぜつさせられるときだけ入れ替える（ドラパルト側）", () => {
+  const HD = pol("hold-swap-drapa", "dragapult-fire-v1", "basicbox-v3").resolved;
+  assert.deepEqual(HD.retreat.holdExceptions, ["スボミー"]);
+  const b = board("you", { you: HD });
+  runIn(b.win, `S.you.hand=[]; S.cpu.active=mkPoke('ニャースex',1);
+    S.you.active=mkPoke('スボミー',1); S.you.active.heldPromotion=1;
+    S.you.bench=[mkPoke('ドロンチ',1)]; S.you.bench[0].energies=[${E("基本炎エネルギー")},${E("基本超エネルギー")}];`);
+  assert.equal(swDecision(b, "you"), null, "きぜつさせられない（ニャースexの残り170）ので保留のまま");
+  runIn(b.win, "S.cpu.active.dmg=110;");
+  assert.deepEqual(swDecision(b, "you"), { idx: 0, ko: true }, "残り60ならドロンチできぜつさせられるので入れ替える");
+  // 例外の無い基本箱側の方針なら、きぜつさせられなくても入れ替える
+  runIn(b.win, "S.cpu.active.dmg=0; window.CPU_POLICIES={you:" + JSON.stringify({ ...HD, retreat: { ...HD.retreat, holdExceptions: [] } }) + "};");
+  assert.deepEqual(swDecision(b, "you"), { idx: 0, ko: false });
+});
+
+test("保留出しの印は、相手の入れ替え効果（ボスの指令）でベンチに戻されても消える", () => {
+  const b = board("cpu");
+  runIn(b.win, `S.you.bench=[mkPoke('ドラメシヤ',1)]; S.you.active=mkPoke('スボミー',1); S.you.active.heldPromotion=2;
+    S.cpu.hand=[{name:'ボスの指令',kind:'trainer'}]; S.cpu.supporterUsed=false;`);
+  const mv = JSON.parse(runIn(b.win, "JSON.stringify(legalMoves(S,'cpu').filter(function(m){return m.cardName==='ボスの指令'&&m.legal})[0])"));
+  assert.ok(mv, "前提: ボスの指令が使える");
+  assert.equal(JSON.parse(runIn(b.win, "JSON.stringify(applyMove(S," + JSON.stringify(mv) + "))")).ok, true);
+  assert.equal(b.S.you.active.name, "ドラメシヤ");
+  const sb = b.S.you.bench.find((p) => p.name === "スボミー");
+  assert.ok(sb && sb.heldPromotion === undefined);
+});
+
 test("G-L09: 実際の対戦のきぜつで、方針どおりに繰り上がる", () => {
   const L09 = pol("l09-retreat-zero-hold", "basicbox-v3", "dragapult-fire-v1").resolved;
   const PRE = pol("promote-front-scored", "basicbox-v3", "dragapult-fire-v1").resolved;

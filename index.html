@@ -4029,7 +4029,7 @@ function applyTrainer(name,whoKey){
  }
  if(name==='リーリエの決心'){ var oldL=side.hand.splice(0); side.deck=shuffle(side.deck.concat(oldL)); addLog(whoKey,who+' リーリエの決心：手札'+oldL.length+'枚を山札にもどして切った'); drawCards(side,who, side.prizes.length===6?8:6,'リーリエの決心'); return; }
  if(name==='トウコ'){ var gotT=[]; var ei=side.deck.findIndex(function(c){return c.kind==='pokemon'&&!isBasicPokemon(c.name)}); if(ei>=0)gotT.push(side.deck.splice(ei,1)[0]); var ni=side.deck.findIndex(function(c){return c.kind==='energy'}); if(ni>=0)gotT.push(side.deck.splice(ni,1)[0]); gotT.forEach(function(c){side.hand.push(c)}); if(gotT.length)addLog(whoKey,who+' トウコで '+gotT.map(function(c){return c.name}).join('、')+' を相手に見せて手札に加えた'); else addLog(whoKey,who+' トウコ：山札に進化ポケモンもエネルギーもなかった'); shuffle(side.deck); return; }
- if(name==='ボスの指令'){ if(opp.bench.length){var bi2=0,bs=-1e9; opp.bench.forEach(function(bp,i){var sc=prizeValueOf(bp.name)*100-(bp.hp-bp.dmg); if(sc>bs){bs=sc;bi2=i;}}); var t=opp.bench.splice(bi2,1)[0]; var oldA=opp.active; opp.active=t; if(oldA)opp.bench.push(oldA); addLog(whoKey,who+' ボスの指令：相手のバトル場を '+t.name+' に入れ替えた')} else addLog(whoKey,who+' ボスの指令：相手のベンチが空のため入れ替えなし'); return; }
+ if(name==='ボスの指令'){ if(opp.bench.length){var bi2=0,bs=-1e9; opp.bench.forEach(function(bp,i){var sc=prizeValueOf(bp.name)*100-(bp.hp-bp.dmg); if(sc>bs){bs=sc;bi2=i;}}); var t=opp.bench.splice(bi2,1)[0]; var oldA=opp.active; if(oldA&&window.cpuClearHeldPromotion)window.cpuClearHeldPromotion(oldA); opp.active=t; if(oldA)opp.bench.push(oldA); addLog(whoKey,who+' ボスの指令：相手のバトル場を '+t.name+' に入れ替えた')} else addLog(whoKey,who+' ボスの指令：相手のベンチが空のため入れ替えなし'); return; }
  if(normalizeCardName(name)==='ポケモンいれかえ'){ return; }
  if(name==='大漁ネット'){
    var netGot=[], netP=0, netE=0;
@@ -4342,7 +4342,7 @@ function cpuSwitchDecision(view,playerKey,legal){
  if(!side.active||!opp.active||!side.bench.length)return null;
  var opts=cpuAttackOptions(view,playerKey,legal);
  var activeEst=opts.length?opts[0].est:0, activeKo=opts.length?opts[0].ko:false;
- var best=null;
+ var best=null, cands=[];
  side.bench.forEach(function(p,i){
    if(cpuDeficit(p).deficit>0)return;
    var est=0;
@@ -4350,8 +4350,31 @@ function cpuSwitchDecision(view,playerKey,legal){
      if(energySufficient(p,a))est=Math.max(est,cpuEstDamage(view,playerKey,a,p,opp.active,'active'));
    });
    var cand={idx:i,p:p,est:est,ko:est>=cpuRemain(opp.active)&&est>0};
+   if(est>0)cands.push(cand);
    if(!best||cand.est>best.est)best=cand;
  });
+ /* 指針の後半（G-L09 後半、方針 retreat.mode:'holdSwap'。docs/cpu-retreat-rule-spec-2026-12-13.md）:
+    バトル場が保留出しで出たポケモンで、その直後の番（印 heldPromotion。js/cpu-policy.js）のときだけ、
+    下の3条件を retreat.swapWhen で置き換え、入れ替え先を retreat.targetOrder で選ぶ。
+    既定（retreat.mode:'baseline'）と、印が無い盤面では今の判断のまま */
+ var rp=(window.cpuPolicyFor?window.cpuPolicyFor(playerKey).retreat:null)||{};
+ if(rp.mode==='holdSwap'&&side.active.heldPromotion!=null&&(side.ownTurns||0)<=side.active.heldPromotion+1){
+   var pick=null;
+   if(rp.targetOrder==='koFirst'){
+     cands.forEach(function(c){ if(!pick||(c.ko&&!pick.ko)||(c.ko===pick.ko&&c.est>pick.est))pick=c; });
+   }else{
+     cands.forEach(function(c){ if(!pick||c.est>pick.est)pick=c; });
+   }
+   var exc=rp.holdExceptions||[];
+   if(exc.indexOf(side.active.name)>=0)return (pick&&pick.ko)?pick:null; /* 例外: 入れ替え先で相手をきぜつさせられるときだけ */
+   if(rp.swapWhen==='never')return null;
+   if(pick)return pick; /* attackerReady / always: 候補がいれば入れ替える */
+   if(rp.swapWhen==='always'){
+     var wi=0; side.bench.forEach(function(p,i){ if(cpuRemain(p)>cpuRemain(side.bench[wi]))wi=i; });
+     return {idx:wi,p:side.bench[wi],est:0,ko:false}; /* 候補がいなければ残りHPが最大のもの（壁） */
+   }
+   return null;
+ }
  if(!best||best.est<=0)return null;
  if(!opts.length)return best; /* バトル場がワザを使えない */
  if(!activeKo&&best.ko&&cpuRemain(side.active)<=60)return best;

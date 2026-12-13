@@ -50,6 +50,13 @@
        docs/experiments/ledger.md）。それまでの既定は attackKO:'front'、catalogKO:'scored'
        （方針 promote-front-scored で再現できる） */
     promote:{attackKO:'retreatZeroHold', catalogKO:'retreatZeroHold', holdFallback:null},
+    /* にげる・入れ替え（段 switch の cpuSwitchDecision）。2026-12-13、指針の後半（G-L09 後半）。
+       mode: 'baseline'（今の判断）/ 'holdSwap'（保留出しの直後の番だけ swapWhen と targetOrder で判断）。
+       swapWhen: 'attackerReady'（攻撃できる入れ替え先がいれば）/ 'always'（いなければ残りHPが最大のもの）/ 'never'。
+       targetOrder: 'maxDamage'（推定ダメージ最大。今の選び方）/ 'koFirst'（相手をきぜつさせられるものを優先）。
+       holdExceptions: バトル場がこの名前のときは、入れ替え先で相手をきぜつさせられるときだけ入れ替える。
+       先読みの「にげてから続ける」には当てない。仕様は docs/cpu-retreat-rule-spec-2026-12-13.md */
+    retreat:{mode:'baseline', swapWhen:'attackerReady', targetOrder:'maxDamage', holdExceptions:[]},
     /* 先攻・後攻: コインに勝ったときに選ぶ。'first' / 'second' */
     chooseFirst:'first',
     /* 先読みの設定の上書き（空なら js/cpu-lookahead.js の CPU_LOOKAHEAD のまま） */
