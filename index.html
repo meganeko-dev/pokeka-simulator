@@ -1149,6 +1149,49 @@
     /* トラッシュ一番上のカード名も細く */
     .trashbox.has .trash-top{font-weight:600}
   }
+
+  /* ---------- v29: スマホ実機レビュー第6弾（2026-12-13） ----------
+     1) ベンチポケモンのHP文字を小さくする（スマホのみ 8px→7px）。
+     2) 手札の黄枠（使える札）は廃止する。使えない札の暗転のみで表す。
+        緑枠（手札特性）・橙枠（選択中）は維持し、黄枠より優先して出す。
+        盤面側の黄枠（.poke.legal）はJSで付与されておらず未使用のため対象外。
+     3) ベンチの枠とフレームの間の余白をなくす。ベンチタイルは padding:4px が
+        残っており、外枠（.poke）の outline とカード面の間に余白が見えていた。
+        padding を消すとカード面が大きくなって行高を超えるため、outline を
+        padding 分だけ内側へ寄せてフレーム（カード面＋HP帯）に沿わせる。
+     4) ついているエネルギーはHP帯ではなくカード画像の右下に小さな色丸で表示する
+        （ユーザーの明示要望による、カード面オーバーレイ禁止仕様の限定的な例外。
+        右下の小さい丸のみで、名前・ワザ等の文字は覆わない。種類は色で示し、
+        文字は入れない。詳細は長押し拡大モーダルの「ついているエネルギー」で確認）。
+        HP帯からは外すため、HP表示の見切れも解消する。バトル場も同じ形に揃える。 */
+  /* 手札の黄枠を廃止（暗転のみ）。緑・橙は後段で再主張して優先させる */
+  #screenBattle .hcard.legal{outline:none;box-shadow:none;border-color:transparent}
+  #screenBattle .hcard.legal .cardface{outline:none}
+  #screenBattle .hcard.ability-ok{outline:3px solid #22c55e;outline-offset:0}
+  #screenBattle .hcard.selected{outline:3px solid #f97316;outline-offset:0}
+  /* ベンチの枠をフレームに沿わせる（padding:4px 分を内側へ） */
+  #screenBattle .bench .poke.benchc.ability-ok,
+  #screenBattle .bench .poke.benchc.legal,
+  #screenBattle .bench .poke.benchc.targetable,
+  #screenBattle .bench .poke.benchc.boardsel,
+  #screenBattle .bench .poke.benchc.selected{outline-offset:-4px}
+  /* エネルギーの色丸：カード画像の右下 */
+  #screenBattle .poke .cardwrap{position:relative;width:100%;flex:none}
+  #screenBattle .poke .en-dots{position:absolute;right:3px;bottom:3px;z-index:2;
+    display:flex;flex-wrap:wrap;justify-content:flex-end;align-content:flex-end;
+    gap:2px;max-width:64%;pointer-events:none}
+  #screenBattle .poke .en-dot{width:13px;height:13px;border-radius:50%;flex:none;
+    border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.45)}
+  #screenBattle .bench .poke.benchc .en-dot{width:11px;height:11px;border-width:1px}
+  .en-dot.grass{background:#3d9e46}.en-dot.psychic{background:#a855c7}
+  .en-dot.fighting{background:#c05621}.en-dot.lightning{background:#eab308}
+  .en-dot.water{background:#2f80ed}.en-dot.fire{background:#e2483d}
+  .en-dot.colorless{background:#9aa39d}.en-dot.dark{background:#3f4756}
+  .en-dot.metal{background:#7d8a99}.en-dot.dragon{background:#6d5bd0}
+  @media (max-width:899px){
+    /* ベンチのHP文字を小さく */
+    #screenBattle .bench .poke.benchc .pokestate{font-size:7px;letter-spacing:-.02em}
+  }
 </style>
 </head>
 <body>
@@ -3254,6 +3297,8 @@ function logText(){ return formatLogLines(logLines); }
 function logTextVisible(){ return formatLogLines(visibleLogLines()); }
 /* ================= RENDER ================= */
 function enHTML(list){return list.map(function(e){var t=attachedEnergyType(e);return '<span class="en '+t+'" title="'+esc(attachedEnergyName(e))+'">'+TCHAR[t]+'</span>'}).join('')}
+/* ついているエネルギー：カード画像右下の色丸（文字なし。種類は色、詳細は拡大モーダル） */
+function enDotsHTML(list){return '<span class="en-dots">'+list.map(function(e){var t=attachedEnergyType(e);return '<span class="en-dot '+t+'" title="'+esc(attachedEnergyName(e))+'"></span>'}).join('')+'</span>'}
 function pokeHTML(p,bench,sideKey,zone,idx){
  if(!p)return '<div class="slot-empty">'+(zone==='active'?'バトル場':'ベンチ')+'<br>空き</div>';
  var d=pk(p.name);
@@ -3277,13 +3322,12 @@ function pokeHTML(p,bench,sideKey,zone,idx){
   +'<span class="hpstate">HP <b>'+hpLeft+'</b></span>'
   +'<span class="hpbar'+(hpPct<=25?' crit':(hpPct<=50?' low':''))+'"><i style="width:'+hpPct+'%"></i></span>'
   +(p.dmg>0?'<span class="dmgstate">−'+p.dmg+'</span>':'')
-  +(p.energies.length?'<span class="energies">'+enHTML(p.energies)+'</span>':'')
   +((p.conditions&&p.conditions.length)?'<span class="stbadge cond">'+p.conditions.map(function(cn){return {poisoned:'どく',burned:'やけど',asleep:'ねむり',paralyzed:'まひ',confused:'こんらん'}[cn]||cn}).join('・')+'</span>':'')
   +(p.tool?'<span class="stbadge tool">どうぐ：'+esc(p.tool.name)+'</span>':'')
   +(p.evo&&p.evo.length?'<span class="stbadge" title="重なっている進化元カード">進化元：'+p.evo.map(esc).join(' → ')+'</span>':'')
   +(p.abilityUsed&&d.abilityKind?'<span class="stbadge">特性済</span>':'')
   +'</div>';
- return '<div class="'+cls+'"'+attrs+'>'+cardFaceHTML(p.name)+state+'</div>';
+ return '<div class="'+cls+'"'+attrs+'><div class="cardwrap">'+cardFaceHTML(p.name)+(p.energies.length?enDotsHTML(p.energies):'')+'</div>'+state+'</div>';
 }
 function benchHTML(side,sideKey){
  var h=''; var slots=Math.max(5,side.bench.length); for(var i=0;i<slots;i++){ if(side.bench[i])h+=pokeHTML(side.bench[i],true,sideKey,'bench',i); else h+='<div class="slot-empty">ベンチ<br>空き</div>'; }
@@ -3386,7 +3430,7 @@ function renderAll(){
  var dh=displayHandSide();
  var ht=document.getElementById('handTitle'); if(ht)ht.textContent=isSetupPlacing()&&dh.key==='cpu'?'相手の手札（1人回し：配置を操作中）':'あなたの手札';
  document.getElementById('handCountLabel').textContent='（'+dh.side.hand.length+'枚）';
- /* 手札の表示状態（v23）: 使えるカードは黄枠、手札から使える特性は緑枠、
+ /* 手札の表示状態（v23、v29で黄枠廃止）: 手札から使える特性は緑枠、
     条件を満たしていないカードは暗くする。判定はエンジン（legalMoves）に委譲し、
     タップ時の不可理由表示は従来どおり selectHand 経由で出す */
  var handAbilityOk={};
