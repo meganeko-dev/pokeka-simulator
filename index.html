@@ -1112,6 +1112,43 @@
      タイル幅を決めるため、ビューポート計測のずれに影響されない。
      あわせて、万一の過大時にも隣エリアへ侵食しないようパネル内クリップを入れる。 */
   #screenBattle .sidefield{overflow:hidden}
+
+  /* ---------- v28: スマホ実機レビュー第5弾（2026-12-13） ----------
+     1) 山札・サイド・トラッシュ・スタジアムのラベル文字を小さく・細くする。
+        「トラッシュ」5文字がフレーム内幅に収まるよう、文字サイズは
+        補助カラム幅から逆算する（5文字×文字サイズ ≦ カラム幅−余白）。
+        ラベル高13pxは不変のため fitBattle() の前提は壊れない。
+     2) 特性が使える緑枠はカード面（.cardface）ではなく、カード＋下のHP帯を
+        含む外枠（.poke）全体を囲む。黄枠（使える）・青枠（付着先）・
+        橙枠（選択中）も同じ中途半端さがあったため外枠に揃える。
+        手札の緑枠・黄枠・橙枠もボタン外枠に移す（従来は overflow:hidden の
+        内側で枠が切れていた）。outline はレイアウトに影響しない。 */
+  #screenBattle .poke{border-radius:8px}
+  #screenBattle .poke.ability-ok{outline:3px solid #22c55e;outline-offset:0}
+  #screenBattle .poke.legal{outline:3px solid #facc15;outline-offset:0}
+  #screenBattle .poke.targetable{outline:3px solid #38bdf8;outline-offset:0}
+  #screenBattle .poke.boardsel,#screenBattle .poke.selected{outline:3px solid #f97316;outline-offset:0}
+  #screenBattle .poke.ability-ok .cardface,#screenBattle .poke.legal .cardface,
+  #screenBattle .poke.targetable .cardface,#screenBattle .poke.boardsel .cardface,
+  #screenBattle .poke.selected .cardface{outline:none}
+  #screenBattle .hcard{border-radius:8px}
+  #screenBattle .hcard.ability-ok{outline:3px solid #22c55e;outline-offset:0}
+  #screenBattle .hcard.legal{outline:3px solid #facc15;outline-offset:0}
+  #screenBattle .hcard.selected{outline:3px solid #f97316;outline-offset:0}
+  #screenBattle .hcard.ability-ok .cardface,#screenBattle .hcard.legal .cardface,
+  #screenBattle .hcard.selected .cardface{outline:none}
+  @media (max-width:899px){
+    #screenBattle .poke,#screenBattle .hcard{border-radius:5px}
+    /* 山札・サイド・トラッシュのラベル：小さく・細く、枠内に収める */
+    .field-top .deckbox span,.pilelabel,.trashlabel{
+      font-size:min(9px,calc(var(--sidecol-w)*0.2 - 1.5px));
+      font-weight:600;letter-spacing:0}
+    /* スタジアムのラベル・空き表示：小さく・細く */
+    .stadium-slot .pokestate{font-size:7.5px;font-weight:600;letter-spacing:0}
+    .stadium-empty{font-size:8px;font-weight:600}
+    /* トラッシュ一番上のカード名も細く */
+    .trashbox.has .trash-top{font-weight:600}
+  }
 </style>
 </head>
 <body>
