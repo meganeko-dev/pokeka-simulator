@@ -62,7 +62,8 @@ test("既定の方針: 段の並びは段に分ける前の cpuChooseAction の�
   assert.deepEqual(BASE.guards, []);
   assert.equal(BASE.attackGate, null);
   assert.equal(BASE.chooseFirst, "first");
-  assert.deepEqual(BASE.promote, { attackKO: "front", catalogKO: "scored", holdFallback: null });
+  // G-L09 の保留出しを既定にした（2026-12-13、P3-02・P3-03 の採用）
+  assert.deepEqual(BASE.promote, { attackKO: "retreatZeroHold", catalogKO: "retreatZeroHold", holdFallback: null });
   assert.equal(BASE.setupBenchMax, 5);
 });
 
@@ -177,8 +178,9 @@ test("攻撃の条件（attackGate）: 条件を満たさないときは攻撃�
   assert.ok(!m2 || m2.type !== "attack", JSON.stringify(m2));
 });
 
-test("G-L09（promote）: にげるコスト0のポケモンがベンチにいれば、既定（先頭）ではなくそれを選ぶ", () => {
-  const b0 = board(null);
+test("G-L09（promote）: にげるコスト0のポケモンがベンチにいれば、以前の既定（先頭）ではなくそれを選ぶ", () => {
+  const PRE = pol("promote-front-scored").resolved;
+  const b0 = board(null, { cpu: PRE });
   const L09 = pol("l09-retreat-zero-hold").resolved;
   const b1 = board(null, { cpu: L09 });
   for (const b of [b0, b1]) {
@@ -197,9 +199,25 @@ test("G-L09（promote）: にげるコスト0のポケモンがベンチにい�
   assert.equal(runIn(b1.win, "cpuPromoteIndex('cpu', S.cpu.bench, 'catalogKO', function(bp){return bp.hp-bp.dmg})"), 0, "点数（残りHP）で選ぶ: メガガルーラex 300");
 });
 
+test("G-L09 は既定: 方針の指定なしでも保留出しをし、いなければ経路ごとに先頭／点数に戻る", () => {
+  const b = board(null);
+  const strip = (id) => { const r = JSON.parse(JSON.stringify(pol(id).resolved)); delete r.id; return r; };
+  assert.deepEqual(strip("l09-retreat-zero-hold"), strip("baseline"), "取り込んだ方針は既定と同じ内容に解決される（方針名だけが違う）");
+  const pre = strip("promote-front-scored");
+  assert.deepEqual(pre.promote, { attackKO: "front", catalogKO: "scored", holdFallback: null }, "以前の既定を再現する方針");
+  b.S.cpu.bench.splice(0);
+  b.S.cpu.bench.push(b.win.mkPoke("ニャースex", 1), b.win.mkPoke("スボミー", 1), b.win.mkPoke("メガガルーラex", 1));
+  assert.equal(runIn(b.win, "cpuPromoteIndex('cpu', S.cpu.bench, 'attackKO', null)"), 1, "スボミー");
+  assert.equal(runIn(b.win, "cpuPromoteIndex('cpu', S.cpu.bench, 'catalogKO', function(bp){return bp.hp-bp.dmg})"), 1);
+  runIn(b.win, "S.cpu.bench.splice(1,1)");
+  assert.equal(runIn(b.win, "cpuPromoteIndex('cpu', S.cpu.bench, 'attackKO', null)"), 0, "先頭（ニャースex）");
+  assert.equal(runIn(b.win, "cpuPromoteIndex('cpu', S.cpu.bench, 'catalogKO', function(bp){return bp.hp-bp.dmg})"), 1, "点数: メガガルーラex");
+});
+
 test("G-L09: 実際の対戦のきぜつで、方針どおりに繰り上がる", () => {
   const L09 = pol("l09-retreat-zero-hold", "basicbox-v3", "dragapult-fire-v1").resolved;
-  const r0 = playMatch({ loaded, seed: 3400, matchId: "p0", decks: { you: DRAPA, cpu: BOX }, lookahead: { you: false, cpu: false }, keepLog: true });
+  const PRE = pol("promote-front-scored", "basicbox-v3", "dragapult-fire-v1").resolved;
+  const r0 = playMatch({ loaded, seed: 3400, matchId: "p0", decks: { you: DRAPA, cpu: BOX }, lookahead: { you: false, cpu: false }, keepLog: true, policies: { you: null, cpu: PRE } });
   const r1 = playMatch({ loaded, seed: 3400, matchId: "p1", decks: { you: DRAPA, cpu: BOX }, lookahead: { you: false, cpu: false }, keepLog: true, policies: { you: null, cpu: L09 } });
   const promos = (r) => r.log.filter((l) => /^相手 ベンチから .* をバトル場に出した/.test(l));
   assert.ok(promos(r0).length >= 1, "前提: 繰り上げが起きる");

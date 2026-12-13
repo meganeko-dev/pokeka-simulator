@@ -1,0 +1,29 @@
+{
+ "id": "promote-front-scored",
+ "extends": "baseline",
+ "description": "G-L09 の保留出しを既定にする前（2026-12-13 まで）の繰り上げ。ワザなどのきぜつはベンチの先頭、特性・ベンチきぜつは点数。それより前の既定（baseline@6debd782）を再現する",
+ "rules": [
+  {
+   "id": "R-PRE-L09-1",
+   "source": "G-L09",
+   "kind": "param",
+   "level": "basic",
+   "target": "promote.attackKO",
+   "value": "front",
+   "condition": null,
+   "exceptions": [],
+   "note": "ワザなどのきぜつの経路。ベンチの先頭"
+  },
+  {
+   "id": "R-PRE-L09-2",
+   "source": "G-L09",
+   "kind": "param",
+   "level": "basic",
+   "target": "promote.catalogKO",
+   "value": "scored",
+   "condition": null,
+   "exceptions": [],
+   "note": "特性・ベンチきぜつの経路。残りHP＋ワザが使えるかの点数"
+  }
+ ]
+}

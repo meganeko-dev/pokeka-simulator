@@ -42,10 +42,14 @@
     activePriority:{'ナミイルカ':100,'ドラメシヤ':95,'メガガルーラex':90,'ノコッチ':70,'ニャースex':65,'スボミー':5},
     setupBenchMax:5,
     /* きぜつ後の繰り上げ: 'front'（ベンチの先頭）/ 'scored'（残りHP＋ワザが使えるか）/
-       'retreatZeroHold'（にげるコスト0のポケモンを先に。いなければ holdFallback の選び方）。
+       'retreatZeroHold'（にげるコスト0のポケモンを先に。いなければ holdFallback の選び方。
+       holdFallback が null なら経路ごとの PROMOTE_FALLBACK）。
        経路ごと: attackKO はワザなどのきぜつチェックポイント（index.html）、
-       catalogKO は特性・ベンチきぜつの経路（catalog-engine.js） */
-    promote:{attackKO:'front', catalogKO:'scored', holdFallback:null},
+       catalogKO は特性・ベンチきぜつの経路（catalog-engine.js）。
+       2026-12-13: G-L09 の保留出しを既定にした（P3-02・P3-03 をユーザーが採用。
+       docs/experiments/ledger.md）。それまでの既定は attackKO:'front'、catalogKO:'scored'
+       （方針 promote-front-scored で再現できる） */
+    promote:{attackKO:'retreatZeroHold', catalogKO:'retreatZeroHold', holdFallback:null},
     /* 先攻・後攻: コインに勝ったときに選ぶ。'first' / 'second' */
     chooseFirst:'first',
     /* 先読みの設定の上書き（空なら js/cpu-lookahead.js の CPU_LOOKAHEAD のまま） */
@@ -185,6 +189,8 @@
     bench.forEach(function(bp,i){ var s=scoreFn(bp); if(s>best){best=s; bestIx=i;} });
     return bestIx;
   }
+  /* 保留出しで、にげるコスト0のポケモンがいないときの経路ごとの選び方（G-L09 を既定にする前の既定） */
+  var PROMOTE_FALLBACK={attackKO:'front', catalogKO:'scored'};
   window.cpuPromoteIndex=function(playerKey, bench, path, scoreFn){
     if(!bench.length)return -1;
     var pol=cpuPolicyFor(playerKey), pr=pol.promote||{};
@@ -199,7 +205,7 @@
         var rc=window.catalogRetreatCost?window.catalogRetreatCost(st, playerKey, bench[i]):1;
         if(rc===0)return i;
       }
-      return byMode(pr.holdFallback||BASELINE.promote[path]);
+      return byMode(pr.holdFallback||PROMOTE_FALLBACK[path]||'front');
     }
     return byMode(mode);
   };
