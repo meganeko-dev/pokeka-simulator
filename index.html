@@ -942,6 +942,87 @@
   .sheet .cmdrow.disabled{opacity:.55;background:#f3f4f6}
   .sheet .cmdrow .cd{color:#6b7280}
   .toast{background:rgba(17,24,39,.88);border-radius:14px}
+  /* ---------- v24: スマホ実機レビュー反映（2026-12-13） ----------
+     1) カードフレーム等の border-radius を小さくする。
+     2) HPゲージは状態帯の下端に全幅ストリップとして置き、途中で切れないようにする
+        （数値・エネルギー等はその上の行。帯の高さは従来どおり固定）。
+     3) フォントを全体に少し小さくし、山札・トラッシュ・サイドのバッジを
+        コンポーネント幅に収まる大きさにする（左右の補助カラムが画面端で切れない）。
+     4) 相手手札帯と盤面上部の間の余白を詰める。
+     5) 「番を終える」「1手戻す」は小さくする（文字13.5px・高さ38px）。
+     6) スタジアムのラベル切れ・縦割れを直す。配置画面は盤面を中央に寄せ、
+        片側だけ表示の間はタイルを大きくして上下の空白を減らす（fitBattle側）。
+     PC・タブレット横（900px以上）は寸法を変えない（HPゲージとラベル短縮のみ共通）。 */
+  /* HPゲージ：状態帯の下端に全幅（全画面共通の不具合修正） */
+  .pokestate{position:relative;padding-bottom:5px}
+  .pokestate .hpbar{position:absolute;left:0;right:0;bottom:0;height:3px;min-width:0;border-radius:0}
+  .pokestate .hpbar i{border-radius:0}
+  /* スタジアム：ラベルは1行に収め、空き表示は縦に割らない */
+  .stadium-slot .pokestate{justify-content:center}
+  .stadium-slot .pokestate span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stadium-empty{white-space:nowrap;line-height:1.35}
+  /* 補助カラムのはみ出し防止（バッジ類をカラム内に収める） */
+  .field-top{min-width:0}
+  .field-top .stack{min-width:0;overflow:hidden}
+  .prizepile{width:calc(100% - 4px);margin:4px 0 0 2px}
+  .prizecount{max-width:calc(100% + 2px);font-size:9.5px;padding:1px 6px;gap:2px;bottom:-7px}
+  .prizecount b{font-size:12px}
+  .field-top .deckbox b{top:2px;right:2px;min-width:22px;height:18px;font-size:11px;padding:0 5px;border-width:1.5px}
+  .field-top .deckbox span{font-size:9px;padding:0 6px}
+  .trashbadge{font-size:11px;min-width:21px;padding:0 6px}
+  @media (max-width:899px){
+    /* 角丸を小さく */
+    #screenBattle .board{border-radius:12px}
+    #screenBattle .sidefield{border-radius:10px;padding:2px}
+    #screenBattle .poke .cardface{border-radius:4px 4px 0 0}
+    .pokestate{border-radius:0 0 4px 4px}
+    #screenBattle .hcard .cardface{border-radius:4px}
+    .prize-layer{border-radius:4px}
+    .stadium-empty{border-radius:4px}
+    #screenBattle .slot-empty{border-radius:6px}
+    .opphand{border-radius:6px}
+    #screenBattle .handzone{border-radius:10px}
+    #screenBattle .cpuact{border-radius:8px}
+    #screenBattle .setup-panel{border-radius:10px}
+    .my-controls .btn{border-radius:8px}
+    .sheet{border-radius:14px 14px 0 0}
+    .sheet .cmdrow{border-radius:10px}
+    /* フォントを少し小さく */
+    #screenBattle .battlebar .pill{font-size:12px}
+    .oppturn-top{font-size:11.5px;padding:5px 10px}
+    .opphand{height:24px;font-size:10px;padding:2px 8px}
+    .opphand b{font-size:12px}
+    .opphand .oppback{width:11px;height:15px}
+    #screenBattle .cpuact{font-size:11.5px}
+    #screenBattle .handzone h2{font-size:11px}
+    #handCountLabel{font-size:13px!important}
+    .pokestate{font-size:9px}
+    #screenBattle .bench .poke.benchc .pokestate{font-size:8px}
+    .stadium-slot .pokestate{font-size:8px}
+    .stadium-empty{font-size:8.5px;padding:2px}
+    #screenBattle .slot-empty{font-size:9px}
+    .trashbox{font-size:9.5px}
+    #screenBattle .setup-panel p{font-size:11.5px}
+    #screenBattle .setup-panel .sactions .btn{font-size:12.5px}
+    /* 相手手札帯と盤面上部の余白を詰める */
+    #screenBattle .sidefield{gap:4px}
+    #screenBattle .board{padding-top:6px}
+    #oppBench{margin:0}
+    /* 操作ボタン：小さく（読みやすさは維持） */
+    .my-controls{width:min(168px,44vw);height:calc(38px*2 + 6px)}
+    .my-controls .btn{min-height:38px;height:38px;font-size:13.5px;padding:5px 6px}
+    /* バトル場とスタジアムの間隔を詰め、左右カラムに余裕を持たせる */
+    #screenBattle .active-wrap{gap:10px}
+    /* 補助カラムを少し広げ（0.56→0.64）、山札・トラッシュ・サイドが切れないようにする */
+    :root{--sidecol-w:calc(var(--tile-w)*0.64)}
+    .prizecount{flex-direction:column;gap:0;line-height:1.1;padding:2px 6px;font-size:8.5px}
+    .prizecount b{font-size:12px}
+    .trashbox{padding:2px;gap:3px}
+    .trashbox svg{display:none}
+    .trashbadge{min-width:19px;font-size:10.5px;padding:0 5px}
+    /* 配置画面：片側だけ表示の間は盤面を中央に寄せ、上下の空白を減らす */
+    #screenBattle .board.setup #oppField,#screenBattle .board.setup #myField{justify-content:center}
+  }
 </style>
 </head>
 <body>
@@ -1620,27 +1701,27 @@ function fitBattle(){
  var scrPad=wide?12:8;
  var boardPad=wide?24:(vw<=640?16:24);
  var cpuactH=26; /* v23: 相手行動バーを細く */ /* スタジアムはバトル場の右に配置し、中央帯の高さは無い（v18） */
- var sideGap=wide?9:6; /* 各サイド内のベンチ行とバトル場行の間隔 */
+ var sideGap=wide?9:4; /* v24: スマホはサイド内gapを詰める */ /* 各サイド内のベンチ行とバトル場行の間隔 */
  var setup=document.getElementById('setupPanel');
  var setupH=(setup&&!setup.classList.contains('hidden'))?setup.offsetHeight+10:0;
  /* 固定分: 状態帯等＋相手行動バー(margin6)＋手札(margin6)＋盤面padding。
     余白は相手盤面上寄せ／自分盤面下寄せで盤面中央に集まる（v19）。 */
- var centerGap=wide?24:6; /* v22/v23: ボタン拡大と相手手札帯の分を中央間隔で相殺 */ /* 両バトル場の間に確保する間隔（余白はここに集まる） */
+ var centerGap=wide?24:4; /* v22/v23: ボタン拡大と相手手札帯の分を中央間隔で相殺 */ /* 両バトル場の間に確保する間隔（余白はここに集まる） */
  var ctrl=document.getElementById('myControls');
  var ctrlH=(ctrl?ctrl.offsetHeight:82)+sideGap; /* 自分のトラッシュ下の縦積みボタン2段＋サイド内gap（v21） */
- var oppHandH=wide?0:26+sideGap; /* v23: 相手手札の黒帯＋サイド内gap（PCはチップ表示で高さなし） */
- var fieldPad=wide?4:16; /* v23: 両サイドパネルの上下padding＋border */
+ var oppHandH=wide?0:24+4; /* v24: 相手手札帯24px＋サイド内gap4 */ /* v23: 相手手札の黒帯＋サイド内gap（PCはチップ表示で高さなし） */
+ var fieldPad=wide?4:12; /* v24: パネルpadding圧縮分 */ /* v23: 両サイドパネルの上下padding＋border */
  var fixed=2*(stateH+2+sideGap+stateHB+2)+cpuactH+4+handH+4+boardPad+centerGap+setupH+ctrlH+oppHandH+fieldPad;
  var availH=vh-barH-scrPad-fixed;
- var twH=availH/(wide?4.973:5.028); /* v22: スマホはベンチ比率0.80 */
+ var twH=availH/(wide?4.973:((setupH>0)?2.514:5.028)); /* v22: ベンチ比率0.80。v24: 配置画面は片側表示なので1サイド分（2.514）で計算しタイルを大きくする */
  var boardW=Math.min(vw,1180)-16;
  var innerW=boardW-(wide?40:(vw<=640?16:24))-(wide?2:8); /* v23: サイドパネルの左右padding＋border */
  /* 横幅: ベンチ行(3.9tw+gap) と バトル場行(3.92tw＋スタジアム間隔2つ＋左右カラム間隔2つ) */
- var activeGap=Math.max(14,Math.min(26,vw*0.022)), colGap=wide?12:8;
+ var activeGap=wide?Math.max(14,Math.min(26,vw*0.022)):10, colGap=wide?12:8; /* v24: スマホはバトル場-スタジアム間隔10px */
  /* v22: スマホはベンチ比率0.80・補助カラム0.56。ベンチ行=4.0tw+gap16、
     バトル場行=3.72tw（補助0.56×2＋バトル場1＋スタジアム/スペーサー0.80×2） */
  var twW=wide?Math.min((innerW-36)/3.9,(innerW-2*activeGap-2*colGap)/3.92)
-             :Math.min((innerW-16)/4.0,(innerW-2*activeGap-2*colGap)/3.72);
+             :Math.min((innerW-16)/4.0,(innerW-2*activeGap-2*colGap)/3.88); /* v24: 補助カラム0.64×2＋バトル場1＋スタジアム/スペーサー0.80×2=3.88 */
  var tw=Math.max(38,Math.min(twH,twW,wide?168:112));
  document.documentElement.style.setProperty('--hand-h',Math.round(handH)+'px');
  /* 手札カード幅は手札エリア高さだけから決める（枚数によらず一定。あふれは横スクロール） */
@@ -3079,7 +3160,7 @@ function prizesHTML(side){
  /* サイドは6枚並べず、重ねた山＋枚数で表示する（v22、ポケバディ参考）。
     取得はエンジン側で位置ID指定のまま。表示は残り枚数のみ。 */
  var n=(S&&S.setupComplete)?side.prizes.length:6;
- var layers=''; for(var i=0;i<Math.min(n,3);i++)layers+='<div class="prize-layer" style="transform:translate('+(i*3)+'px,'+(-i*3)+'px)">'+cardBackImgHTML()+'</div>';
+ var layers=''; for(var i=0;i<Math.min(n,3);i++)layers+='<div class="prize-layer" style="transform:translate('+(i*2)+'px,'+(-i*2)+'px)">'+cardBackImgHTML()+'</div>';
  return '<div class="prizepile'+(n?'':' empty')+'" role="img" aria-label="サイド 残り'+n+'枚">'+layers
    +'<span class="prizecount"><b>'+n+'</b>サイド</span></div>';
 }
@@ -3132,7 +3213,7 @@ function renderAll(){
  if(stadSlot){
    if(S.stadium){
      stadSlot.setAttribute('data-card-name',S.stadium);
-     var ownerLabel=S.stadiumOwner==='you'?'スタジアム（自分）':(S.stadiumOwner==='cpu'?'スタジアム（相手）':'スタジアム');
+     var ownerLabel=S.stadiumOwner==='you'?'スタジアム・自分':(S.stadiumOwner==='cpu'?'スタジアム・相手':'スタジアム');
      stadSlot.innerHTML=cardFaceHTML(S.stadium)+'<div class="pokestate"><span>'+ownerLabel+'</span></div>';
    }else{
      stadSlot.removeAttribute('data-card-name');
@@ -3153,6 +3234,7 @@ function renderAll(){
  var cpuOperating=isSetupPlacing()&&placingKey()==='cpu';
  var elOppF=document.getElementById('oppField'), elMyF=document.getElementById('myField'),
      elOppL=document.getElementById('oppSideLabel'), elMyL=document.getElementById('mySideLabel');
+ var elBoard=document.querySelector('#screenBattle .board'); if(elBoard)elBoard.classList.toggle('setup',inSetup);
  if(elOppF)elOppF.style.display=(inSetup&&!cpuOperating)?'none':'';
  if(elOppL)elOppL.style.display=(inSetup&&!cpuOperating)?'none':'';
  if(elMyF)elMyF.style.display=(inSetup&&cpuOperating)?'none':'';
