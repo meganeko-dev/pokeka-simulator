@@ -108,11 +108,11 @@
 - この CPU 実装どうしの基本箱 対 ドラパルトでは、**基本箱がコインに勝ったら先攻を選ぶ（今の既定）ほうが、後攻を選ぶより勝率が高い**。検証の区間は0を含まない。G-BB03 の「対ドラパルトでは先攻を取る」という主張と向きは同じ。
 - 対照の中だけで見た先攻・後攻の差（48.0% 対 46.3%）は、コインの勝者が違う別の試合どうしの比較なので参考。上の処置と対照の比較（同じシード・同じ担当側で先攻・後攻だけが違う）を主に見る。
 - 担当側の差（処置で you 側 42.7%、cpu 側 46.0%）は、区間が重なっており、ここでは扱わない。
-- 採用するか（既定の `chooseFirst: first` を維持する根拠とするか）は、ユーザーと muse が決める。下の表の「結論として採用」は「未」のまま。
+- 採用（2026-12-13）: muse のレビュー（`docs/p3-01-review-2026-12-13.md`）を受けて、ユーザーが既定の `chooseFirst: first` を維持する根拠として採用した。適用範囲はこの CPU 実装どうしの基本箱 対 ドラパルトに限る（人間の対戦、ほかの対面・リストには広げない）。にげるコストの照合で値が大きく変わった場合は、測り直しの候補にする。
 
 | 実験ID | 日付 | 目的 | シード範囲 | デッキA | デッキB | 方針A/B | 先読みA/B | 試合数 | エンジンのコミット | 未コミットの変更 | カタログのハッシュ | 結果の置き場所 | 結論として採用 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| p3-01-cand-ctrl | 2026-12-13 | P3-01 候補選び 対照（基本箱=既定） | 60000〜60499 | basicbox-v3 | dragapult-fire-v1 | baseline@6debd782/baseline@6debd782 | on/on | 1000 | 574155d | なし | 20fa6871cb40 | selfplay-results/p3-01-cand-ctrl | 未 |
-| p3-01-cand-treat | 2026-12-13 | P3-01 候補選び 処置（基本箱=コイン勝ちで後攻） | 60000〜60499 | basicbox-v3 | dragapult-fire-v1 | choose-second@439a6e06/baseline@6debd782 | on/on | 1000 | 574155d | なし | 20fa6871cb40 | selfplay-results/p3-01-cand-treat | 未 |
-| p3-01-ver-ctrl | 2026-12-13 | P3-01 検証 対照（基本箱=既定） | 500000〜500999 | basicbox-v3 | dragapult-fire-v1 | baseline@6debd782/baseline@6debd782 | on/on | 2000 | 574155d | なし | 20fa6871cb40 | selfplay-results/p3-01-ver-ctrl | 未 |
-| p3-01-ver-treat | 2026-12-13 | P3-01 検証 処置（基本箱=コイン勝ちで後攻） | 500000〜500999 | basicbox-v3 | dragapult-fire-v1 | choose-second@439a6e06/baseline@6debd782 | on/on | 2000 | 574155d | なし | 20fa6871cb40 | selfplay-results/p3-01-ver-treat | 未 |
+| p3-01-cand-ctrl | 2026-12-13 | P3-01 候補選び 対照（基本箱=既定） | 60000〜60499 | basicbox-v3 | dragapult-fire-v1 | baseline@6debd782/baseline@6debd782 | on/on | 1000 | 574155d | なし | 20fa6871cb40 | selfplay-results/p3-01-cand-ctrl | 採用（既定維持の根拠。適用範囲はCPU実装どうしの基本箱対ドラパルト。2026-12-13 ユーザー決定、`docs/p3-01-review-2026-12-13.md`） |
+| p3-01-cand-treat | 2026-12-13 | P3-01 候補選び 処置（基本箱=コイン勝ちで後攻） | 60000〜60499 | basicbox-v3 | dragapult-fire-v1 | choose-second@439a6e06/baseline@6debd782 | on/on | 1000 | 574155d | なし | 20fa6871cb40 | selfplay-results/p3-01-cand-treat | 採用（既定維持の根拠。適用範囲はCPU実装どうしの基本箱対ドラパルト。2026-12-13 ユーザー決定、`docs/p3-01-review-2026-12-13.md`） |
+| p3-01-ver-ctrl | 2026-12-13 | P3-01 検証 対照（基本箱=既定） | 500000〜500999 | basicbox-v3 | dragapult-fire-v1 | baseline@6debd782/baseline@6debd782 | on/on | 2000 | 574155d | なし | 20fa6871cb40 | selfplay-results/p3-01-ver-ctrl | 採用（既定維持の根拠。適用範囲はCPU実装どうしの基本箱対ドラパルト。2026-12-13 ユーザー決定、`docs/p3-01-review-2026-12-13.md`） |
+| p3-01-ver-treat | 2026-12-13 | P3-01 検証 処置（基本箱=コイン勝ちで後攻） | 500000〜500999 | basicbox-v3 | dragapult-fire-v1 | choose-second@439a6e06/baseline@6debd782 | on/on | 2000 | 574155d | なし | 20fa6871cb40 | selfplay-results/p3-01-ver-treat | 採用（既定維持の根拠。適用範囲はCPU実装どうしの基本箱対ドラパルト。2026-12-13 ユーザー決定、`docs/p3-01-review-2026-12-13.md`） |
