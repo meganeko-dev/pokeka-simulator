@@ -206,8 +206,10 @@ test("P3-05 attack-gate-drapa: 後続が2匹以上・きぜつさせられる・
   assert.equal(isAtk(), true);
 });
 
-test("attackerPriority: 既定は空。優先したポケモンへ、手貼り・入れ替え先・繰り上げ（保留がいないとき）の点数に加点する", () => {
-  assert.deepEqual(BASE.attackerPriority, {});
+test("attackerPriority: 既定はリーリエのピッピex（P3-06A 採用）。優先したポケモンへ、手貼り・入れ替え先・繰り上げ（保留がいないとき）の点数に加点する", () => {
+  assert.deepEqual(BASE.attackerPriority, { "リーリエのピッピex": 1 });
+  const NONE = JSON.parse(JSON.stringify(BASE)); NONE.attackerPriority = {};
+  const setNone = (w) => runIn(w, "window.CPU_POLICIES={cpu:" + JSON.stringify(NONE) + "};");
   assert.deepEqual(BASE.attackerPriorityBonus, { attach: 60, switch: 300, promote: 200 });
   const PA = pol("priority-clefairy-box", "basicbox-v3", "dragapult-fire-v1").resolved;
   const PB = pol("priority-ragingbolt-box", "basicbox-v3", "dragapult-fire-v1").resolved;
@@ -218,7 +220,9 @@ test("attackerPriority: 既定は空。優先したポケモンへ、手貼り�
   runIn(b.win, "S.cpu.bench=[mkPoke('ニャースex',1),mkPoke('タケルライコex',1),mkPoke('リーリエのピッピex',1)];");
   assert.equal(runIn(b.win, "S.cpu.bench.some(function(p){return catalogRetreatCost(S,'cpu',p)===0})"), false, "前提: 保留がいない");
   const promo = (path) => runIn(b.win, `cpuPromoteIndex('cpu', S.cpu.bench, '${path}', function(bp){return bp.hp-bp.dmg})`);
-  assert.equal(promo("attackKO"), 0, "既定: 先頭");
+  assert.equal(promo("attackKO"), 2, "既定（方針なし）: ピッピex");
+  setNone(b.win);
+  assert.equal(promo("attackKO"), 0, "加点なし: 先頭");
   assert.equal(promo("catalogKO"), 1, "既定: 点数（残りHP）でタケルライコex 240");
   runIn(b.win, "window.CPU_POLICIES={cpu:" + JSON.stringify(PA) + "};");
   assert.equal(promo("attackKO"), 2, "ピッピ先行: 先頭の経路でもピッピex");
@@ -230,6 +234,7 @@ test("attackerPriority: 既定は空。優先したポケモンへ、手貼り�
   runIn(at.win, `S.cpu.active=mkPoke('ニャースex',1); S.cpu.bench=[mkPoke('タケルライコex',1),mkPoke('リーリエのピッピex',1)];
     S.cpu.hand=[{name:'基本超エネルギー',kind:'energy'}]; S.cpu.attachedTurn=false; CPU_LOOKAHEAD.players={you:false,cpu:false};`);
   const target = () => { const m = choose(at, "cpu"); assert.equal(m && m.type, "attachEnergy", JSON.stringify(m)); return m.target.zone + m.target.idx; };
+  setNone(at.win);
   const t0 = target();
   runIn(at.win, "window.CPU_POLICIES={cpu:" + JSON.stringify(PB) + "};");
   assert.equal(target(), "bench0", "タケルライコ先行: タケルライコexにつける");
@@ -244,6 +249,7 @@ test("attackerPriority: 既定は空。優先したポケモンへ、手貼り�
     S.cpu.bench[0].energies=[${E("基本雷エネルギー")},${E("基本闘エネルギー")}];
     S.cpu.bench[1].energies=[${E("基本超エネルギー")},${E("基本草エネルギー")}];`);
   const idx = () => JSON.parse(runIn(sw.win, "JSON.stringify((function(){var v=projectView(S,'cpu');var r=cpuSwitchDecision(v,'cpu',legalMoves(v,'cpu'));return r&&r.idx})())"));
+  setNone(sw.win);
   const i0 = idx();
   assert.equal(i0, 0, "前提: 既定は推定ダメージ最大のタケルライコex（280）に入れ替える");
   runIn(sw.win, "window.CPU_POLICIES={cpu:" + JSON.stringify(PA) + "};");

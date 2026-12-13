@@ -58,14 +58,14 @@
        先読みの「にげてから続ける」には当てない。仕様は docs/cpu-retreat-rule-spec-2026-12-13.md */
     retreat:{mode:'baseline', swapWhen:'attackerReady', targetOrder:'maxDamage', holdExceptions:[]},
     /* 攻撃者の順序の近似（2026-12-14、docs/cpu-attacker-priority-design-2026-12-13.md）。
-       attackerPriority: カード名 → 優先度（0〜1）。空なら加点なし（今の判断のまま）。
+       attackerPriority: カード名 → 優先度（0〜1）。空なら加点なし。
        attackerPriorityBonus: 優先度1のときの加点の大きさ。判断ごとに今の点数の尺度に合わせる。
          attach: エネルギー手貼りの対象の点数（attachWeights の尺度。タイプが合う100、あと1個55、バトル場35）
          switch: 段 switch の入れ替え先の推定ダメージ（入れ替えるかどうかの判断には使わない。推定ダメージの上限程度＝
                  ドラパルトexのHP 320 に近い300。相手をきぜつさせられる入れ替え先があるときは、その中から選ぶ）
          promote: 繰り上げで保留（にげるコスト0）がいないときの点数（点数の経路は残りHP＋ワザが使えれば200。
                   先頭の経路では、優先度のあるポケモンがいればその中で最大のもの、同じなら並びが前のもの） */
-    attackerPriority:{},
+    attackerPriority:{'リーリエのピッピex':1}, /* P3-06A 採用（2026-12-14、docs/p3-06-review-2026-12-14.md）。全デッキ共通 */
     attackerPriorityBonus:{attach:60, 'switch':300, promote:200},
     /* 先攻・後攻: コインに勝ったときに選ぶ。'first' / 'second' */
     chooseFirst:'first',
