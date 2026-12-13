@@ -1,0 +1,18 @@
+{
+ "id": "choose-second-hold",
+ "extends": "baseline",
+ "description": "先攻・後攻の選択: コインに勝ったら後攻を選ぶ。保留出し（G-L09）を既定にした後の既定（baseline@25ca2f9b）から chooseFirst だけを変える（P3-01R2 用。muse の訂正メモ docs/p3-01r2-policy-correction-2026-12-13.md）。choose-second と同じ規則だが、どの既定の上で測ったかを名前とハッシュで分けるために別にした",
+ "rules": [
+  {
+   "id": "R-FIRST-1",
+   "source": "G-BB03",
+   "kind": "param",
+   "level": "matchup",
+   "target": "chooseFirst",
+   "value": "second",
+   "condition": null,
+   "exceptions": [],
+   "note": "既定は先攻。繰り上げなど他の項目は既定（保留出しあり）のまま"
+  }
+ ]
+}

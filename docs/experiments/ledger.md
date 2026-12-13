@@ -272,11 +272,13 @@
 
 | 実験 | 方針（処置） | 方針（対照） | 入れ替え | シード |
 |---|---|---|---|---|
-| P3-01R2（先攻・後攻） | A＝`choose-second@8638ea5a`、B＝`baseline@25ca2f9b` | A・B＝`baseline@25ca2f9b` | `--swap side`、1,000組＝2,000試合 | 500,000〜500,999（P3-01R と同じ） |
+| P3-01R2（先攻・後攻） | A＝`choose-second-hold@086b1fb0`、B＝`baseline@25ca2f9b`（訂正後。下の「P3-01R2 の処置の訂正」） | A・B＝`baseline@25ca2f9b` | `--swap side`、1,000組＝2,000試合 | 500,000〜500,999（P3-01R と同じ） |
 | P3-02R（基本箱の保留出し） | A＝`baseline@25ca2f9b`、B＝`promote-front-scored@9bdce92f` | A・B＝`promote-front-scored@9bdce92f` | `--swap both`、1,000組＝4,000試合 | 501,000〜501,999（P3-02 と同じ） |
 | P3-03R（ドラパルトの保留出し） | A＝`promote-front-scored@9bdce92f`、B＝`baseline@25ca2f9b` | A・B＝`promote-front-scored@9bdce92f` | `--swap both`、1,000組＝4,000試合 | 502,000〜502,999（P3-03 と同じ） |
 
-- `choose-second` は `baseline` を継承するので、新しい既定（保留出しあり）の上で「コインに勝ったら後攻」だけを変える。
+- **P3-01R2 の処置の訂正**（2026-12-13、muse の訂正メモ `docs/p3-01r2-policy-correction-2026-12-13.md`）: 処置は、新しい既定 `baseline@25ca2f9b` から `chooseFirst` だけを `second` に変えた新しい方針 `choose-second-hold@086b1fb0`（`tools/selfplay/policies/choose-second-hold.json`）にする。解決後の内容は、`id` と `chooseFirst` 以外は `baseline@25ca2f9b` と同じ（確認済み）。結果の置き場所は `selfplay-results/p3-01r2b-ver-treat`。対照は `p3-01r2-ver-ctrl`（両側 `baseline@25ca2f9b`）をそのまま使う。
+  - 照合条件（訂正メモのとおり）: ドラパルトがコインに勝った試合は、処置と対照でログが全一致すること。一致しなければ結果を解釈せず、原因を先に調べる。
+  - 事実の確認（Claude Code）: 訂正の前に回した `p3-01r2-ver-treat` の `choose-second` は `baseline` を継承し、継承元は実行時のエンジンの既定で解決されるため、実際には新しい既定の上で解決されていた（`choose-second@8638ea5a`。`439a6e06` は旧既定の上で解決したときのハッシュ）。解決後の内容は `id` と `chooseFirst` 以外は `baseline@25ca2f9b` と同じで、ドラパルトがコインに勝った試合のログは対照と 1,000/1,000 一致した。訂正に従い、結論には新しい方針の実行を使い、`p3-01r2-ver-treat` は参考として残す。
 - P3-02R・P3-03R で相手側も `promote-front-scored` にするのは、元の実験（相手は旧既定）と条件を揃えるため（計画のとおり）。処置側の `baseline@25ca2f9b` は、元の処置 `l09-retreat-zero-hold` と同じ内容に解決される（作業ログ第12節のテスト）。
 
 **回せるかの確認で見つかったこと**
@@ -312,3 +314,7 @@
 | p3-03-cand-treat | 2026-12-13 | P3-03 候補選び 処置（ドラパルト=逃げ0の保留出し） | 61000〜61499 | basicbox-v3 | dragapult-fire-v1 | baseline@6debd782/l09-retreat-zero-hold@ccbc24e8 | on/on | 2000 | 7ab852d | なし | 20fa6871cb40 | selfplay-results/p3-03-cand-treat | 採用（保留出しを全デッキ共通の既定にする根拠。測ったのは評価用の2デッキの対面のみ。2026-12-13 ユーザー決定、`docs/p3-03-review-2026-12-13.md`） |
 | p3-03-ver-ctrl | 2026-12-13 | P3-03 検証 対照（ドラパルト=既定） | 502000〜502999 | basicbox-v3 | dragapult-fire-v1 | baseline@6debd782/baseline@6debd782 | on/on | 4000 | 7ab852d | なし | 20fa6871cb40 | selfplay-results/p3-03-ver-ctrl | 採用（保留出しを全デッキ共通の既定にする根拠。測ったのは評価用の2デッキの対面のみ。2026-12-13 ユーザー決定、`docs/p3-03-review-2026-12-13.md`） |
 | p3-03-ver-treat | 2026-12-13 | P3-03 検証 処置（ドラパルト=逃げ0の保留出し） | 502000〜502999 | basicbox-v3 | dragapult-fire-v1 | baseline@6debd782/l09-retreat-zero-hold@ccbc24e8 | on/on | 4000 | 7ab852d | なし | 20fa6871cb40 | selfplay-results/p3-03-ver-treat | 採用（保留出しを全デッキ共通の既定にする根拠。測ったのは評価用の2デッキの対面のみ。2026-12-13 ユーザー決定、`docs/p3-03-review-2026-12-13.md`） |
+| p3-01r2-ver-ctrl | 2026-12-13 | P3-01R2 検証 対照（両側=新しい既定、ピッピexのコスト修正後） | 500000〜500999 | basicbox-v3 | dragapult-fire-v1 | baseline@25ca2f9b/baseline@25ca2f9b | on/on | 2000 | 718d5da | なし | 20fa6871cb40 | selfplay-results/p3-01r2-ver-ctrl | 未 |
+| p3-01r2-ver-treat | 2026-12-13 | P3-01R2 検証 処置（基本箱=コイン勝ちで後攻、ピッピexのコスト修正後）。訂正前の方針 choose-second の実行。参考（結論には p3-01r2b-ver-treat を使う） | 500000〜500999 | basicbox-v3 | dragapult-fire-v1 | choose-second@8638ea5a/baseline@25ca2f9b | on/on | 2000 | 718d5da | なし | 20fa6871cb40 | selfplay-results/p3-01r2-ver-treat | 未 |
+| p3-02r-ver-ctrl | 2026-12-13 | P3-02R 検証 対照（両側=旧既定 promote-front-scored、ピッピexのコスト修正後） | 501000〜501999 | basicbox-v3 | dragapult-fire-v1 | promote-front-scored@9bdce92f/promote-front-scored@9bdce92f | on/on | 4000 | 718d5da | なし | 20fa6871cb40 | selfplay-results/p3-02r-ver-ctrl | 未 |
+| p3-02r-ver-treat | 2026-12-13 | P3-02R 検証 処置（基本箱=保留出しの既定、ピッピexのコスト修正後） | 501000〜501999 | basicbox-v3 | dragapult-fire-v1 | baseline@25ca2f9b/promote-front-scored@9bdce92f | on/on | 4000 | 718d5da | なし | 20fa6871cb40 | selfplay-results/p3-02r-ver-treat | 未 |
