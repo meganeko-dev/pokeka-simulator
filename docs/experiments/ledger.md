@@ -582,6 +582,55 @@
    - どちらも区間が0を含む: 順序の効果はこの近似では見えないと読み、計画の仕組みが必要かどうかを別に判断する。
    - 処置Bが正で処置Aが負: 指針と逆の結果として記録し、入れない。
 
+**結果**（2026-12-14、Claude Code が要約から転記した数字。解釈と採用の扱いは muse とユーザー）
+
+| 実験 | 主の差（基本箱、処置 − 対照）と95%信頼区間 | どれかの判断が違った試合 | 事前の目安に照らすと |
+|---|---|---|---|
+| P3-06A 検証（ピッピ先行） | **+0.98ポイント［+0.07, +1.88］** | 1,944/4,000（48.6%） | 区間が0を含まず正 |
+| P3-06B 検証（タケルライコ先行） | **−0.62ポイント［−1.23, −0.02］** | 1,259/4,000（31.5%） | 区間が0を含まず負 |
+
+- 目安の1つ目「処置Aの区間が0を含まず正で、処置Bがそうでない」にあたる。
+- 勝率（基本箱）
+  - P3-06A: 39.3% → 40.2%。先攻／後攻は 40.4%／38.2% → 41.5%／39.0%。担当側別（you／cpu）は 39.8%／38.7% → 40.8%／39.7%。
+  - P3-06B: 38.6% → 38.0%。先攻／後攻は 40.9%／36.3% → 40.2%／35.7%。担当側別（you／cpu）は 38.9%／38.3% → 38.3%／37.7%。
+- 判断ごとの内訳（検証、基本箱）
+
+  | 項目 | P3-06A | P3-06B |
+  |---|---|---|
+  | 手貼りが違った試合 | 1,791 | 1,146 |
+  | 手貼りが違った回数 | 4,086 | 1,943 |
+  | 先読みの中で手貼りが違った回数 | 443 | 492 |
+  | 繰り上げが違った試合 | 540 | 394 |
+  | 入れ替え先が違った試合 | 15 | 0 |
+
+- ログが違った試合の内訳
+
+  | 内訳 | P3-06A | P3-06B |
+  |---|---|---|
+  | ログが違った試合 | 1,866 | 1,193 |
+  | 実際の繰り上げ | 540 | 394 |
+  | 実際の入れ替え | 14 | 0 |
+  | 実際の手貼り | 1,312 | 799 |
+  | 先読みの中だけ | 0 | 0 |
+  | どちらでもない | 0 | 0 |
+
+- 基本箱の最初の攻撃者（4,000試合中、対照 → 処置）
+
+  | 最初の攻撃者 | P3-06A | P3-06B |
+  |---|---|---|
+  | リーリエのピッピex | 293 → 583 | 270 → 265 |
+  | タケルライコex | 308 → 297 | 312 → 384 |
+  | その他 | 3,128 → 2,867 | 3,133 → 3,092 |
+  | 攻撃なし | 271 → 253 | 285 → 259 |
+
+  - 処置は優先したポケモンの最初の攻撃を増やしたが、どちらの処置でも最初の攻撃者の多くは「その他」（メガガルーラex、テツノイサハexなど）のまま。
+- 失敗・引き分けは、8件の実行すべてで0件。
+- 候補選び（各500組・2,000戦）は結論に使っていない。
+  - P3-06A: +0.85ポイント［−0.35, +2.05］
+  - P3-06B: −0.70ポイント［−1.48, +0.08］
+  - どちらも検証と同じ向き。
+- 要約ファイル: `docs/experiments/p3-06a-ver-summary.json`、`p3-06b-ver-summary.json`、`p3-06a-cand-summary.json`、`p3-06b-cand-summary.json`。
+
 | 実験ID | 日付 | 目的 | シード範囲 | デッキA | デッキB | 方針A/B | 先読みA/B | 試合数 | エンジンのコミット | 未コミットの変更 | カタログのハッシュ | 結果の置き場所 | 結論として採用 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | p3-01-cand-ctrl | 2026-12-13 | P3-01 候補選び 対照（基本箱=既定） | 60000〜60499 | basicbox-v3 | dragapult-fire-v1 | baseline@6debd782/baseline@6debd782 | on/on | 1000 | 574155d | なし | 20fa6871cb40 | selfplay-results/p3-01-cand-ctrl | 採用（既定維持の根拠。適用範囲はCPU実装どうしの基本箱対ドラパルト。2026-12-13 ユーザー決定、`docs/p3-01-review-2026-12-13.md`） |
@@ -617,3 +666,11 @@
 | p3-05-cand-treat | 2026-12-13 | P3-05 候補選び 処置（ドラパルト=攻撃開始の条件、G-D19の近似） | 62500〜62999 | basicbox-v3 | dragapult-fire-v1 | baseline@2615925d/attack-gate-drapa@789e0834 | on/on | 2000 | 2550914 | なし | 20fa6871cb40 | selfplay-results/p3-05-cand-treat | 不採用（攻撃開始の条件はこの形では閉じる。2026-12-14 ユーザー決定、`docs/p3-05-review-2026-12-13.md`） |
 | p3-05-ver-ctrl | 2026-12-13 | P3-05 検証 対照（両側=既定） | 505000〜505999 | basicbox-v3 | dragapult-fire-v1 | baseline@2615925d/baseline@2615925d | on/on | 4000 | 2550914 | なし | 20fa6871cb40 | selfplay-results/p3-05-ver-ctrl | 不採用（攻撃開始の条件はこの形では閉じる。2026-12-14 ユーザー決定、`docs/p3-05-review-2026-12-13.md`） |
 | p3-05-ver-treat | 2026-12-13 | P3-05 検証 処置（ドラパルト=攻撃開始の条件、G-D19の近似） | 505000〜505999 | basicbox-v3 | dragapult-fire-v1 | baseline@2615925d/attack-gate-drapa@789e0834 | on/on | 4000 | 2550914 | なし | 20fa6871cb40 | selfplay-results/p3-05-ver-treat | 不採用（攻撃開始の条件はこの形では閉じる。2026-12-14 ユーザー決定、`docs/p3-05-review-2026-12-13.md`） |
+| p3-06a-cand-treat | 2026-12-13 | P3-06A 候補選び 処置（基本箱=ピッピ先行、近似） | 63000〜63499 | basicbox-v3 | dragapult-fire-v1 | priority-clefairy-box@366e7a71/baseline@a802d7b1 | on/on | 2000 | d04ebf1 | なし | 20fa6871cb40 | selfplay-results/p3-06a-cand-treat | 未 |
+| p3-06a-cand-ctrl | 2026-12-13 | P3-06A 候補選び 対照（両側=既定） | 63000〜63499 | basicbox-v3 | dragapult-fire-v1 | baseline@a802d7b1/baseline@a802d7b1 | on/on | 2000 | d04ebf1 | なし | 20fa6871cb40 | selfplay-results/p3-06a-cand-ctrl | 未 |
+| p3-06b-cand-treat | 2026-12-13 | P3-06B 候補選び 処置（基本箱=タケルライコ先行、近似） | 63500〜63999 | basicbox-v3 | dragapult-fire-v1 | priority-ragingbolt-box@8198b065/baseline@a802d7b1 | on/on | 2000 | d04ebf1 | なし | 20fa6871cb40 | selfplay-results/p3-06b-cand-treat | 未 |
+| p3-06b-cand-ctrl | 2026-12-13 | P3-06B 候補選び 対照（両側=既定） | 63500〜63999 | basicbox-v3 | dragapult-fire-v1 | baseline@a802d7b1/baseline@a802d7b1 | on/on | 2000 | d04ebf1 | なし | 20fa6871cb40 | selfplay-results/p3-06b-cand-ctrl | 未 |
+| p3-06a-ver-treat | 2026-12-13 | P3-06A 検証 処置（基本箱=ピッピ先行、近似） | 506000〜506999 | basicbox-v3 | dragapult-fire-v1 | priority-clefairy-box@366e7a71/baseline@a802d7b1 | on/on | 4000 | d04ebf1 | なし | 20fa6871cb40 | selfplay-results/p3-06a-ver-treat | 未 |
+| p3-06a-ver-ctrl | 2026-12-13 | P3-06A 検証 対照（両側=既定） | 506000〜506999 | basicbox-v3 | dragapult-fire-v1 | baseline@a802d7b1/baseline@a802d7b1 | on/on | 4000 | d04ebf1 | なし | 20fa6871cb40 | selfplay-results/p3-06a-ver-ctrl | 未 |
+| p3-06b-ver-ctrl | 2026-12-13 | P3-06B 検証 対照（両側=既定） | 507000〜507999 | basicbox-v3 | dragapult-fire-v1 | baseline@a802d7b1/baseline@a802d7b1 | on/on | 4000 | d04ebf1 | なし | 20fa6871cb40 | selfplay-results/p3-06b-ver-ctrl | 未 |
+| p3-06b-ver-treat | 2026-12-13 | P3-06B 検証 処置（基本箱=タケルライコ先行、近似） | 507000〜507999 | basicbox-v3 | dragapult-fire-v1 | priority-ragingbolt-box@8198b065/baseline@a802d7b1 | on/on | 4000 | d04ebf1 | なし | 20fa6871cb40 | selfplay-results/p3-06b-ver-treat | 未 |
