@@ -789,8 +789,7 @@
   | ほかの記録された判断 | 0 | 0 |
   | どちらでもない | 6 | 0 |
 
-  - P3-07A の「どちらでもない」6試合（0.15%）は、まだ調べていない。
-  - 考えられる原因: 「判断が変わった」は選んだカードの組で比べていて、同じ組の中の順序（ベンチに出す順など）だけが変わった場合を数えていない。これは確かめていない仮説である。
+  - P3-07A の「どちらでもない」6試合（0.15%）は、**同じ組の中の順序だけが変わった試合**だった（2026-12-14 に確かめた。下の「記録の定義への注記」）。
 - 例Bが起きうる試合（relB）は、両側とも0だった。差は例Aの項によるもの。
 - 失敗・引き分けは、8件の実行すべてで0件。
 - 候補選び（各500組、結論には使っていない）
@@ -798,6 +797,20 @@
   - P3-07B: −1.55ポイント［−3.07, −0.03］（ドラパルトの差）
   - P3-07B は検証と同じ向き。
 - 要約ファイル: `docs/experiments/p3-07a-ver-summary.json`、`p3-07b-ver-summary.json`、`p3-07a-cand-summary.json`、`p3-07b-cand-summary.json`（勝率はBasic Boxのもの）。
+- 結果（2026-12-14、museのレビュー `docs/p3-07-review-2026-12-14.md`）: P3-07Aは −0.55ポイント［−1.60, +0.50］、P3-07Bは −1.50ポイント［−2.50, −0.50］で、どちらの既定にも入れない。判断が変わった試合は約4割と、ゲートAの見込みより多かった。差はすべて例Aの項によるもので、進化元が場にいない最後の1枚を優先する形が合っていないと読む。例Bは2デッキでは起きなかった。G-L08はこの形では閉じ、記憶の仕組みは残す。（muse のレビューの下書きのまま）
+- 決定（2026-12-14）
+  - ユーザーが、どちらの既定にも入れず、G-L08をこの形では閉じると決めた。
+  - 記憶の仕組みは残す。残すのは、リスト、サイドの記憶、サイドを取ったときの更新、方針の項目 `prizeCheck`、記録項目 `prizeCheck`、方針 `prize-check-box`・`prize-check-drapa`。
+  - 既定は `prizeCheck.use: false` のままで、判断は変わらない。
+- **記録の定義への注記（`prizeCheck.changed`、2026-12-14）**
+  - `changed` は、選んだもの（サーチは選んだ枚数の範囲、ベンチは先頭）の**組**が変わった回数である。組が同じで、組の中の順序だけが変わった場合は数えない。
+  - そのため、ログの内訳で「どちらでもない」に入ることがある。
+  - P3-07A 検証の「どちらでもない」6試合（g001239、g001503、g002655、g002952、g003122、g003923）で確かめた。
+    - 方法: 処置の6シード（各4試合）を、順序だけの違いも数える一時的な記録を足して回し直した。
+    - ログは元の処置と24試合すべて一致した（一時的な記録は判断を変えない）。
+    - 6試合はどれも、項で2枚を選ぶ判断が1回あり、選んだ2枚の組は同じで、順序だけが入れ替わっていた（並びが「0,1」から「1,0」）。
+    - 同じシードのほかの18試合では、順序だけの違いは0回だった。
+    - 一時的な記録は元に戻した。記録の定義は変えていない。
 
 | 実験ID | 日付 | 目的 | シード範囲 | デッキA | デッキB | 方針A/B | 先読みA/B | 試合数 | エンジンのコミット | 未コミットの変更 | カタログのハッシュ | 結果の置き場所 | 結論として採用 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -842,11 +855,11 @@
 | p3-06a-ver-ctrl | 2026-12-13 | P3-06A 検証 対照（両側=既定） | 506000〜506999 | basicbox-v3 | dragapult-fire-v1 | baseline@a802d7b1/baseline@a802d7b1 | on/on | 4000 | d04ebf1 | なし | 20fa6871cb40 | selfplay-results/p3-06a-ver-ctrl | P3-06A 採用（ピッピ先行を全デッキ共通の既定へ。2026-12-14 ユーザー決定、`docs/p3-06-review-2026-12-14.md`） |
 | p3-06b-ver-ctrl | 2026-12-13 | P3-06B 検証 対照（両側=既定） | 507000〜507999 | basicbox-v3 | dragapult-fire-v1 | baseline@a802d7b1/baseline@a802d7b1 | on/on | 4000 | d04ebf1 | なし | 20fa6871cb40 | selfplay-results/p3-06b-ver-ctrl | P3-06B 不採用（2026-12-14、`docs/p3-06-review-2026-12-14.md`） |
 | p3-06b-ver-treat | 2026-12-13 | P3-06B 検証 処置（基本箱=タケルライコ先行、近似） | 507000〜507999 | basicbox-v3 | dragapult-fire-v1 | priority-ragingbolt-box@8198b065/baseline@a802d7b1 | on/on | 4000 | d04ebf1 | なし | 20fa6871cb40 | selfplay-results/p3-06b-ver-treat | P3-06B 不採用（2026-12-14、`docs/p3-06-review-2026-12-14.md`） |
-| p3-07a-cand-treat | 2026-12-13 | P3-07A 候補選び 処置（Basic Box=サイド落ち確認、近似） | 64000〜64499 | basicbox-v3 | dragapult-fire-v1 | prize-check-box@e02d492c/baseline@0e96fa6e | on/on | 2000 | e500eb3 | なし | 20fa6871cb40 | selfplay-results/p3-07a-cand-treat | 未 |
-| p3-07b-cand-ctrl | 2026-12-13 | P3-07B 候補選び 対照（両側=既定） | 64500〜64999 | basicbox-v3 | dragapult-fire-v1 | baseline@0e96fa6e/baseline@0e96fa6e | on/on | 2000 | e500eb3 | なし | 20fa6871cb40 | selfplay-results/p3-07b-cand-ctrl | 未 |
-| p3-07a-cand-ctrl | 2026-12-13 | P3-07A 候補選び 対照（両側=既定） | 64000〜64499 | basicbox-v3 | dragapult-fire-v1 | baseline@0e96fa6e/baseline@0e96fa6e | on/on | 2000 | e500eb3 | なし | 20fa6871cb40 | selfplay-results/p3-07a-cand-ctrl | 未 |
-| p3-07b-cand-treat | 2026-12-13 | P3-07B 候補選び 処置（ドラパルト=サイド落ち確認、近似） | 64500〜64999 | basicbox-v3 | dragapult-fire-v1 | baseline@0e96fa6e/prize-check-drapa@3d846bad | on/on | 2000 | e500eb3 | なし | 20fa6871cb40 | selfplay-results/p3-07b-cand-treat | 未 |
-| p3-07a-ver-treat | 2026-12-13 | P3-07A 検証 処置（Basic Box=サイド落ち確認、近似） | 508000〜508999 | basicbox-v3 | dragapult-fire-v1 | prize-check-box@e02d492c/baseline@0e96fa6e | on/on | 4000 | e500eb3 | なし | 20fa6871cb40 | selfplay-results/p3-07a-ver-treat | 未 |
-| p3-07b-ver-ctrl | 2026-12-13 | P3-07B 検証 対照（両側=既定） | 509000〜509999 | basicbox-v3 | dragapult-fire-v1 | baseline@0e96fa6e/baseline@0e96fa6e | on/on | 4000 | e500eb3 | なし | 20fa6871cb40 | selfplay-results/p3-07b-ver-ctrl | 未 |
-| p3-07a-ver-ctrl | 2026-12-13 | P3-07A 検証 対照（両側=既定） | 508000〜508999 | basicbox-v3 | dragapult-fire-v1 | baseline@0e96fa6e/baseline@0e96fa6e | on/on | 4000 | e500eb3 | なし | 20fa6871cb40 | selfplay-results/p3-07a-ver-ctrl | 未 |
-| p3-07b-ver-treat | 2026-12-13 | P3-07B 検証 処置（ドラパルト=サイド落ち確認、近似） | 509000〜509999 | basicbox-v3 | dragapult-fire-v1 | baseline@0e96fa6e/prize-check-drapa@3d846bad | on/on | 4000 | e500eb3 | なし | 20fa6871cb40 | selfplay-results/p3-07b-ver-treat | 未 |
+| p3-07a-cand-treat | 2026-12-13 | P3-07A 候補選び 処置（Basic Box=サイド落ち確認、近似） | 64000〜64499 | basicbox-v3 | dragapult-fire-v1 | prize-check-box@e02d492c/baseline@0e96fa6e | on/on | 2000 | e500eb3 | なし | 20fa6871cb40 | selfplay-results/p3-07a-cand-treat | 不採用（G-L08 はこの形では閉じる。記憶の仕組みは残す。2026-12-14 ユーザー決定、`docs/p3-07-review-2026-12-14.md`） |
+| p3-07b-cand-ctrl | 2026-12-13 | P3-07B 候補選び 対照（両側=既定） | 64500〜64999 | basicbox-v3 | dragapult-fire-v1 | baseline@0e96fa6e/baseline@0e96fa6e | on/on | 2000 | e500eb3 | なし | 20fa6871cb40 | selfplay-results/p3-07b-cand-ctrl | 不採用（G-L08 はこの形では閉じる。記憶の仕組みは残す。2026-12-14 ユーザー決定、`docs/p3-07-review-2026-12-14.md`） |
+| p3-07a-cand-ctrl | 2026-12-13 | P3-07A 候補選び 対照（両側=既定） | 64000〜64499 | basicbox-v3 | dragapult-fire-v1 | baseline@0e96fa6e/baseline@0e96fa6e | on/on | 2000 | e500eb3 | なし | 20fa6871cb40 | selfplay-results/p3-07a-cand-ctrl | 不採用（G-L08 はこの形では閉じる。記憶の仕組みは残す。2026-12-14 ユーザー決定、`docs/p3-07-review-2026-12-14.md`） |
+| p3-07b-cand-treat | 2026-12-13 | P3-07B 候補選び 処置（ドラパルト=サイド落ち確認、近似） | 64500〜64999 | basicbox-v3 | dragapult-fire-v1 | baseline@0e96fa6e/prize-check-drapa@3d846bad | on/on | 2000 | e500eb3 | なし | 20fa6871cb40 | selfplay-results/p3-07b-cand-treat | 不採用（G-L08 はこの形では閉じる。記憶の仕組みは残す。2026-12-14 ユーザー決定、`docs/p3-07-review-2026-12-14.md`） |
+| p3-07a-ver-treat | 2026-12-13 | P3-07A 検証 処置（Basic Box=サイド落ち確認、近似） | 508000〜508999 | basicbox-v3 | dragapult-fire-v1 | prize-check-box@e02d492c/baseline@0e96fa6e | on/on | 4000 | e500eb3 | なし | 20fa6871cb40 | selfplay-results/p3-07a-ver-treat | 不採用（G-L08 はこの形では閉じる。記憶の仕組みは残す。2026-12-14 ユーザー決定、`docs/p3-07-review-2026-12-14.md`） |
+| p3-07b-ver-ctrl | 2026-12-13 | P3-07B 検証 対照（両側=既定） | 509000〜509999 | basicbox-v3 | dragapult-fire-v1 | baseline@0e96fa6e/baseline@0e96fa6e | on/on | 4000 | e500eb3 | なし | 20fa6871cb40 | selfplay-results/p3-07b-ver-ctrl | 不採用（G-L08 はこの形では閉じる。記憶の仕組みは残す。2026-12-14 ユーザー決定、`docs/p3-07-review-2026-12-14.md`） |
+| p3-07a-ver-ctrl | 2026-12-13 | P3-07A 検証 対照（両側=既定） | 508000〜508999 | basicbox-v3 | dragapult-fire-v1 | baseline@0e96fa6e/baseline@0e96fa6e | on/on | 4000 | e500eb3 | なし | 20fa6871cb40 | selfplay-results/p3-07a-ver-ctrl | 不採用（G-L08 はこの形では閉じる。記憶の仕組みは残す。2026-12-14 ユーザー決定、`docs/p3-07-review-2026-12-14.md`） |
+| p3-07b-ver-treat | 2026-12-13 | P3-07B 検証 処置（ドラパルト=サイド落ち確認、近似） | 509000〜509999 | basicbox-v3 | dragapult-fire-v1 | baseline@0e96fa6e/prize-check-drapa@3d846bad | on/on | 4000 | e500eb3 | なし | 20fa6871cb40 | selfplay-results/p3-07b-ver-treat | 不採用（G-L08 はこの形では閉じる。記憶の仕組みは残す。2026-12-14 ユーザー決定、`docs/p3-07-review-2026-12-14.md`） |
