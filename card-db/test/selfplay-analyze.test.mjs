@@ -1,0 +1,74 @@
+// 実験の要約（tools/selfplay/analyze.mjs）。muse が読む docs/experiments/*-summary.json の元になる集計。
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { breakdown, logIdentity, comparability, analyzePair } from "../../tools/selfplay/analyze.mjs";
+
+// 1組2試合（担当側の入れ替え）。coin: コインに勝ったデッキ、first: デッキAが先攻か
+const g = (pair, side, coin, first, winner, norm, status = "ok") => ({
+  gameId: `p${pair}-${side}`, pairId: `p${pair}`, seed: 11 + pair, deckAside: side, variant: side,
+  coinWinnerDeck: coin, deckAfirst: first, firstChosenBy: "policy:" + side, status, winnerDeck: status === "ok" ? winner : null,
+  turns: 10, logHashNorm: norm, failure: status === "ok" ? null : { reason: "timeLimit" },
+});
+
+test("内訳: 失敗・引き分けを分けて数え、コインの勝者別・先攻後攻別・担当側別にデッキAの勝率を出す", () => {
+  const games = [
+    g(1, "you", "A", true, "A", "h1"), g(1, "cpu", "B", false, "B", "h2"),
+    g(2, "you", "A", true, "B", "h3"), g(2, "cpu", "B", false, null, "h4"),
+    g(3, "you", "A", true, null, null, "failed"),
+  ];
+  const b = breakdown(games);
+  assert.equal(b.games, 5);
+  assert.equal(b.failures, 1);
+  assert.deepEqual(b.failureReasons, { timeLimit: 1 });
+  assert.equal(b.draws, 1);
+  assert.equal(b.deckA.deckAWins, 1);
+  assert.equal(b.deckA.decided, 3, "失敗と引き分けは分母から外れる");
+  assert.deepEqual([b.byCoinWinner.A.deckAWins, b.byCoinWinner.A.decided], [1, 2]);
+  assert.deepEqual([b.byCoinWinner.B.deckAWins, b.byCoinWinner.B.decided], [0, 1]);
+  assert.equal(b.byFirst.deckAFirst.decided, 2);
+  assert.equal(b.bySide.deckAcpu.decided, 1);
+});
+
+test("ログの一致: 処置と対照で logHashNorm が同じ試合を、コインの勝者別に数える", () => {
+  const ctrl = [g(1, "you", "A", true, "A", "x1"), g(1, "cpu", "B", false, "B", "y1")];
+  const treat = [g(1, "you", "A", false, "B", "x2"), g(1, "cpu", "B", false, "B", "y1")];
+  const li = logIdentity(treat, ctrl);
+  assert.deepEqual(li.all, { identical: 1, games: 2 });
+  assert.deepEqual(li.byCoinWinner.A, { identical: 0, games: 1 });
+  assert.deepEqual(li.byCoinWinner.B, { identical: 1, games: 1 });
+});
+
+test("比べてよいか: 方針と先読み以外（シード・デッキ・エンジン・カタログなど）が違えば問題として出す", () => {
+  const m = { seedStart: 1, seedEnd: 2, pairs: 2, games: null, decks: { A: { id: "a" }, B: { id: "b" } }, swap: "side", first: null, engineSourceHash: "e", catalogHash: "c", limits: {}, seedMapping: "mix32-v1" };
+  assert.deepEqual(comparability(m, { ...m }), []);
+  assert.deepEqual(comparability(m, { ...m, engineSourceHash: "f", seedStart: 3 }), ["シード範囲", "エンジンのソース"]);
+});
+
+test("処置と対照の要約: 組単位の差（処置 − 対照）と条件、ログの一致がそろう", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "analyze-"));
+  const meta = (pol) => ({
+    experimentId: "e-" + pol, cliVersion: "1.3.0", engineCommit: "abcdef0123", worktreeDirty: false, engineSourceHash: "d33bae2a00", catalogHash: "20fa6871cb40aa",
+    decks: { A: { id: "basicbox-v3" }, B: { id: "dragapult-fire-v1" } },
+    policies: { A: { id: pol, resolvedHash: pol === "baseline" ? "6debd782ff" : "439a6e06ff", rulesApplied: [] }, B: { id: "baseline", resolvedHash: "6debd782ff", rulesApplied: [] } },
+    lookahead: { A: true, B: true, configHash: "8fafffd7aa" }, swap: "side", first: null, seedStart: 12, seedEnd: 13, pairs: 2, games: null, limits: {}, seedMapping: "mix32-v1",
+  });
+  const write = (name, pol, rows) => {
+    const d = path.join(tmp, name); fs.mkdirSync(d);
+    fs.writeFileSync(path.join(d, "meta.json"), JSON.stringify(meta(pol)));
+    fs.writeFileSync(path.join(d, "games.jsonl"), rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
+    return d;
+  };
+  // 対照: 組1は A が1勝1敗、組2は A が2勝。処置: 組1は A が0勝2敗、組2は A が2勝 → 差の平均は (−0.5 + 0) / 2 = −0.25
+  const c = write("c", "baseline", [g(1, "you", "A", true, "A", "a"), g(1, "cpu", "B", false, "B", "b"), g(2, "you", "A", true, "A", "c"), g(2, "cpu", "B", false, "A", "d")]);
+  const t = write("t", "choose-second", [g(1, "you", "A", false, "B", "a2"), g(1, "cpu", "B", false, "B", "b"), g(2, "you", "A", false, "A", "c2"), g(2, "cpu", "B", false, "A", "d")]);
+  const res = analyzePair(t, c, "test");
+  assert.equal(res.comparable, true);
+  assert.equal(res.pairedDiff.pairs, 2);
+  assert.equal(res.pairedDiff.mean, -0.25);
+  assert.equal(res.conditions.treatment.policies.A, "choose-second@439a6e06");
+  assert.deepEqual(res.logIdentity.byCoinWinner.B, { identical: 2, games: 2 });
+  assert.ok(!JSON.stringify(res).includes(tmp), "出力に手元のパスを含めない");
+});

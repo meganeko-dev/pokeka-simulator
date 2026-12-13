@@ -25,6 +25,27 @@ node tools/selfplay/run.mjs --compare selfplay-results/x/games.jsonl selfplay-re
 node tools/selfplay/run.mjs --compare-logs before/games.jsonl after/games.jsonl
 ```
 
+## 実験の要約（muse が読むためのファイル）
+
+`selfplay-results/` は git に入れないので、解釈に要る数字だけを `analyze.mjs` で JSON にし、`docs/experiments/` に置いてコミットする。ログの本文や手元のパスは含めない。
+
+```bash
+# 処置と対照（同じシード・同じデッキで方針だけが違う2本）を比べる
+node tools/selfplay/analyze.mjs --treat selfplay-results/p3-01-ver-treat --ctrl selfplay-results/p3-01-ver-ctrl \
+  --label "P3-01 検証" --out docs/experiments/p3-01-ver-summary.json
+
+# 1本の実行の内訳だけ
+node tools/selfplay/analyze.mjs --run selfplay-results/exp-001 --out docs/experiments/exp-001-summary.json
+```
+
+| 項目 | 内容 |
+|---|---|
+| `conditions` | 実験ID、エンジンのコミットとソースのハッシュ、カタログのハッシュ、デッキ、方針（`ID@resolvedHash`）、先読み、入れ替え方式、シード範囲 |
+| `comparable` / `comparabilityProblems` | 処置と対照で、方針と先読み以外の条件が同じか |
+| `pairedDiff` | 組を単位にしたデッキA の勝率の差（処置 − 対照）、95%信頼区間、0を含まないか |
+| `logIdentity` | 処置と対照で `logHashNorm` が一致した試合の数（全体、コインの勝者別）。処置が効かないはずの試合が一致しているかの確認に使う |
+| `treatment` / `control` | 試合数、失敗（理由別）、引き分け、平均ターン数、デッキA の勝率（Wilson の95%区間つき）をコインの勝者別・先攻後攻別・担当側別に |
+
 ## 引数
 
 | 引数 | 意味 |
