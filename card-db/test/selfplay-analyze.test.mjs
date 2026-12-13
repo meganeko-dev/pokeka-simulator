@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { breakdown, logIdentity, comparability, analyzePair } from "../../tools/selfplay/analyze.mjs";
+import { breakdown, logIdentity, comparability, analyzePair, promotionStats } from "../../tools/selfplay/analyze.mjs";
 
 // 1組2試合（担当側の入れ替え）。coin: コインに勝ったデッキ、first: デッキAが先攻か
 const g = (pair, side, coin, first, winner, norm, status = "ok") => ({
@@ -71,4 +71,19 @@ test("処置と対照の要約: 組単位の差（処置 − 対照）と条件�
   assert.equal(res.conditions.treatment.policies.A, "choose-second@439a6e06");
   assert.deepEqual(res.logIdentity.byCoinWinner.B, { identical: 2, games: 2 });
   assert.ok(!JSON.stringify(res).includes(tmp), "出力に手元のパスを含めない");
+});
+
+test("繰り上げの集計: デッキ・経路ごとの回数と、既定と違う選択をした回数・試合を数える", () => {
+  const rows = [
+    { promotions: { A: { attackKO: { n: 3, multi: 2, diffFromBaseline: 1 } }, B: { attackKO: { n: 2, multi: 2, diffFromBaseline: 0 } } } },
+    { promotions: { A: { attackKO: { n: 1, multi: 1, diffFromBaseline: 0 }, catalogKO: { n: 1, multi: 1, diffFromBaseline: 1 } }, B: {} } },
+    { promotions: { A: {}, B: {} } },
+    { status: "ok" }, // CLI 1.3.0 以前の記録（promotions なし）は数えない
+  ];
+  const p = promotionStats(rows);
+  assert.equal(p.gamesWithRecord, 3);
+  assert.deepEqual(p.A.attackKO, { promotions: 4, multi: 3, diffFromBaseline: 1, gamesWithDiff: 1 });
+  assert.deepEqual(p.A.catalogKO, { promotions: 1, multi: 1, diffFromBaseline: 1, gamesWithDiff: 1 });
+  assert.deepEqual(p.effectiveGames, { A: 2, B: 0 });
+  assert.equal(promotionStats([{ status: "ok" }]), null);
 });

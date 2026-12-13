@@ -14,7 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { wilson, pairedDiff } from "./stats.mjs";
 
-export const ANALYZE_VERSION = "1.0.0";
+export const ANALYZE_VERSION = "1.1.0"; // 1.1.0: きぜつ後の繰り上げの集計（CLI 1.4.0 の promotions）
 
 export function readRun(dir) {
   const meta = JSON.parse(fs.readFileSync(path.join(dir, "meta.json"), "utf8"));
@@ -28,6 +28,30 @@ function winRate(rows) {
   const w = ok.filter((r) => r.winnerDeck === "A").length;
   const ci = wilson(w, ok.length);
   return { deckAWins: w, decided: ok.length, rate: ci ? round(ci.p) : null, wilson95: ci ? [round(ci.lo), round(ci.hi)] : null };
+}
+
+/**
+ * きぜつ後の繰り上げの集計（CLI 1.4.0 以降の記録だけ。無ければ null）。デッキ・経路ごとに、
+ * 繰り上げの回数、ベンチに2匹以上いた回数、既定の方針なら違うポケモンを選んでいた回数、
+ * それが1回以上あった試合の数。effectiveGames はデッキごとに、どれかの経路で既定と違う選択をした試合の数
+ */
+export function promotionStats(games) {
+  const withRec = games.filter((r) => r.promotions);
+  if (!withRec.length) return null;
+  const out = { gamesWithRecord: withRec.length, A: {}, B: {}, effectiveGames: { A: 0, B: 0 } };
+  for (const r of withRec) {
+    for (const deck of ["A", "B"]) {
+      let eff = false;
+      for (const [p, e] of Object.entries(r.promotions[deck] || {})) {
+        const a = out[deck][p] || (out[deck][p] = { promotions: 0, multi: 0, diffFromBaseline: 0, gamesWithDiff: 0 });
+        a.promotions += e.n; a.multi += e.multi; a.diffFromBaseline += e.diffFromBaseline;
+        if (e.diffFromBaseline) { a.gamesWithDiff++; eff = true; }
+      }
+      if (eff) out.effectiveGames[deck]++;
+    }
+  }
+  out.effectiveRate = { A: round(out.effectiveGames.A / withRec.length), B: round(out.effectiveGames.B / withRec.length) };
+  return out;
 }
 
 /** 1本の実行の内訳（失敗・引き分け、コインの勝者別、先攻・後攻別、担当側別） */
@@ -45,6 +69,7 @@ export function breakdown(games) {
     byFirst: { deckAFirst: by((r) => r.deckAfirst === true), deckASecond: by((r) => r.deckAfirst === false) },
     bySide: { deckAyou: by((r) => r.deckAside === "you"), deckAcpu: by((r) => r.deckAside === "cpu") },
     firstChosenBy: games.reduce((m, r) => { const k = r.firstChosenBy || "none"; m[k] = (m[k] || 0) + 1; return m; }, {}),
+    promotions: promotionStats(games),
   };
 }
 

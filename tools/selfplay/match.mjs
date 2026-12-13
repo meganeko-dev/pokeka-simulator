@@ -70,6 +70,23 @@ export const WRAPPERS = `
     var ot=__origApplyTrainer;
     __origApplyTrainer=function(name, who){ if(real()){ T.legacy[name]=(T.legacy[name]||0)+1; } return ot.apply(this, arguments); };
   }
+  /* きぜつ後の繰り上げ（CLI 1.4.0、P3-02）。経路（attackKO / catalogKO）ごとに、回数と、ベンチに
+     2匹以上いた回数、既定の方針（CPU_POLICY_BASELINE）なら違うポケモンを選んでいた回数を数える。
+     既定の方針の選択は、同じ引数で方針だけ外して呼び直して求める（盤面も乱数も変えない） */
+  T.promotions={you:{}, cpu:{}};
+  if(typeof window.cpuPromoteIndex==='function'){
+    var cpi=window.cpuPromoteIndex;
+    window.cpuPromoteIndex=function(pk, bench, path, scoreFn){
+      var r=cpi.apply(this, arguments);
+      if(real()&&bench&&bench.length&&T.promotions[pk]){
+        var saved=window.CPU_POLICIES, base=r;
+        try{ window.CPU_POLICIES=null; base=cpi(pk, bench, path, scoreFn); } finally { window.CPU_POLICIES=saved; }
+        var o=T.promotions[pk], e=o[path]||(o[path]={n:0, multi:0, diffFromBaseline:0});
+        e.n++; if(bench.length>1)e.multi++; if(base!==r)e.diffFromBaseline++;
+      }
+      return r;
+    };
+  }
   /* finalizeSetup が予約する先攻CPUの1ターン目は、CLIが自分で始める（第15.1節） */
   window.cpuFirstTurn=function(){};
 })();
@@ -260,6 +277,7 @@ export function playMatch(cfg) {
   out.moveTypes = T.moveTypes;
   out.timerCalls = ctrl.timerCalls;
   out.legacyTrainer = T.legacy;
+  out.promotions = T.promotions;
   out.ms = Date.now() - t0;
   const fullLog = Array.from(win.logLines || [], (l) => l.text); // 実行環境の配列ではなく、こちら側の配列にする
   out.logHash = sha256(fullLog.join("\n")); // 再生のときにログ全体の一致を確かめる
