@@ -571,6 +571,12 @@ export function validateCostSpec(cost, path = "cost") {
         if (!Number.isInteger(energy.count) || energy.count < 1) {
           addError(errors, `${path}.energy.count`, "cost-energy-count", "energy.count は正の整数でなければならない");
         }
+        // types はコスト1個ごとのタイプ列（無色も1要素）。count と長さが食い違うと
+        // ブリッジ（types をそのままコスト列にする）と食い違い、不足分が黙って消える。
+        if (Array.isArray(energy.types) && Number.isInteger(energy.count) && energy.count !== energy.types.length
+          && !(energy.types.length === 1 && energy.types[0] === "any")) {
+          addError(errors, `${path}.energy.count`, "cost-energy-count-types", "energy.count は energy.types の長さと一致しなければならない");
+        }
       }
       break;
     }

@@ -211,7 +211,7 @@
     "psychic"
    ],
    "evolvesFrom": null,
-   "retreatCost": 0,
+   "retreatCost": 1,
    "prizeValue": 2,
    "weakness": {
     "type": "metal",
@@ -230,12 +230,12 @@
     "resistance": "confirmed-none-official",
     "stage": "confirmed-official",
     "evolvesFrom": "confirmed-none-or-unconfirmed",
-    "retreatCost": "user-decision-d2",
+    "retreatCost": "confirmed-official",
     "prizeValue": "confirmed-app-behavior",
     "ability": "confirmed-official",
     "attackAdditionalEffects": "confirmed-official"
    },
-   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: 公式カードDB（SV9 033/100）で抵抗力なし・たね・特性「フェアリーゾーン」・ワザ「フルムーンロンド」のテキストを確認。",
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: 公式カードDB（SV9 033/100）で抵抗力なし・たね・特性「フェアリーゾーン」・ワザ「フルムーンロンド」のテキストを確認。 2026-12-13照合（にげるコスト）: 公式カードDB 47041（SV9）のにげるは無色1個、TCGdex SV9-033 も1。D2 の「未記録＝0」を是正し1にした。",
    "actions": [
     "lillies-clefairy-ex#a1",
     "lillies-clefairy-ex#a2"
@@ -251,7 +251,8 @@
       "resistance",
       "stage",
       "ability",
-      "attackText"
+      "attackText",
+      "retreatCost"
      ],
      "regulationMark": "I"
     }
@@ -337,7 +338,7 @@
     "water"
    ],
    "evolvesFrom": null,
-   "retreatCost": 0,
+   "retreatCost": 1,
    "prizeValue": 2,
    "weakness": {
     "type": "lightning",
@@ -357,13 +358,13 @@
     "resistance": "confirmed-none-tcgdex",
     "stage": "confirmed-tcgdex",
     "evolvesFrom": "confirmed-none-or-unconfirmed",
-    "retreatCost": "user-decision-d2",
+    "retreatCost": "confirmed-official",
     "prizeValue": "confirmed-app-behavior",
     "ability": "confirmed-none-tcgdex",
     "attackAdditionalEffects": "confirmed-tcgdex",
     "isTerastal": "confirmed-official"
    },
-   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV6-038（変幻の仮面）で抵抗力なし・たね・特性なしを確認。 2026-12-09是正: エンジン接続（段階A）の照合で、prizeValue=1 と isPokemonEx=false が ex ポケモンのルール（サイド2枚）と自己申告（fieldStatus.prizeValue=confirmed-app-behavior、アプリの名前由来の既定値は2）にも反する記録ミスと判明したため、prizeValue=2／isPokemonEx=true に是正した。 2026-12-11是正: ワザ「すすりなく」（無色×1／20、次番にげられない）が行動として欠落していたため追加し、げきりゅうポンプのコストを公式（水＋無色＋無色）に是正した（TCGdex SV6-038、実機指摘）。 2026-12-12: 公式カードDB 45729（SV6 038/101） でテラスタルのルール（ベンチにいるかぎり、ワザのダメージを受けない）を確認し、isTerastal: true を記録した。",
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV6-038（変幻の仮面）で抵抗力なし・たね・特性なしを確認。 2026-12-09是正: エンジン接続（段階A）の照合で、prizeValue=1 と isPokemonEx=false が ex ポケモンのルール（サイド2枚）と自己申告（fieldStatus.prizeValue=confirmed-app-behavior、アプリの名前由来の既定値は2）にも反する記録ミスと判明したため、prizeValue=2／isPokemonEx=true に是正した。 2026-12-11是正: ワザ「すすりなく」（無色×1／20、次番にげられない）が行動として欠落していたため追加し、げきりゅうポンプのコストを公式（水＋無色＋無色）に是正した（TCGdex SV6-038、実機指摘）。 2026-12-12: 公式カードDB 45729（SV6 038/101） でテラスタルのルール（ベンチにいるかぎり、ワザのダメージを受けない）を確認し、isTerastal: true を記録した。 2026-12-13照合（にげるコスト）: 公式カードDB 45729（SV6 変幻の仮面）のにげるは無色1個、TCGdex SV6-038 も1。D2 の「未記録＝0」を是正し1にした。",
    "actions": [
     "ogerpon-wellspring-mask-ex#a2",
     "ogerpon-wellspring-mask-ex#a1"
@@ -382,6 +383,15 @@
       "attackText"
      ],
      "regulationMark": "H"
+    },
+    {
+     "source": "official-card-db",
+     "cardId": "45729",
+     "set": "SV6",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/45729/regu/all",
+     "fields": [
+      "retreatCost"
+     ]
     }
    ],
    "regulationMarks": [
@@ -423,12 +433,12 @@
     "resistance": "confirmed-tcgdex",
     "stage": "confirmed",
     "evolvesFrom": "confirmed",
-    "retreatCost": "user-decision-d2",
+    "retreatCost": "confirmed-tcgdex",
     "prizeValue": "confirmed-app-behavior",
     "ability": "confirmed-tcgdex",
     "attackAdditionalEffects": "confirmed-tcgdex"
    },
-   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08追補: TCGdex M6-062（ストームエメラルダ 062/076）で照合し、アプリ・seedの値が公式と全面的に食い違うことが確定したため公式値に修正した。HP260→280、抵抗力 闘-30 を追加、特性「エキサイトダイブ」を追加、ワザは「ツメできりさく110」「クローハント0」の2件を廃し「かぎづめハント（無色×2／150・山札から好きなカードを2枚まで手札に加える）」の1件に置き換えた。にげる0は公式と一致。",
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08追補: TCGdex M6-062（ストームエメラルダ 062/076）で照合し、アプリ・seedの値が公式と全面的に食い違うことが確定したため公式値に修正した。HP260→280、抵抗力 闘-30 を追加、特性「エキサイトダイブ」を追加、ワザは「ツメできりさく110」「クローハント0」の2件を廃し「かぎづめハント（無色×2／150・山札から好きなカードを2枚まで手札に加える）」の1件に置き換えた。にげる0は公式と一致。 2026-12-13照合（にげるコスト）: TCGdex M6-062 で0を確認。0のまま照合済み（TCGdex）にした。公式カードDBでは未照合。",
    "actions": [
     "talonflame-ex#a2",
     "talonflame-ex#a3"
@@ -750,12 +760,12 @@
     "resistance": "confirmed-none-official",
     "stage": "confirmed-official",
     "evolvesFrom": "confirmed-none-or-unconfirmed",
-    "retreatCost": "user-decision-d2",
+    "retreatCost": "confirmed-official",
     "prizeValue": "confirmed-app-behavior",
     "ability": "confirmed-none-official",
     "attackAdditionalEffects": "confirmed-official"
    },
-   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: 公式カードDB（スタートデッキGenerations SVM 046/175、HP200）で抵抗力なし・たね・特性なしを確認。TCGdexにはSVM収録版が無いため公式DBを出典とする。 2026-12-12是正: サンダーコネクトのコストは雷1個ではなく雷＋無色（SVM 046/175 公式画像で確認）。seedの雷1個は誤りだったため行動コストを修正した。画像もSV3a-019（リベンジショック／げきでんりゅう、HP210）ではなくSVM 046/175版に差し替えた（js/card-images.js）。",
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: 公式カードDB（スタートデッキGenerations SVM 046/175、HP200）で抵抗力なし・たね・特性なしを確認。TCGdexにはSVM収録版が無いため公式DBを出典とする。 2026-12-12是正: サンダーコネクトのコストは雷1個ではなく雷＋無色（SVM 046/175 公式画像で確認）。seedの雷1個は誤りだったため行動コストを修正した。画像もSV3a-019（リベンジショック／げきでんりゅう、HP210）ではなくSVM 046/175版に差し替えた（js/card-images.js）。 2026-12-13照合（にげるコスト）: 公式カードDB 46500（SVM 046/175、HP200）のにげる欄は空で0。0のまま照合済みにした。TCGdex の SV3a-019 版（HP210、にげる1）は別のカードで、この定義の出典ではない。",
    "actions": [
     "tapu-koko-ex#a1"
    ],
@@ -770,7 +780,8 @@
       "resistance",
       "stage",
       "ability",
-      "attackText"
+      "attackText",
+      "retreatCost"
      ]
     }
    ],
@@ -1126,12 +1137,12 @@
     "resistance": "confirmed-none-tcgdex",
     "stage": "confirmed-tcgdex",
     "evolvesFrom": "confirmed-none-tcgdex",
-    "retreatCost": "user-decision-d2",
+    "retreatCost": "confirmed-tcgdex",
     "prizeValue": "confirmed-app-behavior",
     "ability": "confirmed-none-tcgdex",
     "attackAdditionalEffects": "confirmed-tcgdex"
    },
-   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: 公式の「ノコッチ」（Dunsparce）はHP50〜70、「ノココッチ」（Dudunsparce）は1進化HP140であり、seedの「たね・HP120・ころがる30」に一致する収録版は無い。特定できないため各項目は未確認のまま。 2026-12-08 特定ラウンド2: イルカマン練習用デッキの進化ラインは公式には ノコッチ（SV5K-056）→ノココッチ（SV5K-057）。アプリ／seed の「ノココッチ HP120・ころがる」はどの公式版とも一致しない。にげる0は公式値とも一致する（D2の記録はそのまま）。",
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: 公式の「ノコッチ」（Dunsparce）はHP50〜70、「ノココッチ」（Dudunsparce）は1進化HP140であり、seedの「たね・HP120・ころがる30」に一致する収録版は無い。特定できないため各項目は未確認のまま。 2026-12-08 特定ラウンド2: イルカマン練習用デッキの進化ラインは公式には ノコッチ（SV5K-056）→ノココッチ（SV5K-057）。アプリ／seed の「ノココッチ HP120・ころがる」はどの公式版とも一致しない。にげる0は公式値とも一致する（D2の記録はそのまま）。 2026-12-13照合（にげるコスト）: TCGdex SV5K-056 で0を確認。0のまま照合済み（TCGdex）にした。公式カードDBでは未照合。",
    "actions": [
     "dunsparce#a1",
     "dunsparce#a2"
@@ -1253,12 +1264,12 @@
     "resistance": "confirmed-none-official",
     "stage": "confirmed-official",
     "evolvesFrom": "confirmed-none-or-unconfirmed",
-    "retreatCost": "user-decision-d2",
+    "retreatCost": "confirmed-official",
     "prizeValue": "confirmed-app-behavior",
     "ability": "confirmed-none-official",
     "attackAdditionalEffects": "confirmed-tcgdex"
    },
-   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: 公式カードDB（SV8a 001/187）で抵抗力なし・たね・特性なしを確認。公式のワザ名は「むずむずかふん」で、seedの「いたずら」とは一致しないため、ワザ追加効果は未確認のまま。",
+   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: 公式カードDB（SV8a 001/187）で抵抗力なし・たね・特性なしを確認。公式のワザ名は「むずむずかふん」で、seedの「いたずら」とは一致しないため、ワザ追加効果は未確認のまま。 2026-12-13照合（にげるコスト）: 公式カードDB 46849 のにげる欄は空で0、TCGdex SV8a-001 も0。0のまま照合済みにした。",
    "actions": [
     "budew#a1"
    ],
@@ -1272,7 +1283,8 @@
      "fields": [
       "resistance",
       "stage",
-      "ability"
+      "ability",
+      "retreatCost"
      ],
      "regulationMark": "H"
     },
@@ -4733,9 +4745,10 @@
     {
      "kind": "energy",
      "energy": {
-      "count": 1,
+      "count": 2,
       "types": [
-       "psychic"
+       "psychic",
+       "colorless"
       ]
      }
     }
@@ -4758,7 +4771,7 @@
    },
    "effectStatus": "draft",
    "additionalEffectStatus": "confirmed-official-formula",
-   "sourceNote": "ワザの追加効果はアプリ内未記録かつ未実装。公式照合は未完了のため、ダメージのみを記録し追加効果の有無は未確認とする。 公式テキストはダメージ変動（おたがいのベンチ数×20）。seedの damage には formula 未反映のため、テキスト確認済み・式の反映は残課題として記録する。 2026-12-08 式化: 未反映だったダメージ変動を damage.formula の addPerCount（おたがいのベンチ数 × 20）で表した。"
+   "sourceNote": "ワザの追加効果はアプリ内未記録かつ未実装。公式照合は未完了のため、ダメージのみを記録し追加効果の有無は未確認とする。 公式テキストはダメージ変動（おたがいのベンチ数×20）。seedの damage には formula 未反映のため、テキスト確認済み・式の反映は残課題として記録する。 2026-12-08 式化: 未反映だったダメージ変動を damage.formula の addPerCount（おたがいのベンチ数 × 20）で表した。 2026-12-13 コスト是正: 公式カードDB（SV9 033/100）・TCGdex SV9-033 でワザコストは超・無色（20＋）と確認。seed が超1個のみだった誤りを count 2 / types [psychic, colorless] に直した（超1個で使えてしまう実機バグの原因）。"
   },
   {
    "id": "ogerpon-teal-mask-ex#a1",

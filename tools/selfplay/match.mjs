@@ -3,6 +3,16 @@
 import { createEngine, runIn, sha256 } from "./engine-host.mjs";
 import { installSetupHelpers, runSetup, setNewGameSeed, tiebreakSeed } from "./setup.mjs";
 
+/**
+ * ログ一致の比較用の正規化（ゲートBレビュー 2026-12-13）。対戦開始時の release 固定の行にある
+ * snapshot_hash は、カタログ（スナップショット）を作り直すたびに変わり、判断や盤面とは関係がない。
+ * その値だけを伏せた行で比べる。ほかの行・ほかの値（catalog_hash など）は変えない。
+ */
+export const LOG_NORMALIZATION = "snapshot_hash-v1";
+export function normalizeLogForCompare(lines) {
+  return lines.map((t) => (/release を固定しました/.test(t) ? t.replace(/snapshot_hash=[0-9a-f]+…?/g, "snapshot_hash=*") : t));
+}
+
 export const DEFAULT_LIMITS = {
   turnLimit: 80,          // S.turn の上限
   actionLimit: 3000,      // 1試合の行動（実盤面への applyMove）の上限
@@ -59,6 +69,32 @@ export const WRAPPERS = `
   if(typeof __origApplyTrainer==='function'){
     var ot=__origApplyTrainer;
     __origApplyTrainer=function(name, who){ if(real()){ T.legacy[name]=(T.legacy[name]||0)+1; } return ot.apply(this, arguments); };
+  }
+  /* きぜつ後の繰り上げ（CLI 1.4.0、P3-02）。経路（attackKO / catalogKO）ごとに、回数と、ベンチに
+     2匹以上いた回数、既定の方針（CPU_POLICY_BASELINE）なら違うポケモンを選んでいた回数を数える。
+     既定の方針の選択は、同じ引数で方針だけ外して呼び直して求める（盤面も乱数も変えない） */
+  T.promotions={you:{}, cpu:{}};
+  /* 先読みの仮の盤面での繰り上げ（CLI 1.5.0）。先読みは相手の繰り上げも、その相手の方針で予想する。
+     処置の方針が相手の先読みを通じて相手の判断を変える経路を数える */
+  T.lookPromotions={you:{}, cpu:{}};
+  if(typeof window.cpuPromoteIndex==='function'){
+    var cpi=window.cpuPromoteIndex;
+    window.cpuPromoteIndex=function(pk, bench, path, scoreFn){
+      var r=cpi.apply(this, arguments);
+      if(!real()&&bench&&bench.length&&T.lookPromotions[pk]){
+        var sv=window.CPU_POLICIES, bl=r;
+        try{ window.CPU_POLICIES=null; bl=cpi(pk, bench, path, scoreFn); } finally { window.CPU_POLICIES=sv; }
+        var lo=T.lookPromotions[pk], le=lo[path]||(lo[path]={n:0, diffFromBaseline:0});
+        le.n++; if(bl!==r)le.diffFromBaseline++;
+      }
+      if(real()&&bench&&bench.length&&T.promotions[pk]){
+        var saved=window.CPU_POLICIES, base=r;
+        try{ window.CPU_POLICIES=null; base=cpi(pk, bench, path, scoreFn); } finally { window.CPU_POLICIES=saved; }
+        var o=T.promotions[pk], e=o[path]||(o[path]={n:0, multi:0, diffFromBaseline:0});
+        e.n++; if(bench.length>1)e.multi++; if(base!==r)e.diffFromBaseline++;
+      }
+      return r;
+    };
   }
   /* finalizeSetup が予約する先攻CPUの1ターン目は、CLIが自分で始める（第15.1節） */
   window.cpuFirstTurn=function(){};
@@ -250,9 +286,12 @@ export function playMatch(cfg) {
   out.moveTypes = T.moveTypes;
   out.timerCalls = ctrl.timerCalls;
   out.legacyTrainer = T.legacy;
+  out.promotions = T.promotions;
+  out.lookPromotions = T.lookPromotions;
   out.ms = Date.now() - t0;
   const fullLog = Array.from(win.logLines || [], (l) => l.text); // 実行環境の配列ではなく、こちら側の配列にする
   out.logHash = sha256(fullLog.join("\n")); // 再生のときにログ全体の一致を確かめる
+  out.logHashNorm = sha256(normalizeLogForCompare(fullLog).join("\n")); // --compare-logs で使う（snapshot_hash を伏せる）
   if (cfg.keepLog) out.log = fullLog;
   return out;
 }

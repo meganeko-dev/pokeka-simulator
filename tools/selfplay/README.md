@@ -18,9 +18,34 @@ node tools/selfplay/run.mjs --replay selfplay-results/exp-001/games.jsonl --game
 node tools/selfplay/run.mjs --compare selfplay-results/x/games.jsonl selfplay-results/y/games.jsonl
 
 # 変更前と変更後のエンジンで、同じ条件の試合ログが全部一致するかを確かめる（リファクタの確認）
-# エンジンのソースが違うことは許し、全試合の logHash の一致を求める。1件でも違えば終了コード1
+# エンジンのソースが違うことは許し、全試合のログの一致を求める。1件でも違えば終了コード1
+# 比べるのは、対戦開始時の release 固定の行の snapshot_hash を伏せたログ（logHashNorm）。
+# カタログを作り直すとこの行だけが変わるため（ゲートBレビュー）。伏せない logHash の一致数も参考に出る。
+# 片方が CLI 1.2.0 以前の記録（logHashNorm なし）なら、伏せない logHash で判定する
 node tools/selfplay/run.mjs --compare-logs before/games.jsonl after/games.jsonl
 ```
+
+## 実験の要約（muse が読むためのファイル）
+
+`selfplay-results/` は git に入れないので、解釈に要る数字だけを `analyze.mjs` で JSON にし、`docs/experiments/` に置いてコミットする。ログの本文や手元のパスは含めない。
+
+```bash
+# 処置と対照（同じシード・同じデッキで方針だけが違う2本）を比べる
+node tools/selfplay/analyze.mjs --treat selfplay-results/p3-01-ver-treat --ctrl selfplay-results/p3-01-ver-ctrl \
+  --label "P3-01 検証" --out docs/experiments/p3-01-ver-summary.json
+
+# 1本の実行の内訳だけ
+node tools/selfplay/analyze.mjs --run selfplay-results/exp-001 --out docs/experiments/exp-001-summary.json
+```
+
+| 項目 | 内容 |
+|---|---|
+| `conditions` | 実験ID、エンジンのコミットとソースのハッシュ、カタログのハッシュ、デッキ、方針（`ID@resolvedHash`）、先読み、入れ替え方式、シード範囲 |
+| `comparable` / `comparabilityProblems` | 処置と対照で、方針と先読み以外の条件が同じか |
+| `pairedDiff` | 組を単位にしたデッキA の勝率の差（処置 − 対照）、95%信頼区間、0を含まないか |
+| `logIdentity` | 処置と対照で `logHashNorm` が一致した試合の数（全体、コインの勝者別）。処置が効かないはずの試合が一致しているかの確認に使う |
+| `logDiffCauses` | ログが違った試合の内訳（処置側の記録で分ける）。実際の繰り上げで既定と違う選択があった試合 `realPromotion`、それは無いが先読みの中の繰り上げで違った試合 `lookaheadOnly`、どちらも無い試合 `other`。CLI 1.5.0 以降の記録だけ |
+| `treatment` / `control` | 試合数、失敗（理由別）、引き分け、平均ターン数、デッキA の勝率（Wilson の95%区間つき）をコインの勝者別・先攻後攻別・担当側別に。`promotions` はきぜつ後の繰り上げの集計（下記） |
 
 ## 引数
 
@@ -58,7 +83,7 @@ node tools/selfplay/run.mjs --compare-logs before/games.jsonl after/games.jsonl
 |---|---|
 | `meta.json` | 実行した引数（`argv`）、エンジンのコミット、未コミットの変更の有無、カタログとソースのハッシュ、デッキ・方針・先読み設定のハッシュ、停止条件 |
 | `policies/*.resolved.json` | 解決後の方針（A・B） |
-| `games.jsonl` | 1試合1行。勝者、終わり方、ログ全体のハッシュ（`logHash`。再生で照合する）、コインの勝者（`coinWinner`・`coinWinnerDeck`）と先攻（`firstPlayer`）と先攻の決め方（`firstChosenBy`: `forced`＝`--first`／`policy:you` など＝コインの勝者の方針）、区間（本戦／タイブレーク）ごとの準備とサイドを取った順、行動の回数など |
+| `games.jsonl` | 1試合1行。勝者、終わり方、ログ全体のハッシュ（`logHash`。再生で照合する）と、release 固定の行の `snapshot_hash` を伏せたログのハッシュ（`logHashNorm`。`--compare-logs` で使う）、コインの勝者（`coinWinner`・`coinWinnerDeck`）と先攻（`firstPlayer`）と先攻の決め方（`firstChosenBy`: `forced`＝`--first`／`policy:you` など＝コインの勝者の方針）、区間（本戦／タイブレーク）ごとの準備とサイドを取った順、行動の回数、きぜつ後の繰り上げの記録（`promotions`。デッキA・B と経路 `attackKO`／`catalogKO` ごとに、回数 `n`、ベンチに2匹以上いた回数 `multi`、既定の方針なら違うポケモンを選んでいた回数 `diffFromBaseline`。CLI 1.4.0）、先読みの仮の盤面での繰り上げ（`lookPromotions`。先読みは相手の繰り上げも相手の方針で予想するので、処置が相手の判断を変える経路になる。CLI 1.5.0）など |
 | `summary.json` | 完走率、失敗の理由、組を単位にした勝率と95%信頼区間、Wilson の区間（参考）、担当側別・先攻後攻別の勝率、古いトレーナー処理に入った回数、時間とメモリ |
 | `failures/<試合ID>.json` | 失敗した試合のログと盤面 |
 
