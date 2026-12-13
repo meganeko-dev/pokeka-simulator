@@ -178,6 +178,34 @@ test("攻撃の条件（attackGate）: 条件を満たさないときは攻撃�
   assert.ok(!m2 || m2.type !== "attack", JSON.stringify(m2));
 });
 
+test("P3-05 attack-gate-drapa: 後続が2匹以上・きぜつさせられる・残りサイド2枚以下のどれかのときだけ攻撃する", () => {
+  const AG = pol("attack-gate-drapa", "dragapult-fire-v1", "basicbox-v3").resolved;
+  assert.equal(AG.attackGate.id, "R-D19-1");
+  const b = board("you", { you: AG });
+  const y = b.S.you;
+  y.hand.splice(0); y.bench.splice(0); y.attachedTurn = true;
+  const a = b.win.mkPoke("ドラメシヤ", 1);
+  a.energies.push(b.win.makeAttachedEnergy(energy("基本超エネルギー")));
+  y.active = a;
+  b.S.cpu.active = b.win.mkPoke("メガガルーラex", 1);
+  const isAtk = () => { const m = choose(b, "you"); return !!m && m.type === "attack"; };
+  assert.equal(isAtk(), false, "攻撃できるのは1匹、きぜつさせられない、サイド6枚: 攻撃しない");
+  b.S.cpu.active.dmg = 295;
+  assert.equal(isAtk(), true, "相手の残り5ならきぜつさせられる");
+  b.S.cpu.active.dmg = 0;
+  const d2 = b.win.mkPoke("ドラメシヤ", 1);
+  d2.energies.push(b.win.makeAttachedEnergy(energy("基本超エネルギー")));
+  y.bench.push(d2);
+  assert.equal(isAtk(), true, "攻撃できるポケモンが2匹");
+  y.bench.splice(0);
+  y.prizes.splice(2);
+  assert.equal(isAtk(), true, "残りサイド2枚");
+  // 既定（attackGate なし）では、最初の盤面でも攻撃する
+  runIn(b.win, "window.CPU_POLICIES=null;");
+  y.prizes.push({ name: "x", kind: "pokemon" }, { name: "y", kind: "pokemon" }, { name: "z", kind: "pokemon" });
+  assert.equal(isAtk(), true);
+});
+
 test("G-L09（promote）: にげるコスト0のポケモンがベンチにいれば、以前の既定（先頭）ではなくそれを選ぶ", () => {
   const PRE = pol("promote-front-scored").resolved;
   const b0 = board(null, { cpu: PRE });

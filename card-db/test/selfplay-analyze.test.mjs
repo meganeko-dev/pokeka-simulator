@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { breakdown, logIdentity, comparability, analyzePair, promotionStats, logDiffCauses, switchStats } from "../../tools/selfplay/analyze.mjs";
+import { breakdown, logIdentity, comparability, analyzePair, promotionStats, logDiffCauses, switchStats, gateStats } from "../../tools/selfplay/analyze.mjs";
 
 // 1組2試合（担当側の入れ替え）。coin: コインに勝ったデッキ、first: デッキAが先攻か
 const g = (pair, side, coin, first, winner, norm, status = "ok") => ({
@@ -124,4 +124,26 @@ test("入れ替えの判断の集計（CLI 1.7.0）: 違う判断の回数・試
   ];
   const ctrl = [{ gameId: "g1", logHashNorm: "c1" }, { gameId: "g2", logHashNorm: "c2" }, { gameId: "g3", logHashNorm: "same" }];
   assert.deepEqual(logDiffCauses(treat, ctrl), { logDiffGames: 2, realPromotion: 0, lookaheadOnly: 1, other: 0, realSwitch: 1 });
+});
+
+test("攻撃開始の条件の集計（CLI 1.8.0）: 止まった回数・試合、最初の攻撃の番の平均。ログの違いの内訳に「攻撃が止まった」を足す", () => {
+  const games = [
+    { gameId: "g1", gate: { A: { closed: 0, stopped: 0 }, B: { closed: 3, stopped: 2, changed: 3 } }, firstAttack: { A: 2, B: 4 } },
+    { gameId: "g2", gate: { A: { closed: 0, stopped: 0 }, B: { closed: 1, stopped: 0 } }, firstAttack: { A: 3, B: null } },
+  ];
+  const g = gateStats(games);
+  assert.equal(g.B.closed, 4); assert.equal(g.B.stopped, 2); assert.equal(g.B.gamesStopped, 1); assert.equal(g.B.effectiveRate, 0.5);
+  assert.equal(g.B.changed, 3); assert.equal(g.B.gamesChanged, 1);
+  assert.equal(g.B.firstAttackTurnMean, 4); assert.equal(g.B.gamesWithoutAttack, 1);
+  assert.equal(g.A.firstAttackTurnMean, 2.5);
+  assert.equal(gateStats([{ gameId: "x" }]), null);
+  const none = { A: {}, B: {} };
+  const sw0 = { A: { n: 0, held: 0, diffFromBaseline: 0, heldRetreats: 0 }, B: { n: 0, held: 0, diffFromBaseline: 0, heldRetreats: 0 } };
+  const treat = [
+    { gameId: "g1", logHashNorm: "t1", promotions: none, lookPromotions: none, switches: sw0, lookSwitches: null, gate: { A: null, B: { closed: 1, stopped: 1 } } },
+    { gameId: "g2", logHashNorm: "t2", promotions: none, lookPromotions: none, switches: sw0, lookSwitches: null, gate: { A: null, B: { closed: 1, stopped: 0, changed: 1 } } },
+    { gameId: "g3", logHashNorm: "t3", promotions: none, lookPromotions: none, switches: sw0, lookSwitches: null, gate: { A: null, B: { closed: 1, stopped: 0, changed: 0 } } },
+  ];
+  const ctrl = [{ gameId: "g1", logHashNorm: "c1" }, { gameId: "g2", logHashNorm: "c2" }, { gameId: "g3", logHashNorm: "c3" }];
+  assert.deepEqual(logDiffCauses(treat, ctrl), { logDiffGames: 3, realPromotion: 0, lookaheadOnly: 0, other: 1, realSwitch: 0, realGate: 2 });
 });

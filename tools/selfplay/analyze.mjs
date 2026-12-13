@@ -14,7 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { wilson, pairedDiff } from "./stats.mjs";
 
-export const ANALYZE_VERSION = "1.4.0"; // 1.1.0: きぜつ後の繰り上げの集計（CLI 1.4.0 の promotions）。1.2.0: ログが違った試合の内訳（CLI 1.5.0 の lookPromotions）。1.3.0: 繰り上げの記録で比べた相手（CLI 1.6.0 の promoRef）を条件に出し、処置と対照で揃っているか確かめる。1.4.0: 入れ替えの判断の集計（CLI 1.7.0 の switches・lookSwitches）と、ログが違った試合の内訳に「実際の入れ替え」を足す
+export const ANALYZE_VERSION = "1.5.0"; // 1.1.0: きぜつ後の繰り上げの集計（CLI 1.4.0 の promotions）。1.2.0: ログが違った試合の内訳（CLI 1.5.0 の lookPromotions）。1.3.0: 繰り上げの記録で比べた相手（CLI 1.6.0 の promoRef）を条件に出し、処置と対照で揃っているか確かめる。1.4.0: 入れ替えの判断の集計（CLI 1.7.0 の switches・lookSwitches）と、ログが違った試合の内訳に「実際の入れ替え」を足す。1.5.0: 攻撃開始の条件の集計（CLI 1.8.0 の gate）と最初の攻撃の番（firstAttack）。内訳に「攻撃が止まった」を足す
 
 export function readRun(dir) {
   const meta = JSON.parse(fs.readFileSync(path.join(dir, "meta.json"), "utf8"));
@@ -78,6 +78,31 @@ export function switchStats(games) {
   return out;
 }
 
+/**
+ * 攻撃開始の条件の集計（CLI 1.8.0 の gate・firstAttack）。デッキごとに、条件が閉じていて攻撃が合法だった回数、
+ * そのうち比べる相手の方針なら攻撃していた回数（攻撃が止まった回数）と試合数、選んだ手が違った回数と試合数、最初の攻撃の番（自分の何番目の番か）の平均と、
+ * 攻撃しないまま終わった試合の数
+ */
+export function gateStats(games) {
+  const withRec = games.filter((r) => r.gate);
+  if (!withRec.length) return null;
+  const out = { gamesWithRecord: withRec.length };
+  for (const deck of ["A", "B"]) {
+    const a = { closed: 0, stopped: 0, gamesStopped: 0, changed: 0, gamesChanged: 0, firstAttackTurnMean: null, gamesWithoutAttack: 0 };
+    let sum = 0, n = 0;
+    for (const r of withRec) {
+      const g = r.gate[deck];
+      if (g) { a.closed += g.closed; a.stopped += g.stopped; if (g.stopped) a.gamesStopped++; a.changed += g.changed || 0; if (g.changed) a.gamesChanged++; }
+      const fa = r.firstAttack ? r.firstAttack[deck] : null;
+      if (fa == null) a.gamesWithoutAttack++; else { sum += fa; n++; }
+    }
+    a.firstAttackTurnMean = n ? round(sum / n, 3) : null;
+    a.effectiveRate = round(a.gamesStopped / withRec.length);
+    out[deck] = a;
+  }
+  return out;
+}
+
 /** 1本の実行の内訳（失敗・引き分け、コインの勝者別、先攻・後攻別、担当側別） */
 export function breakdown(games) {
   const by = (pred) => winRate(games.filter(pred));
@@ -95,6 +120,7 @@ export function breakdown(games) {
     firstChosenBy: games.reduce((m, r) => { const k = r.firstChosenBy || "none"; m[k] = (m[k] || 0) + 1; return m; }, {}),
     promotions: promotionStats(games),
     switches: switchStats(games),
+    gate: gateStats(games),
   };
 }
 
@@ -147,7 +173,9 @@ export function logIdentity(treat, ctrl) {
  * realPromotion: 実際の繰り上げで既定と違う選択があった試合。lookaheadOnly: それは無いが、先読みの中の繰り上げ
  * （どちらかのデッキの先読みが予想した繰り上げ）で既定と違う選択があった試合。other: どちらも無い試合。
  * realSwitch（CLI 1.7.0 の記録があるときだけ）: 繰り上げは同じで、実際の入れ替えの判断が違った試合。
- * lookaheadOnly には先読みの中の入れ替えの判断の違いも含める
+ * lookaheadOnly には先読みの中の入れ替えの判断の違いも含める。
+ * realGate（CLI 1.8.0 の記録があるときだけ）: 繰り上げ・入れ替えは同じで、攻撃開始の条件が閉じたことで選んだ手が変わった試合
+ * （攻撃が止まった、または攻撃が合法でなくなってほかの段の判断が変わった）
  */
 export function logDiffCauses(treat, ctrl) {
   const byId = new Map(ctrl.map((r) => [r.gameId, r]));
@@ -155,14 +183,18 @@ export function logDiffCauses(treat, ctrl) {
   const any = (o) => Object.values(o || {}).some((d) => Object.values(d || {}).some((e) => e.diffFromBaseline > 0));
   const anySw = (o) => Object.values(o || {}).some((e) => e && e.diffFromBaseline > 0);
   const hasSw = treat.some((r) => r.switches);
+  const hasGate = treat.some((r) => r.gate);
+  const anyStop = (o) => Object.values(o || {}).some((e) => e && (e.stopped > 0 || e.changed > 0));
   const out = { logDiffGames: 0, realPromotion: 0, lookaheadOnly: 0, other: 0 };
   if (hasSw) out.realSwitch = 0;
+  if (hasGate) out.realGate = 0;
   for (const r of treat) {
     const o = byId.get(r.gameId);
     if (!o || !r.logHashNorm || !o.logHashNorm || r.logHashNorm === o.logHashNorm) continue;
     out.logDiffGames++;
     if (any(r.promotions)) out.realPromotion++;
     else if (hasSw && anySw(r.switches)) out.realSwitch++;
+    else if (hasGate && anyStop(r.gate)) out.realGate++;
     else if (any(r.lookPromotions) || (hasSw && anySw(r.lookSwitches))) out.lookaheadOnly++;
     else out.other++;
   }

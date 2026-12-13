@@ -15,7 +15,7 @@ import { playMatch, DEFAULT_LIMITS, LOG_NORMALIZATION } from "./match.mjs";
 import { summarize, pairedDiff } from "./stats.mjs";
 import { SEED_MAPPING } from "./setup.mjs";
 
-export const CLI_VERSION = "1.7.0"; // 1.1.0: 実験のシードを混ぜてからエンジンに渡す（SEED_MAPPING）。1.2.0: CPU方針の指定（--policy-a/b）と --compare-logs。1.3.0: 比較用に snapshot_hash を伏せたログのハッシュ（logHashNorm）。1.4.0: きぜつ後の繰り上げの記録（promotions）。1.5.0: 先読みの中の繰り上げの記録（lookPromotions）。1.6.0: 繰り上げの記録で比べる相手の方針（--promo-ref）。1.7.0: 入れ替えの判断の記録（switches・lookSwitches。--promo-ref はこちらの比べる相手にもなる）
+export const CLI_VERSION = "1.8.0"; // 1.1.0: 実験のシードを混ぜてからエンジンに渡す（SEED_MAPPING）。1.2.0: CPU方針の指定（--policy-a/b）と --compare-logs。1.3.0: 比較用に snapshot_hash を伏せたログのハッシュ（logHashNorm）。1.4.0: きぜつ後の繰り上げの記録（promotions）。1.5.0: 先読みの中の繰り上げの記録（lookPromotions）。1.6.0: 繰り上げの記録で比べる相手の方針（--promo-ref）。1.7.0: 入れ替えの判断の記録（switches・lookSwitches。--promo-ref はこちらの比べる相手にもなる）。1.8.0: 攻撃開始の条件の記録（gate）と最初の攻撃の番（firstAttack）
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 
 function parseArgs(argv) {
@@ -239,6 +239,8 @@ async function runExperiment(args) {
       lookPromotions: out.lookPromotions ? { A: out.lookPromotions[aIsYou ? "you" : "cpu"] || {}, B: out.lookPromotions[aIsYou ? "cpu" : "you"] || {} } : null,
       switches: out.switches ? { A: out.switches[aIsYou ? "you" : "cpu"] || null, B: out.switches[aIsYou ? "cpu" : "you"] || null } : null,
       lookSwitches: out.lookSwitches ? { A: out.lookSwitches[aIsYou ? "you" : "cpu"] || null, B: out.lookSwitches[aIsYou ? "cpu" : "you"] || null } : null,
+      gate: out.gate ? { A: out.gate[aIsYou ? "you" : "cpu"] || null, B: out.gate[aIsYou ? "cpu" : "you"] || null } : null,
+      firstAttack: out.firstAttack ? { A: out.firstAttack[aIsYou ? "you" : "cpu"], B: out.firstAttack[aIsYou ? "cpu" : "you"] } : null,
     };
     rows.push(row);
     fs.appendFileSync(gamesFile, JSON.stringify(row) + "\n");

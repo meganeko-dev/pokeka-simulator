@@ -1,0 +1,27 @@
+{
+ "id": "attack-gate-drapa",
+ "extends": "baseline",
+ "description": "攻撃開始の条件（P3-05、ドラパルト側）: 攻撃できるポケモンが場に2匹以上、相手のバトル場をきぜつさせられる、自分の残りサイド2枚以下、のどれかを満たすときだけ攻撃する。G-D19・中心原則2（攻撃開始は妨害を受けた後の復帰まで含めて判断する）の近似。復帰札（手札の内容）ではなく後続の数で近似しており、指針そのものではない。計画 docs/p3-05-plan-draft-2026-12-13.md",
+ "scope": { "deck": "dragapult-fire-v1" },
+ "rules": [
+  {
+   "id": "R-D19-1",
+   "source": "G-D19",
+   "kind": "guard",
+   "level": "deck",
+   "target": "attackGate",
+   "value": {
+    "condition": {
+     "any": [
+      { "metric": "readyAttackers", "who": "self", "atLeast": 2 },
+      { "metric": "oppActiveKoReachable", "eq": true },
+      { "metric": "prizesLeft", "who": "self", "atMost": 2 }
+     ]
+    }
+   },
+   "condition": null,
+   "exceptions": [],
+   "note": "readyAttackers は、場（バトル場とベンチ）でワザのエネルギー不足が0のポケモンの数（いちばん払いやすいワザで数える）。oppActiveKoReachable は、今のバトル場のワザで相手のバトル場をきぜつさせられるか"
+  }
+ ]
+}

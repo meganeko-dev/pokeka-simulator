@@ -48,6 +48,8 @@ export const WRAPPERS = `
     }
     var r=am.apply(this, arguments);
     if(heldRet&&r&&r.ok&&T.switches[heldRet])T.switches[heldRet].heldRetreats++;
+    /* 最初の攻撃の番（CLI 1.8.0、P3-05）。攻撃した側の何番目の自分の番か（ownTurns） */
+    if(r&&r.ok&&mv&&mv.type==='attack'&&st&&st.matchId!=='lookahead'&&mv.player&&T.firstAttack&&T.firstAttack[mv.player]==null)T.firstAttack[mv.player]=(st[mv.player]&&st[mv.player].ownTurns)||0;
     if(st&&st.matchId==='lookahead'){ T.lookMoves++; return r; }
     if(r&&r.ok){ T.realMoves++; if(mv&&mv.type==='attack')T.attacks++; var who=(mv&&mv.player)||(S&&S.phase==='相手の番'?'cpu':'you'); var t=(mv&&mv.type)||'?'; var m=T.moveTypes[who]||(T.moveTypes[who]={}); m[t]=(m[t]||0)+1; if(window.__spOnMove)window.__spOnMove(); }
     return r;
@@ -125,6 +127,32 @@ export const WRAPPERS = `
         var sd=view&&view[pk], a=sd&&sd.active;
         if(a&&a.heldPromotion!=null&&(sd.ownTurns||0)<=a.heldPromotion+1)o.held++;
       }
+      return r;
+    };
+  }
+  /* 攻撃開始の条件（attackGate、CLI 1.8.0、P3-05）。実際の盤面の cpuChooseAction（いちばん外側）で、その側の方針に
+     attackGate があり、条件を満たさず、合法な攻撃があった回数 closed。そのうち、比べる相手の方針（既定、または
+     --promo-ref）なら攻撃を選んでいた回数 stopped（攻撃が止まった回数）と、選んだ手が違った回数 changed（攻撃が
+     合法でなくなると、段 switch などほかの段の判断も変わりうるため。stopped を含む）。比べる相手の選択は、方針だけ差し替えて
+     呼び直して求める（閉じていて攻撃が合法なときだけ呼び直す）。先読みの中のロールアウトは段の判断を直接呼ぶので、
+     この外側を通らない（制約は先読みより外側でだけ効く） */
+  T.firstAttack={you:null, cpu:null};
+  T.gate={you:{closed:0, stopped:0, changed:0}, cpu:{closed:0, stopped:0, changed:0}};
+  if(typeof window.cpuChooseAction==='function'&&typeof window.cpuPolicyCond==='function'){
+    var cca=window.cpuChooseAction;
+    window.cpuChooseAction=function(view, legal, pk, blocked){
+      var r=cca.apply(this, arguments);
+      if(!real()||!T.gate[pk])return r;
+      var pol=window.cpuPolicyFor?window.cpuPolicyFor(pk):null;
+      if(!pol||!pol.attackGate)return r;
+      if(window.cpuPolicyCond(view, pk, pol.attackGate.condition, legal))return r;
+      var atk=(legal||[]).some(function(m){ return m.type==='attack'&&m.legal&&!(blocked&&blocked[cpuMoveSig(m)]); });
+      if(!atk)return r;
+      T.gate[pk].closed++;
+      var sv=window.CPU_POLICIES, b=null;
+      try{ window.CPU_POLICIES=window.__spPromoRef||null; b=cca(view, legal, pk, blocked); } finally { window.CPU_POLICIES=sv; }
+      if(b&&b.type==='attack'&&!(r&&r.type==='attack'))T.gate[pk].stopped++;
+      if((r?cpuMoveSig(r):'')!==(b?cpuMoveSig(b):''))T.gate[pk].changed++;
       return r;
     };
   }
@@ -327,6 +355,8 @@ export function playMatch(cfg) {
   out.lookPromotions = T.lookPromotions;
   out.switches = T.switches;
   out.lookSwitches = T.lookSwitches;
+  out.gate = T.gate;
+  out.firstAttack = T.firstAttack;
   out.ms = Date.now() - t0;
   const fullLog = Array.from(win.logLines || [], (l) => l.text); // 実行環境の配列ではなく、こちら側の配列にする
   out.logHash = sha256(fullLog.join("\n")); // 再生のときにログ全体の一致を確かめる
