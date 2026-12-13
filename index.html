@@ -3442,8 +3442,10 @@ function applyTrainer(name,whoKey){
 }
 function energySufficient(p,atk){
  var pool=p.energies.map(attachedEnergyType);
- for(var i=0;i<atk.cost.length;i++){
-   var need=atk.cost[i]; var ix=-1;
+ /* 無色コストが先にタイプ指定分を食わないよう、タイプ指定を先に支払う */
+ var costs=(atk.cost||[]).slice().sort(function(x,y){return (x==='colorless'?1:0)-(y==='colorless'?1:0)});
+ for(var i=0;i<costs.length;i++){
+   var need=costs[i]; var ix=-1;
    if(need==='colorless'){ ix=pool.length?0:-1; }
    else { ix=pool.indexOf(need); if(ix<0) return false; }
    if(ix<0)return false; pool.splice(ix,1);
@@ -3567,7 +3569,7 @@ function cpuDeficit(p){
  var d=pk(p.name), best=null;
  (d.attacks||[]).forEach(function(a){
    var pool=p.energies.map(attachedEnergyType), missing=[];
-   (a.cost||[]).forEach(function(need){
+   (a.cost||[]).slice().sort(function(x,y){return (x==='colorless'?1:0)-(y==='colorless'?1:0)}).forEach(function(need){
      var ix=need==='colorless'?(pool.length?0:-1):pool.indexOf(need);
      if(ix<0)missing.push(need); else pool.splice(ix,1);
    });

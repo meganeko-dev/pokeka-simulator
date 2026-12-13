@@ -4745,9 +4745,10 @@
     {
      "kind": "energy",
      "energy": {
-      "count": 1,
+      "count": 2,
       "types": [
-       "psychic"
+       "psychic",
+       "colorless"
       ]
      }
     }
@@ -4770,7 +4771,7 @@
    },
    "effectStatus": "draft",
    "additionalEffectStatus": "confirmed-official-formula",
-   "sourceNote": "ワザの追加効果はアプリ内未記録かつ未実装。公式照合は未完了のため、ダメージのみを記録し追加効果の有無は未確認とする。 公式テキストはダメージ変動（おたがいのベンチ数×20）。seedの damage には formula 未反映のため、テキスト確認済み・式の反映は残課題として記録する。 2026-12-08 式化: 未反映だったダメージ変動を damage.formula の addPerCount（おたがいのベンチ数 × 20）で表した。"
+   "sourceNote": "ワザの追加効果はアプリ内未記録かつ未実装。公式照合は未完了のため、ダメージのみを記録し追加効果の有無は未確認とする。 公式テキストはダメージ変動（おたがいのベンチ数×20）。seedの damage には formula 未反映のため、テキスト確認済み・式の反映は残課題として記録する。 2026-12-08 式化: 未反映だったダメージ変動を damage.formula の addPerCount（おたがいのベンチ数 × 20）で表した。 2026-12-13 コスト是正: 公式カードDB（SV9 033/100）・TCGdex SV9-033 でワザコストは超・無色（20＋）と確認。seed が超1個のみだった誤りを count 2 / types [psychic, colorless] に直した（超1個で使えてしまう実機バグの原因）。"
   },
   {
    "id": "ogerpon-teal-mask-ex#a1",
