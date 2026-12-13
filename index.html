@@ -1192,6 +1192,21 @@
     /* ベンチのHP文字を小さく */
     #screenBattle .bench .poke.benchc .pokestate{font-size:7px;letter-spacing:-.02em}
   }
+
+  /* ---------- v32: 選択中の橙枠を廃止（2026-12-13、ユーザー決定） ----------
+     橙枠は「タップして選択中（コマンドシートの対象）」の表示だったが、
+     特性使用済みの表示に見えるため、盤面・手札とも表示だけを外す。
+     選択状態そのもの（boardSel / selHand）とコマンドシートの動作は不変。
+     緑枠（特性が使える）・青枠（付着先）は維持する。選択中と重なった
+     場合に緑枠が消えないよう、橙枠の無効化の後で緑枠を再主張する。
+     選択ダイアログ内の橙枠（.selcard.sel、選んだ候補の表示）は対象外。 */
+  #screenBattle .poke.boardsel,#screenBattle .poke.selected{outline:none}
+  #screenBattle .poke.boardsel .cardface,#screenBattle .poke.selected .cardface{outline:none}
+  #screenBattle .hcard.selected{outline:none;box-shadow:none;border-color:transparent}
+  #screenBattle .hcard.selected .cardface{outline:none}
+  #screenBattle .poke.ability-ok{outline:3px solid #22c55e;outline-offset:0}
+  #screenBattle .hcard.ability-ok{outline:3px solid #22c55e;outline-offset:0}
+  #screenBattle .bench .poke.benchc.ability-ok{outline-offset:-4px}
 </style>
 </head>
 <body>
@@ -3309,9 +3324,9 @@ function pokeHTML(p,bench,sideKey,zone,idx){
    if(sideKey===placingKey()){cls+=' clickable'; attrs+=' data-unplace="1"';}
  }
  else if(sideKey==='you'){cls+=' clickable'; attrs+=' data-board="1"';
-   /* 橙枠（boardsel）は「タップして選択中（コマンドシートの対象）」の表示。
-      特性使用済みの表示ではない。シートを閉じても選択は残るため、
-      特性を使った直後も橙枠のままになる（v31確認） */
+   /* boardsel は「タップして選択中（コマンドシートの対象）」の状態。
+      特性使用済みの表示ではない。橙枠の表示は v32 で廃止した
+      （選択状態そのものとコマンドシートの動作は不変） */
    if(boardSel&&boardSel.zone===zone&&boardSel.idx===idx)cls+=' boardsel';
    /* 特性が今使えるポケモンは緑枠で示す（v23）。判定はエンジン（abilityMoveState）に委譲 */
    if(S&&S.setupComplete&&!S.over&&S.phase==='自分の番'){
