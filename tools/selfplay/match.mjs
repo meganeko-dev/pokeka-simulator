@@ -46,8 +46,12 @@ export const WRAPPERS = `
       var hs=st[mv.player], ha=hs.active;
       if(ha&&ha.heldPromotion!=null&&(hs.ownTurns||0)<=ha.heldPromotion+1)heldRet=mv.player;
     }
+    /* 最初の攻撃者（CLI 1.9.0）。攻撃したバトル場のポケモンの名前。攻撃の後はきぜつなどで変わりうるので、適用の前に見る */
+    var atkName=null;
+    if(mv&&mv.type==='attack'&&st&&st.matchId!=='lookahead'&&mv.player&&st[mv.player]&&st[mv.player].active)atkName=st[mv.player].active.name;
     var r=am.apply(this, arguments);
     if(heldRet&&r&&r.ok&&T.switches[heldRet])T.switches[heldRet].heldRetreats++;
+    if(atkName&&r&&r.ok&&T.firstAttacker&&T.firstAttacker[mv.player]==null)T.firstAttacker[mv.player]=atkName;
     /* 最初の攻撃の番（CLI 1.8.0、P3-05）。攻撃した側の何番目の自分の番か（ownTurns） */
     if(r&&r.ok&&mv&&mv.type==='attack'&&st&&st.matchId!=='lookahead'&&mv.player&&T.firstAttack&&T.firstAttack[mv.player]==null)T.firstAttack[mv.player]=(st[mv.player]&&st[mv.player].ownTurns)||0;
     if(st&&st.matchId==='lookahead'){ T.lookMoves++; return r; }
@@ -137,6 +141,7 @@ export const WRAPPERS = `
      呼び直して求める（閉じていて攻撃が合法なときだけ呼び直す）。先読みの中のロールアウトは段の判断を直接呼ぶので、
      この外側を通らない（制約は先読みより外側でだけ効く） */
   T.firstAttack={you:null, cpu:null};
+  T.firstAttacker={you:null, cpu:null};
   T.gate={you:{closed:0, stopped:0, changed:0}, cpu:{closed:0, stopped:0, changed:0}};
   if(typeof window.cpuChooseAction==='function'&&typeof window.cpuPolicyCond==='function'){
     var cca=window.cpuChooseAction;
@@ -153,6 +158,27 @@ export const WRAPPERS = `
       try{ window.CPU_POLICIES=window.__spPromoRef||null; b=cca(view, legal, pk, blocked); } finally { window.CPU_POLICIES=sv; }
       if(b&&b.type==='attack'&&!(r&&r.type==='attack'))T.gate[pk].stopped++;
       if((r?cpuMoveSig(r):'')!==(b?cpuMoveSig(b):''))T.gate[pk].changed++;
+      return r;
+    };
+  }
+  /* エネルギー手貼りの判断（CLI 1.9.0、攻撃者の順序）。段 attachEnergy の選んだ手（対象）が、比べる相手の方針
+     （既定、または --promo-ref）の点数なら違った回数。同じ段を、方針だけ差し替えた文脈で呼び直して求める。
+     先読みは、この段の判断を、ほかの対象のロールアウトの値が余裕幅を超えて上回るときだけ置き換える（その置き換えは数えない）。
+     先読みの中（ロールアウト）の呼び出しは lookAttaches に分ける */
+  T.attaches={you:{n:0, diffFromBaseline:0}, cpu:{n:0, diffFromBaseline:0}};
+  T.lookAttaches={you:{n:0, diffFromBaseline:0}, cpu:{n:0, diffFromBaseline:0}};
+  if(window.CPU_PHASES&&typeof window.CPU_PHASES.attachEnergy==='function'){
+    var cae=window.CPU_PHASES.attachEnergy;
+    window.CPU_PHASES.attachEnergy=function(c, role){
+      var r=cae.apply(this, arguments);
+      var pk=c&&c.playerKey; if(!pk||!T.attaches[pk])return r;
+      var ref=(window.__spPromoRef&&window.__spPromoRef[pk])||window.CPU_POLICY_BASELINE;
+      var c2={}; for(var k in c)c2[k]=c[k]; c2.pol=ref;
+      var sv=window.CPU_POLICIES, b=r;
+      try{ window.CPU_POLICIES=window.__spPromoRef||null; b=cae.call(this, c2, role); } finally { window.CPU_POLICIES=sv; }
+      var sig=function(m){ return m?(m.handIndex+':'+(m.target?m.target.zone+m.target.idx:'')):''; };
+      var o=real()?T.attaches[pk]:T.lookAttaches[pk];
+      o.n++; if(sig(r)!==sig(b))o.diffFromBaseline++;
       return r;
     };
   }
@@ -357,6 +383,9 @@ export function playMatch(cfg) {
   out.lookSwitches = T.lookSwitches;
   out.gate = T.gate;
   out.firstAttack = T.firstAttack;
+  out.firstAttacker = T.firstAttacker;
+  out.attaches = T.attaches;
+  out.lookAttaches = T.lookAttaches;
   out.ms = Date.now() - t0;
   const fullLog = Array.from(win.logLines || [], (l) => l.text); // 実行環境の配列ではなく、こちら側の配列にする
   out.logHash = sha256(fullLog.join("\n")); // 再生のときにログ全体の一致を確かめる

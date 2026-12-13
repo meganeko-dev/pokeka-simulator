@@ -1,0 +1,23 @@
+{
+ "id": "priority-ragingbolt-box",
+ "extends": "baseline",
+ "description": "攻撃者の順序の近似（P3-06 処置B（タケルライコ先行）、基本箱側）: タケルライコexを、エネルギー手貼りの対象・段 switch の入れ替え先・繰り上げ（保留がいないとき）で優先する。順番の計画そのものではない。設計 docs/cpu-attacker-priority-design-2026-12-13.md",
+ "scope": {
+  "deck": "basicbox-v3"
+ },
+ "rules": [
+  {
+   "id": "R-BB-AP-2",
+   "source": "G-BB 対ドラパルトの攻撃者の順序（1-1-2-2 の「1」）",
+   "kind": "param",
+   "level": "matchup",
+   "target": "attackerPriority",
+   "value": {
+    "タケルライコex": 1
+   },
+   "condition": null,
+   "exceptions": [],
+   "note": "加点の大きさは既定の attackerPriorityBonus（手貼り60、入れ替え先100、繰り上げ200）"
+  }
+ ]
+}

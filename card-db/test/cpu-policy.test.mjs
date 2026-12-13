@@ -206,6 +206,55 @@ test("P3-05 attack-gate-drapa: 後続が2匹以上・きぜつさせられる・
   assert.equal(isAtk(), true);
 });
 
+test("attackerPriority: 既定は空。優先したポケモンへ、手貼り・入れ替え先・繰り上げ（保留がいないとき）の点数に加点する", () => {
+  assert.deepEqual(BASE.attackerPriority, {});
+  assert.deepEqual(BASE.attackerPriorityBonus, { attach: 60, switch: 300, promote: 200 });
+  const PA = pol("priority-clefairy-box", "basicbox-v3", "dragapult-fire-v1").resolved;
+  const PB = pol("priority-ragingbolt-box", "basicbox-v3", "dragapult-fire-v1").resolved;
+  assert.deepEqual(PA.attackerPriority, { "リーリエのピッピex": 1 });
+  assert.deepEqual(PB.attackerPriority, { "タケルライコex": 1 });
+  // 繰り上げ（先頭の経路・点数の経路）: 保留（にげるコスト0）がいないベンチ
+  const b = board(null);
+  runIn(b.win, "S.cpu.bench=[mkPoke('ニャースex',1),mkPoke('タケルライコex',1),mkPoke('リーリエのピッピex',1)];");
+  assert.equal(runIn(b.win, "S.cpu.bench.some(function(p){return catalogRetreatCost(S,'cpu',p)===0})"), false, "前提: 保留がいない");
+  const promo = (path) => runIn(b.win, `cpuPromoteIndex('cpu', S.cpu.bench, '${path}', function(bp){return bp.hp-bp.dmg})`);
+  assert.equal(promo("attackKO"), 0, "既定: 先頭");
+  assert.equal(promo("catalogKO"), 1, "既定: 点数（残りHP）でタケルライコex 240");
+  runIn(b.win, "window.CPU_POLICIES={cpu:" + JSON.stringify(PA) + "};");
+  assert.equal(promo("attackKO"), 2, "ピッピ先行: 先頭の経路でもピッピex");
+  assert.equal(promo("catalogKO"), 2, "ピッピ先行: 点数＋200");
+  runIn(b.win, "window.CPU_POLICIES={cpu:" + JSON.stringify(PB) + "};");
+  assert.equal(promo("attackKO"), 1, "タケルライコ先行");
+  // 手貼り: 基本超エネルギー1枚を、バトル場のニャースexとベンチのピッピex・タケルライコexのどれにつけるか
+  const at = board("cpu");
+  runIn(at.win, `S.cpu.active=mkPoke('ニャースex',1); S.cpu.bench=[mkPoke('タケルライコex',1),mkPoke('リーリエのピッピex',1)];
+    S.cpu.hand=[{name:'基本超エネルギー',kind:'energy'}]; S.cpu.attachedTurn=false; CPU_LOOKAHEAD.players={you:false,cpu:false};`);
+  const target = () => { const m = choose(at, "cpu"); assert.equal(m && m.type, "attachEnergy", JSON.stringify(m)); return m.target.zone + m.target.idx; };
+  const t0 = target();
+  runIn(at.win, "window.CPU_POLICIES={cpu:" + JSON.stringify(PB) + "};");
+  assert.equal(target(), "bench0", "タケルライコ先行: タケルライコexにつける");
+  runIn(at.win, "window.CPU_POLICIES={cpu:" + JSON.stringify(PA) + "};");
+  assert.equal(target(), "bench1", "ピッピ先行: ピッピexにつける");
+  assert.ok(typeof t0 === "string", "既定の対象: " + t0);
+  // 入れ替え先: バトル場がワザを使えず、ベンチの2匹とも攻撃できる
+  const sw = board("cpu");
+  runIn(sw.win, `S.you.active=mkPoke('ドラパルトex',1); S.cpu.hand=[];
+    S.cpu.active=mkPoke('ニャースex',1);
+    S.cpu.bench=[mkPoke('タケルライコex',1),mkPoke('リーリエのピッピex',1)];
+    S.cpu.bench[0].energies=[${E("基本雷エネルギー")},${E("基本闘エネルギー")}];
+    S.cpu.bench[1].energies=[${E("基本超エネルギー")},${E("基本草エネルギー")}];`);
+  const idx = () => JSON.parse(runIn(sw.win, "JSON.stringify((function(){var v=projectView(S,'cpu');var r=cpuSwitchDecision(v,'cpu',legalMoves(v,'cpu'));return r&&r.idx})())"));
+  const i0 = idx();
+  assert.equal(i0, 0, "前提: 既定は推定ダメージ最大のタケルライコex（280）に入れ替える");
+  runIn(sw.win, "window.CPU_POLICIES={cpu:" + JSON.stringify(PA) + "};");
+  assert.equal(idx(), 1, "ピッピ先行");
+  runIn(sw.win, "window.CPU_POLICIES={cpu:" + JSON.stringify(PB) + "};");
+  assert.equal(idx(), 0, "タケルライコ先行");
+  // 相手をきぜつさせられる入れ替え先があるときは、加点があってもそれを手放さない（タケルライコex 280 で残り200をきぜつ）
+  runIn(sw.win, "S.you.active.dmg=120; window.CPU_POLICIES={cpu:" + JSON.stringify(PA) + "};");
+  assert.equal(idx(), 0, "ピッピ先行でも、きぜつさせられるタケルライコexを選ぶ");
+});
+
 test("G-L09（promote）: にげるコスト0のポケモンがベンチにいれば、以前の既定（先頭）ではなくそれを選ぶ", () => {
   const PRE = pol("promote-front-scored").resolved;
   const b0 = board(null, { cpu: PRE });

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { breakdown, logIdentity, comparability, analyzePair, promotionStats, logDiffCauses, switchStats, gateStats } from "../../tools/selfplay/analyze.mjs";
+import { breakdown, logIdentity, comparability, analyzePair, promotionStats, logDiffCauses, switchStats, gateStats, attackerStats } from "../../tools/selfplay/analyze.mjs";
 
 // 1組2試合（担当側の入れ替え）。coin: コインに勝ったデッキ、first: デッキAが先攻か
 const g = (pair, side, coin, first, winner, norm, status = "ok") => ({
@@ -146,4 +146,28 @@ test("攻撃開始の条件の集計（CLI 1.8.0）: 止まった回数・試合
   ];
   const ctrl = [{ gameId: "g1", logHashNorm: "c1" }, { gameId: "g2", logHashNorm: "c2" }, { gameId: "g3", logHashNorm: "c3" }];
   assert.deepEqual(logDiffCauses(treat, ctrl), { logDiffGames: 3, realPromotion: 0, lookaheadOnly: 0, other: 1, realSwitch: 0, realGate: 2 });
+});
+
+test("手貼りの判断と最初の攻撃者（CLI 1.9.0）: 違う対象の回数・試合、最初の攻撃者の内訳、どれかの判断が違った試合", () => {
+  const sw = (d) => ({ n: 1, held: 0, diffFromBaseline: d, heldRetreats: 0 });
+  const games = [
+    { gameId: "g1", attaches: { A: { n: 5, diffFromBaseline: 2 }, B: { n: 4, diffFromBaseline: 0 } }, lookAttaches: { A: { n: 9, diffFromBaseline: 3 }, B: null }, firstAttacker: { A: "リーリエのピッピex", B: "ドラメシヤ" }, switches: { A: sw(0), B: sw(0) }, promotions: { A: {}, B: {} } },
+    { gameId: "g2", attaches: { A: { n: 3, diffFromBaseline: 0 }, B: { n: 4, diffFromBaseline: 0 } }, lookAttaches: null, firstAttacker: { A: null, B: "ドラメシヤ" }, switches: { A: sw(1), B: sw(0) }, promotions: { A: {}, B: {} } },
+    { gameId: "g3", attaches: { A: { n: 3, diffFromBaseline: 0 }, B: { n: 4, diffFromBaseline: 0 } }, lookAttaches: null, firstAttacker: { A: "タケルライコex", B: "ドラパルトex" }, switches: { A: sw(0), B: sw(0) }, promotions: { A: { attackKO: { n: 1, multi: 1, diffFromBaseline: 1 } }, B: {} } },
+  ];
+  const a = attackerStats(games);
+  assert.equal(a.A.attachDecisions, 11); assert.equal(a.A.attachDiff, 2); assert.equal(a.A.gamesWithAttachDiff, 1); assert.equal(a.A.lookAttachDiff, 3);
+  assert.deepEqual(a.A.firstAttacker, { "リーリエのピッピex": 1, "なし": 1, "タケルライコex": 1 });
+  assert.equal(a.A.judgementsEffective, 3); assert.equal(a.B.judgementsEffective, 0);
+  assert.deepEqual(a.B.firstAttacker, { "ドラメシヤ": 2, "ドラパルトex": 1 });
+  assert.equal(attackerStats([{ gameId: "x" }]), null);
+  const none = { A: {}, B: {} };
+  const sw0 = { A: sw(0), B: sw(0) };
+  const g0 = { A: { closed: 0, stopped: 0, changed: 0 }, B: { closed: 0, stopped: 0, changed: 0 } };
+  const treat = [
+    { gameId: "g1", logHashNorm: "t1", promotions: none, lookPromotions: none, switches: sw0, lookSwitches: null, gate: g0, attaches: { A: { n: 1, diffFromBaseline: 1 }, B: null }, lookAttaches: null },
+    { gameId: "g2", logHashNorm: "t2", promotions: none, lookPromotions: none, switches: sw0, lookSwitches: null, gate: g0, attaches: { A: { n: 1, diffFromBaseline: 0 }, B: null }, lookAttaches: { A: { n: 1, diffFromBaseline: 1 }, B: null } },
+  ];
+  const ctrl = [{ gameId: "g1", logHashNorm: "c1" }, { gameId: "g2", logHashNorm: "c2" }];
+  assert.deepEqual(logDiffCauses(treat, ctrl), { logDiffGames: 2, realPromotion: 0, lookaheadOnly: 1, other: 0, realSwitch: 0, realGate: 0, realAttach: 1 });
 });

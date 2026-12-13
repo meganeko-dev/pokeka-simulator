@@ -57,6 +57,16 @@
        holdExceptions: バトル場がこの名前のときは、入れ替え先で相手をきぜつさせられるときだけ入れ替える。
        先読みの「にげてから続ける」には当てない。仕様は docs/cpu-retreat-rule-spec-2026-12-13.md */
     retreat:{mode:'baseline', swapWhen:'attackerReady', targetOrder:'maxDamage', holdExceptions:[]},
+    /* 攻撃者の順序の近似（2026-12-14、docs/cpu-attacker-priority-design-2026-12-13.md）。
+       attackerPriority: カード名 → 優先度（0〜1）。空なら加点なし（今の判断のまま）。
+       attackerPriorityBonus: 優先度1のときの加点の大きさ。判断ごとに今の点数の尺度に合わせる。
+         attach: エネルギー手貼りの対象の点数（attachWeights の尺度。タイプが合う100、あと1個55、バトル場35）
+         switch: 段 switch の入れ替え先の推定ダメージ（入れ替えるかどうかの判断には使わない。推定ダメージの上限程度＝
+                 ドラパルトexのHP 320 に近い300。相手をきぜつさせられる入れ替え先があるときは、その中から選ぶ）
+         promote: 繰り上げで保留（にげるコスト0）がいないときの点数（点数の経路は残りHP＋ワザが使えれば200。
+                  先頭の経路では、優先度のあるポケモンがいればその中で最大のもの、同じなら並びが前のもの） */
+    attackerPriority:{},
+    attackerPriorityBonus:{attach:60, 'switch':300, promote:200},
     /* 先攻・後攻: コインに勝ったときに選ぶ。'first' / 'second' */
     chooseFirst:'first',
     /* 先読みの設定の上書き（空なら js/cpu-lookahead.js の CPU_LOOKAHEAD のまま） */
@@ -199,6 +209,14 @@
     bench.forEach(function(bp,i){ var s=scoreFn(bp); if(s>best){best=s; bestIx=i;} });
     return bestIx;
   }
+  /* 攻撃者の順序の加点（attackerPriority × attackerPriorityBonus[kind]） */
+  function cpuAttackerBonus(pol, name, kind){
+    var ap=pol&&pol.attackerPriority; if(!ap)return 0;
+    var v=ap[name]; if(!v)return 0;
+    var b=pol.attackerPriorityBonus||BASELINE.attackerPriorityBonus;
+    return v*(b[kind]||0);
+  }
+  window.cpuAttackerBonus=function(playerKey, name, kind){ return cpuAttackerBonus(cpuPolicyFor(playerKey), name, kind); };
   /* 保留出しで、にげるコスト0のポケモンがいないときの経路ごとの選び方（G-L09 を既定にする前の既定） */
   var PROMOTE_FALLBACK={attackKO:'front', catalogKO:'scored'};
   window.cpuPromoteIndex=function(playerKey, bench, path, scoreFn){
@@ -206,8 +224,11 @@
     var pol=cpuPolicyFor(playerKey), pr=pol.promote||{};
     var mode=pr[path]||BASELINE.promote[path];
     function byMode(md){
-      if(md==='scored'&&scoreFn)return pickScored(bench, scoreFn);
-      return 0; /* front */
+      if(md==='scored'&&scoreFn)return pickScored(bench, function(bp){ return scoreFn(bp)+cpuAttackerBonus(pol, bp.name, 'promote'); });
+      /* front。攻撃者の順序の加点があれば、加点の最大のもの（同じなら並びが前） */
+      var bi=0, bb=0;
+      bench.forEach(function(bp,i){ var v=cpuAttackerBonus(pol, bp.name, 'promote'); if(v>bb){bb=v; bi=i;} });
+      return bi;
     }
     if(mode==='retreatZeroHold'){
       var st=(typeof S!=='undefined')?S:null;

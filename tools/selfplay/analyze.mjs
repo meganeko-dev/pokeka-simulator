@@ -14,7 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { wilson, pairedDiff } from "./stats.mjs";
 
-export const ANALYZE_VERSION = "1.5.0"; // 1.1.0: きぜつ後の繰り上げの集計（CLI 1.4.0 の promotions）。1.2.0: ログが違った試合の内訳（CLI 1.5.0 の lookPromotions）。1.3.0: 繰り上げの記録で比べた相手（CLI 1.6.0 の promoRef）を条件に出し、処置と対照で揃っているか確かめる。1.4.0: 入れ替えの判断の集計（CLI 1.7.0 の switches・lookSwitches）と、ログが違った試合の内訳に「実際の入れ替え」を足す。1.5.0: 攻撃開始の条件の集計（CLI 1.8.0 の gate）と最初の攻撃の番（firstAttack）。内訳に「攻撃が止まった」を足す
+export const ANALYZE_VERSION = "1.6.0"; // 1.1.0: きぜつ後の繰り上げの集計（CLI 1.4.0 の promotions）。1.2.0: ログが違った試合の内訳（CLI 1.5.0 の lookPromotions）。1.3.0: 繰り上げの記録で比べた相手（CLI 1.6.0 の promoRef）を条件に出し、処置と対照で揃っているか確かめる。1.4.0: 入れ替えの判断の集計（CLI 1.7.0 の switches・lookSwitches）と、ログが違った試合の内訳に「実際の入れ替え」を足す。1.5.0: 攻撃開始の条件の集計（CLI 1.8.0 の gate）と最初の攻撃の番（firstAttack）。内訳に「攻撃が止まった」を足す。1.6.0: エネルギー手貼りの判断の集計（CLI 1.9.0 の attaches）、最初の攻撃者の内訳（firstAttacker）、繰り上げ・入れ替え・手貼りのどれかが違った試合（judgements）。内訳に「実際の手貼り」を足す
 
 export function readRun(dir) {
   const meta = JSON.parse(fs.readFileSync(path.join(dir, "meta.json"), "utf8"));
@@ -103,6 +103,35 @@ export function gateStats(games) {
   return out;
 }
 
+/**
+ * エネルギー手貼りの判断と、攻撃者の順序の確認（CLI 1.9.0 の attaches・firstAttacker）。デッキごとに、手貼りの段の判断の回数と、
+ * 比べる相手の方針なら違う対象だった回数・試合数、先読みの中の回数。最初の攻撃者の名前ごとの試合数（攻撃しなければ「なし」）。
+ * judgementsEffective は、繰り上げ・入れ替え・手貼りのどれかで比べる相手と違う判断があった試合の数
+ */
+export function attackerStats(games) {
+  const withRec = games.filter((r) => r.attaches);
+  if (!withRec.length) return null;
+  const out = { gamesWithRecord: withRec.length };
+  const anyPromo = (o) => Object.values(o || {}).some((e) => e && e.diffFromBaseline > 0);
+  for (const deck of ["A", "B"]) {
+    const a = { attachDecisions: 0, attachDiff: 0, gamesWithAttachDiff: 0, lookAttachDecisions: 0, lookAttachDiff: 0, firstAttacker: {}, judgementsEffective: 0 };
+    for (const r of withRec) {
+      const e = r.attaches[deck];
+      if (e) { a.attachDecisions += e.n; a.attachDiff += e.diffFromBaseline; if (e.diffFromBaseline) a.gamesWithAttachDiff++; }
+      const l = r.lookAttaches && r.lookAttaches[deck];
+      if (l) { a.lookAttachDecisions += l.n; a.lookAttachDiff += l.diffFromBaseline; }
+      const fa = (r.firstAttacker && r.firstAttacker[deck]) || "なし";
+      a.firstAttacker[fa] = (a.firstAttacker[fa] || 0) + 1;
+      const sw = r.switches && r.switches[deck];
+      if ((e && e.diffFromBaseline) || (sw && sw.diffFromBaseline) || (r.promotions && anyPromo(r.promotions[deck]))) a.judgementsEffective++;
+    }
+    a.attachEffectiveRate = round(a.gamesWithAttachDiff / withRec.length);
+    a.judgementsEffectiveRate = round(a.judgementsEffective / withRec.length);
+    out[deck] = a;
+  }
+  return out;
+}
+
 /** 1本の実行の内訳（失敗・引き分け、コインの勝者別、先攻・後攻別、担当側別） */
 export function breakdown(games) {
   const by = (pred) => winRate(games.filter(pred));
@@ -121,6 +150,7 @@ export function breakdown(games) {
     promotions: promotionStats(games),
     switches: switchStats(games),
     gate: gateStats(games),
+    attacker: attackerStats(games),
   };
 }
 
@@ -175,7 +205,9 @@ export function logIdentity(treat, ctrl) {
  * realSwitch（CLI 1.7.0 の記録があるときだけ）: 繰り上げは同じで、実際の入れ替えの判断が違った試合。
  * lookaheadOnly には先読みの中の入れ替えの判断の違いも含める。
  * realGate（CLI 1.8.0 の記録があるときだけ）: 繰り上げ・入れ替えは同じで、攻撃開始の条件が閉じたことで選んだ手が変わった試合
- * （攻撃が止まった、または攻撃が合法でなくなってほかの段の判断が変わった）
+ * （攻撃が止まった、または攻撃が合法でなくなってほかの段の判断が変わった）。
+ * realAttach（CLI 1.9.0 の記録があるときだけ）: それらは同じで、実際の手貼りの判断（段の判断）が違った試合。
+ * 先読みの中の手貼りの判断の違いは lookaheadOnly に含める
  */
 export function logDiffCauses(treat, ctrl) {
   const byId = new Map(ctrl.map((r) => [r.gameId, r]));
@@ -184,10 +216,12 @@ export function logDiffCauses(treat, ctrl) {
   const anySw = (o) => Object.values(o || {}).some((e) => e && e.diffFromBaseline > 0);
   const hasSw = treat.some((r) => r.switches);
   const hasGate = treat.some((r) => r.gate);
+  const hasAtt = treat.some((r) => r.attaches);
   const anyStop = (o) => Object.values(o || {}).some((e) => e && (e.stopped > 0 || e.changed > 0));
   const out = { logDiffGames: 0, realPromotion: 0, lookaheadOnly: 0, other: 0 };
   if (hasSw) out.realSwitch = 0;
   if (hasGate) out.realGate = 0;
+  if (hasAtt) out.realAttach = 0;
   for (const r of treat) {
     const o = byId.get(r.gameId);
     if (!o || !r.logHashNorm || !o.logHashNorm || r.logHashNorm === o.logHashNorm) continue;
@@ -195,6 +229,8 @@ export function logDiffCauses(treat, ctrl) {
     if (any(r.promotions)) out.realPromotion++;
     else if (hasSw && anySw(r.switches)) out.realSwitch++;
     else if (hasGate && anyStop(r.gate)) out.realGate++;
+    else if (hasAtt && anySw(r.attaches)) out.realAttach++;
+    else if (hasAtt && anySw(r.lookAttaches)) out.lookaheadOnly++;
     else if (any(r.lookPromotions) || (hasSw && anySw(r.lookSwitches))) out.lookaheadOnly++;
     else out.other++;
   }

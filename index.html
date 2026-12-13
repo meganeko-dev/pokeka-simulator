@@ -4376,9 +4376,19 @@ function cpuSwitchDecision(view,playerKey,legal){
    return null;
  }
  if(!best||best.est<=0)return null;
- if(!opts.length)return best; /* バトル場がワザを使えない */
- if(!activeKo&&best.ko&&cpuRemain(side.active)<=60)return best;
- if(cpuRemain(side.active)<=30&&best.est>=activeEst&&prizeValueOf(side.active.name)>=2)return best;
+ /* 攻撃者の順序（attackerPriority）: 入れ替えるかどうかは今の best で決め、入れ替え先だけ推定ダメージ＋加点で選ぶ。既定は加点なし */
+ var pickT=function(){
+   if(!window.cpuAttackerBonus)return best;
+   var t=best, ts=best.est+window.cpuAttackerBonus(playerKey,best.p.name,'switch');
+   cands.forEach(function(c){
+     if(best.ko&&!c.ko)return; /* 相手をきぜつさせられる入れ替え先があるときは、その中から選ぶ（加点できぜつを手放さない） */
+     var v=c.est+window.cpuAttackerBonus(playerKey,c.p.name,'switch'); if(v>ts){ts=v; t=c;}
+   });
+   return t;
+ };
+ if(!opts.length)return pickT(); /* バトル場がワザを使えない */
+ if(!activeKo&&best.ko&&cpuRemain(side.active)<=60)return pickT();
+ if(cpuRemain(side.active)<=30&&best.est>=activeEst&&prizeValueOf(side.active.name)>=2)return pickT();
  return null;
 }
 function cpuSupporterScore(view,playerKey,name,legal){
@@ -4616,6 +4626,7 @@ var CPU_PHASES={
        if(def.deficit===0)sc+=x.zone==='active'?w.readyActive:w.readyBench;
        sc+=prizeValueOf(x.p.name)*w.prizeValue;
        if(cpuRemain(x.p)<=w.lowHpThreshold)sc-=w.lowHpPenalty;
+       if(window.cpuAttackerBonus)sc+=window.cpuAttackerBonus(playerKey,x.p.name,'attach'); /* 攻撃者の順序（既定は加点なし） */
        if(sc>bestAttachScore){
          bestAttachScore=sc;
          bestAttach={type:'attachEnergy',player:playerKey,handIndex:mm.handIndex,cardName:mm.cardName,
