@@ -49,6 +49,15 @@ export const WRAPPERS = `
     /* 最初の攻撃者（CLI 1.9.0）。攻撃したバトル場のポケモンの名前。攻撃の後はきぜつなどで変わりうるので、適用の前に見る */
     var atkName=null;
     if(mv&&mv.type==='attack'&&st&&st.matchId!=='lookahead'&&mv.player&&st[mv.player]&&st[mv.player].active)atkName=st[mv.player].active.name;
+    if(st&&st.matchId!=='lookahead'&&st.setupComplete&&T.prizeRel.you==null&&st.prizeInfo)['you','cpu'].forEach(function(k){
+      var info=st.prizeInfo[k], pr={}; (st[k].prizes||[]).forEach(function(c){ if(c&&c.name)pr[c.name]=(pr[c.name]||0)+1; });
+      var list=info.list, isPoke=function(n){ return !!window.PK[n]; };
+      var relA=Object.keys(pr).some(function(n){ return isPoke(n)&&list[n]>=2; });
+      var relB=Object.keys(list).some(function(n){ var d=window.PK[n]; if(!d||d.evolvesFrom)return false;
+        var ev=Object.keys(list).filter(function(m){ var e=window.PK[m]; return e&&e.evolvesFrom===n; });
+        return ev.length>0&&ev.every(function(m){ return (pr[m]||0)>=list[m]; }); });
+      T.prizeRel[k]={relA:relA, relB:relB};
+    });
     var r=am.apply(this, arguments);
     if(heldRet&&r&&r.ok&&T.switches[heldRet])T.switches[heldRet].heldRetreats++;
     if(atkName&&r&&r.ok&&T.firstAttacker&&T.firstAttacker[mv.player]==null)T.firstAttacker[mv.player]=atkName;
@@ -142,6 +151,11 @@ export const WRAPPERS = `
      この外側を通らない（制約は先読みより外側でだけ効く） */
   T.firstAttack={you:null, cpu:null};
   T.firstAttacker={you:null, cpu:null};
+  /* G-L08（CLI 1.10.0）: 判断に関わるカードがサイドにあったか。準備が終わった最初の実際の手の時点で、実際のサイドから数える。
+     記録だけで、判断には使わない（CPUの判断は S.prizeInfo の記憶だけを読む）。
+     relA: リストに2枚以上あるポケモンの写しが1枚以上サイドにある（例Aが起きうる）
+     relB: 進化先（リストにある、そのたねから進化するカード）の写しがすべてサイドにあるたねポケモンがいる（例Bが起きうる） */
+  T.prizeRel={you:null, cpu:null};
   T.gate={you:{closed:0, stopped:0, changed:0}, cpu:{closed:0, stopped:0, changed:0}};
   if(typeof window.cpuChooseAction==='function'&&typeof window.cpuPolicyCond==='function'){
     var cca=window.cpuChooseAction;
@@ -385,6 +399,11 @@ export function playMatch(cfg) {
   out.firstAttack = T.firstAttack;
   out.firstAttacker = T.firstAttacker;
   out.attaches = T.attaches;
+  out.prizeCheck = (function(){ var o={}; ['you','cpu'].forEach(function(k){
+    var info=win.S&&win.S.prizeInfo&&win.S.prizeInfo[k];
+    o[k]={memoSets: info?info.sets:0, firstSetAt: info?info.firstSetAt:null, applied: info?info.stats.applied:0, changed: info?info.stats.changed:0,
+      relA: T.prizeRel[k]?T.prizeRel[k].relA:null, relB: T.prizeRel[k]?T.prizeRel[k].relB:null};
+  }); return o; })();
   out.lookAttaches = T.lookAttaches;
   out.ms = Date.now() - t0;
   const fullLog = Array.from(win.logLines || [], (l) => l.text); // 実行環境の配列ではなく、こちら側の配列にする

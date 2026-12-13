@@ -1682,6 +1682,12 @@ function cpuSearchAuto(ctx, step, cands, maxN){
   if(limit<=0)return [];
   var items=cands.map(function(c){return c.value});
   var ordered=cpuSortByScore(ctx, items, function(it){return cpuCardUseScore(ctx, it)});
+  /* G-L08 例A・B（方針 prizeCheck.use が真のときだけ項が付く。山札の枚数はサーチで見えている） */
+  if(window.cpuPrizeOrder){
+    var dc={}; side.deck.forEach(function(cd){ dc[cd.name]=(dc[cd.name]||0)+1; });
+    ordered=cpuPrizeOrder(S, ctx.actorKey, ordered, function(it){return cpuCardUseScore(ctx, it)},
+      function(it){return it&&it.name?cpuPrizeAdj(S, ctx.actorKey, it.name, 'search', dc[it.name]):0}, limit);
+  }
   return ordered.slice(0, limit);
 }
 function cpuChoosePokemonAuto(ctx, step, cands, need){
@@ -1777,6 +1783,7 @@ if(step.limitToBenchSpace){ /* 山札からベンチに出すサーチ: ベン�
 var space=Math.max(0, window.catalogBenchLimit(S, ctx.actorKey)-side.bench.length);
 maxN=Math.min(maxN, space);
 }
+if(window.cpuNotePrizeMemo)cpuNotePrizeMemo(S, ctx.actorKey); /* G-L08: 山札全体を見た時点（サーチする人は山札全体を見られる） */
 if(!pool.length||maxN<=0){ if(step.bind)ctx.vars[step.bind]=[]; return null;}
 var minN=(step.count.kind==='fixed'&&step.selectionRequirement!=='optional')?maxN:0;
 return requestSelection(ctx,{label:'山札から選ぶ（'+ctx.actionName+'）', min:minN, max:maxN,

@@ -1,0 +1,21 @@
+{
+ "id": "prize-check-drapa",
+ "extends": "baseline",
+ "description": "G-L08 サイド落ち確認の近似（P3-07B、ドラパルト側）: サーチで山札全体を見たときに自分のリストから確定したサイドの中身を記憶し、例A（山札に残る最後の1枚を優先して取る）と例B（進化先がすべてサイドのたねを後回し）にだけ使う。設計 docs/cpu-prize-check-design-2026-12-14.md、ゲートA docs/cpu-prize-check-gatea-review-2026-12-14.md",
+ "scope": {
+  "deck": "dragapult-fire-v1"
+ },
+ "rules": [
+  {
+   "id": "R-L08-2",
+   "source": "G-L08 サイド落ち確認",
+   "kind": "param",
+   "level": "basic",
+   "target": "prizeCheck.use",
+   "value": true,
+   "condition": null,
+   "exceptions": [],
+   "note": "加点・減点の大きさは既定の prizeCheck（lastCopyBonus 60、deadBasicPenalty 80）"
+  }
+ ]
+}

@@ -14,7 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { wilson, pairedDiff } from "./stats.mjs";
 
-export const ANALYZE_VERSION = "1.6.0"; // 1.1.0: きぜつ後の繰り上げの集計（CLI 1.4.0 の promotions）。1.2.0: ログが違った試合の内訳（CLI 1.5.0 の lookPromotions）。1.3.0: 繰り上げの記録で比べた相手（CLI 1.6.0 の promoRef）を条件に出し、処置と対照で揃っているか確かめる。1.4.0: 入れ替えの判断の集計（CLI 1.7.0 の switches・lookSwitches）と、ログが違った試合の内訳に「実際の入れ替え」を足す。1.5.0: 攻撃開始の条件の集計（CLI 1.8.0 の gate）と最初の攻撃の番（firstAttack）。内訳に「攻撃が止まった」を足す。1.6.0: エネルギー手貼りの判断の集計（CLI 1.9.0 の attaches）、最初の攻撃者の内訳（firstAttacker）、繰り上げ・入れ替え・手貼りのどれかが違った試合（judgements）。内訳に「実際の手貼り」を足す
+export const ANALYZE_VERSION = "1.7.0"; // 1.1.0: きぜつ後の繰り上げの集計（CLI 1.4.0 の promotions）。1.2.0: ログが違った試合の内訳（CLI 1.5.0 の lookPromotions）。1.3.0: 繰り上げの記録で比べた相手（CLI 1.6.0 の promoRef）を条件に出し、処置と対照で揃っているか確かめる。1.4.0: 入れ替えの判断の集計（CLI 1.7.0 の switches・lookSwitches）と、ログが違った試合の内訳に「実際の入れ替え」を足す。1.5.0: 攻撃開始の条件の集計（CLI 1.8.0 の gate）と最初の攻撃の番（firstAttack）。内訳に「攻撃が止まった」を足す。1.6.0: エネルギー手貼りの判断の集計（CLI 1.9.0 の attaches）、最初の攻撃者の内訳（firstAttacker）、繰り上げ・入れ替え・手貼りのどれかが違った試合（judgements）。内訳に「実際の手貼り」を足す。1.7.0: G-L08 サイド落ち確認の集計（CLI 1.10.0 の prizeCheck）。内訳に「実際のサイド落ち確認」を足す
 
 export function readRun(dir) {
   const meta = JSON.parse(fs.readFileSync(path.join(dir, "meta.json"), "utf8"));
@@ -132,6 +132,32 @@ export function attackerStats(games) {
   return out;
 }
 
+/**
+ * G-L08 サイド落ち確認（CLI 1.10.0 の prizeCheck）。デッキごとに、記憶ができた（推論が確定した）試合、項が付いた回数、
+ * 項で判断が変わった回数と試合、判断に関わるカードがサイドにあった試合（relA・relB。実際のサイドから数えた記録で、判断には使わない）
+ */
+export function prizeCheckStats(games) {
+  const withRec = games.filter((r) => r.prizeCheck);
+  if (!withRec.length) return null;
+  const out = { gamesWithRecord: withRec.length };
+  for (const deck of ["A", "B"]) {
+    const a = { gamesMemo: 0, firstSetAtMean: null, applied: 0, changed: 0, gamesChanged: 0, gamesRelA: 0, gamesRelB: 0, gamesRelAny: 0 };
+    let fsSum = 0;
+    for (const r of withRec) {
+      const e = r.prizeCheck[deck]; if (!e) continue;
+      if (e.memoSets > 0) { a.gamesMemo++; fsSum += e.firstSetAt || 0; }
+      a.applied += e.applied; a.changed += e.changed; if (e.changed) a.gamesChanged++;
+      if (e.relA) a.gamesRelA++; if (e.relB) a.gamesRelB++; if (e.relA || e.relB) a.gamesRelAny++;
+    }
+    a.firstSetAtMean = a.gamesMemo ? round(fsSum / a.gamesMemo) : null;
+    a.memoRate = round(a.gamesMemo / withRec.length);
+    a.changedRate = round(a.gamesChanged / withRec.length);
+    a.relAnyRate = round(a.gamesRelAny / withRec.length);
+    out[deck] = a;
+  }
+  return out;
+}
+
 /** 1本の実行の内訳（失敗・引き分け、コインの勝者別、先攻・後攻別、担当側別） */
 export function breakdown(games) {
   const by = (pred) => winRate(games.filter(pred));
@@ -151,6 +177,7 @@ export function breakdown(games) {
     switches: switchStats(games),
     gate: gateStats(games),
     attacker: attackerStats(games),
+    prizeCheck: prizeCheckStats(games),
   };
 }
 
@@ -217,11 +244,13 @@ export function logDiffCauses(treat, ctrl) {
   const hasSw = treat.some((r) => r.switches);
   const hasGate = treat.some((r) => r.gate);
   const hasAtt = treat.some((r) => r.attaches);
+  const hasPc = treat.some((r) => r.prizeCheck);
   const anyStop = (o) => Object.values(o || {}).some((e) => e && (e.stopped > 0 || e.changed > 0));
   const out = { logDiffGames: 0, realPromotion: 0, lookaheadOnly: 0, other: 0 };
   if (hasSw) out.realSwitch = 0;
   if (hasGate) out.realGate = 0;
   if (hasAtt) out.realAttach = 0;
+  if (hasPc) out.realPrizeCheck = 0;
   for (const r of treat) {
     const o = byId.get(r.gameId);
     if (!o || !r.logHashNorm || !o.logHashNorm || r.logHashNorm === o.logHashNorm) continue;
@@ -230,6 +259,7 @@ export function logDiffCauses(treat, ctrl) {
     else if (hasSw && anySw(r.switches)) out.realSwitch++;
     else if (hasGate && anyStop(r.gate)) out.realGate++;
     else if (hasAtt && anySw(r.attaches)) out.realAttach++;
+    else if (hasPc && ["A", "B"].some((d) => r.prizeCheck && r.prizeCheck[d] && r.prizeCheck[d].changed > 0)) out.realPrizeCheck++;
     else if (hasAtt && anySw(r.lookAttaches)) out.lookaheadOnly++;
     else if (any(r.lookPromotions) || (hasSw && anySw(r.lookSwitches))) out.lookaheadOnly++;
     else out.other++;

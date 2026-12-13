@@ -2582,6 +2582,9 @@ function newGame(){
    setup:{step:'coin',coinWinner:null,chooser:null,mulliganYou:0,mulliganCpu:0,extraYou:0,extraCpu:0,mullStage:null,pendingCpuHand:null,placingSide:null,youPlaced:false,cpuPlaced:false}};
  seedRng(seed); /* 山札シャッフルも含め、この対戦の乱数はすべてシード系列で進める */
  S.you=newSide(myCards); S.cpu=newSide(oppCards);
+ /* G-L08 サイド落ち確認（2026-12-14、docs/cpu-prize-check-gatea-review-2026-12-14.md）: 自分の60枚のリスト（本人が知っている正当な情報）と、
+    サーチで山札全体を見たときに確定したサイドの中身の記憶。盤面（S.you/S.cpu）の外に置き、ビューには自分の分だけ写す */
+ S.prizeInfo={you:newPrizeInfo(myCards), cpu:newPrizeInfo(oppCards)};
  if(keepSeries){ addLog('sys','タイブレーク開始（親マッチ '+seriesCtx.parentMatchId+'）— 準備を最初からやり直します。サイドは6枚ずつ、盤面・手札は引き継ぎません'); }
  else { logLines=[];actionNo=0;boardSnapshots=[]; }
  selHand=-1;attachMode=false;boardSel=null;closeCmdSheet();
@@ -3025,6 +3028,11 @@ function projectSideForViewer(side,viewerKey,sideKey,state){
    koDuringOpponentTurnAtOwnTurns: side.koDuringOpponentTurnAtOwnTurns /* きぜつは公開情報。両サイド分を渡す */
  };
 }
+/* G-L08: 自分のリストとサイドの記憶は、自分の分だけ渡す（相手の分は渡さない） */
+function projectPrizeInfo(state,viewerKey){
+ var o={}; if(state.prizeInfo&&state.prizeInfo[viewerKey])o[viewerKey]=JSON.parse(JSON.stringify(state.prizeInfo[viewerKey]));
+ return o;
+}
 function projectView(state,viewerKey){
  if(!state)return null;
  var pend=null;
@@ -3037,7 +3045,8 @@ function projectView(state,viewerKey){
    otsukaiUsed:state.otsukaiUsed, turnActions:JSON.parse(JSON.stringify(state.turnActions||{})), pending:pend,
    setup:state.setup?{step:state.setup.step,mulliganYou:state.setup.mulliganYou,mulliganCpu:state.setup.mulliganCpu}:null,
    you:projectSideForViewer(state.you,viewerKey,'you',state),
-   cpu:projectSideForViewer(state.cpu,viewerKey,'cpu',state) };
+   cpu:projectSideForViewer(state.cpu,viewerKey,'cpu',state),
+   prizeInfo:projectPrizeInfo(state,viewerKey) };
 }
 /* ---------- pendingSelection ---------- */
 function setPending(p){ if(!S)return; p.id=++S.pendingSeq; S.pending=p; }
@@ -3306,6 +3315,86 @@ function completePending(selection){
  clearPending(); renderAll();
 }
 function resumeKOQueue(){ if(S&&S.koQueue.length)processKOQueue(S.koQueue[0].context); }
+/* ---------- G-L08 サイド落ち確認：リスト・記憶・更新 ----------
+   記憶は、サーチで山札全体を見た時点（cpuNotePrizeMemo）でだけ作る。判断は記憶だけを読み、実物のサイドは読まない。
+   サイドの中身が変わるのは準備とサイドを取るときだけなので、サイドを取ったら取ったカードを記憶から引く（破棄しない） */
+function newPrizeInfo(cards){
+ var list={}; (cards||[]).forEach(function(c){ var n=normalizeCardName(c.name); list[n]=(list[n]||0)+1; });
+ return {list:list, memo:null, sets:0, firstSetAt:null, stats:{applied:0, changed:0}};
+}
+function cpuNotePrizeMemo(state, key){
+ if(!state||state.matchId==='lookahead'||!state.prizeInfo||!state.prizeInfo[key])return;
+ var side=state[key], info=state.prizeInfo[key]; if(!side)return;
+ var seen={}, bad=false;
+ function add(n){ if(n==null){bad=true;return;} seen[n]=(seen[n]||0)+1; }
+ side.hand.forEach(function(c){add(c&&c.name)});
+ side.deck.forEach(function(c){add(c&&c.name)});
+ side.trash.forEach(function(c){add(c&&c.name)});
+ [side.active].concat(side.bench).forEach(function(p){
+   if(!p)return; add(p.name); (p.evo||[]).forEach(add);
+   (p.energies||[]).forEach(function(e){add(attachedEnergyName(e))});
+   if(p.tool)add(p.tool.name);
+ });
+ if(state.stadium&&state.stadiumOwner===key)add(state.stadium);
+ if(bad)return;
+ var names={}, n=0;
+ for(var k in info.list){ var r=info.list[k]-(seen[k]||0); if(r<0)return; if(r>0){names[k]=r; n+=r;} }
+ for(var k2 in seen){ if(!(k2 in info.list))return; }
+ if(n!==side.prizes.length)return; /* 枚数が合わないときは記憶しない（効果の途中で、どこにも属さないカードがある場合など） */
+ info.memo={names:names, n:n, atOwnTurns:side.ownTurns||0};
+ info.sets++; if(info.firstSetAt==null)info.firstSetAt=side.ownTurns||0;
+}
+window.cpuNotePrizeMemo=cpuNotePrizeMemo;
+function cpuPrizeMemoTake(key, cards){
+ var info=S&&S.prizeInfo&&S.prizeInfo[key]; if(!info||!info.memo)return;
+ cards.forEach(function(c){
+   if(!info.memo)return;
+   var nm=c&&c.name;
+   if(nm&&info.memo.names[nm]>0){ info.memo.names[nm]--; if(!info.memo.names[nm])delete info.memo.names[nm]; info.memo.n--; }
+   else info.memo=null; /* 記憶に無いカードが出た: 記憶が誤っていたので捨てる */
+ });
+}
+/* 記憶が使えるか（サイドの枚数＝公開情報と一致するときだけ） */
+function cpuPrizeMemoOf(st, key){
+ var info=st&&st.prizeInfo&&st.prizeInfo[key], sd=st&&st[key];
+ if(!info||!info.memo||!sd)return null;
+ var cnt=sd.prizesCount!=null?sd.prizesCount:(sd.prizes||[]).length;
+ return info.memo.n===cnt?info:null;
+}
+/* 例A・Bの点数の項（方針 prizeCheck.use が真のときだけ）。st は実際の状態かビュー（どちらも prizeInfo を持つ）。
+   kind: 'search'（サーチ先。deckCount は山札にあるその名前の枚数＝サーチで見えている）／'bench'（ベンチに出す） */
+function cpuPrizeAdj(st, key, name, kind, deckCount){
+ var pc=window.cpuPolicyFor?window.cpuPolicyFor(key).prizeCheck:null;
+ if(!pc||!pc.use)return 0;
+ var info=cpuPrizeMemoOf(st, key); if(!info)return 0;
+ var d=PK[name]; if(!d)return 0; /* ポケモンだけ（pk() は知らない名前にも既定を返すので PK を直接見る） */
+ var prized=info.memo.names, adj=0;
+ /* 例A: その名前の残りが山札に1枚だけで、ほかの写しがサイドにある → 最後の1枚を優先して取る */
+ if(kind==='search'&&deckCount===1&&(prized[name]||0)>=1)adj+=pc.lastCopyBonus;
+ /* 例B: 進化先（リストにある、このたねから進化するカード）の写しがすべてサイドにあるたねポケモン → 下げる */
+ if(!d.evolvesFrom){
+   var evos=Object.keys(info.list).filter(function(n){ var e=PK[n]; return e&&e.evolvesFrom===name; });
+   if(evos.length&&evos.every(function(n){ return (prized[n]||0)>=info.list[n]; }))adj-=pc.deadBasicPenalty;
+ }
+ return adj;
+}
+window.cpuPrizeAdj=cpuPrizeAdj;
+/* 項を足して並べ、足さない並びと先頭 k 枚が違えば「判断が変わった」と数える（記録用。実際の状態の prizeInfo に数える） */
+function cpuPrizeOrder(st, key, items, baseScore, adjOf, k){
+ var base=items.map(function(it,i){return {it:it,i:i,s:baseScore(it)}});
+ var o0=base.slice().sort(function(a,b){return b.s-a.s||a.i-b.i});
+ var anyAdj=false;
+ var o1=base.map(function(x){ var a=adjOf(x.it); if(a)anyAdj=true; return {it:x.it,i:x.i,s:x.s+a}; }).sort(function(a,b){return b.s-a.s||a.i-b.i});
+ var info=st&&st.prizeInfo&&st.prizeInfo[key];
+ if(anyAdj&&info&&st.matchId!=='lookahead'){
+   info.stats.applied++;
+   var kk=Math.min(k, items.length);
+   var a0=o0.slice(0,kk).map(function(x){return x.i}).sort().join(','), a1=o1.slice(0,kk).map(function(x){return x.i}).sort().join(',');
+   if(a0!==a1)info.stats.changed++;
+ }
+ return o1.map(function(x){return x.it});
+}
+window.cpuPrizeOrder=cpuPrizeOrder;
 /* ---------- サイド取得：必ず裏向きの位置ID（prizePos）で指定する。カードID／カード名では指定できない ---------- */
 function takePrizesAtPositions(takerKey,positions){
  var taker=sideOf(takerKey);
@@ -3313,6 +3402,7 @@ function takePrizesAtPositions(takerKey,positions){
  var taken=[];
  sorted.forEach(function(pos){ if(pos>=0&&pos<taker.prizes.length)taken.push(taker.prizes.splice(pos,1)[0]); });
  taken.forEach(function(card){ taker.hand.push(card); });
+ cpuPrizeMemoTake(takerKey, taken); /* G-L08: 取ったカードは本人に見えるので、記憶から引く */
  if(taken.length)addLog('attack',(takerKey==='you'?'自分':'相手')+' はサイドを '+taken.length+' 枚取った（指定位置：'+(positions||[]).map(function(x){return '位置'+(x+1)}).join('・')+'）','public');
  taken.forEach(function(card){ addLog('draw',(takerKey==='you'?'自分':'相手')+' サイドからドロー：'+card.name,takerKey==='you'?'private:you':'private:cpu'); });
  return taken;
@@ -4004,9 +4094,12 @@ function applyTrainer(name,whoKey){
    var trashedNames=[];
    costIdx.forEach(function(ix){ trashedNames.push(side.hand[ix].name); side.trash.push(side.hand.splice(ix,1)[0]); });
    addLog(whoKey,who+' ハイパーボールのコスト：手札'+trashedNames.length+'枚（'+trashedNames.join('、')+'）をトラッシュ（効果によるトラッシュ）');
-   var pokeCands=[];
-   side.deck.forEach(function(c,ix){ if(c.kind==='pokemon')pokeCands.push({ix:ix,s:cpuHandCardUseScore(viewHB,whoKey,c)}); });
-   pokeCands.sort(function(a,b){return b.s-a.s});
+   cpuNotePrizeMemo(S, whoKey); /* G-L08: 山札全体を見た時点 */
+   var pokeCands=[], dcHB={};
+   side.deck.forEach(function(c){ dcHB[c.name]=(dcHB[c.name]||0)+1; });
+   side.deck.forEach(function(c,ix){ if(c.kind==='pokemon')pokeCands.push({ix:ix,c:c}); });
+   pokeCands=cpuPrizeOrder(S, whoKey, pokeCands, function(x){return cpuHandCardUseScore(viewHB,whoKey,x.c)},
+     function(x){return cpuPrizeAdj(S, whoKey, x.c.name, 'search', dcHB[x.c.name])}, 1);
    if(pokeCands.length){var got=side.deck.splice(pokeCands[0].ix,1)[0];side.hand.push(got);addLog(whoKey,who+' ハイパーボールで '+got.name+' を手札に加えた');shuffle(side.deck)}
    return;
  }
@@ -4017,9 +4110,12 @@ function applyTrainer(name,whoKey){
  if(name==='シアノ'){
    if(whoKey==='you'&&__autoTrainerSide!=='you'){ openExPicker(side); return; }
    var viewCY=projectView(S,whoKey);
-   var exCands=[];
-   side.deck.forEach(function(c,ix){ if(c.kind==='pokemon'&&/ex/.test(c.name))exCands.push({ix:ix,s:cpuHandCardUseScore(viewCY,whoKey,c)}); });
-   exCands.sort(function(a,b){return b.s-a.s});
+   cpuNotePrizeMemo(S, whoKey); /* G-L08: 山札全体を見た時点 */
+   var exCands=[], dcCY={};
+   side.deck.forEach(function(c){ dcCY[c.name]=(dcCY[c.name]||0)+1; });
+   side.deck.forEach(function(c,ix){ if(c.kind==='pokemon'&&/ex/.test(c.name))exCands.push({ix:ix,c:c}); });
+   exCands=cpuPrizeOrder(S, whoKey, exCands, function(x){return cpuHandCardUseScore(viewCY,whoKey,x.c)},
+     function(x){return cpuPrizeAdj(S, whoKey, x.c.name, 'search', dcCY[x.c.name])}, 3);
    var takeCY=exCands.slice(0,3).map(function(x){return x.ix}).sort(function(a,b){return b-a});
    var gotNames=[];
    takeCY.forEach(function(ix){ var cc=side.deck.splice(ix,1)[0]; side.hand.push(cc); gotNames.push(cc.name); });
@@ -4537,6 +4633,9 @@ var CPU_PHASES={
      return cpuHandCardUseScore(view,playerKey,{name:b.cardName,kind:'pokemon'})
            -cpuHandCardUseScore(view,playerKey,{name:a.cardName,kind:'pokemon'});
    });
+   /* G-L08 例B: 進化先がすべてサイドにあるたねは後回し（方針 prizeCheck.use が真のときだけ。記憶はビューの自分の分） */
+   if(window.cpuPrizeOrder)basics=cpuPrizeOrder(view, playerKey, basics, function(mm){return cpuHandCardUseScore(view,playerKey,{name:mm.cardName,kind:'pokemon'})},
+     function(mm){return cpuPrizeAdj(view, playerKey, mm.cardName, 'bench')}, 1);
    return basics[0];
  },
  /* 1b. 手札から使う特性（エキサイトダイブ） */

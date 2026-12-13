@@ -67,6 +67,11 @@
                   先頭の経路では、優先度のあるポケモンがいればその中で最大のもの、同じなら並びが前のもの） */
     attackerPriority:{'リーリエのピッピex':1}, /* P3-06A 採用（2026-12-14、docs/p3-06-review-2026-12-14.md）。全デッキ共通 */
     attackerPriorityBonus:{attach:60, 'switch':300, promote:200},
+    /* G-L08 サイド落ち確認（2026-12-14、docs/cpu-prize-check-gatea-review-2026-12-14.md）。use が真のときだけ、
+       サーチで確定したサイドの記憶を、サーチ先の選び方とベンチに出す順に使う（例A・Bだけ）。既定は使わない。
+       lastCopyBonus: 例A（山札に残る最後の1枚で、ほかの写しがサイド）の加点。cpuCardUseScore の尺度（進化先で進化元が場にいる90、たね70）
+       deadBasicPenalty: 例B（進化先がすべてサイドのたね）の減点。進化元の加点25と、ベンチの空きの70を打ち消す大きさ */
+    prizeCheck:{use:false, lastCopyBonus:60, deadBasicPenalty:80},
     /* 先攻・後攻: コインに勝ったときに選ぶ。'first' / 'second' */
     chooseFirst:'first',
     /* 先読みの設定の上書き（空なら js/cpu-lookahead.js の CPU_LOOKAHEAD のまま） */
