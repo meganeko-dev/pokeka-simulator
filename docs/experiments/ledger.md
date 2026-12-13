@@ -384,6 +384,30 @@
 
 - 後半の効果は、前半（保留出し）の上に積んだ差として読む。規則は保留出しの直後の番に限るため、入れ替え先の選び方の改善一般とは区別できる。
 
+**結果**（2026-12-13、Claude Code が要約から転記した数字。解釈と採用の扱いは muse とユーザー）
+
+| 実験 | 主の差（処置 − 対照）と95%信頼区間 | 効いた試合 | 事前の目安に照らすと |
+|---|---|---|---|
+| P3-04A 検証（基本箱） | −0.37ポイント［−0.70, −0.05］ | 282/4,000（7.1%） | **区間が0を含まず負**（その側には入れない。例外条件の見直しを検討） |
+| P3-04B 検証（ドラパルト） | +0.07ポイント［−0.13, +0.28］ | 154/4,000（3.9%） | 区間が0を含み、効いた試合の割合が小さい（ユーザーが判断） |
+
+- P3-04A
+  - 基本箱の勝率は 39.8% → 39.4%。
+  - 先攻／後攻は 43.0%／36.7% → 42.7%／36.2%。
+  - 担当側別（you／cpu）は 40.9%／38.8% → 40.7%／38.2%。
+  - 保留出しの直後の番に「にげる」で入れ替えた回数は、基本箱 1,119 → 1,329。
+  - ログが違った試合は268で、内訳は実際の入れ替え235、先読みの中だけ33、実際の繰り上げ0、どちらでもない0。
+  - 候補選び（500組・2,000戦）は +0.45ポイント［−0.06, +0.96］で、検証と向きが逆。結論には使っていない。
+- P3-04B（ドラパルトの値。要約の基本箱の値の符号を反転）
+  - ドラパルトの勝率は 61.1% → 61.2%。
+  - ドラパルトの先攻／後攻は 63.1%／59.1% → 63.3%／59.1%。
+  - ドラパルトの担当側別（you／cpu）は 60.9%／61.3% → 60.8%／61.6%。
+  - 保留出しの直後の番に「にげる」で入れ替えた回数は、ドラパルト 3,522 → 3,607。
+  - ログが違った試合は145で、内訳は実際の入れ替え132、先読みの中だけ13、実際の繰り上げ0、どちらでもない0。
+  - 候補選びは −0.05ポイント［−0.43, +0.33］。結論には使っていない。
+- 失敗・引き分けは、8件の実行すべてで0件。
+- 要約ファイル: `docs/experiments/p3-04a-ver-summary.json`、`p3-04a-cand-summary.json`、`p3-04b-ver-summary.json`、`p3-04b-cand-summary.json`（勝率は基本箱のもの。P3-04B のドラパルトは符号を反転して読む）。
+
 | 実験ID | 日付 | 目的 | シード範囲 | デッキA | デッキB | 方針A/B | 先読みA/B | 試合数 | エンジンのコミット | 未コミットの変更 | カタログのハッシュ | 結果の置き場所 | 結論として採用 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | p3-01-cand-ctrl | 2026-12-13 | P3-01 候補選び 対照（基本箱=既定） | 60000〜60499 | basicbox-v3 | dragapult-fire-v1 | baseline@6debd782/baseline@6debd782 | on/on | 1000 | 574155d | なし | 20fa6871cb40 | selfplay-results/p3-01-cand-ctrl | 採用（既定維持の根拠。適用範囲はCPU実装どうしの基本箱対ドラパルト。2026-12-13 ユーザー決定、`docs/p3-01-review-2026-12-13.md`） |
@@ -407,3 +431,11 @@
 | p3-01r2b-ver-treat | 2026-12-13 | P3-01R2 検証 処置（訂正後: 基本箱=choose-second-hold、新しい既定から先攻・後攻の選択だけ変更） | 500000〜500999 | basicbox-v3 | dragapult-fire-v1 | choose-second-hold@086b1fb0/baseline@25ca2f9b | on/on | 2000 | b45c693 | なし | 20fa6871cb40 | selfplay-results/p3-01r2b-ver-treat | 採用（現在の判断を保つ根拠。適用範囲はCPU実装どうしの基本箱対ドラパルト。2026-12-13 ユーザー決定、`docs/p3-remeasure-review-2026-12-13.md`） |
 | p3-03r-ver-ctrl | 2026-12-13 | P3-03R 検証 対照（両側=旧既定 promote-front-scored、ピッピexのコスト修正後） | 502000〜502999 | basicbox-v3 | dragapult-fire-v1 | promote-front-scored@9bdce92f/promote-front-scored@9bdce92f | on/on | 4000 | 718d5da | なし | 20fa6871cb40 | selfplay-results/p3-03r-ver-ctrl | 採用（現在の判断を保つ根拠。適用範囲はCPU実装どうしの基本箱対ドラパルト。2026-12-13 ユーザー決定、`docs/p3-remeasure-review-2026-12-13.md`） |
 | p3-03r-ver-treat | 2026-12-13 | P3-03R 検証 処置（ドラパルト=保留出しの既定、ピッピexのコスト修正後） | 502000〜502999 | basicbox-v3 | dragapult-fire-v1 | promote-front-scored@9bdce92f/baseline@25ca2f9b | on/on | 4000 | b45c693 | なし | 20fa6871cb40 | selfplay-results/p3-03r-ver-treat | 採用（現在の判断を保つ根拠。適用範囲はCPU実装どうしの基本箱対ドラパルト。2026-12-13 ユーザー決定、`docs/p3-remeasure-review-2026-12-13.md`） |
+| p3-04b-cand-ctrl | 2026-12-13 | P3-04B 候補選び 対照（両側=既定） | 62000〜62499 | basicbox-v3 | dragapult-fire-v1 | baseline@2615925d/baseline@2615925d | on/on | 2000 | a847b25 | なし | 20fa6871cb40 | selfplay-results/p3-04b-cand-ctrl | 未 |
+| p3-04a-cand-treat | 2026-12-13 | P3-04A 候補選び 処置（基本箱=holdSwap） | 61500〜61999 | basicbox-v3 | dragapult-fire-v1 | hold-swap-box@c19943bf/baseline@2615925d | on/on | 2000 | a847b25 | なし | 20fa6871cb40 | selfplay-results/p3-04a-cand-treat | 未 |
+| p3-04b-cand-treat | 2026-12-13 | P3-04B 候補選び 処置（ドラパルト=holdSwap、例外スボミー） | 62000〜62499 | basicbox-v3 | dragapult-fire-v1 | baseline@2615925d/hold-swap-drapa@f6b51230 | on/on | 2000 | a847b25 | なし | 20fa6871cb40 | selfplay-results/p3-04b-cand-treat | 未 |
+| p3-04a-cand-ctrl | 2026-12-13 | P3-04A 候補選び 対照（両側=既定） | 61500〜61999 | basicbox-v3 | dragapult-fire-v1 | baseline@2615925d/baseline@2615925d | on/on | 2000 | a847b25 | なし | 20fa6871cb40 | selfplay-results/p3-04a-cand-ctrl | 未 |
+| p3-04a-ver-ctrl | 2026-12-13 | P3-04A 検証 対照（両側=既定） | 503000〜503999 | basicbox-v3 | dragapult-fire-v1 | baseline@2615925d/baseline@2615925d | on/on | 4000 | a847b25 | なし | 20fa6871cb40 | selfplay-results/p3-04a-ver-ctrl | 未 |
+| p3-04a-ver-treat | 2026-12-13 | P3-04A 検証 処置（基本箱=holdSwap） | 503000〜503999 | basicbox-v3 | dragapult-fire-v1 | hold-swap-box@c19943bf/baseline@2615925d | on/on | 4000 | a847b25 | なし | 20fa6871cb40 | selfplay-results/p3-04a-ver-treat | 未 |
+| p3-04b-ver-ctrl | 2026-12-13 | P3-04B 検証 対照（両側=既定） | 504000〜504999 | basicbox-v3 | dragapult-fire-v1 | baseline@2615925d/baseline@2615925d | on/on | 4000 | a847b25 | なし | 20fa6871cb40 | selfplay-results/p3-04b-ver-ctrl | 未 |
+| p3-04b-ver-treat | 2026-12-13 | P3-04B 検証 処置（ドラパルト=holdSwap、例外スボミー） | 504000〜504999 | basicbox-v3 | dragapult-fire-v1 | baseline@2615925d/hold-swap-drapa@f6b51230 | on/on | 4000 | a847b25 | なし | 20fa6871cb40 | selfplay-results/p3-04b-ver-treat | 未 |

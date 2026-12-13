@@ -1,0 +1,378 @@
+{
+ "format": "selfplay-experiment-summary",
+ "analyzeVersion": "1.4.0",
+ "label": "P3-04A-cand",
+ "note": "デッキA の勝率。差は 処置 − 対照 の組単位（同じ組IDの組スコアの差の平均と95%信頼区間）。失敗と引き分けは分母から外れる",
+ "comparable": true,
+ "comparabilityProblems": [],
+ "conditions": {
+  "treatment": {
+   "experimentId": "p3-04a-cand-treat",
+   "cliVersion": "1.7.0",
+   "engineCommit": "a847b25",
+   "worktreeDirty": false,
+   "engineSourceHash": "ef1d6715",
+   "catalogHash": "20fa6871cb40",
+   "decks": {
+    "A": "basicbox-v3",
+    "B": "dragapult-fire-v1"
+   },
+   "policies": {
+    "A": "hold-swap-box@c19943bf",
+    "B": "baseline@2615925d"
+   },
+   "rulesApplied": {
+    "A": [
+     "R-L09-3",
+     "R-L09-4",
+     "R-L09-5"
+    ],
+    "B": []
+   },
+   "lookahead": {
+    "A": true,
+    "B": true,
+    "configHash": "8fafffd7"
+   },
+   "swap": "both",
+   "first": null,
+   "seeds": [
+    61500,
+    61999
+   ],
+   "pairs": 500,
+   "seedMapping": "mix32-v1",
+   "promoRef": "baseline（エンジンの既定）"
+  },
+  "control": {
+   "experimentId": "p3-04a-cand-ctrl",
+   "cliVersion": "1.7.0",
+   "engineCommit": "a847b25",
+   "worktreeDirty": false,
+   "engineSourceHash": "ef1d6715",
+   "catalogHash": "20fa6871cb40",
+   "decks": {
+    "A": "basicbox-v3",
+    "B": "dragapult-fire-v1"
+   },
+   "policies": {
+    "A": "baseline@2615925d",
+    "B": "baseline@2615925d"
+   },
+   "rulesApplied": {
+    "A": [],
+    "B": []
+   },
+   "lookahead": {
+    "A": true,
+    "B": true,
+    "configHash": "8fafffd7"
+   },
+   "swap": "both",
+   "first": null,
+   "seeds": [
+    61500,
+    61999
+   ],
+   "pairs": 500,
+   "seedMapping": "mix32-v1",
+   "promoRef": "baseline（エンジンの既定）"
+  }
+ },
+ "pairedDiff": {
+  "pairs": 500,
+  "mean": 0.0045,
+  "ci95": [
+   -0.0006,
+   0.0096
+  ],
+  "method": "normal",
+  "excludesZero": false
+ },
+ "logIdentity": {
+  "all": {
+   "identical": 1854,
+   "games": 2000
+  },
+  "byCoinWinner": {
+   "A": {
+    "identical": 924,
+    "games": 1000
+   },
+   "B": {
+    "identical": 930,
+    "games": 1000
+   }
+  },
+  "missingHash": 0
+ },
+ "logDiffCauses": {
+  "logDiffGames": 146,
+  "realPromotion": 0,
+  "lookaheadOnly": 17,
+  "other": 0,
+  "realSwitch": 129
+ },
+ "treatment": {
+  "games": 2000,
+  "failures": 0,
+  "failureReasons": {},
+  "draws": 0,
+  "avgTurns": 17.26,
+  "deckA": {
+   "deckAWins": 783,
+   "decided": 2000,
+   "rate": 0.3915,
+   "wilson95": [
+    0.3703,
+    0.4131
+   ]
+  },
+  "byCoinWinner": {
+   "A": {
+    "deckAWins": 372,
+    "decided": 1000,
+    "rate": 0.372,
+    "wilson95": [
+     0.3426,
+     0.4024
+    ]
+   },
+   "B": {
+    "deckAWins": 411,
+    "decided": 1000,
+    "rate": 0.411,
+    "wilson95": [
+     0.3809,
+     0.4418
+    ]
+   }
+  },
+  "byFirst": {
+   "deckAFirst": {
+    "deckAWins": 434,
+    "decided": 1000,
+    "rate": 0.434,
+    "wilson95": [
+     0.4036,
+     0.4649
+    ]
+   },
+   "deckASecond": {
+    "deckAWins": 349,
+    "decided": 1000,
+    "rate": 0.349,
+    "wilson95": [
+     0.3201,
+     0.3791
+    ]
+   }
+  },
+  "bySide": {
+   "deckAyou": {
+    "deckAWins": 394,
+    "decided": 1000,
+    "rate": 0.394,
+    "wilson95": [
+     0.3642,
+     0.4246
+    ]
+   },
+   "deckAcpu": {
+    "deckAWins": 389,
+    "decided": 1000,
+    "rate": 0.389,
+    "wilson95": [
+     0.3593,
+     0.4196
+    ]
+   }
+  },
+  "firstChosenBy": {
+   "forced": 2000
+  },
+  "promotions": {
+   "gamesWithRecord": 2000,
+   "A": {
+    "attackKO": {
+     "promotions": 3634,
+     "multi": 3583,
+     "diffFromBaseline": 0,
+     "gamesWithDiff": 0
+    }
+   },
+   "B": {
+    "attackKO": {
+     "promotions": 5300,
+     "multi": 5092,
+     "diffFromBaseline": 0,
+     "gamesWithDiff": 0
+    }
+   },
+   "effectiveGames": {
+    "A": 0,
+    "B": 0
+   },
+   "effectiveRate": {
+    "A": 0,
+    "B": 0
+   }
+  },
+  "switches": {
+   "gamesWithRecord": 2000,
+   "A": {
+    "decisions": 20583,
+    "heldDecisions": 1474,
+    "diffFromBaseline": 169,
+    "gamesWithDiff": 147,
+    "heldRetreats": 657,
+    "gamesWithHeldRetreat": 527,
+    "lookDecisions": 448848,
+    "lookDiff": 2157,
+    "effectiveRate": 0.0735
+   },
+   "B": {
+    "decisions": 21935,
+    "heldDecisions": 2532,
+    "diffFromBaseline": 0,
+    "gamesWithDiff": 0,
+    "heldRetreats": 1669,
+    "gamesWithHeldRetreat": 941,
+    "lookDecisions": 468789,
+    "lookDiff": 0,
+    "effectiveRate": 0
+   }
+  }
+ },
+ "control": {
+  "games": 2000,
+  "failures": 0,
+  "failureReasons": {},
+  "draws": 0,
+  "avgTurns": 17.28,
+  "deckA": {
+   "deckAWins": 774,
+   "decided": 2000,
+   "rate": 0.387,
+   "wilson95": [
+    0.3659,
+    0.4085
+   ]
+  },
+  "byCoinWinner": {
+   "A": {
+    "deckAWins": 367,
+    "decided": 1000,
+    "rate": 0.367,
+    "wilson95": [
+     0.3377,
+     0.3973
+    ]
+   },
+   "B": {
+    "deckAWins": 407,
+    "decided": 1000,
+    "rate": 0.407,
+    "wilson95": [
+     0.377,
+     0.4377
+    ]
+   }
+  },
+  "byFirst": {
+   "deckAFirst": {
+    "deckAWins": 429,
+    "decided": 1000,
+    "rate": 0.429,
+    "wilson95": [
+     0.3987,
+     0.4599
+    ]
+   },
+   "deckASecond": {
+    "deckAWins": 345,
+    "decided": 1000,
+    "rate": 0.345,
+    "wilson95": [
+     0.3162,
+     0.375
+    ]
+   }
+  },
+  "bySide": {
+   "deckAyou": {
+    "deckAWins": 387,
+    "decided": 1000,
+    "rate": 0.387,
+    "wilson95": [
+     0.3573,
+     0.4176
+    ]
+   },
+   "deckAcpu": {
+    "deckAWins": 387,
+    "decided": 1000,
+    "rate": 0.387,
+    "wilson95": [
+     0.3573,
+     0.4176
+    ]
+   }
+  },
+  "firstChosenBy": {
+   "forced": 2000
+  },
+  "promotions": {
+   "gamesWithRecord": 2000,
+   "A": {
+    "attackKO": {
+     "promotions": 3633,
+     "multi": 3582,
+     "diffFromBaseline": 0,
+     "gamesWithDiff": 0
+    }
+   },
+   "B": {
+    "attackKO": {
+     "promotions": 5292,
+     "multi": 5084,
+     "diffFromBaseline": 0,
+     "gamesWithDiff": 0
+    }
+   },
+   "effectiveGames": {
+    "A": 0,
+    "B": 0
+   },
+   "effectiveRate": {
+    "A": 0,
+    "B": 0
+   }
+  },
+  "switches": {
+   "gamesWithRecord": 2000,
+   "A": {
+    "decisions": 20496,
+    "heldDecisions": 1466,
+    "diffFromBaseline": 0,
+    "gamesWithDiff": 0,
+    "heldRetreats": 535,
+    "gamesWithHeldRetreat": 453,
+    "lookDecisions": 449853,
+    "lookDiff": 0,
+    "effectiveRate": 0
+   },
+   "B": {
+    "decisions": 21971,
+    "heldDecisions": 2532,
+    "diffFromBaseline": 0,
+    "gamesWithDiff": 0,
+    "heldRetreats": 1676,
+    "gamesWithHeldRetreat": 942,
+    "lookDecisions": 469803,
+    "lookDiff": 0,
+    "effectiveRate": 0
+   }
+  }
+ }
+}
