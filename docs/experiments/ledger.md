@@ -751,6 +751,54 @@
    - 区間が0を含み、判断が変わった割合が小さい: 場面が少なく害は見えないと読み、維持費と合わせてユーザーが判断する。
    - 区間が0を含まず負: 入れない。
 
+**結果**（2026-12-14、Claude Code が要約から転記した数字。解釈と採用の扱いは muse とユーザー）
+
+| 実験 | 主の差（処置した側の勝率、処置 − 対照）と95%信頼区間 | 判断が変わった試合 | 事前の目安に照らすと |
+|---|---|---|---|
+| P3-07A 検証（Basic Box側） | **−0.55ポイント［−1.60, +0.50］** | 1,549/4,000（38.7%） | 区間が0を含む。判断が変わった割合は小さくない |
+| P3-07B 検証（ドラパルト側） | **−1.50ポイント［−2.50, −0.50］** | 1,498/4,000（37.5%） | **区間が0を含まず負**（入れない） |
+
+- P3-07B は、要約の値（Basic Boxの勝率の差 +1.50）の符号を反転して、ドラパルトの勝率の差として書いた。
+- 勝率（処置した側）
+
+  | | P3-07A（Basic Box） | P3-07B（ドラパルト） |
+  |---|---|---|
+  | 全体 | 39.8% → 39.2% | 58.8% → 57.3% |
+  | 先攻／後攻 | 41.8%／37.8% → 42.5%／36.0% | 61.7%／55.9% → 59.7%／55.0%（Basic Box側の先攻・後攻から換算） |
+  | 担当側別（you／cpu） | 39.1%／40.5% → 38.1%／40.3% | 59.2%／58.5% → 56.7%／58.0%（同） |
+
+  - P3-07B の先攻／後攻と担当側別は、要約のBasic Box側の値を1から引いて換算したもの。Basic Boxの後攻はドラパルトの先攻にあたる。
+- 推論と判断の記録（検証、処置した側）
+
+  | 項目 | P3-07A | P3-07B |
+  |---|---|---|
+  | 推論が確定した試合 | 3,989（99.7%） | 3,925（98.1%） |
+  | 最初の確定の番の平均 | 1.48 | 1.43 |
+  | 項が付いた回数 | 2,546 | 3,141 |
+  | 判断が変わった回数 | 1,761 | 1,727 |
+  | 判断が変わった試合 | 1,549 | 1,498 |
+  | relA の試合 | 3,112（77.8%） | 3,322（83.1%） |
+  | relB の試合 | 0 | 0 |
+
+- ログが違った試合の内訳
+
+  | 内訳 | P3-07A | P3-07B |
+  |---|---|---|
+  | ログが違った試合 | 1,555 | 1,498 |
+  | 実際のサイド落ち確認 | 1,549 | 1,498 |
+  | ほかの記録された判断 | 0 | 0 |
+  | どちらでもない | 6 | 0 |
+
+  - P3-07A の「どちらでもない」6試合（0.15%）は、まだ調べていない。
+  - 考えられる原因: 「判断が変わった」は選んだカードの組で比べていて、同じ組の中の順序（ベンチに出す順など）だけが変わった場合を数えていない。これは確かめていない仮説である。
+- 例Bが起きうる試合（relB）は、両側とも0だった。差は例Aの項によるもの。
+- 失敗・引き分けは、8件の実行すべてで0件。
+- 候補選び（各500組、結論には使っていない）
+  - P3-07A: +0.05ポイント［−1.35, +1.45］
+  - P3-07B: −1.55ポイント［−3.07, −0.03］（ドラパルトの差）
+  - P3-07B は検証と同じ向き。
+- 要約ファイル: `docs/experiments/p3-07a-ver-summary.json`、`p3-07b-ver-summary.json`、`p3-07a-cand-summary.json`、`p3-07b-cand-summary.json`（勝率はBasic Boxのもの）。
+
 | 実験ID | 日付 | 目的 | シード範囲 | デッキA | デッキB | 方針A/B | 先読みA/B | 試合数 | エンジンのコミット | 未コミットの変更 | カタログのハッシュ | 結果の置き場所 | 結論として採用 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | p3-01-cand-ctrl | 2026-12-13 | P3-01 候補選び 対照（基本箱=既定） | 60000〜60499 | basicbox-v3 | dragapult-fire-v1 | baseline@6debd782/baseline@6debd782 | on/on | 1000 | 574155d | なし | 20fa6871cb40 | selfplay-results/p3-01-cand-ctrl | 採用（既定維持の根拠。適用範囲はCPU実装どうしの基本箱対ドラパルト。2026-12-13 ユーザー決定、`docs/p3-01-review-2026-12-13.md`） |
@@ -794,3 +842,11 @@
 | p3-06a-ver-ctrl | 2026-12-13 | P3-06A 検証 対照（両側=既定） | 506000〜506999 | basicbox-v3 | dragapult-fire-v1 | baseline@a802d7b1/baseline@a802d7b1 | on/on | 4000 | d04ebf1 | なし | 20fa6871cb40 | selfplay-results/p3-06a-ver-ctrl | P3-06A 採用（ピッピ先行を全デッキ共通の既定へ。2026-12-14 ユーザー決定、`docs/p3-06-review-2026-12-14.md`） |
 | p3-06b-ver-ctrl | 2026-12-13 | P3-06B 検証 対照（両側=既定） | 507000〜507999 | basicbox-v3 | dragapult-fire-v1 | baseline@a802d7b1/baseline@a802d7b1 | on/on | 4000 | d04ebf1 | なし | 20fa6871cb40 | selfplay-results/p3-06b-ver-ctrl | P3-06B 不採用（2026-12-14、`docs/p3-06-review-2026-12-14.md`） |
 | p3-06b-ver-treat | 2026-12-13 | P3-06B 検証 処置（基本箱=タケルライコ先行、近似） | 507000〜507999 | basicbox-v3 | dragapult-fire-v1 | priority-ragingbolt-box@8198b065/baseline@a802d7b1 | on/on | 4000 | d04ebf1 | なし | 20fa6871cb40 | selfplay-results/p3-06b-ver-treat | P3-06B 不採用（2026-12-14、`docs/p3-06-review-2026-12-14.md`） |
+| p3-07a-cand-treat | 2026-12-13 | P3-07A 候補選び 処置（Basic Box=サイド落ち確認、近似） | 64000〜64499 | basicbox-v3 | dragapult-fire-v1 | prize-check-box@e02d492c/baseline@0e96fa6e | on/on | 2000 | e500eb3 | なし | 20fa6871cb40 | selfplay-results/p3-07a-cand-treat | 未 |
+| p3-07b-cand-ctrl | 2026-12-13 | P3-07B 候補選び 対照（両側=既定） | 64500〜64999 | basicbox-v3 | dragapult-fire-v1 | baseline@0e96fa6e/baseline@0e96fa6e | on/on | 2000 | e500eb3 | なし | 20fa6871cb40 | selfplay-results/p3-07b-cand-ctrl | 未 |
+| p3-07a-cand-ctrl | 2026-12-13 | P3-07A 候補選び 対照（両側=既定） | 64000〜64499 | basicbox-v3 | dragapult-fire-v1 | baseline@0e96fa6e/baseline@0e96fa6e | on/on | 2000 | e500eb3 | なし | 20fa6871cb40 | selfplay-results/p3-07a-cand-ctrl | 未 |
+| p3-07b-cand-treat | 2026-12-13 | P3-07B 候補選び 処置（ドラパルト=サイド落ち確認、近似） | 64500〜64999 | basicbox-v3 | dragapult-fire-v1 | baseline@0e96fa6e/prize-check-drapa@3d846bad | on/on | 2000 | e500eb3 | なし | 20fa6871cb40 | selfplay-results/p3-07b-cand-treat | 未 |
+| p3-07a-ver-treat | 2026-12-13 | P3-07A 検証 処置（Basic Box=サイド落ち確認、近似） | 508000〜508999 | basicbox-v3 | dragapult-fire-v1 | prize-check-box@e02d492c/baseline@0e96fa6e | on/on | 4000 | e500eb3 | なし | 20fa6871cb40 | selfplay-results/p3-07a-ver-treat | 未 |
+| p3-07b-ver-ctrl | 2026-12-13 | P3-07B 検証 対照（両側=既定） | 509000〜509999 | basicbox-v3 | dragapult-fire-v1 | baseline@0e96fa6e/baseline@0e96fa6e | on/on | 4000 | e500eb3 | なし | 20fa6871cb40 | selfplay-results/p3-07b-ver-ctrl | 未 |
+| p3-07a-ver-ctrl | 2026-12-13 | P3-07A 検証 対照（両側=既定） | 508000〜508999 | basicbox-v3 | dragapult-fire-v1 | baseline@0e96fa6e/baseline@0e96fa6e | on/on | 4000 | e500eb3 | なし | 20fa6871cb40 | selfplay-results/p3-07a-ver-ctrl | 未 |
+| p3-07b-ver-treat | 2026-12-13 | P3-07B 検証 処置（ドラパルト=サイド落ち確認、近似） | 509000〜509999 | basicbox-v3 | dragapult-fire-v1 | baseline@0e96fa6e/prize-check-drapa@3d846bad | on/on | 4000 | e500eb3 | なし | 20fa6871cb40 | selfplay-results/p3-07b-ver-treat | 未 |
