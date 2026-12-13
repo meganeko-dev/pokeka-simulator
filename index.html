@@ -1346,6 +1346,31 @@
     .stadium-slot .pokestate{font-size:7.5px;font-weight:600;letter-spacing:0}
     .stadium-empty{font-size:8px;font-weight:600;border-radius:4px}
   }
+
+  /* ---------- v38: iPad横画面のパーツ拡大（2026-12-13 実機指摘） ----------
+     v37で幾何はスマホ版に寄せたが、縦の固定分（手札帯約100px＋操作ボタン
+     2段70px＋相手行動バー）が実効高640px前後では盤面を圧迫し、タイルは
+     約50pxのままだった。横画面は横方向に余白が大きいため、手札を盤面右の
+     カラムへ移し（カードは折り返し表示で大きく）、操作ボタンは横並び1段に
+     して、空いた縦を盤面タイルへ回す。ベンチ比率0.90・補助カラム0.80に
+     上げ、山札／サイド／トラッシュ／スタジアムも大きくする。
+     fitBattle() の shortWide 計算も対応させる（手札高を盤面高から引かない、
+     横幅は手札カラム分を除く、係数はベンチ比率0.90）。 */
+  @media (min-width:900px) and (max-width:1400px) and (max-height:920px) and (orientation:landscape){
+    :root{--btile-w:calc(var(--tile-w)*0.90);--sidecol-w:calc(var(--tile-w)*0.80)}
+    #screenBattle .board{display:grid;grid-template-columns:minmax(0,1fr) 332px;
+      grid-template-rows:minmax(0,1fr) minmax(0,1fr) auto;column-gap:8px}
+    #oppField{grid-column:1;grid-row:1;min-height:0}
+    #myField{grid-column:1;grid-row:2;min-height:0}
+    #screenBattle .cpuact{grid-column:1;grid-row:3}
+    #screenBattle .handzone{grid-column:2;grid-row:1/4;height:auto!important;
+      max-height:none;margin-top:0;min-height:0}
+    #screenBattle .hand{flex-wrap:wrap;align-content:flex-start;overflow-x:hidden;overflow-y:auto}
+    #screenBattle .hcard{height:auto}
+    /* 操作ボタン：横並び1段（高さ32px） */
+    .my-controls{flex-direction:row;width:fit-content;height:32px;gap:6px}
+    .my-controls .btn{width:auto;min-height:32px;height:32px;padding:4px 16px}
+  }
 </style>
 </head>
 <body>
@@ -2051,25 +2076,27 @@ function fitBattle(){
  /* タイル比例分: 1サイド = バトル場行(tile-h) + ベンチ行(btile-h)。
     tile-h=tw*88/63、btile-h=tw*0.80*88/63（スマホ・タブレット横）／
     tw*0.78*88/63（PC）。配置画面は片側だけ表示なので1サイド分で計算する。 */
- var coefSide=(wide&&!shortWide)?2.486:2.514;
+ var coefSide=shortWide?2.654:(wide?2.486:2.514); /* shortWideはベンチ比率0.90（v38） */
  var sidesFixed=setupMode?Math.max(oppFixed,myFixed):(oppFixed+myFixed);
  var coef=setupMode?coefSide:coefSide*2;
  var centerGap=shortWide?8:(wide?24:4); /* 両バトル場の間に確保する間隔 */
- var availH=boardInnerH-cpuactH-(handH+4)-sidesFixed-centerGap;
+ /* v38: shortWideは手札が右カラムに移るため盤面高から手札高を引かない */
+ var availH=boardInnerH-cpuactH-(shortWide?0:(handH+4))-sidesFixed-centerGap;
  var twH=availH/coef;
  /* 横幅: パネル内側幅から。ベンチ行(スマホ4.0tw+gap16／タブレット横4.0tw+gap24／
     PC3.9tw+gap36)とバトル場行(スマホ・タブレット横3.88tw+36／PC3.92tw+間隔) */
- var panelInnerW=boardInnerW-((wide&&!shortWide)?2:6);
+ var panelInnerW=boardInnerW-((wide&&!shortWide)?2:6)-(shortWide?340:0); /* v38: 手札カラム332+gap8 */
  var activeGap=(wide&&!shortWide)?Math.max(14,Math.min(26,vw*0.022)):10;
  var colGap=(wide&&!shortWide)?12:8;
- var twW=shortWide?Math.min((panelInnerW-24)/4.0,(panelInnerW-36)/3.88)
+ var twW=shortWide?Math.min((panelInnerW-24)/4.5,(panelInnerW-36)/4.4)
         :wide?Math.min((panelInnerW-36)/3.9,(panelInnerW-2*activeGap-2*colGap)/3.92)
              :Math.min((panelInnerW-16)/4.0,(panelInnerW-36)/3.88);
  var tw=Math.max(38,Math.min(twH,twW,shortWide?128:(wide?168:112)));
  document.documentElement.style.setProperty('--hand-h',Math.round(handH)+'px');
  /* 手札カード幅は手札エリア高さだけから決める（枚数によらず一定。あふれは横スクロール） */
  var handCardH=Math.max(64,handH-38);
- document.documentElement.style.setProperty('--hand-card-w',Math.round(handCardH*63/88)+'px');
+ /* v38: shortWideは右カラム内で折り返すため手札カードを大きくする（3枚/行） */
+ document.documentElement.style.setProperty('--hand-card-w',shortWide?'92px':Math.round(handCardH*63/88)+'px');
  document.documentElement.style.setProperty('--state-h',stateH+'px');
  document.documentElement.style.setProperty('--state-h-b',stateHB+'px');
  document.documentElement.style.setProperty('--tile-w',tw.toFixed(1)+'px');
