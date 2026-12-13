@@ -3325,7 +3325,7 @@ function pokeHTML(p,bench,sideKey,zone,idx){
   +((p.conditions&&p.conditions.length)?'<span class="stbadge cond">'+p.conditions.map(function(cn){return {poisoned:'どく',burned:'やけど',asleep:'ねむり',paralyzed:'まひ',confused:'こんらん'}[cn]||cn}).join('・')+'</span>':'')
   +(p.tool?'<span class="stbadge tool">どうぐ：'+esc(p.tool.name)+'</span>':'')
   +(p.evo&&p.evo.length?'<span class="stbadge" title="重なっている進化元カード">進化元：'+p.evo.map(esc).join(' → ')+'</span>':'')
-  +(p.abilityUsed&&d.abilityKind?'<span class="stbadge">特性済</span>':'')
+  /* 特性使用済みバッジは出さない（緑枠が無いことで分かるため。v30） */
   +'</div>';
  return '<div class="'+cls+'"'+attrs+'><div class="cardwrap">'+cardFaceHTML(p.name)+(p.energies.length?enDotsHTML(p.energies):'')+'</div>'+state+'</div>';
 }
