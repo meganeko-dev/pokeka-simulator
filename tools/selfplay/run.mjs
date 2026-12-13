@@ -15,7 +15,7 @@ import { playMatch, DEFAULT_LIMITS, LOG_NORMALIZATION } from "./match.mjs";
 import { summarize, pairedDiff } from "./stats.mjs";
 import { SEED_MAPPING } from "./setup.mjs";
 
-export const CLI_VERSION = "1.5.0"; // 1.1.0: 実験のシードを混ぜてからエンジンに渡す（SEED_MAPPING）。1.2.0: CPU方針の指定（--policy-a/b）と --compare-logs。1.3.0: 比較用に snapshot_hash を伏せたログのハッシュ（logHashNorm）。1.4.0: きぜつ後の繰り上げの記録（promotions）。1.5.0: 先読みの中の繰り上げの記録（lookPromotions）
+export const CLI_VERSION = "1.6.0"; // 1.1.0: 実験のシードを混ぜてからエンジンに渡す（SEED_MAPPING）。1.2.0: CPU方針の指定（--policy-a/b）と --compare-logs。1.3.0: 比較用に snapshot_hash を伏せたログのハッシュ（logHashNorm）。1.4.0: きぜつ後の繰り上げの記録（promotions）。1.5.0: 先読みの中の繰り上げの記録（lookPromotions）。1.6.0: 繰り上げの記録で比べる相手の方針（--promo-ref）
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 
 function parseArgs(argv) {
@@ -164,6 +164,9 @@ async function runExperiment(args) {
   const loadedMain = loadSources(root);
   const policyA = loadPolicy(args["policy-a"] || "baseline", loadedMain, deckA.id, deckB.id);
   const policyB = loadPolicy(args["policy-b"] || "baseline", loadedMain, deckB.id, deckA.id);
+  const promoRefId = args["promo-ref"] || null;
+  const refA = promoRefId ? loadPolicy(promoRefId, loadedMain, deckA.id, deckB.id) : null;
+  const refB = promoRefId ? loadPolicy(promoRefId, loadedMain, deckB.id, deckA.id) : null;
   const lookA = onOff(args["lookahead-a"], true), lookB = onOff(args["lookahead-b"], true);
   const lookCfgFile = args["lookahead-config"] ? path.resolve(args["lookahead-config"]) : path.join(HERE, "policies", "lookahead-default.json");
   const lookCfg = readJsonFile(lookCfgFile);
@@ -187,6 +190,7 @@ async function runExperiment(args) {
       B: { id: policyB.id, resolvedHash: policyB.resolvedHash, rulesApplied: policyB.rulesApplied, files: policyB.files },
     },
     lookahead: { A: lookA, B: lookB, config: lookCfg.data, configHash: lookCfg.hash },
+    promoRef: promoRefId ? { A: { id: refA.id, resolvedHash: refA.resolvedHash }, B: { id: refB.id, resolvedHash: refB.resolvedHash } } : null, // 繰り上げの記録の diffFromBaseline で比べた相手。null は既定（CPU_POLICY_BASELINE）
     swap, pairs, games, first, seedStart, seedEnd, limits,
     notes: "同じシードの組は関連のある組であって、同一の初期条件ではない（設計メモ 第7.2節）",
   };
@@ -209,6 +213,7 @@ async function runExperiment(args) {
       lookahead: { you: aIsYou ? lookA : lookB, cpu: aIsYou ? lookB : lookA },
       lookaheadConfig: lookCfg.data,
       policies: { you: aIsYou ? policyA.resolved : policyB.resolved, cpu: aIsYou ? policyB.resolved : policyA.resolved },
+      promoRef: promoRefId ? { you: aIsYou ? refA.resolved : refB.resolved, cpu: aIsYou ? refB.resolved : refA.resolved } : null,
     };
     const r = await pool.play(job);
     let out;

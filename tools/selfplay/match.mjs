@@ -72,7 +72,9 @@ export const WRAPPERS = `
   }
   /* きぜつ後の繰り上げ（CLI 1.4.0、P3-02）。経路（attackKO / catalogKO）ごとに、回数と、ベンチに
      2匹以上いた回数、既定の方針（CPU_POLICY_BASELINE）なら違うポケモンを選んでいた回数を数える。
-     既定の方針の選択は、同じ引数で方針だけ外して呼び直して求める（盤面も乱数も変えない） */
+     既定の方針の選択は、同じ引数で方針だけ外して呼び直して求める（盤面も乱数も変えない）。
+     CLI 1.6.0: --promo-ref を付けたときは、既定の代わりにその方針（window.__spPromoRef）で呼び直す。
+     項目名は diffFromBaseline のまま（比べた相手は meta.json の promoRef に記録） */
   T.promotions={you:{}, cpu:{}};
   /* 先読みの仮の盤面での繰り上げ（CLI 1.5.0）。先読みは相手の繰り上げも、その相手の方針で予想する。
      処置の方針が相手の先読みを通じて相手の判断を変える経路を数える */
@@ -83,13 +85,13 @@ export const WRAPPERS = `
       var r=cpi.apply(this, arguments);
       if(!real()&&bench&&bench.length&&T.lookPromotions[pk]){
         var sv=window.CPU_POLICIES, bl=r;
-        try{ window.CPU_POLICIES=null; bl=cpi(pk, bench, path, scoreFn); } finally { window.CPU_POLICIES=sv; }
+        try{ window.CPU_POLICIES=window.__spPromoRef||null; bl=cpi(pk, bench, path, scoreFn); } finally { window.CPU_POLICIES=sv; }
         var lo=T.lookPromotions[pk], le=lo[path]||(lo[path]={n:0, diffFromBaseline:0});
         le.n++; if(bl!==r)le.diffFromBaseline++;
       }
       if(real()&&bench&&bench.length&&T.promotions[pk]){
         var saved=window.CPU_POLICIES, base=r;
-        try{ window.CPU_POLICIES=null; base=cpi(pk, bench, path, scoreFn); } finally { window.CPU_POLICIES=saved; }
+        try{ window.CPU_POLICIES=window.__spPromoRef||null; base=cpi(pk, bench, path, scoreFn); } finally { window.CPU_POLICIES=saved; }
         var o=T.promotions[pk], e=o[path]||(o[path]={n:0, multi:0, diffFromBaseline:0});
         e.n++; if(bench.length>1)e.multi++; if(base!==r)e.diffFromBaseline++;
       }
@@ -147,6 +149,11 @@ export function playMatch(cfg) {
   if (cfg.policies) {
     runIn(win, "window.CPU_POLICIES=" + JSON.stringify({ you: cfg.policies.you || null, cpu: cfg.policies.cpu || null }) + ";"
       + "if(!window.CPU_POLICIES.you)delete window.CPU_POLICIES.you; if(!window.CPU_POLICIES.cpu)delete window.CPU_POLICIES.cpu;");
+  }
+
+  // 繰り上げの記録で比べる相手の方針（CLI 1.6.0、--promo-ref）。無ければ既定（CPU_POLICY_BASELINE）
+  if (cfg.promoRef) {
+    runIn(win, "window.__spPromoRef=" + JSON.stringify({ you: cfg.promoRef.you, cpu: cfg.promoRef.cpu }) + ";");
   }
 
   const out = {

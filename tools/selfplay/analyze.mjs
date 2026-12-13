@@ -14,7 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { wilson, pairedDiff } from "./stats.mjs";
 
-export const ANALYZE_VERSION = "1.2.0"; // 1.1.0: きぜつ後の繰り上げの集計（CLI 1.4.0 の promotions）。1.2.0: ログが違った試合の内訳（CLI 1.5.0 の lookPromotions）
+export const ANALYZE_VERSION = "1.3.0"; // 1.1.0: きぜつ後の繰り上げの集計（CLI 1.4.0 の promotions）。1.2.0: ログが違った試合の内訳（CLI 1.5.0 の lookPromotions）。1.3.0: 繰り上げの記録で比べた相手（CLI 1.6.0 の promoRef）を条件に出し、処置と対照で揃っているか確かめる
 
 export function readRun(dir) {
   const meta = JSON.parse(fs.readFileSync(path.join(dir, "meta.json"), "utf8"));
@@ -82,6 +82,7 @@ function conditions(meta) {
     rulesApplied: { A: meta.policies.A.rulesApplied, B: meta.policies.B.rulesApplied },
     lookahead: { A: meta.lookahead.A, B: meta.lookahead.B, configHash: (meta.lookahead.configHash || "").slice(0, 8) },
     swap: meta.swap, first: meta.first || null, seeds: [meta.seedStart, meta.seedEnd], pairs: meta.pairs, seedMapping: meta.seedMapping,
+    promoRef: meta.promoRef ? `${meta.promoRef.A.id}@${meta.promoRef.A.resolvedHash.slice(0, 8)}` : "baseline（エンジンの既定）",
   };
 }
 
@@ -96,6 +97,7 @@ export function comparability(mt, mc) {
   same("カタログ", mt.catalogHash, mc.catalogHash);
   same("停止条件", mt.limits, mc.limits);
   same("シードの渡し方", mt.seedMapping, mc.seedMapping);
+  same("繰り上げの記録の比較相手", (mt.promoRef || null) && mt.promoRef.A.resolvedHash, (mc.promoRef || null) && mc.promoRef.A.resolvedHash);
   return problems;
 }
 
