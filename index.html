@@ -1371,6 +1371,22 @@
     .my-controls{flex-direction:row;width:fit-content;height:32px;gap:6px}
     .my-controls .btn{width:auto;min-height:32px;height:32px;padding:4px 16px}
   }
+
+  /* ---------- v39: iPad横画面の見切れ是正（2026-12-13 実機指摘） ----------
+     原因: v38の盤面グリッドは両サイド行を 1fr ずつ等分していたが、自分側は
+     操作ボタン1段（32px）＋gap分だけ相手側より約36px多く高さが必要なため、
+     自分側パネルだけが内容をはみ出し、上部が見切れていた（v25でスマホ側を
+     内容高さ基準に直した非対称問題の再発）。初期配置画面は片側だけ表示で
+     タイルを大きく計算するのに、表示側パネルが等分行の半分に押し込められ、
+     上下が見切れていた。
+     対策: 対戦中は両サイド行を内容高さ（auto）で確保し、余りは行間へ配る。
+     初期配置中は表示側パネルを2行分に広げ、内容を中央に置く。
+     fitBattle() の固定分・係数は実CSSと一致しているため変更しない。 */
+  @media (min-width:900px) and (max-width:1400px) and (max-height:920px) and (orientation:landscape){
+    #screenBattle .board{grid-template-rows:auto auto auto;align-content:space-between}
+    #screenBattle .board.setup{grid-template-rows:minmax(0,1fr) minmax(0,1fr) auto;align-content:normal}
+    #screenBattle .board.setup #oppField,#screenBattle .board.setup #myField{grid-row:1/3;justify-content:center}
+  }
 </style>
 </head>
 <body>
