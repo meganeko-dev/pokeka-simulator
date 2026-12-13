@@ -2800,7 +2800,7 @@ function abilityMoveState(state,playerKey,p,zone){
  var d=pk(p.name);
  if(!d.abilityKind)return {has:false,passive:d.ability||''};
  if(!isTurnOf(state,playerKey))return {has:true,ok:false,why:'自分の番にのみ使えます'};
- if(p.abilityUsed)return {has:true,ok:false,why:'このポケモンの特性はこのターン使用済みです（ターン開始時にリセット）'};
+ if(p.abilityUsed)return {has:true,ok:false,why:''}; /* 使用済みの説明文は出さない（緑枠が無いことで分かるため。v33） */
  if(d.abilityKind==='otsukai'){
    if(zone!=='active')return {has:true,ok:false,why:'おつかいダッシュはバトル場にいる時だけ使えます'};
    if(state.otsukaiUsed)return {has:true,ok:false,why:'このターンは別の「おつかいダッシュ」を使ったため使えません'};
