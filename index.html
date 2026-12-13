@@ -878,8 +878,7 @@
      3) 状態帯は黒帯＋HPバー＋数値。エネルギーはアイコン表示（従来どおり）。
      4) 特性が使える自分のポケモンは緑枠（カード外周の枠。カード面への重ね表示ではない）。
      5) 条件を満たしていない手札カードは暗く表示する（タップ時の理由表示は従来どおり）。
-     6) 直近ログ数行を左側に小さく色分け表示する（自分＝青、相手＝赤）。
-        従来仕様「対戦中は途中経過ログを表示しない」と衝突するため要判断（報告書参照）。
+     直近ログの常時表示は入れない（従来仕様「対戦中は途中経過ログを表示しない」を維持）。
      寸法は fitBattle() の固定分に相手手札帯・パネル余白を加えて再計算する。 */
   #screenBattle{background:#f4f6f9;color:#1f2937}
   #screenBattle .battlebar .pill.turn{background:#fff;border:1px solid #e5e7eb;color:#374151}
@@ -933,15 +932,6 @@
   /* 相手行動バー：白基調 */
   #screenBattle .cpuact{background:#fff;color:#334155;border:1px solid #e5e7eb;border-radius:12px;box-shadow:none}
   #screenBattle #cpuActText{color:#334155}
-  /* 直近ログ（左側オーバーレイ、操作は透過） */
-  .recentlog{position:absolute;left:10px;top:50%;transform:translateY(-50%);z-index:6;pointer-events:none;
-    max-width:min(190px,44vw);display:flex;flex-direction:column;gap:2px}
-  .recentlog .rl{font-size:10.5px;font-weight:700;line-height:1.35;background:rgba(255,255,255,.82);
-    border-radius:6px;padding:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .recentlog .rl.you{color:#1d4ed8}
-  .recentlog .rl.cpu{color:#b91c1c}
-  .recentlog .rl.sys,.recentlog .rl.draw{color:#475569}
-  @media (max-width:640px){.recentlog{max-width:40vw}.recentlog .rl{font-size:10px}}
   /* 配置画面・コマンドシートのモダン化 */
   #screenBattle .setup-panel{background:#fff;border:1px solid #e5e7eb;border-radius:16px;box-shadow:0 8px 24px rgba(15,23,42,.08)}
   #screenBattle .setup-panel .sactions .btn{background:#1f2937;border-color:#1f2937;color:#fff;border-radius:12px;font-weight:800}
@@ -1122,7 +1112,6 @@
   </div>
   <main>
     <section class="board" aria-label="対戦盤面">
-      <div class="recentlog" id="recentLog" aria-hidden="true"></div>
       <div class="sidefield" id="oppField">
         <span class="opphand" id="oppHandChip">相手の手札 0枚</span>
         <div class="bench" id="oppBench"></div>
@@ -3125,18 +3114,6 @@ function renderTrashBtn(btnId,side){
    btn.innerHTML=cardThumbHTML(last.name)+'<span class="trash-top" title="'+esc(last.name)+'">'+esc(last.name)+'</span><span class="trashbadge">'+n+'</span>';
  }
 }
-function renderRecentLog(){
- /* 直近ログ数行の小さな色分け表示（v23、ポケバディ参考）。
-    従来仕様「対戦中は途中経過ログを表示しない」と衝突する可能性があるため、
-    表示範囲は直近4行・公開情報のみ（visibleLogLines）に限定する。要否は要判断。 */
- var el=document.getElementById('recentLog'); if(!el)return;
- if(!S||!S.setupComplete){el.innerHTML='';return}
- var lines=visibleLogLines().filter(function(l){return !l.cancelled}).slice(-4);
- el.innerHTML=lines.map(function(l){
-   var cls=l.kind==='you'?'you':(l.kind==='cpu'?'cpu':(l.kind==='draw'?'draw':'sys'));
-   return '<div class="rl '+cls+'" title="'+escAttr(l.text)+'">'+esc(l.text)+'</div>';
- }).join('');
-}
 function renderAll(){
  if(!S)return;
  document.getElementById('oppActive').innerHTML=pokeHTML(S.cpu.active,false,'cpu','active',0);
@@ -3213,7 +3190,7 @@ function renderAll(){
      selHand=-1; renderAll(); openCmdSheet();
    })});
  }
- renderActionBar(); if(sheetOpen)renderCmdSheet(); renderLog(); renderRecentLog(); renderControls(); showPendingUI(); maybeShowTurnBanner();
+ renderActionBar(); if(sheetOpen)renderCmdSheet(); renderLog(); renderControls(); showPendingUI(); maybeShowTurnBanner();
 }
 function renderActionBar(){
  /* 選択待ちの案内はレイアウト内に出さない。盤面上部に重なるフローティングヒント
