@@ -1048,6 +1048,60 @@
     .my-controls{width:min(132px,36vw);height:calc(32px*2 + 6px)}
     .my-controls .btn{min-height:32px;height:32px;font-size:12.5px;padding:4px 6px}
   }
+  /* ---------- v26: スマホ実機レビュー第3弾（2026-12-13） ----------
+     1) 山札・サイド・トラッシュも場のポケモン／スタジアムのように黒い外枠を持ち、
+        カードの下に「山札」「サイド」「トラッシュ」と記述する（参考画像の形）。
+        フレームの高さは従来の各パーツの高さのまま（山札フレーム=従来の山札高、
+        サイドフレーム=山札と同高、トラッシュ=スタック残り高）で、ラベル分は
+        フレーム内側のカードを小さくして吸収する。盤面の高さ配分は不変のため
+        fitBattle() の固定分は変更しない。
+     2) 「番を終える」「1手戻す」は幅を文字に寄せる（fit-content＋左右padding）。
+        高さ・文字サイズは v25 のまま。
+     スマホ（899px以下）のみ。PC・タブレット横は従来表示のまま
+     （フレーム用ラッパーは display:contents で無効化する）。 */
+  .prizeframe,.trash-inner{display:contents}
+  .pilelabel,.trashlabel{display:none}
+  .prizecount i{font-style:normal}
+  @media (max-width:899px){
+    /* 山札：黒フレーム＋カード＋下ラベル（フレーム高は従来の山札高のまま） */
+    .field-top .deckbox{background:#111827;border:none;border-radius:6px;padding:3px 3px 0;
+      display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow:hidden}
+    .field-top .deckbox img.cardback{position:static;flex:none;height:calc(100% - 13px);width:auto;
+      aspect-ratio:63/88;object-fit:cover;border-radius:3px}
+    .field-top .deckbox span{margin-top:auto;height:13px;line-height:13px;font-size:min(9.5px,calc(var(--sidecol-w)*0.19));
+      letter-spacing:.08em;background:none;padding:0;color:#fff;font-weight:800;white-space:nowrap}
+    .field-top .deckbox b{top:auto;bottom:16px;right:5px}
+    /* サイド：黒フレーム＋重ね山＋下ラベル（フレーム高は山札と同高） */
+    .field-top .prizes{width:100%}
+    .prizeframe{display:flex;flex-direction:column;align-items:center;width:100%;
+      height:calc(var(--sidecol-w)*88/63);background:#111827;border-radius:6px;
+      padding:3px 3px 0;overflow:hidden}
+    .prizepile{flex:1 1 auto;min-height:0;width:auto;aspect-ratio:63/88;margin:0}
+    .prizecount{left:auto;right:3px;bottom:3px;transform:none;flex-direction:row;padding:1px 6px}
+    .prizecount i{display:none}
+    .pilelabel{display:block;margin-top:auto;height:13px;line-height:13px;font-size:min(9.5px,calc(var(--sidecol-w)*0.19));
+      letter-spacing:.08em;color:#fff;font-weight:800;white-space:nowrap}
+    /* トラッシュ：黒フレーム＋内側（空=破線＋×／有=一番上のカード）＋下ラベル */
+    .trashbox{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;
+      background:#111827;border:none;border-radius:6px;padding:3px 3px 0;color:#fff}
+    .trashbox.has{background:#111827;border:none;padding:3px 3px 0}
+    .trash-inner{display:flex;flex:1 1 auto;min-height:0;position:relative;
+      align-items:center;justify-content:center;border-radius:4px;overflow:hidden}
+    .trash-inner.empty{border:1.5px dashed #475569;background:#1e293b}
+    .trash-inner.empty::before{content:"×";color:#64748b;font-size:16px;font-weight:800;line-height:1}
+    .trash-inner.empty .trashbadge{position:absolute;right:3px;bottom:3px}
+    .trashbox.has .trashbadge{top:5px;right:5px}
+    .trashbox .cardthumb{height:100%}
+    .trashbox.has .trash-top{bottom:16px;left:5px;right:5px}
+    .trashlabel{display:block;margin-top:auto;height:13px;line-height:13px;font-size:min(9.5px,calc(var(--sidecol-w)*0.19));
+      letter-spacing:.08em;color:#fff;font-weight:800;text-align:center;white-space:nowrap}
+    /* 操作ボタン：幅を文字に寄せる（高さ・文字は v25 のまま） */
+    .my-controls{width:fit-content}
+    .my-controls .btn{width:auto;padding:5px 16px}
+  }
+  @media (max-width:640px){
+    .my-controls .btn{padding:4px 14px}
+  }
 </style>
 </head>
 <body>
@@ -3187,8 +3241,8 @@ function prizesHTML(side){
     取得はエンジン側で位置ID指定のまま。表示は残り枚数のみ。 */
  var n=(S&&S.setupComplete)?side.prizes.length:6;
  var layers=''; for(var i=0;i<Math.min(n,3);i++)layers+='<div class="prize-layer" style="transform:translate('+(i*2)+'px,'+(-i*2)+'px)">'+cardBackImgHTML()+'</div>';
- return '<div class="prizepile'+(n?'':' empty')+'" role="img" aria-label="サイド 残り'+n+'枚">'+layers
-   +'<span class="prizecount"><b>'+n+'</b>サイド</span></div>';
+ return '<div class="prizeframe"><div class="prizepile'+(n?'':' empty')+'" role="img" aria-label="サイド 残り'+n+'枚">'+layers
+   +'<span class="prizecount"><b>'+n+'</b><i>サイド</i></span></div><span class="pilelabel">サイド</span></div>';
 }
 function isSetupPlacing(){
  return S&&!S.setupComplete&&(S.setup.step==='placeYou'||S.setup.step==='placeCpu');
@@ -3214,11 +3268,11 @@ function renderTrashBtn(btnId,side){
  var n=side.trash.length;
  if(!n){
    btn.classList.remove('has');
-   btn.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg><span class="trashbadge zero">0</span>';
+   btn.innerHTML='<span class="trash-inner empty"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg><span class="trashbadge zero">0</span></span><span class="trashlabel">トラッシュ</span>';
  } else {
    var last=side.trash[n-1];
    btn.classList.add('has');
-   btn.innerHTML=cardThumbHTML(last.name)+'<span class="trash-top" title="'+esc(last.name)+'">'+esc(last.name)+'</span><span class="trashbadge">'+n+'</span>';
+   btn.innerHTML='<span class="trash-inner has">'+cardThumbHTML(last.name)+'<span class="trash-top" title="'+esc(last.name)+'">'+esc(last.name)+'</span><span class="trashbadge">'+n+'</span></span><span class="trashlabel">トラッシュ</span>';
  }
 }
 function renderAll(){
