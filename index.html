@@ -3824,7 +3824,7 @@ function attackDamagePreviewText(a){
      return res.dmg+'（現在の盤面で計算'+(notes?'：'+notes:'')+'）';
    }
    if(window.evalCatalogDamageFormula){
-     var fr=window.evalCatalogDamageFormula(f,a.dmg,S.you,S.cpu);
+     var fr=window.evalCatalogDamageFormula(f,a.dmg,S.you,S.cpu,a);
      return fr.dmg+'（現在の盤面で計算）';
    }
    return a.dmg+'+（盤面の状況で変動）';
@@ -4178,7 +4178,7 @@ function calcAttackDamage(attackerSide,defSide,atk){
     （js/catalog-engine.js の evalCatalogDamageFormula）。カプ・コケコex／タケルライコex等の
     名前特例分岐と、旧「きょえんのつばさ」分岐は廃止した。 */
  if(atk.formula&&window.evalCatalogDamageFormula){
-   var fr=window.evalCatalogDamageFormula(atk.formula, atk.dmg, attackerSide, defSide);
+   var fr=window.evalCatalogDamageFormula(atk.formula, atk.dmg, attackerSide, defSide, atk);
    dmg=fr.dmg; fr.notes.forEach(function(n){notes.push(n)});
  }
  var od=pk(defSide.active.name); var mult=1;

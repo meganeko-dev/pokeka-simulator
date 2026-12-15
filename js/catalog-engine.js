@@ -250,7 +250,13 @@ function countForFormula(cnt, attSide, defSide){
   }
   return 0;
 }
-window.evalCatalogDamageFormula=function(formula, base, attSide, defSide){
+/* ダメージ式の条件（addIfCondition / setIfCondition）が成立しているか。attacker は攻撃するポケモン、
+   atk はそのワザ（attachedEnergy の who:"source" と overAttackCost が使う） */
+window.catalogFormulaConditionHolds=function(state, attackerKey, condition, attacker, atk){
+  if(!state||!condition)return false;
+  return evalDeclaration(state, attackerKey, condition, null, {source:attacker||null, atk:atk||null});
+};
+window.evalCatalogDamageFormula=function(formula, base, attSide, defSide, atk){
   var f=formula, notes=[];
   if(f.op==='addPerCount'){
     var c=countForFormula(f.count, attSide, defSide);
@@ -269,27 +275,13 @@ window.evalCatalogDamageFormula=function(formula, base, attSide, defSide){
     notes.push('コイン：'+flips2.join(' → ')+'（オモテ'+heads2+'枚）');
     return {dmg:heads2*(f.perHeads||0), notes:notes};
   }
-  if(f.op==='addIfCondition'){
-    var cond=f.condition||{}, hit=false;
-    if(cond.kind==='exists'&&cond.target&&cond.target.zone==='active'){
-      var tgt=cond.target.owner==='opponent'?defSide.active:attSide.active;
-      if(tgt){ var td=CAT_DEF_BY_NAME[tgt.name]; hit=!!(td&&td.isPokemonEx); }
-    }
-    if(cond.kind==='hasCardInZone'&&cond.zone==='field'&&cond.filter&&normSub(cond.filter.subCategory||'')===normSub('スタジアム')){
-      /* 場にスタジアムが出ているか（イーユイ「グラウンドメルト」） */
-      hit=!!(typeof S!=='undefined'&&S&&S.stadium);
-    }
-    if(cond.kind==='pokemonKoedOnOpponentPrevTurn'){
-      /* 「前の相手の番に自分のポケモンがきぜつしていたらダメージ+n」型。
-         owner は攻撃側基準（省略時は self＝攻撃側）。判定は本体の公開状態フラグ */
-      if(typeof S!=='undefined'&&S&&typeof koedOnOpponentPrevTurn==='function'){
-        var attKey=attSide===S.cpu?'cpu':'you';
-        var koKey=cond.owner==='opponent'?oppKeyOf(attKey):attKey;
-        hit=koedOnOpponentPrevTurn(S, koKey, cond.cause);
-      }
-    }
-    if(!hit&&cond.kind==='prizesRemainingAtMost'&&typeof S!=='undefined'&&S){
-      hit=evalDeclaration(S, attSide===S.cpu?'cpu':'you', cond, null);
+  if(f.op==='addIfCondition'||f.op==='setIfCondition'){
+    /* 条件は宣言要件と同じ評価器で判定する（evalDeclaration）。持ち主は攻撃側基準、発生源は攻撃するポケモン。
+       addIfCondition は成立したら amount を足し、setIfCondition は成立したらダメージを value にする */
+    var hit=window.catalogFormulaConditionHolds(S, attSide===S.cpu?'cpu':'you', f.condition, attSide.active, atk);
+    if(f.op==='setIfCondition'){
+      if(hit)notes.push('条件成立でダメージは '+f.value);
+      return {dmg:hit?f.value:base, notes:notes};
     }
     if(hit)notes.push('条件成立で +'+f.amount);
     return {dmg:base+(hit?f.amount:0), notes:notes};
@@ -785,7 +777,7 @@ function staticReplacementsFor(state, poke, pokeKey){
             if(at.zone==='bench'&&tsd.bench.indexOf(poke)<0)return;
             if(at.filter&&!cardMatchesFilter({name:poke.name, kind:'pokemon'}, at.filter))return;
           }else return;
-          if(eff.condition&&!evalDeclaration(state, ck, eff.condition))return;
+          if(eff.condition&&!evalDeclaration(state, ck, eff.condition, null, {source:src}))return;
           out.push({event:eff.replaces.event, attackerFilter:eff.replaces.attackerFilter, source:src.name});
         });
       });
@@ -986,7 +978,7 @@ function normSub(sub){ return sub==='basic'?'基本エネルギー':sub; }
 /* 2つのフィルタ照合が扱うキー。知らないキーは黙って無視せず、キーごとに1回だけ警告する
    （照合されない条件は「一致」と同じに働くため。card-db/test/cpu-policy-filter-keys.test.mjs で種データと照合する） */
 var CAT_CARD_FILTER_KEYS=['category','name','nameIncludes','subCategory','types','isPokemonEx','isTerastal','isBasicPokemon','hpAtMost','and','or','not'];
-var CAT_POKE_FILTER_KEYS=['hasDamage','nameIncludes','name','isPokemonEx','and','or','types','isBasicPokemon','hpAtMost','minAttachedEnergy','stage','not'];
+var CAT_POKE_FILTER_KEYS=['category','isTerastal','hasDamage','nameIncludes','name','isPokemonEx','and','or','types','isBasicPokemon','hpAtMost','minAttachedEnergy','stage','not'];
 window.CAT_FILTER_KEYS={card:CAT_CARD_FILTER_KEYS.slice(), poke:CAT_POKE_FILTER_KEYS.slice()};
 var catFilterWarned={};
 function catWarnFilterKey(kind, key){
@@ -1026,25 +1018,27 @@ function cardMatchesFilter(card, filter){
 }
 /* 場のポケモン用のフィルタ（タイプは実効タイプ）。pokeMatchesFilterBase はスタジアム効果の判定から
    呼ぶため、タイプ判定に特性の無効化を含めない（再帰を避ける） */
-function pokeMatchesFilter(p, filter){ return pokeMatchesFilterImpl(p, filter, true); }
+function pokeMatchesFilter(p, filter, state){ return pokeMatchesFilterImpl(p, filter, true, state); }
 function pokeMatchesFilterBase(p, filter){ return pokeMatchesFilterImpl(p, filter, false); }
-function pokeMatchesFilterImpl(p, filter, effectiveTypes){
+function pokeMatchesFilterImpl(p, filter, effectiveTypes, state){
   if(!filter)return true;
   var def=CAT_DEF_BY_NAME[p.name];
   for(var key in filter){
     var v=filter[key];
     if(key==='hasDamage'){ if((p.dmg>0)!==v)return false; }
+    else if(key==='category'){ if(v!=='pokemon')return false; }
+    else if(key==='isTerastal'){ if(!!((def&&def.isTerastal)||pk(p.name).terastal)!==v)return false; }
     else if(key==='nameIncludes'){ if(p.name.indexOf(v)<0)return false; }
     else if(key==='name'){ if(p.name!==v)return false; }
     else if(key==='isPokemonEx'){ if(!!(def&&def.isPokemonEx)!==v)return false; }
-    else if(key==='and'){ if(!v.every(function(f){return pokeMatchesFilterImpl(p,f,effectiveTypes)}))return false; }
-    else if(key==='or'){ if(!v.some(function(f){return pokeMatchesFilterImpl(p,f,effectiveTypes)}))return false; }
-    else if(key==='types'){ var ts=effectiveTypes?pokeTypesIn(S,p):(def?def.types.map(catType):[pk(p.name).type]); if(!v.map(catType).some(function(t){return ts.indexOf(t)>=0}))return false; }
+    else if(key==='and'){ if(!v.every(function(f){return pokeMatchesFilterImpl(p,f,effectiveTypes,state)}))return false; }
+    else if(key==='or'){ if(!v.some(function(f){return pokeMatchesFilterImpl(p,f,effectiveTypes,state)}))return false; }
+    else if(key==='types'){ var ts=effectiveTypes?pokeTypesIn(state||S,p):(def?def.types.map(catType):[pk(p.name).type]); if(!v.map(catType).some(function(t){return ts.indexOf(t)>=0}))return false; }
     else if(key==='isBasicPokemon'){ if(isBasicPokemon(p.name)!==v)return false; }
     else if(key==='hpAtMost'){ var hpp=(def&&def.hp!=null)?def.hp:(pk(p.name).hp||p.hp); if(hpp>v)return false; } /* 印刷されたHP */
     else if(key==='minAttachedEnergy'){ if(p.energies.length<v)return false; }
     else if(key==='stage'){ var st=!def||def.stage==='basic'?'basic':def.stage; if(st!==v)return false; }
-    else if(key==='not'){ if(pokeMatchesFilterImpl(p,v,effectiveTypes))return false; }
+    else if(key==='not'){ if(pokeMatchesFilterImpl(p,v,effectiveTypes,state))return false; }
     else catWarnFilterKey('poke', key);
   }
   return true;
@@ -2071,7 +2065,7 @@ var ok=false;
 if(step.when&&step.when.kind==='coinHeads'){ var cv=ctx.vars[step.when.ref]; ok=!!(cv&&cv.heads>0);}
 if(step.when&&step.when.kind==='pokemonKoedOnOpponentPrevTurn'&&typeof koedOnOpponentPrevTurn==='function'){
 var koKey2=step.when.owner==='opponent'?oppKeyOf(ctx.actorKey):ctx.actorKey;
-ok=koedOnOpponentPrevTurn(S, koKey2);
+ok=koedOnOpponentPrevTurn(S, koKey2, step.when.cause);
 }
 else if(step.when&&step.when.kind!=='coinHeads'&&step.when.kind!=='pokemonKoedOnOpponentPrevTurn'){
 /* その他の条件（countAtLeast 等）は宣言要件と同じ評価器で判定する
@@ -2553,7 +2547,7 @@ if(zone==='bench'&&pk(targetPoke.name).terastal)return 0; /* テラスタル: �
 var attSide=sideOfKey(S,actorKey), defSide=sideOfKey(S,oppKeyOf(actorKey));
 var dmg=atk.dmg;
 if(atk.formula&&window.evalCatalogDamageFormula){
-dmg=window.evalCatalogDamageFormula(atk.formula, atk.dmg, attSide, defSide).dmg;
+dmg=window.evalCatalogDamageFormula(atk.formula, atk.dmg, attSide, defSide, atk).dmg;
 }
 if(window.catalogAttackFails(S, actorKey, atk))return 0;
 if(zone!=='active')return dmg;
@@ -2788,10 +2782,12 @@ function declarationZoneCount(state, playerKey, target, selfCardName){
   var pool=z==='bench'?side.bench.slice()
     :z==='active'?(side.active?[side.active]:[])
     :sidePokesArr(side);
-  if(target.filter)return pool.filter(function(p){ return cardMatchesFilter({name:p.name, kind:'pokemon'}, target.filter); }).length;
+  if(target.filter)return pool.filter(function(p){ return pokeMatchesFilter(p, target.filter, state); }).length;
   return pool.length;
 }
-function evalDeclaration(state, playerKey, d, selfCardName){
+/* opts.source: 条件の発生源のポケモン（攻撃するポケモン、継続効果の持ち主）。who:"source" が見る。
+   opts.atk: 使うワザ（overAttackCost が、そのコストと比べる） */
+function evalDeclaration(state, playerKey, d, selfCardName, opts){
   if(!d)return true;
   switch(d.kind){
     case 'exists':{
@@ -2802,7 +2798,7 @@ function evalDeclaration(state, playerKey, d, selfCardName){
       var pool=t.zone==='bench'?side.bench.slice()
         :t.zone==='active'?(side.active?[side.active]:[])
         :sidePokesArr(side);
-      return pool.some(function(p){ return cardMatchesFilter({name:p.name, kind:'pokemon'}, t.filter); });
+      return pool.some(function(p){ return pokeMatchesFilter(p, t.filter, state); });
     }
     case 'countAtLeast':
       return declarationZoneCount(state, playerKey, d.target||{}, selfCardName)>=(d.value||0);
@@ -2827,16 +2823,27 @@ function evalDeclaration(state, playerKey, d, selfCardName){
       return false;
     }
     case 'attachedEnergy':{
-      /* 場のポケモンについているエネルギーの条件（アドレナブレイン等） */
+      /* 場のポケモンについているエネルギーの条件（アドレナブレイン等）。
+         who:"source" は発生源のポケモンだけを数える（ダークフロスト等）。発生源が分からなければ満たさない。
+         overAttackCost: n は「ワザのコストより n 個以上多い」（マキシマムドリル等。atLeast の代わりに使う） */
       var sideAE=sideOfKey(state, playerKey);
       if(!sideAE)return false;
-      var typesAE=((d.filter&&d.filter.types)||[]).map(catType);
+      var srcAE=opts&&opts.source;
+      if(d.who==='source'&&!srcAE)return false;
+      var typesAE=((d.filter&&d.filter.types)||[]).map(catType), restAE=null;
+      Object.keys(d.filter||{}).forEach(function(k){ if(k!=='types')(restAE||(restAE={}))[k]=d.filter[k]; });
       var countAE=0;
-      sidePokesArr(sideAE).forEach(function(p){
+      (d.who==='source'?[srcAE]:sidePokesArr(sideAE)).forEach(function(p){
         normalizeAttachedEnergies(p).forEach(function(e){
-          if(!typesAE.length||typesAE.indexOf(e.type)>=0)countAE++;
+          if(typesAE.length&&typesAE.indexOf(e.type)<0)return;
+          if(restAE&&!cardMatchesFilter({name:attachedEnergyName(e), kind:'energy'}, restAE))return;
+          countAE++;
         });
       });
+      if(d.overAttackCost!=null){
+        if(!opts||!opts.atk)return false;
+        return countAE>=(opts.atk.cost||[]).length+d.overAttackCost;
+      }
       return countAE>=(d.atLeast||1);
     }
     case 'zoneIs':{
@@ -2849,7 +2856,7 @@ function evalDeclaration(state, playerKey, d, selfCardName){
          判定は本体の koedOnOpponentPrevTurn（公開状態フラグ）に委ねる。
          state が projectView でも、フラグと ownTurns・phase は含まれるため同じに評価できる */
       var koOwnerKey=d.owner==='opponent'?oppKeyOf(playerKey):playerKey;
-      return typeof koedOnOpponentPrevTurn==='function'&&koedOnOpponentPrevTurn(state, koOwnerKey);
+      return typeof koedOnOpponentPrevTurn==='function'&&koedOnOpponentPrevTurn(state, koOwnerKey, d.cause);
     }
     case 'hasCardInZone':{
       /* owner 側の zone（hand / discard / deck / field）にフィルタに合うカードがあるか。field はスタジアムを含む */
@@ -2866,9 +2873,9 @@ function evalDeclaration(state, playerKey, d, selfCardName){
       var pk2=d.owner==='opponent'?oppKeyOf(playerKey):playerKey, ps=sideOfKey(state,pk2);
       return !!ps&&(ps.prizes||[]).length<=(d.value||0);
     }
-    case 'not': return !evalDeclaration(state, playerKey, d.item, selfCardName);
-    case 'and': return (d.items||[]).every(function(x){ return evalDeclaration(state, playerKey, x, selfCardName); });
-    case 'or': return (d.items||[]).some(function(x){ return evalDeclaration(state, playerKey, x, selfCardName); });
+    case 'not': return !evalDeclaration(state, playerKey, d.item, selfCardName, opts);
+    case 'and': return (d.items||[]).every(function(x){ return evalDeclaration(state, playerKey, x, selfCardName, opts); });
+    case 'or': return (d.items||[]).some(function(x){ return evalDeclaration(state, playerKey, x, selfCardName, opts); });
   }
   return false; /* 評価できない宣言種別は、推測で有効化せず「満たさない」として扱う */
 }

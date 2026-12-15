@@ -448,8 +448,21 @@ export function validateConditionExpr(condition, path = "when") {
       }
       break;
     case "attachedEnergy":
-      if (!Number.isInteger(condition.atLeast) || condition.atLeast < 0) {
+      // atLeast（個数）か overAttackCost（使うワザのコストより何個以上多いか）の、どちらか一方。
+      if ((condition.atLeast === undefined) === (condition.overAttackCost === undefined)) {
+        addError(errors, path, "condition-value", "attachedEnergy には atLeast か overAttackCost のどちらか一方が必須");
+      }
+      if (condition.atLeast !== undefined && (!Number.isInteger(condition.atLeast) || condition.atLeast < 0)) {
         addError(errors, `${path}.atLeast`, "condition-value", "attachedEnergy.atLeast は0以上の整数でなければならない");
+      }
+      if (condition.overAttackCost !== undefined && (!Number.isInteger(condition.overAttackCost) || condition.overAttackCost < 1)) {
+        addError(errors, `${path}.overAttackCost`, "condition-value", "attachedEnergy.overAttackCost は1以上の整数でなければならない");
+      }
+      if (condition.who !== undefined && condition.who !== "source") {
+        addError(errors, `${path}.who`, "condition-who", `attachedEnergy.who は source のみ指定できる（実際: ${String(condition.who)}）`);
+      }
+      if (condition.overAttackCost !== undefined && condition.who !== "source") {
+        addError(errors, `${path}.who`, "condition-who", "attachedEnergy.overAttackCost には who: \"source\" が必須");
       }
       if (condition.filter !== undefined) {
         errors.push(...validateFilterExpr(condition.filter, `${path}.filter`).errors);
@@ -1265,7 +1278,8 @@ export function validateContinuousEffect(effect, path = "continuousEffect") {
 // ダメージ変動式（設計書 v1.2.4、ユーザー決定 D1 で追加した語彙）。
 // 式で表せるダメージ変動は customHandler ではなくデータ側の formula で持つ。
 // addIfCondition は v1.2.5 で追加（条件を満たす場合のみ固定値を加える）。
-export const DAMAGE_FORMULA_OPS = new Set(["addPerCount", "coinFlipUntilTails", "coinFlipTimes", "addIfCondition"]);
+// setIfCondition は 2026-12-16 に追加（条件を満たす場合、ダメージを value にする。例：ビッグバイト）。
+export const DAMAGE_FORMULA_OPS = new Set(["addPerCount", "coinFlipUntilTails", "coinFlipTimes", "addIfCondition", "setIfCondition"]);
 export const DAMAGE_COUNT_KINDS = new Set(["pokemonInZone", "attachedEnergyOnActive"]);
 export const DAMAGE_COUNT_SIDES = new Set(["self", "opponent", "both"]);
 
@@ -1312,12 +1326,15 @@ export function validateDamageFormula(formula, path = "damage.formula") {
       addError(errors, `${path}.perHeads`, "damage-formula-per-heads", "coinFlipTimes の perHeads は正の数でなければならない");
     }
   }
-  if (formula.op === "addIfCondition") {
-    if (typeof formula.amount !== "number" || !(formula.amount > 0)) {
+  if (formula.op === "addIfCondition" || formula.op === "setIfCondition") {
+    if (formula.op === "addIfCondition" && (typeof formula.amount !== "number" || !(formula.amount > 0))) {
       addError(errors, `${path}.amount`, "damage-formula-amount", "addIfCondition の amount は正の数でなければならない");
     }
+    if (formula.op === "setIfCondition" && (typeof formula.value !== "number" || !(formula.value >= 0))) {
+      addError(errors, `${path}.value`, "damage-formula-value", "setIfCondition の value は0以上の数でなければならない");
+    }
     if (formula.condition === undefined) {
-      addError(errors, `${path}.condition`, "damage-formula-condition-missing", "addIfCondition には condition が必須");
+      addError(errors, `${path}.condition`, "damage-formula-condition-missing", `${formula.op} には condition が必須`);
     } else {
       errors.push(...validateConditionExpr(formula.condition, `${path}.condition`).errors);
     }
