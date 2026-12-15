@@ -552,6 +552,7 @@ window.catalogAttackInfo=function(atk){
     if(x.op==='damage'&&!(x.target&&x.target.owner==='self')){
       info.programDamage=true;
       if(x.amount&&x.amount.kind==='perBoundVariable'&&info.perCount==null)info.perCount=x.amount.per||0;
+      if(x.amount&&x.amount.kind==='perCount'&&info.perCount==null){ info.perCount=x.amount.per||0; info.perTarget=true; }
     }
     Object.keys(x).forEach(function(k){ if(k!=='target'&&k!=='amount')scan(x[k]); });
   })(a&&a.effectProgram);
@@ -2062,7 +2063,7 @@ var fits=top.filter(function(cd){ return !!step.pick&&cardMatchesFilter(cd, pick
 var maxL=Math.min(step.pick?countVal(pick.count, ctx):0, fits.length);
 var free=step.selectionRequirement==='optional'||(pick.count&&pick.count.kind!=='fixed'); /* 選ばなくてもよい */
 var minL=Math.min(free?(pick.min||0):maxL, maxL);
-return requestSelection(ctx,{label:'山札の上から '+top.length+' 枚を見て、'+(fits.length?maxL+' 枚'+(minL<maxL?'まで':'')+(pick.to==='hand'?'を手札に加える':'を選ぶ'):'選べるカードがありません')+'（'+ctx.actionName+'）',
+return requestSelection(ctx,{label:'山札の上から '+top.length+' 枚を見て、'+(fits.length?maxL+' 枚'+(minL<maxL?'まで':'')+(pick.to==='hand'?(minL<maxL?'手札に加える':'を手札に加える'):(minL<maxL?'選ぶ':'を選ぶ')):'選べるカードがありません')+'（'+ctx.actionName+'）',
 min:minL, max:maxL,
 candidates:top.map(function(cd){return{value:cd, label:cd.name, cardName:cd.name, disabled:fits.indexOf(cd)<0}}), /* 選べないカードも見せる */
 auto:function(){ return cpuLookAutoPick(ctx, step, fits, minL, maxL); },
@@ -2332,9 +2333,9 @@ ctx.optionalDepth++;
    使うかどうかを先に聞く */
 var first=(step.steps||[])[0], asks=['chooseCards','choosePokemon','chooseTarget','searchDeck','chooseNumber','chooseOption'];
 if(first&&asks.indexOf(first.op)<0&&humanOperates(ctx.actorKey)){
-return requestSelection(ctx,{label:'「'+ctx.actionName+'」の効果を使いますか', min:1, max:1, candidates:[{value:'__use__', label:'使う'}],
+return requestSelection(ctx,{label:'「'+ctx.actionName+'」の効果を使いますか', min:1, max:1, exact:true, candidates:[{value:'__use__', label:'使う'}],
 onPick:function(sel){
-if(!sel.length){ declineOptional(ctx); return; } /* 何も選ばずに決定したとき */
+if(!sel.length){ declineOptional(ctx); return; }
 optFrame.kind='seq'; ctx.optionalDepth--; /* 使うと決めた後の選択に「使わない」は出さない */
 }})?CAT_SUSPEND:null;
 }

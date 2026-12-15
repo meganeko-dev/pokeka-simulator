@@ -195,3 +195,10 @@ test("メタルメーカー（人）: 選んだ基本鋼を1枚ごとに好き�
   assert.equal(b.S.you.deck.length, DECK.length - metal.length);
   assert.ok(Array.from(b.S.you.deck.slice(0, 4 - metal.length)).every((c) => DECK.slice(-4).includes(c.name)));
 });
+
+test("ワザのダメージの表示は、カードの印刷と同じ形（基本ダメージが無ければ「n×」、あれば「n+」）", () => {
+  const b = board(["ドロンチ"], ["ドロンチ"]);
+  for (const [p, n, want] of [["メガレックウザex", "ストームエメラルダ", "50×"], ["ソウブレイズex", "しんえんほむら", "30+"], ["メタグロス", "メタリックハンマー", "150+"],
+    ["ロケット団のドンカラス", "ロケットフェザー", "60×"], ["ロケット団のニューラ", "ねくびをかく", "20×"], ["フーディン", "ハンドパワー", ""]])
+    assert.equal(b.win.attackDamageShort(b.win.pk(p).attacks.find((a) => a.n === n)), want, n);
+});

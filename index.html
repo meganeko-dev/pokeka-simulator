@@ -1937,6 +1937,7 @@ function attackDamageShort(a){
  var info=attackInfoOf(a), f=a&&a.formula;
  if(info.perCount!=null)return info.perCount+'×';
  if(f&&f.op==='coinFlipTimes')return (f.flips||1)>1?(f.perHeads||0)+'×':String(f.perHeads||0);
+ if(f&&f.op==='addPerCount'&&!a.dmg)return (f.per||0)+'×'; /* カードの印刷と同じ（数だけで決まるワザ） */
  if(f)return (a.dmg||0)+'+';
  if(!info.dealsDamage)return '';
  return String(a.dmg);
@@ -3828,7 +3829,7 @@ function cmdRowHTML(o){
    計算せず、式の説明だけを示す。 */
 function attackDamagePreviewText(a){
  var info=attackInfoOf(a);
- if(info.perCount!=null)return info.perCount+'×（ワザの効果で選んだ枚数ぶん）';
+ if(info.perCount!=null)return info.perCount+(info.perTarget?'×（選んだポケモンについて数えた分）':'×（ワザの効果で選んだ枚数ぶん）');
  if(!info.dealsDamage)return '';
  if(a.formula){
    var f=a.formula;
