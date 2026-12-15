@@ -4361,17 +4361,11 @@ function cpuEstDamage(view,playerKey,atk,attacker,target,targetZone){
      dmg+=(f.perHeads||0); /* オモテ回数の期待値は1 */
    }else if(f.op==='coinFlipTimes'){
      dmg+=(f.flips||1)*0.5*(f.perHeads||0);
-   }else if(f.op==='addIfCondition'&&f.condition){
-     var hit=false;
-     if(f.condition.kind==='exists'&&f.condition.target&&f.condition.target.zone==='active'){
-       var tgt=f.condition.target.owner==='opponent'?opp.active:side.active;
-       if(tgt&&/ex/.test(tgt.name))hit=true;
+   }else if((f.op==='addIfCondition'||f.op==='setIfCondition')&&f.condition){
+     /* 条件は本番のダメージ計算と同じ評価器で判定する（知りうる情報だけの view を渡す） */
+     if(window.catalogFormulaConditionHolds&&window.catalogFormulaConditionHolds(view,playerKey,f.condition,attacker,atk)){
+       if(f.op==='setIfCondition')dmg=f.value; else dmg+=(f.amount||0);
      }
-     if(f.condition.kind==='hasCardInZone'&&f.condition.zone==='field'&&view.stadium)hit=true; /* 場にスタジアム（グラウンドメルト） */
-     if(f.condition.kind==='pokemonKoedOnOpponentPrevTurn'&&typeof koedOnOpponentPrevTurn==='function'){
-       hit=koedOnOpponentPrevTurn(view,playerKey,f.condition.cause);
-     }
-     if(hit)dmg+=(f.amount||0);
    }
  }
  if(atk.n==='きょくらいごう'){

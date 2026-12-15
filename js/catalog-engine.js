@@ -254,7 +254,7 @@ function countForFormula(cnt, attSide, defSide){
    atk はそのワザ（attachedEnergy の who:"source" と overAttackCost が使う） */
 window.catalogFormulaConditionHolds=function(state, attackerKey, condition, attacker, atk){
   if(!state||!condition)return false;
-  return evalDeclaration(state, attackerKey, condition, null, {source:attacker||null, atk:atk||null});
+  return evalDeclaration(state, attackerKey, condition, null, {source:attacker||null, atk:atk||null, attacking:true});
 };
 window.evalCatalogDamageFormula=function(formula, base, attSide, defSide, atk){
   var f=formula, notes=[];
@@ -2786,7 +2786,9 @@ function declarationZoneCount(state, playerKey, target, selfCardName){
   return pool.length;
 }
 /* opts.source: 条件の発生源のポケモン（攻撃するポケモン、継続効果の持ち主）。who:"source" が見る。
-   opts.atk: 使うワザ（overAttackCost が、そのコストと比べる） */
+   opts.atk: 使うワザ（overAttackCost が、そのコストと比べる）。
+   opts.attacking: ワザの条件として調べる。自分のバトルポケモン＝攻撃するポケモン（発生源）とみなす
+   （CPUがベンチのポケモンを入れ替え先として見積もるとき、今のバトルポケモンで判定しないため） */
 function evalDeclaration(state, playerKey, d, selfCardName, opts){
   if(!d)return true;
   switch(d.kind){
@@ -2796,7 +2798,7 @@ function evalDeclaration(state, playerKey, d, selfCardName, opts){
       var side=sideOfKey(state, ownerKey);
       if(!side)return false;
       var pool=t.zone==='bench'?side.bench.slice()
-        :t.zone==='active'?(side.active?[side.active]:[])
+        :t.zone==='active'?(opts&&opts.attacking&&opts.source&&ownerKey===playerKey?[opts.source]:(side.active?[side.active]:[]))
         :sidePokesArr(side);
       return pool.some(function(p){ return pokeMatchesFilter(p, t.filter, state); });
     }

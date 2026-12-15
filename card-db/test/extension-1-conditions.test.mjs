@@ -76,3 +76,24 @@ test("検証器: 新しい形の書き間違いを通さない", () => {
   assert.equal(validateDamageFormula({ op: "setIfCondition", amount: 30, condition: c }).ok, false);
   assert.equal(validateDamageFormula({ op: "setIfCondition", value: 30 }).ok, false);
 });
+
+test("CPU の見積もり（cpuEstDamage）は、条件付きダメージで本番の計算と一致する", () => {
+  const m = (k) => Array(k).fill("metal"), K = "メガガルーラex";
+  const cases = [
+    [["メガサメハダーex"], [K], "ハングリージョー"], [[{ n: "メガサメハダーex", dmg: 10 }], [K], "ハングリージョー"],
+    [["レジギガス"], ["ドラパルトex"], "ジュエルブレイク"], [["レジギガス"], ["ラティアスex"], "ジュエルブレイク"],
+    [["パルデア ケンタロス"], ["ドロンチ"], "きあいタックル"], [["パルデア ケンタロス"], ["ドラパルトex"], "きあいタックル"],
+    [[{ n: "ロケット団のフリーザー", e: ["ロケット団エネルギー"] }], [K], "ダークフロスト"], [["ロケット団のフリーザー"], [K], "ダークフロスト"],
+    [[{ n: "メガドリュウズex", e: m(5) }], [K], "マキシマムドリル"], [[{ n: "メガドリュウズex", e: m(4) }], [K], "マキシマムドリル"],
+    [["メガクチートex"], [K], "ビッグバイト"], [["メガクチートex"], [{ n: K, dmg: 10 }], "ビッグバイト"],
+  ];
+  for (const [y, c, n] of cases) { const b = board(y, c); assert.equal(b.est(n), b.dmg(n), n + JSON.stringify([y, c])); }
+  const t = board(["メレシー"], ["ドロンチ"], { prizes: { you: 6, cpu: 2 } });
+  assert.equal(t.est("カウンタージュエル"), t.dmg("カウンタージュエル"), "以前は見積もりに入っていなかった+100");
+});
+
+test("CPU がベンチのポケモンのワザを見積もるとき、「このポケモン」はそのポケモンで判定する", () => {
+  const est = (you) => { const b = board(you, ["メガガルーラex"]); const p = b.S.you.bench[0]; return b.win.cpuEstDamage(b.win.projectView(b.S, "you"), "you", b.attackOf(p, "ハングリージョー"), p, b.S.cpu.active, "active"); };
+  assert.equal(est([{ n: "ドロンチ", dmg: 50 }, "メガサメハダーex"]), 120);
+  assert.equal(est(["ドロンチ", { n: "メガサメハダーex", dmg: 50 }]), 270);
+});
