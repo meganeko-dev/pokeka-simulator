@@ -3097,7 +3097,7 @@ window.selectHand=function(i){
 function toolDefinitionOf(cardOrName){
   var name=typeof cardOrName==='string'?cardOrName:(cardOrName&&cardOrName.name);
   var def=name&&CAT_DEF_BY_NAME[name];
-  return (def&&def.category==='trainer'&&def.subCategory==='どうぐ')?def:null;
+  return (def&&def.category==='trainer'&&normSub(def.subCategory)==='どうぐ')?def:null;
 }
 function pokeAtSide(side, zone, idx){
   if(!side)return null;
