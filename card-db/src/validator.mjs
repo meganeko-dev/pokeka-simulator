@@ -111,6 +111,10 @@ const FILTER_KEYS = new Set([
   "notSelf",
   "excludeSourceCard",
   "hpAtMost",
+  "hasAbility",
+  "isMegaEvolutionEx",
+  "isRuleBox",
+  "minAttachedEnergy",
   "and",
   "or",
   "not",
@@ -290,7 +294,7 @@ export function validateFilterExpr(filter, path = "filter") {
   ) {
     addError(errors, `${path}.types`, "filter-types", "filter.types は文字列の配列でなければならない");
   }
-  for (const key of ["isPokemonEx", "isBasicPokemon", "isTerastal", "hasDamage", "notSelf", "excludeSourceCard"]) {
+  for (const key of ["isPokemonEx", "isBasicPokemon", "isTerastal", "hasDamage", "notSelf", "excludeSourceCard", "isMegaEvolutionEx", "isRuleBox"]) {
     if (filter[key] !== undefined && typeof filter[key] !== "boolean") {
       addError(errors, `${path}.${key}`, "filter-boolean", `filter.${key} は真偽値でなければならない`);
     }
@@ -298,6 +302,13 @@ export function validateFilterExpr(filter, path = "filter") {
   // hpAtMost（2026-12-13 追加。修正依頼1）: 印刷されたHPがこの値以下のポケモンに絞る（例: なかよしポフィン「HPが70以下」）。
   if (filter.hpAtMost !== undefined && !(Number.isInteger(filter.hpAtMost) && filter.hpAtMost > 0)) {
     addError(errors, `${path}.hpAtMost`, "filter-hp-at-most", "filter.hpAtMost は正の整数でなければならない");
+  }
+  // 2026-12-16 第2弾 2b: hasAbility は真偽値か特性名、minAttachedEnergy はついているエネルギーの数。
+  if (filter.hasAbility !== undefined && typeof filter.hasAbility !== "boolean" && !(typeof filter.hasAbility === "string" && filter.hasAbility.length > 0)) {
+    addError(errors, `${path}.hasAbility`, "filter-has-ability", "filter.hasAbility は真偽値か特性名でなければならない");
+  }
+  if (filter.minAttachedEnergy !== undefined && !(Number.isInteger(filter.minAttachedEnergy) && filter.minAttachedEnergy > 0)) {
+    addError(errors, `${path}.minAttachedEnergy`, "filter-min-attached-energy", "filter.minAttachedEnergy は正の整数でなければならない");
   }
   // hasCondition（v1.2.7で追加）: その特殊状態になっているポケモンに絞る。
   // 特殊状態名1つ、または名前の配列（いずれか1つでもなっていれば一致）。
@@ -478,6 +489,8 @@ export function validateConditionExpr(condition, path = "when") {
       if (condition.cause !== undefined && condition.cause !== "attackDamage") {
         addError(errors, `${path}.cause`, "condition-cause", `pokemonKoedOnOpponentPrevTurn.cause は attackDamage のみ指定できる（実際: ${String(condition.cause)}）`);
       }
+      // filter: きぜつしたポケモンを絞る（ロケット団のアポロ「自分の『ロケット団のポケモン』が」）
+      if (condition.filter !== undefined) errors.push(...validateFilterExpr(condition.filter, `${path}.filter`).errors);
       break;
     case "prizesRemainingAtMost":
       if (condition.owner !== "self" && condition.owner !== "opponent") {
@@ -764,6 +777,13 @@ function validateStep(step, path, context, errors) {
   if (step.op === "damage" && step.ignoreWeaknessResistance !== undefined && typeof step.ignoreWeaknessResistance !== "boolean") {
     addError(errors, `${path}.ignoreWeaknessResistance`, "damage-ignore-wr", "damage の ignoreWeaknessResistance は真偽値でなければならない");
   }
+  // perTargetHits（2026-12-16 第2弾 2b）: くり返し選んだポケモンごとに「選ばれた回数×n」を1回のダメージで与える
+  if (step.perTargetHits !== undefined && (step.op !== "damage" || !Number.isInteger(step.perTargetHits) || step.perTargetHits < 1 || step.amount !== undefined || typeof step.toPokemon !== "string")) {
+    addError(errors, `${path}.perTargetHits`, "damage-per-target-hits", "perTargetHits は正の整数で、toPokemon を指定した damage だけに使い、amount とは併用できない");
+  }
+  if (step.accumulate !== undefined && (!["choosePokemon", "chooseTarget"].includes(step.op) || step.accumulate !== true || typeof step.bind !== "string")) {
+    addError(errors, `${path}.accumulate`, "choose-accumulate", "accumulate は bind のある choosePokemon／chooseTarget に true で書く");
+  }
   if (step.op === "damage" && step.amount !== undefined) {
     const amount = step.amount;
     if (!isPlainObject(amount)) {
@@ -1006,7 +1026,8 @@ function validateStep(step, path, context, errors) {
     } else if (step.toPokemon.startsWith("$")) {
       const ref = step.toPokemon.slice(1);
       const kind = context.bound.get(ref);
-      if (kind !== undefined && kind !== "item" && kind !== "value") {
+      // perTargetHits だけは、くり返し選んだポケモンのリストを受け取る
+      if (step.perTargetHits !== undefined ? kind !== undefined && kind !== "list" : kind !== undefined && kind !== "item" && kind !== "value") {
         addError(
           errors,
           `${path}.toPokemon`,
@@ -1349,6 +1370,34 @@ export function validateContinuousEffect(effect, path = "continuousEffect") {
             if (!fixedOk && !prizesOk) {
               addError(errors, `${path}.modify.value.count`, "continuous-effect-attack-cost-count", "attackCost の reduce の count は {kind: fixed, value: 正の整数} か {kind: prizesTaken, side: self / opponent} でなければならない");
             }
+          }
+        }
+      }
+      // damage / damageTaken（2026-12-16 第2弾 2b）: ワザのダメージの加算と軽減。
+      if (effect.modify.field === "damage" || effect.modify.field === "damageTaken") {
+        const taken = effect.modify.field === "damageTaken";
+        const v = effect.modify.value;
+        const vp = `${path}.modify.value`;
+        if (effect.modify.operation !== (taken ? "reduce" : "add")) {
+          addError(errors, `${path}.modify.operation`, "continuous-effect-damage-operation", `${effect.modify.field} の operation は ${taken ? "reduce" : "add"} でなければならない`);
+        }
+        if (!isPlainObject(v)) {
+          addError(errors, vp, "continuous-effect-damage-value", `${effect.modify.field} の value は { amount, … } のオブジェクトでなければならない`);
+        } else {
+          // damage は負の値（なきごえの −30）も書ける。damageTaken は減らす量を正の数で書く
+          if (!Number.isInteger(v.amount) || v.amount === 0 || (taken && v.amount < 0)) {
+            addError(errors, `${vp}.amount`, "continuous-effect-damage-amount", `value.amount は${taken ? "正の" : "0でない"}整数でなければならない`);
+          }
+          const keys = taken ? ["amount", "count", "hostFilter", "attackerFilter"] : ["amount", "count", "target", "hostFilter", "defenderFilter"];
+          for (const key of Object.keys(v)) {
+            if (!keys.includes(key)) addError(errors, `${vp}.${key}`, "continuous-effect-damage-key", `${effect.modify.field} の未知のキー: ${key}`);
+            else if (key.endsWith("Filter")) errors.push(...validateFilterExpr(v[key], `${vp}.${key}`).errors);
+          }
+          if (v.hostFilter !== undefined && effect.appliesTo !== "$host") addError(errors, `${vp}.hostFilter`, "continuous-effect-damage-host", "hostFilter は appliesTo: $host のときだけ使える");
+          if (!taken && v.target !== "opponentActive") addError(errors, `${vp}.target`, "continuous-effect-damage-target", "damage の value.target は opponentActive でなければならない");
+          if (v.count !== undefined) {
+            if (!isPlainObject(v.count) || !BOARD_COUNT_KINDS.has(v.count.kind)) addError(errors, `${vp}.count`, "continuous-effect-damage-count", "value.count は盤面から数える count でなければならない");
+            else errors.push(...validateCountSpec(v.count, `${vp}.count`).errors);
           }
         }
       }

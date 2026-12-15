@@ -117,9 +117,9 @@ test("AST宣言7件（たぶらかす／ぶちかます／レジストヴェー�
       value: { types: ["psychic", "darkness"], count: 2 } });
 });
 
-test("placeholder5件は effectProgram null で未実装・拡張案を明記する", () => {
+test("placeholder4件は effectProgram null で未実装・拡張案を明記する", () => {
   for (const id of ["team-rockets-murkrow#a2",
-                    "team-rockets-porygon#a1", "team-rockets-apollo#a1",
+                    "team-rockets-porygon#a1",
                     "team-rockets-factory#a1", "team-rockets-energy#a2"]) {
     const a = act(id);
     assert.equal(a.effectProgram, null, id);
@@ -132,6 +132,7 @@ test("placeholder5件は effectProgram null で未実装・拡張案を明記す
   assert.equal(act("team-rockets-articuno#a2").damage.base, 60);
   assert.equal(act("team-rockets-articuno#a2").damage.formula.amount, 60);
   assert.equal(act("team-rockets-murkrow#a2").damage.base, 30);
+  assert.deepEqual(act("team-rockets-apollo#a1").declaration.filter, { nameIncludes: "ロケット団の" }); // 第2弾 2b で宣言
   assert.ok(act("team-rockets-apollo#a1").officialText.includes("ロケット団のポケモン」がきぜつ"));
 });
 

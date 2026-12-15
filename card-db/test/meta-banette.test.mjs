@@ -131,20 +131,18 @@ test("AST宣言5件（ひっそりのせる／ぶらさがる／にんぎょう�
   assert.ok(gwynn.sourceNote.includes("CAT_TRAINER_PROGRAMS"));
 });
 
-test("placeholder3件（まっちゃスピン／たましいエンド／むねんのイカリ）は effectProgram null で未実装・拡張案を明記する", () => {
+test("まっちゃスピン／たましいエンド／むねんのイカリ: トラッシュの「ばけがくれ」の枚数を条件にする（第2弾 2b で宣言）", () => {
   const rows = [
-    ["sinistcha#a2", 0, ["colorless"]],
-    ["spiritomb#a1", 0, ["psychic"]],
-    ["dhelmise#a1", 30, ["psychic"]],
+    ["sinistcha#a2", 0, ["colorless"], 6],
+    ["spiritomb#a1", 0, ["psychic"], 13],
+    ["dhelmise#a1", 30, ["psychic"], 4],
   ];
-  for (const [id, base, types] of rows) {
+  for (const [id, base, types, need] of rows) {
     const a = act(id);
-    assert.equal(a.effectProgram, null, id);
-    assert.ok(a.sourceNote.includes("未実装（placeholder）"), id);
-    assert.ok(a.sourceNote.includes("拡張案"), id);
-    // トラッシュの「ばけがくれ」枚数条件は未表現のため基本値のみ記録（過小）。
+    const when = a.damage.formula ? a.damage.formula.condition : a.effectProgram.steps[0].when;
+    assert.equal(when.value, need, id);
+    assert.deepEqual(when.target.filter, { hasAbility: "ばけがくれ" }, id);
     assert.equal(a.damage.base, base, id);
-    assert.equal(a.damage.formula, null, id);
     assert.deepEqual(a.costs[0].energy.types, types, id);
   }
   const guidance = act("explorers-guidance#a1");

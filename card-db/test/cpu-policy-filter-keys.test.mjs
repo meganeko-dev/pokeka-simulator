@@ -25,7 +25,7 @@ function seedFilterKeys() {
     if (Array.isArray(x)) return x.forEach((v) => walk(v, id));
     if (!x || typeof x !== "object") return;
     for (const [k, v] of Object.entries(x)) {
-      if (k === "filter" && v && typeof v === "object" && !Array.isArray(v)) collect(v, id);
+      if (/^filter$|Filter$/.test(k) && v && typeof v === "object" && !Array.isArray(v)) collect(v, id);
       walk(v, id);
     }
   };

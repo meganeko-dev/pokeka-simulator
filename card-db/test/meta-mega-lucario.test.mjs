@@ -97,17 +97,18 @@ test("AST宣言4件（どつく／がちんこ／どすこいキャッチャー�
   assert.ok(rock.sourceNote.includes("過小"));
 });
 
-test("placeholder5件は effectProgram null で未実装・拡張案を明記する", () => {
-  for (const id of ["mega-zygarde-ex#a1", "mega-zygarde-ex#a2", "salvatore#a1",
+test("placeholder3件は effectProgram null で未実装・拡張案を明記する", () => {
+  for (const id of ["mega-zygarde-ex#a2", "salvatore#a1",
                     "rocky-fighting-energy#a2"]) {
     const a = act(id);
     assert.equal(a.effectProgram, null, id);
     assert.ok(a.sourceNote.includes("未実装（placeholder）"), id);
     assert.ok(a.sourceNote.includes("拡張案"), id);
   }
-  // ガイアウェーブは基本ダメージ200のみ記録し、軽減は宣言しない。
+  // ガイアウェーブの軽減は第2弾 2b で宣言。
   assert.equal(act("mega-zygarde-ex#a1").damage.base, 200);
-  assert.equal(act("mega-zygarde-ex#a1").additionalEffectStatus, "confirmed-official-placeholder");
+  assert.equal(act("mega-zygarde-ex#a1").additionalEffectStatus, "confirmed-official-ast-created");
+  assert.equal(act("mega-zygarde-ex#a1").effectProgram.steps[0].effect.modify.field, "damageTaken");
   // ムニキスゼロは闘×5・基本ダメージ表示なし。
   assert.deepEqual(act("mega-zygarde-ex#a2").costs,
     [{ kind: "energy", energy: { count: 5, types: Array(5).fill("fighting") } }]);

@@ -66,7 +66,7 @@ test("イシズマイ「かくせい」は未実装、ルリリはコストな�
   assert.equal(steps[steps.length - 1].op, "shuffleDeck");
 });
 
-test("オーガポンex（いしずえのめん）: 闘・HP210・テラスタル、特性は未実装、ワザは弱点・抵抗力・効果を計算しない", () => {
+test("オーガポンex（いしずえのめん）: 闘・HP210・テラスタル、特性は特性持ちからのダメージを防ぐ（第2弾 2b）、ワザは弱点・抵抗力・効果を計算しない", () => {
   const o = def("ogerpon-cornerstone-mask-ex");
   assert.equal(o.hp, 210);
   assert.deepEqual(o.types, ["fighting"]);
@@ -75,7 +75,7 @@ test("オーガポンex（いしずえのめん）: 闘・HP210・テラスタ�
   assert.equal(o.isTerastal, true);
   assert.deepEqual(o.weakness, { type: "grass", modifier: "x2" });
   assert.equal(act("ogerpon-cornerstone-mask-ex#a1").effectProgram, null);
-  assert.equal(act("ogerpon-cornerstone-mask-ex#a1").continuousEffects, undefined);
+  assert.deepEqual(act("ogerpon-cornerstone-mask-ex#a1").continuousEffects[0].replaces.attackerFilter, { hasAbility: true });
   assert.equal(act("ogerpon-cornerstone-mask-ex#a2").damage.base, 140);
   assert.equal(act("ogerpon-cornerstone-mask-ex#a2").damage.ignoreWeaknessResistance, true);
   assert.equal(act("ogerpon-cornerstone-mask-ex#a2").damage.ignoreEffectsOnDefender, true);
@@ -87,8 +87,8 @@ test("トレーナーズ: ビワ（とおいしいおむすび、ポケギア3.0
   assert.equal(erika[0].from.owner, "opponent");
   assert.equal(erika[0].filter.subCategory, "グッズ");
   assert.equal(erika[1].op, "discard");
-  for (const id of ["jumbo-ice-cream#a1",
-                    "xerosics-machinations#a1", "lumiose-city#a1", "prism-tower#a1"]) {
+  assert.equal(act("jumbo-ice-cream#a1").declaration.target.filter.minAttachedEnergy, 3); // 第2弾 2b で宣言
+  for (const id of ["xerosics-machinations#a1", "lumiose-city#a1", "prism-tower#a1"]) {
     assert.equal(act(id).effectProgram, null, id);
     assert.ok(act(id).sourceNote.includes("未実装"), id);
   }

@@ -58,7 +58,7 @@ test("ダンバル／メタグロス／ゲノセクトex／シェイミの基本
   assert.equal(act("metagross#a2").damage.formula.count.kind, "variable"); // 第2弾 2a で宣言
   assert.equal(def("genesect-ex").prizeValue, 2);
   assert.equal(act("genesect-ex#a1").effectProgram.steps[0].filter.isBasicPokemon, false);
-  assert.equal(act("genesect-ex#a2").effectProgram, null); // -30軽減は未実装
+  assert.equal(act("genesect-ex#a2").effectProgram.steps[0].effect.modify.value.amount, 30); // 第2弾 2b で宣言
   assert.equal(def("shaymin").hp, 80);
   assert.equal(act("shaymin#a1").continuousEffects[0].replaces.event, "attackDamage");
   assert.equal(act("shaymin#a1").continuousEffects[0].appliesTo.zone, "bench");
@@ -66,7 +66,7 @@ test("ダンバル／メタグロス／ゲノセクトex／シェイミの基本
 
 test("トレーナーズ: ラムダはAST宣言済み、他は未実装placeholderとして記録", () => {
   assert.equal(act("team-rockets-lambda#a1").effectProgram.steps[0].op, "searchDeck");
-  for (const id of ["brocks-scouting#a1", "karate-king-training#a1", "korrinas-seriousness#a1", "fight-arena#a1"]) {
+  for (const id of ["brocks-scouting#a1", "fight-arena#a1"]) {
     assert.equal(act(id).effectProgram, null, id);
   }
   assert.equal(def("fight-arena").subCategory, "スタジアム");

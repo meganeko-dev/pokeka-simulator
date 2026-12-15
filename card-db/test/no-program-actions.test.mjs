@@ -58,11 +58,11 @@ test("全行動が効果プログラムか継続効果宣言のどちらかを�
     // 2026-12-13 メガルカリオZex対応: 現行AST語彙・エンジンで表せない効果は
     // 無理に空プログラム化せず、未実装として明示する（理由と拡張案は
     // docs/card-collection-mega-lucario-z-2026-12-13.md）。一覧外の未作成は許さない。
-    const UNIMPLEMENTED = [ "genesect-ex#a2", "brocks-scouting#a1",
-      "karate-king-training#a1", "korrinas-seriousness#a1", "fight-arena#a1",
+    const UNIMPLEMENTED = [ "brocks-scouting#a1",
+      "fight-arena#a1",
       // 2026-12-13 イワパレス対応（理由と拡張案は docs/card-collection-crustle-2026-12-13.md）
-      "dwebble#a1", "ogerpon-cornerstone-mask-ex#a1",
-      "jumbo-ice-cream#a1", "xerosics-machinations#a1",
+      "dwebble#a1",
+      "xerosics-machinations#a1",
       "lumiose-city#a1", "prism-tower#a1", "spiky-energy#a2",
       // 2026-12-13 フーディン対応（理由と拡張案は docs/card-collection-alakazam-2026-12-13.md）
       "abra#a1", "telepath-psychic-energy#a2", "rich-energy#a2",
@@ -70,19 +70,17 @@ test("全行動が効果プログラムか継続効果宣言のどちらかを�
       "slowking#a1", "mew-ex#a1", "annihilape#a2",
       "night-academy#a1", "boomerang-energy#a2",
       // 2026-12-13 おまつりおんど対応（理由と拡張案は docs/card-collection-festival-lead-2026-12-13.md）
-      "goldeen#a1", "goldeen#a2", "seaking#a1", "dipplin#a1", "thwackey#a1",
-      "brave-bangle#a1",
+      "goldeen#a1", "goldeen#a2", "seaking#a1", "dipplin#a1",
       // 2026-12-13 イルカマンex対応（理由と拡張案は docs/card-collection-palafin-2026-12-13.md）
-      "psyduck#a1", "maximum-belt#a1", "maxis-passion#a1",
+      "psyduck#a1", "maxis-passion#a1",
       // 2026-12-13 タケルライコex対応（理由と拡張案は docs/card-collection-raging-bolt-2026-12-13.md）
       // 2026-12-13 Nのゾロアークex対応（理由と拡張案は docs/card-collection-n-zoroark-2026-12-13.md）
       "ns-zoroark-ex#a2",
-      "binding-mochi#a1", "special-vest#a1",
       // 2026-12-13 メガレックウザex対応（理由と拡張案は docs/card-collection-mega-rayquaza-2026-12-13.md）
       // 2026-12-13 フーディン／ヨノワール対応（理由と拡張案は docs/card-collection-alakazam-dusknoir-2026-12-13.md）
       "dusclops#a1", "dusknoir#a1", "neo-upper-energy#a2",
       // 2026-12-14 旧メガルカリオex（闘）対応（理由と拡張案は docs/card-collection-mega-lucario-2026-12-14.md）
-      "mega-zygarde-ex#a1", "mega-zygarde-ex#a2", "salvatore#a1",
+      "mega-zygarde-ex#a2", "salvatore#a1",
       "rocky-fighting-energy#a2",
       // 2026-12-14 シロナのガブリアスex対応（理由と拡張案は docs/card-collection-cynthia-garchomp-2026-12-14.md）
       "forest-of-vitality#a1",
@@ -97,7 +95,6 @@ test("全行動が効果プログラムか継続効果宣言のどちらかを�
       // 2026-12-14 ロケット団のドンカラス対応（理由と拡張案は docs/card-collection-rocket-honchkrow-2026-12-14.md）
       "team-rockets-murkrow#a2",
       "team-rockets-porygon#a1",
-      "team-rockets-apollo#a1",
       "team-rockets-factory#a1", "team-rockets-energy#a2",
       // 2026-12-14 ブリジュラスex対応（理由と拡張案は docs/card-collection-archaludon-2026-12-14.md）
       "fan-rotom#a1",
@@ -105,11 +102,9 @@ test("全行動が効果プログラムか継続効果宣言のどちらかを�
       "mega-absol-ex#a1",
       // 2026-12-14 メガサーナイトex対応（理由と拡張案は docs/card-collection-gardevoir-2026-12-14.md）
       // 2026-12-14 メガミミロップex対応（理由と拡張案は docs/card-collection-lopunny-2026-12-14.md）
-      "mega-lopunny-ex#a1", "cacturne#a2",
+      "mega-lopunny-ex#a1",
       // 2026-12-14 ばけがくれ対応（理由と拡張案は docs/card-collection-banette-2026-12-14.md）
-      "sinistcha#a2", "spiritomb#a1", "dhelmise#a1",
       // 2026-12-14 メガリザードンXex／Yex対応（理由と拡張案は docs/card-collection-charizard-2026-12-14.md）
-      "oricorio-ex#a1",
       // 2026-12-14 オーガポン／オリーヴァ対応（理由と拡張案は docs/card-collection-ogerpon-arboliva-2026-12-14.md）
       "briar#a1",
       // 2026-12-14 ソウブレイズex対応（理由と拡張案は docs/card-collection-ceruledge-2026-12-14.md）
@@ -131,7 +126,6 @@ test("全行動が効果プログラムか継続効果宣言のどちらかを�
       // 2026-12-16 カミッチュ／バチンキー対応（理由と拡張案は docs/card-collection-dipplin-thwackey-2026-12-16.md）
       "hand-trimmer#a1",
       // 2026-12-16 ダイゴのメタグロスex対応（理由と拡張案は docs/card-collection-steven-metagross-2026-12-16.md）
-      "empoleon-ex#a2",
       // 2026-12-16 ピッピフーディン（しんじゅ型）対応（理由と拡張案は docs/card-collection-alakazam-shinju-2026-12-16.md）
       "genesect#a1", "handy-circulator#a1"];
     if (UNIMPLEMENTED.includes(a.id)) {

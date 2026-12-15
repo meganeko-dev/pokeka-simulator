@@ -2983,22 +2983,28 @@ function isTurnOf(state,playerKey){return (playerKey==='you'&&state.phase==='自
      次の自分の番（ownTurns がさらに進む）では自動的に失効する。明示的な
      リセット処理は不要で、undo のスナップショットにもそのまま含まれる。
    - きぜつは公開情報のため、projectView には両サイド分を含める。 */
-function recordPokemonKo(koSideKey,fromCheckup,cause){
+function recordPokemonKo(koSideKey,fromCheckup,cause,name){
  if(!S||fromCheckup)return;
  if(isTurnOf(S,koSideKey))return; /* 自分の番のきぜつは対象外 */
  var side=sideOf(koSideKey);
  side.koDuringOpponentTurnAtOwnTurns=side.ownTurns;
+ /* きぜつしたポケモンの名前（「ロケット団のポケモン」に限る条件用。ロケット団のアポロ） */
+ if(!side.koNames||side.koNames.at!==side.ownTurns)side.koNames={at:side.ownTurns,list:[]};
+ if(name)side.koNames.list.push({name:name,cause:cause||null});
  /* 「ワザのダメージで」きぜつしたか（ひひいろのキバ等の cause: attackDamage 条件用）。
     原因はきぜつチェックポイントの文脈で判定する近似: ワザ解決後（playerAttack/cpuAttack）は
     ワザのダメージ、効果プログラム解決後（catalogEffect）はそれ以外として記録する */
  if(cause==='attackDamage')side.koByAttackDamageDuringOpponentTurnAtOwnTurns=side.ownTurns;
 }
-function koedOnOpponentPrevTurn(state,playerKey,cause){
+/* nameTest: きぜつしたポケモンの名前の条件（省略時は問わない） */
+function koedOnOpponentPrevTurn(state,playerKey,cause,nameTest){
  if(!state||!isTurnOf(state,playerKey))return false;
  var side=sideOfKey(state,playerKey);
  if(!side)return false;
  var field=cause==='attackDamage'?'koByAttackDamageDuringOpponentTurnAtOwnTurns':'koDuringOpponentTurnAtOwnTurns';
- return side[field]!=null&&side[field]===side.ownTurns-1;
+ if(side[field]==null||side[field]!==side.ownTurns-1)return false;
+ if(!nameTest)return true;
+ return !!side.koNames&&side.koNames.at===side.ownTurns-1&&side.koNames.list.some(function(k){return (!cause||k.cause===cause)&&nameTest(k.name)});
 }
 function humanOperates(key){
  /* 自己対戦（検証用）では S.autoSides で指定した側も自動操作にする。
@@ -3045,6 +3051,7 @@ function projectSideForViewer(side,viewerKey,sideKey,state){
    prizesCount: side.prizes.length,
    trash: clone(side.trash), /* トラッシュは公開情報 */
    attachedTurn: side.attachedTurn, supporterUsed: side.supporterUsed, stadiumUsed: side.stadiumUsed, ownTurns: side.ownTurns,
+   koNames: side.koNames?clone(side.koNames):undefined,
    koDuringOpponentTurnAtOwnTurns: side.koDuringOpponentTurnAtOwnTurns /* きぜつは公開情報。両サイド分を渡す */
  };
 }
@@ -3456,7 +3463,7 @@ function processKOQueue(context){
      ko.energies.forEach(function(e){ koSide.trash.push({name:attachedEnergyName(e),kind:'energy'}); });
      if(ko.tool)koSide.trash.push({name:ko.tool.name,kind:'trainer'});
      koSide.active=null;
-     recordPokemonKo(item.sideKey,item.fromCheckup,item.cause);
+     recordPokemonKo(item.sideKey,item.fromCheckup,item.cause,ko.name);
      addLog('attack',(item.sideKey==='cpu'?'相手':'自分')+' の '+ko.name+' がきぜつ！（きぜつチェックポイントで処理）','public');
    }
    if(item.prizeCount>0&&!item.prizesTaken){
@@ -3829,7 +3836,7 @@ function cmdRowHTML(o){
    計算せず、式の説明だけを示す。 */
 function attackDamagePreviewText(a){
  var info=attackInfoOf(a);
- if(info.perCount!=null)return info.perCount+(info.perTarget?'×（選んだポケモンについて数えた分）':'×（ワザの効果で選んだ枚数ぶん）');
+ if(info.perCount!=null)return info.perCount+(info.perHits?'×（選んだ回数）':info.perTarget?'×（選んだポケモンについて数えた分）':'×（ワザの効果で選んだ枚数ぶん）');
  if(!info.dealsDamage)return '';
  if(a.formula){
    var f=a.formula;
@@ -4208,9 +4215,12 @@ function calcAttackDamage(attackerSide,defSide,atk){
  var atkType=d.type;
  /* 攻撃側の効果による加算（パワープロテイン等）は弱点計算の前 */
  var bonusC=window.catalogDamageBonus?window.catalogDamageBonus(S,attKeyC,attackerSide.active,'active'):0;
- if(bonusC&&dmg>0){dmg+=bonusC;notes.push('ダメージ+'+bonusC)}
+ if(bonusC&&dmg>0){dmg=Math.max(0,dmg+bonusC);notes.push('ダメージ'+(bonusC>0?'+':'−')+Math.abs(bonusC))}
  var metaC=window.catalogAttackMeta?window.catalogAttackMeta(atk):{};
- if(metaC.ignoreWR){notes.push('弱点・抵抗力を計算しない');return {dmg:dmg,mult:1,notes:notes};}
+ /* 受ける側の軽減（ガイアウェーブ、とくちゅうチョッキ）は、弱点・抵抗力の後 */
+ var cutC=(window.catalogDamageReduction&&!metaC.ignoreEffects)?window.catalogDamageReduction(S,attKeyC,attackerSide.active,defSide.active):0;
+ function takeCut(){ if(cutC&&dmg>0){dmg=Math.max(0,dmg-cutC);notes.push('受けるダメージ−'+cutC)} }
+ if(metaC.ignoreWR){notes.push('弱点・抵抗力を計算しない');takeCut();return {dmg:dmg,mult:1,notes:notes};}
  /* ワザのダメージ経路：弱点（×RULE_PARAMS.weakMult）と抵抗力（−RULE_PARAMS.resistValue）を適用する。
     攻撃側のタイプは場での実効タイプ（メレシー「ダブルタイプ」） */
  var wrC=window.catalogWeakResist?window.catalogWeakResist(S,attackerSide.active,defSide.active,attKeyC):{weak:od.weak===atkType,resist:!!od.resist&&od.resist===atkType};
@@ -4219,6 +4229,7 @@ function calcAttackDamage(attackerSide,defSide,atk){
  if(wrC.weaknessOverride&&wrC.weak&&dmg>0)notes.push('フェアリーゾーンにより、相手のバトルポケモンの弱点は超')
  if(wrC.weak&&dmg>0){dmg*=RULE_PARAMS.weakMult;mult=RULE_PARAMS.weakMult;notes.push('弱点×'+RULE_PARAMS.weakMult)}
  if(wrC.resist&&dmg>0){dmg=Math.max(0,dmg-RULE_PARAMS.resistValue);notes.push('抵抗力−'+RULE_PARAMS.resistValue)}
+ takeCut();
  return {dmg:dmg,mult:mult,notes:notes};
 }
 /* 効果によるダメカン配置経路：弱点・抵抗力は適用しない。HPを0にしうるので、呼び出し側は直後に
@@ -4390,14 +4401,16 @@ function cpuEstDamage(view,playerKey,atk,attacker,target,targetZone){
  if(targetZone==='bench'&&target&&pk(target.name).terastal)dmg=0; /* テラスタルはベンチでワザダメージ無効 */
  if(window.catalogAttackFails&&window.catalogAttackFails(view,playerKey,atk))return 0;
  if(targetZone==='active'&&target&&dmg>0){
-   dmg+=window.catalogDamageBonus?window.catalogDamageBonus(view,playerKey,attacker,'active'):0;
+   dmg+=window.catalogDamageBonus?window.catalogDamageBonus(view,playerKey,attacker,'active',target):0;
+   dmg=Math.max(0,dmg);
    var metaE=window.catalogAttackMeta?window.catalogAttackMeta(atk):{};
-   if(!metaE.ignoreWR){
+   if(!metaE.ignoreWR&&!steps.ignoreWR){
      var wrE=window.catalogWeakResist?window.catalogWeakResist(view,attacker,target,playerKey):null;
      var od=pk(target.name), atkType=pk(attacker.name).type;
      if(!metaE.ignoreWeakness&&(wrE?wrE.weak:od.weak===atkType))dmg*=RULE_PARAMS.weakMult;
      if(!metaE.ignoreResistance&&(wrE?wrE.resist:od.resist===atkType))dmg=Math.max(0,dmg-RULE_PARAMS.resistValue);
    }
+   if(window.catalogDamageReduction&&!metaE.ignoreEffects)dmg=Math.max(0,dmg-window.catalogDamageReduction(view,playerKey,attacker,target));
  }
  if(targetZone==='active')dmg+=steps.counters; /* ダメカンをのせる効果。弱点・抵抗力は計算しない */
  return dmg;
@@ -4518,7 +4531,7 @@ function cpuSupporterScore(view,playerKey,name,legal){
   case 'ギリー': return deck<=5?-1:55; /* サポートとスタジアムを合計3枚まで */
   case 'ミツルの思いやり': {
     /* 大きく傷ついたメガシンカexを全回復する（エネルギーは手札に戻る）。サイド3枚を守る価値で判断 */
-    var hurtMega=cpuFieldOf(side).some(function(x){ return /^メガ/.test(x.p.name)&&/ex$/.test(x.p.name)&&x.p.dmg>=Math.max(120,x.p.hp*0.5); });
+    var hurtMega=cpuFieldOf(side).some(function(x){ return prizeValueOf(x.p.name)===3&&x.p.dmg>=Math.max(120,x.p.hp*0.5); });
     return hurtMega?72:-1;
   }
   /* 第2弾 2a。点数はどれも仮の値（測る対象。docs/engine-extension-2a-report-2026-12-16.md） */
@@ -4530,6 +4543,10 @@ function cpuSupporterScore(view,playerKey,name,legal){
     var sfN=5-(hand-1), sfReady=side.bench.some(function(p){return cpuDeficit(p,view,playerKey).deficit===0});
     return (side.bench.length&&sfN>=2&&deck>sfN+3&&(sfReady||!cpuAttackOptions(view,playerKey,legal).length))?35+sfN*7:-1;
   }
+  /* 第2弾 2b。点数はどれも仮の値（測る対象。docs/engine-extension-2b-report-2026-12-16.md） */
+  case 'からておうの稽古': return cpuBoostScore(view,playerKey,legal,null,{amount:40,target:'opponentActive',defenderFilter:{isPokemonEx:true}});
+  case 'コルニの本気': return cpuBoostScore(view,playerKey,legal,{isMegaEvolutionEx:true},{amount:20,target:'opponentActive',count:{kind:'prizesTaken',side:'opponent'}});
+  case 'ロケット団のアポロ': return hand<=3?75:(oppHand>=6&&hand<=6?60:-1); /* 自分5枚、相手3枚に引き直す */
   case 'ロケット団のアテナ': { /* 手札5枚（全員がロケット団のポケモンなら8枚）まで引く */
     var atN=(cpuFieldOf(side).every(function(x){return x.p.name.indexOf('ロケット団の')>=0})?8:5)-(hand-1);
     return (atN>=2&&deck>atN+3)?Math.min(88,35+atN*8):-1;
@@ -4538,6 +4555,30 @@ function cpuSupporterScore(view,playerKey,name,legal){
   case '探検家の先導': return deck>=14?45:-1; /* 2枚のために4枚をトラッシュするので、山札が多いときだけ */
   default: return 30;
  }
+}
+/* この番だけの加算（からておうの稽古、コルニの本気）を使うかどうか。使った後の見積もりと比べる。
+   加算でちょうどきぜつさせられるなら高く、ダメージが増えるだけなら低くする。点数は仮の値（測る対象） */
+function cpuBoostScore(view,playerKey,legal,filter,value){
+ var before=cpuAttackOptions(view,playerKey,legal)[0], mods=view.__damageMods;
+ if(!before||before.est<=0||before.ko)return -1;
+ view.__damageMods=(mods||[]).concat([{ownerKey:playerKey,ownAtSet:view[playerKey].ownTurns,filter:filter,value:value}]);
+ var after=cpuAttackOptions(view,playerKey,legal)[0];
+ view.__damageMods=mods;
+ if(!after||after.est<=before.est)return -1;
+ return after.ko?92:30;
+}
+/* ダメージの加算・軽減のどうぐをつける相手の点数（仮の値。測る対象）。ほかのどうぐは sc のまま */
+function cpuDamageToolScore(view,playerKey,mm,target,sc){
+ var foes=cpuFieldOf(view[cpuOppKey(playerKey)]), def=window.CATALOG_DEF_BY_NAME||{}, isEx=function(n){return !!(def[n]&&def[n].isPokemonEx)}, isMega=function(n){return isEx(n)&&prizeValueOf(n)===3};
+ var act=mm.targetZone==='active', hits=(pk(target.name).attacks||[]).some(function(a){return a.dmg>0||a.formula});
+ var attacker=!hits?-1:(act?70:30)+(cpuDeficit(target,view,playerKey).deficit===0?40:0);
+ switch(mm.cardName){
+  case 'ブレイブバングル': return (!isEx(target.name)&&foes.some(function(x){return isEx(x.p.name)}))?attacker:-1;
+  case 'マキシマムベルト': return foes.some(function(x){return isEx(x.p.name)})?attacker:-1;
+  case 'くさりもち': return (target.conditions||[]).indexOf('poisoned')>=0?attacker+40:attacker;
+  case 'とくちゅうチョッキ': return (!isMega(target.name)&&foes.some(function(x){return isMega(x.p.name)}))?(act?90:40)+prizeValueOf(target.name)*10:-1;
+ }
+ return sc;
 }
 function cpuItemScore(view,playerKey,name,legal){
  var side=view[playerKey], opp=view[cpuOppKey(playerKey)];
@@ -4588,6 +4629,7 @@ function cpuItemScore(view,playerKey,name,legal){
     var orHeal=30+30*side.trash.filter(function(c){return c.name==='おいしいおむすび'}).length;
     return (side.active&&side.active.dmg>=orHeal)?50:-1;
   }
+  case 'ジャンボアイス': return (side.active&&side.active.dmg>=80)?55:-1; /* 80回復。仮の点数（測る対象） */
   case 'ポケギア3.0': return deck>=8?(side.supporterUsed?25:64):-1;
   case 'ロトりぼう': return deck>=8?(side.supporterUsed?25:50):-1;
   case 'むしとりセット': return deck>=8?62:-1;
@@ -4698,6 +4740,8 @@ var CPU_PHASES={
        return (mm.zone==='bench'||(side.bench.length>=1&&!cpuAttackOptions(view,playerKey,legal).length))
          &&side.hand.length<=pol.noctowlHandMax;
      }
+     /* エキサイトターボは何回でも使える。ワザのエネルギーが足りない炎ポケモンがベンチにいる間だけ使う */
+     if(mm.cardName==='オドリドリex'&&!side.bench.some(function(p){return pk(p.name).type==='fire'&&cpuDeficit(p,view,playerKey).deficit>0}))return false;
      var minDeck=pol.abilityMinDeck[mm.cardName];
      return minDeck!=null?deck>=minDeck:true;
    });
@@ -4725,6 +4769,7 @@ var CPU_PHASES={
      var sc=rc*30+(mm.targetZone==='active'?40:0)+prizeValueOf(target.name)*10;
      if(mm.cardName==='リーリエのしんじゅ')sc=/リーリエの/.test(target.name)?(80+(mm.targetZone==='active'?40:0)):-1;
      if(mm.cardName==='ヒーローマント')sc=prizeValueOf(target.name)*40+(mm.targetZone==='active'?50:0)+(pk(target.name).hp>=250?20:0);
+     sc=cpuDamageToolScore(view,playerKey,mm,target,sc);
      if(window.toolEffectsNegated&&window.toolEffectsNegated(view))sc=-1; /* ジャミングタワー下では効果が無い */
      if(sc>bestToolScore){bestToolScore=sc;bestTool=mm;}
    });
