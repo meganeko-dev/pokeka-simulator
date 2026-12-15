@@ -4422,6 +4422,9 @@ function cpuAttackOptions(view,playerKey,legal){
    var score=est+(ko?1000+prizeValueOf(opp.active.name)*100:0)
      +(!ko&&benchKo&&bonus>0?cpuPolicyFor(playerKey).attackEffectBenchKoBonus:0)
      +bonus;
+   /* ベンチだけにダメージを与えるワザ（ねくびをかく）。est と ko はバトル場への値のまま */
+   var benchEst=window.catalogEstBench?window.catalogEstBench(view,playerKey,atk,side.active):null;
+   if(benchEst)score+=benchEst.score;
    return {move:m,atk:atk,est:est,ko:ko,score:score};
  }).sort(function(a,b){return b.score-a.score});
 }

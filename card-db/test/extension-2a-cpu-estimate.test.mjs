@@ -32,3 +32,24 @@ test("見積もりは盤面を変えない", () => {
   b.est("きょくらいごう");
   assert.equal(JSON.stringify(b.S), before);
 });
+
+test("ねくびをかく: ベンチのダメカンの数×20を、ワザの点数に入れる", () => {
+  const top = (bench, active = "メガガルーラex") => {
+    const b = board([{ n: "ロケット団のニューラ", e: E("dark", 2) }], [active, ...bench]);
+    const before = JSON.stringify(b.S), o = b.win.cpuAttackOptions(b.S, "you", b.win.legalMoves(b.S, "you"));
+    assert.equal(JSON.stringify(b.S), before, "盤面を変えない");
+    const n = Array.from(o).find((x) => x.atk.n === "ねくびをかく");
+    return { first: o[0].atk.n, score: n && n.score, est: n && n.est };
+  };
+  assert.equal(top(["ドロンチ"]).first, "ひっかく", "ダメカンが無ければ0点のまま");
+  assert.deepEqual(top([{ n: "メガガルーラex", dmg: 30 }]), { first: "ねくびをかく", score: 60, est: 0 });
+  assert.deepEqual(top([{ n: "ドロンチ", dmg: 40 }, { n: "メガガルーラex", dmg: 90 }]), { first: "ねくびをかく", score: 1180, est: 0 }, "きぜつさせられる相手を優先");
+  assert.equal(top([{ n: "メガガルーラex", dmg: 10 }], { n: "ドロンチ", dmg: 80 }).first, "ひっかく", "バトル場をきぜつさせられるなら、そちら");
+});
+
+test("ベンチの見積もりは、ほかのワザでは使わない", () => {
+  const b = board(["ドロンチ"], ["ドロンチ", { n: "メガガルーラex", dmg: 100 }]), hit = [];
+  for (const d of Object.values(b.win.CATALOG_DEF_BY_NAME)) for (const a of (d.category === "pokemon" && b.win.pk(d.name).attacks) || [])
+    if (b.win.catalogEstBench(b.S, "you", a, b.S.you.active)) hit.push(a.n);
+  assert.deepEqual(hit, ["ねくびをかく"]);
+});

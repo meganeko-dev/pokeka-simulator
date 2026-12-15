@@ -1800,6 +1800,26 @@ window.catalogEstSteps=function(view, actorKey, atk, attacker, target, targetZon
   });
   return out;
 };
+/* 相手のベンチ1匹に、そのポケモンについて数えた分のダメージを与えるワザ（ねくびをかく）の見積もり。
+   選び方は cpuChoosePokemonAuto と同じ（きぜつさせられる → ダメージの多い順）。該当しないワザは null */
+window.catalogEstBench=function(view, actorKey, atk, attacker){
+  var act=atk&&atk.__actionId?CAT_ACTION_BY_ID[atk.__actionId]:null, steps=act&&act.effectProgram&&act.effectProgram.steps;
+  if(!steps||programSupportBefore(steps).length)return null;
+  var choose=null, hit=null;
+  (function walk(ss){ (ss||[]).forEach(function(st){
+    if((st.op==='choosePokemon'||st.op==='chooseTarget')&&st.target&&st.target.owner==='opponent'&&st.target.zone==='bench'&&st.target.max===1)choose=st;
+    if(choose&&st.op==='damage'&&st.toPokemon&&st.amount&&st.amount.kind==='perCount')hit=st;
+    walk(st.steps);
+  }); })(steps);
+  if(!hit)return null;
+  var best=null;
+  sideOfKey(view, oppKeyOf(actorKey)).bench.forEach(function(p){
+    var d=pk(p.name).terastal?0:hit.amount.per*catalogCount(view, actorKey, hit.amount.of, {source:attacker, target:p}); /* テラスタルはベンチでワザダメージ無効 */
+    var ko=d>0&&d>=cpuPokeRemain(p), prize=prizeValueOf(p.name), v=(ko?1000+prize*100:0)+d;
+    if(d>0&&(!best||v>best.score))best={dmg:d, ko:ko, prize:prize, score:v};
+  });
+  return best;
+};
 /* きょくらいごう型（付着エネルギーを任意枚数トラッシュして枚数比例ダメージ）:
    KOに必要な枚数だけ捨てる。KOできない場合は最大2枚までにとどめる。 */
 function cpuEnergyDiscardCountForDamage(ctx, step, candCount){
