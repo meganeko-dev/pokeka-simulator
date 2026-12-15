@@ -4364,7 +4364,7 @@ function cpuEstDamage(view,playerKey,atk,attacker,target,targetZone){
  var dmg=atk.dmg||0, f=atk.formula;
  if(f){
    if(f.op==='addPerCount'&&f.count){
-     var c=window.catalogCount?window.catalogCount(view,playerKey,f.count):0; /* 本番のダメージ計算と同じ数え方 */
+     var c=window.catalogCount?window.catalogCount(view,playerKey,f.count,{source:attacker,defender:target}):0; /* 本番のダメージ計算と同じ数え方 */
      dmg+=(f.per||0)*c;
    }else if(f.op==='coinFlipUntilTails'){
      dmg+=(f.perHeads||0); /* オモテ回数の期待値は1 */

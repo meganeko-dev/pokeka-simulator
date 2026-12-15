@@ -232,26 +232,67 @@ window.energyType=function(name){
 /* ---------- 段階B: ダメージ式の評価（本体 calcAttackDamage から呼ばれる） ---------- */
 /* 数え方（count）をすべてここで数える: ダメージ式、ワザのコストの軽減、効果の手順、CPUの見積もり（cpuEstDamage）。
    actorKey は効果を使う側。state には CPU の view（知りうる情報だけ）も渡せる。
-   side は 'self'（actorKey の側）／'opponent'／'both' */
-var CAT_COUNT_KINDS=['fixed','upTo','all','any','prizesTaken','pokemonInZone','attachedEnergyOnActive'];
+   side は 'self'（actorKey の側。省略時）／'opponent'／'both'。
+   opts.source: 発生源（攻撃する）ポケモン、opts.defender: 相手のバトルポケモンの代わりに見るポケモン、
+   opts.target: 効果を受けている1匹、opts.vars: 手順の中で束縛した数、opts.card: 使ったカード自身。
+   検証器の COUNT_KINDS／DAMAGE_COUNT_KINDS と同じ種類を扱う（card-db/test/extension-2a-counts.test.mjs で照合する） */
+var CAT_COUNT_KINDS=['fixed','upTo','all','any','variable','perCount','prizesTaken','cardsInZone','pokemonInZone',
+  'damageCounters','attachedEnergy','attachedEnergyOnActive','retreatCost'];
+window.CAT_COUNT_KINDS=CAT_COUNT_KINDS.slice();
 /* エネルギー1枚を何個と数えるか。今はどれも1個（2個ぶんの特殊エネルギーは第3弾の energyProvision で、ここだけを直す） */
 function energyUnits(){ return 1; }
-function energyCountOf(p){ return (p&&p.energies||[]).reduce(function(n,e){ return n+energyUnits(e); },0); }
+function energyCountOf(p, types){
+  var ts=types&&types.map(catType);
+  return (p?normalizeAttachedEnergies(p):[]).reduce(function(n,e){ return n+(!ts||ts.indexOf(e.type)>=0?energyUnits(e):0); },0);
+}
 function countSides(state, actorKey, side){
   return (side==='both'?[actorKey,oppKeyOf(actorKey)]:[side==='opponent'?oppKeyOf(actorKey):actorKey])
     .map(function(k){ return sideOfKey(state, k); }).filter(Boolean);
 }
-function catalogCount(state, actorKey, spec){
+/* on: 'source'／'defender'／'target' の1匹か、side・zone・filter の全員 */
+function countPokes(state, actorKey, spec, opts){
+  if(spec.on==='source')return opts.source?[opts.source]:[];
+  if(spec.on==='target')return opts.target?[opts.target]:[];
+  if(spec.on==='defender'){ var d=opts.defender||(sideOfKey(state, oppKeyOf(actorKey))||{}).active; return d?[d]:[]; }
+  return countSides(state, actorKey, spec.side).reduce(function(out,sd){
+    return out.concat(spec.zone==='bench'?sd.bench:spec.zone==='active'?(sd.active?[sd.active]:[]):sidePokesArr(sd));
+  },[]).filter(function(p){ return pokeMatchesFilter(p, spec.filter, state); });
+}
+var catCountWarned={};
+function catalogCount(state, actorKey, spec, opts){
   if(!spec)return 0;
-  function sum(fn){ return countSides(state, actorKey, spec.side).reduce(function(n,sd){ return n+fn(sd); },0); }
+  opts=opts||{};
+  function add(list, fn){ return list.reduce(function(n,x){ return n+fn(x); },0); }
   switch(spec.kind){
     case 'fixed': case 'upTo': return spec.value||0;
     case 'all': case 'any': return Infinity; /* all は候補の全量（選ぶ余地が無い）、any は0枚以上を好きなだけ */
-    case 'prizesTaken': return sum(function(sd){ return Math.max(0, RULE_PARAMS.prizeCount-(sd.prizes||[]).length); });
-    case 'pokemonInZone': return sum(function(sd){ return (spec.zone==='bench'?sd.bench:sidePokesArr(sd)).length; });
-    case 'attachedEnergyOnActive': return sum(function(sd){ return energyCountOf(sd.active); });
+    case 'variable': return (opts.vars&&opts.vars[spec.ref])||0;
+    case 'perCount': return (spec.base||0)+(spec.per||0)*catalogCount(state, actorKey, spec.of, opts);
+    case 'prizesTaken': return add(countSides(state, actorKey, spec.side), function(sd){ return Math.max(0, RULE_PARAMS.prizeCount-(sd.prizes||[]).length); });
+    case 'cardsInZone': { /* 相手の手札は枚数だけが公開情報なので、filter は付けられない（検証器で拒否する） */
+      var n=add(countSides(state, actorKey, spec.side), function(sd){
+        var pool=spec.zone==='discard'?sd.trash:sd.hand;
+        return (spec.filter?pool.filter(function(c){ return c&&c.name&&cardMatchesFilter(c, spec.filter); }):pool).length;
+      });
+      return Math.max(0, n-(spec.excludeThisCard?1:0)); /* 使ったカードは、効果の前にそのゾーンに入っている */
+    }
+    case 'pokemonInZone': return countPokes(state, actorKey, spec, opts).length;
+    case 'damageCounters': return add(countPokes(state, actorKey, spec, opts), function(p){ return Math.floor((p.dmg||0)/10); });
+    case 'attachedEnergy': return add(countPokes(state, actorKey, spec, opts), function(p){ return energyCountOf(p, spec.types); });
+    case 'attachedEnergyOnActive': return add(countSides(state, actorKey, spec.side), function(sd){ return energyCountOf(sd.active); });
+    case 'retreatCost': return add(countPokes(state, actorKey, spec, opts), function(p){
+      return window.catalogRetreatCost(state, spec.on==='source'?actorKey:oppKeyOf(actorKey), p); /* 変わった後の値（裁定は未確認の仮実装） */
+    });
+  }
+  if(!catCountWarned[spec.kind]){
+    catCountWarned[spec.kind]=true;
+    if(typeof console!=='undefined'&&console.warn)console.warn('知らない数え方を0とした: '+spec.kind);
   }
   return 0;
+}
+/* 数え方を全部知っているか（知らない数え方を含む手順は実行しない） */
+function countSupported(spec){
+  return !spec||typeof spec!=='object'||(CAT_COUNT_KINDS.indexOf(spec.kind)>=0&&(spec.kind!=='perCount'||countSupported(spec.of)));
 }
 window.catalogCount=catalogCount;
 /* ダメージ式の条件（addIfCondition / setIfCondition）が成立しているか。attacker は攻撃するポケモン、
@@ -260,10 +301,12 @@ window.catalogFormulaConditionHolds=function(state, attackerKey, condition, atta
   if(!state||!condition)return false;
   return evalDeclaration(state, attackerKey, condition, null, {source:attacker||null, atk:atk||null, attacking:true});
 };
+/* ダメージの前に選んだ枚数（phase: beforeDamage の bindCount）。ダメージ式の count の variable が読む */
+var catAttackVars=null;
 window.evalCatalogDamageFormula=function(formula, base, attSide, defSide, atk){
   var f=formula, notes=[];
   if(f.op==='addPerCount'){
-    var c=catalogCount(S, attSide===S.cpu?'cpu':'you', f.count);
+    var c=catalogCount(S, attSide===S.cpu?'cpu':'you', f.count, {source:attSide.active, defender:defSide.active, vars:catAttackVars});
     notes.push('対象 '+c+' × '+f.per+' 追加');
     return {dmg:base+f.per*c, notes:notes};
   }
@@ -365,7 +408,7 @@ window.catalogAttackCost=function(state, sideKey, poke, atk){
       if(e.condition&&!evalDeclaration(state, sideKey, e.condition, null, {source:poke}))return;
       if(op==='set')cost=(v.energyTypes||[]).map(catType);
       else if(op==='add')cost=cost.concat((v.energyTypes||[]).map(catType));
-      else for(var n=catalogCount(state, sideKey, v.count); n>0; n--){
+      else for(var n=catalogCount(state, sideKey, v.count, {source:poke}); n>0; n--){
         var ix=cost.indexOf(catType(v.energyType)); if(ix<0)break;
         cost.splice(ix,1);
       }
@@ -512,6 +555,10 @@ window.catalogAttackInfo=function(atk){
     }
     Object.keys(x).forEach(function(k){ if(k!=='target'&&k!=='amount')scan(x[k]); });
   })(a&&a.effectProgram);
+  /* 選んだ枚数でダメージが決まるワザ（ロケットフェザー）: 選ぶ前は数えられないので、倍率だけを出す。
+     基本のダメージがあるワザ（メタリックハンマー）は、本体が「150+」の形で出す */
+  var fv=atk&&atk.formula;
+  if(fv&&fv.count&&fv.count.kind==='variable'&&!atk.dmg)info.perCount=fv.per||0;
   info.dealsDamage=!!((atk&&atk.dmg)||(atk&&atk.formula)||info.programDamage);
   return info;
 };
@@ -1013,8 +1060,19 @@ var SUPPORTED_OPS=['draw','searchDeck','revealCards','moveCards','shuffleDeck','
   'placeDamageCounters','damage','heal','chooseNumber','coinFlip','if','forEach',
   'repeat','optional','addModifier','lookAtDeck','moveEnergy',
   'applyCondition','removeCondition','swapWithDeckCard'];
-function programSupport(steps){
+/* 手順の中の、知らない数え方（count・times・amount・pick.count） */
+function unsupportedCounts(steps){
   var bad=[];
+  (function walk(ss){ (ss||[]).forEach(function(st){
+    [st.count, st.times, st.pick&&st.pick.count, st.amount&&st.amount.kind==='perCount'?st.amount:null].forEach(function(c){
+      if(c&&typeof c==='object'&&!countSupported(c))bad.push('count:'+c.kind);
+    });
+    walk(st.steps); walk(st.elseSteps);
+  }); })(steps);
+  return bad;
+}
+function programSupport(steps){
+  var bad=unsupportedCounts(steps);
   (function walk(ss){
     (ss||[]).forEach(function(st){
       if(SUPPORTED_OPS.indexOf(st.op)<0)bad.push(st.op);
@@ -1027,7 +1085,10 @@ function programSupport(steps){
   })(steps);
   return bad;
 }
-function countVal(c){ return catalogCount(S, null, c); }
+/* 手順の count。ctx は実行中の効果、target は効果を受けている1匹（perCount の on:'target'） */
+function countVal(c, ctx, target){
+  return catalogCount(S, ctx?ctx.actorKey:'you', c, ctx?{source:ctx.sourcePoke, defender:ctx.targetPoke, vars:ctx.vars, target:target}:null);
+}
 function basicEnergyCardName(type){
   var found=null;
   SNAP.definitions.forEach(function(d){
@@ -1874,8 +1935,9 @@ function execStep(ctx, step){
 var side=actorSideOf(ctx);
 switch(step.op){
 case 'draw':{
-var n=countVal(step.count);
 var key=step.owner==='opponent'?oppKeyOf(ctx.actorKey):ctx.actorKey;
+/* until: 手札がその枚数になるように引く（すでに多ければ引かない） */
+var n=step.until!=null?Math.max(0, step.until-sideOfKey(S,key).hand.length):countVal(step.count, ctx);
 if(n>0)drawCards(sideOfKey(S,key), sideLabel(key), n, ctx.actionName+'');
 return null;
 }
@@ -1896,7 +1958,7 @@ var t=(df2&&df2.types&&df2.types.length)?catType(df2.types[0]):energyType(cd.nam
 return !exclTypes[t];
 });
 }
-var maxN=Math.min(countVal(step.count)===Infinity?pool.length:countVal(step.count), pool.length);
+var maxN=Math.min(countVal(step.count, ctx)===Infinity?pool.length:countVal(step.count, ctx), pool.length);
 if(step.limitToBenchSpace){ /* 山札からベンチに出すサーチ: ベンチの空きより多くは選べない（なかよしポフィン） */
 var space=Math.max(0, window.catalogBenchLimit(S, ctx.actorKey)-side.bench.length);
 maxN=Math.min(maxN, space);
@@ -1911,9 +1973,9 @@ auto:function(cands){return cpuSearchAuto(ctx, step, cands, maxN)},
 onPick:function(sel){ if(step.bind)ctx.vars[step.bind]=sel;}})?CAT_SUSPEND:null;
 }
 case 'lookAtDeck':{
-var n2=countVal(step.count);
+var n2=countVal(step.count, ctx);
 var top=side.deck.slice(Math.max(0, side.deck.length-n2));
-var pickN=step.pick?countVal(step.pick.count):0;
+var pickN=step.pick?countVal(step.pick.count, ctx):0;
 if(!top.length||pickN<=0)return null;
 return requestSelection(ctx,{label:'山札の上から '+top.length+' 枚を見て、'+pickN+' 枚を手札に加える（'+ctx.actionName+'）',
 min:Math.min(pickN,top.length), max:Math.min(pickN,top.length),
@@ -2000,9 +2062,9 @@ case 'chooseCards':{
 var pool2=zoneItems(ctx, step.from).filter(function(it){ return cardMatchesFilter(itemAsCard(it), step.filter);});
 /* 「すべて」: 候補の全量を強制する。選ぶ余地が無いので、選択の画面は出さない */
 if(step.count&&step.count.kind==='all'){ if(step.bind)ctx.vars[step.bind]=pool2; if(step.bindCount)ctx.vars[step.bindCount]=pool2.length; return null; }
-var maxC=countVal(step.count)===Infinity?pool2.length:Math.min(countVal(step.count), pool2.length);
+var maxC=countVal(step.count, ctx)===Infinity?pool2.length:Math.min(countVal(step.count, ctx), pool2.length);
 if(!pool2.length||maxC<=0){ if(step.bind)ctx.vars[step.bind]=[]; if(step.bindCount)ctx.vars[step.bindCount]=0; return null;}
-var minC=step.selectionRequirement==='optional'||step.count.kind==='upTo'||step.count.kind==='any'?0:Math.min(countVal(step.count), pool2.length);
+var minC=step.selectionRequirement==='optional'||step.count.kind==='upTo'||step.count.kind==='any'?0:Math.min(countVal(step.count, ctx), pool2.length);
 var selSpecC=catSelectionSpec(ctx, step, step.label||('カードを選ぶ（'+ctx.actionName+'）'), maxC);
 return requestSelection(ctx,{label:selSpecC.label, ordered:selSpecC.ordered, min:minC, max:maxC,
 candidates:pool2.map(function(it){return{value:it, label:(step.from&&step.from.owner==='both'?sideLabel(ownerKeyOfItem(ctx, it))+'の ':'')+itemLabel(it)}}),
@@ -2027,6 +2089,8 @@ case 'choosePokemon': case 'chooseTarget':{
 var cands=pokeCandidates(ctx, step.target||{});
 if(!cands.length)return null;
 var t2=step.target||{};
+/* selection:"auto"（「相手のバトルポケモンに」など、選ぶ余地が無い対象）: 選択の画面を出さずに全員を束縛する */
+if(t2.selection==='auto'){ if(step.bind)ctx.vars[step.bind]=cands.map(resolvePokeRef).filter(Boolean); return null; }
 var need=Math.min(t2.max||1, cands.length);
 var minP=t2.min!=null?t2.min:need;
 return requestSelection(ctx,{label:step.label||('ポケモンを選ぶ（'+ctx.actionName+'）'), min:Math.min(minP,cands.length), max:need,
@@ -2067,7 +2131,7 @@ clog(''+oldNameMC+' は山札の '+cardMC.name+' と入れ替わった（状態�
 return null;
 }
 case 'placeDamageCounters':{
-var counters=step.value!=null?step.value:(step.count&&step.count.kind==='variable'?(ctx.vars[step.count.ref]||0):0);
+var counters=step.value!=null?step.value:countVal(step.count, ctx);
 (resolveBound(ctx, step.toPokemon)).map(resolvePokeRef).filter(Boolean).forEach(function(p){
 if(attackEffectPrevented(ctx, p)){ clog(''+p.name+' はワザの効果を受けないため、ダメカンはのらない（置換／予防効果）'); return; }
 p.dmg+=counters*10;
@@ -2081,6 +2145,7 @@ if(step.amount){
 if(step.amount.kind==='fixed')amount=step.amount.value||0;
 else if(step.amount.kind==='perBoundVariable')amount=(step.amount.per||0)*(ctx.vars[step.amount.ref]||0);
 else if(step.amount.kind==='perDamageCounters')amount=(step.amount.per||0)*(ctx.sourcePoke?Math.floor(ctx.sourcePoke.dmg/10):0);
+/* perCount: 対象1匹ごとに数える（ねくびをかく「そのポケモンにのっているダメカンの数」） */
 }
 var targets3=[];
 if(step.toPokemon)targets3=resolveBound(ctx, step.toPokemon).map(resolvePokeRef).filter(Boolean);
@@ -2090,7 +2155,7 @@ var a3=sideOfKey(S,k3).active; if(a3)targets3=[a3];
 }
 targets3.forEach(function(p){
 if(attackEffectPrevented(ctx, p, 'damage')){ clog(''+p.name+' はワザのダメージを受けない（置換／予防効果）'); return; }
-var loc=locatePoke(p), d=amount;
+var loc=locatePoke(p), d=step.amount&&step.amount.kind==='perCount'?countVal(step.amount, ctx, p):amount;
 if(loc&&loc.zone==='bench'&&pk(p.name).terastal){ clog(''+p.name+' はテラスタルのため、ベンチではワザのダメージを受けない'); return; }
 /* ignoreWeaknessResistance: このダメージは弱点・抵抗力を計算しない（オイルマシンガン） */
 if(!step.ignoreWeaknessResistance&&loc&&loc.zone==='active'&&loc.sideKey!==ctx.actorKey&&ctx.sourcePoke){
@@ -2104,7 +2169,7 @@ clog(''+p.name+' に '+d+' ダメージ（ワザのダメージ）');
 return null;
 }
 case 'heal':{
-var cnt=step.count&&step.count.kind==='variable'?(ctx.vars[step.count.ref]||0):(step.count&&step.count.value||0);
+var cnt=countVal(step.count, ctx);
 (resolveBound(ctx, step.toPokemon)).map(resolvePokeRef).filter(Boolean).forEach(function(p){
 if(step.count&&step.count.kind==='any'){ clog(''+p.name+' のHPをすべて回復した（ダメカン '+(p.dmg/10)+' 個）'); p.dmg=0; return; }
 p.dmg=Math.max(0, p.dmg-cnt*10);
@@ -2127,7 +2192,7 @@ auto:function(cc){return [cc[cc.length-1].value]},
 onPick:function(sel){ ctx.vars[step.bind]=sel[0];}})?CAT_SUSPEND:null;
 }
 case 'coinFlip':{
-var times=countVal(step.count)||1, heads=0, flips=[];
+var times=countVal(step.count, ctx)||1, heads=0, flips=[];
 for(var ci=0;ci<times;ci++){ var h=rng()<0.5; flips.push(h?'オモテ':'ウラ'); if(h)heads++;}
 if(step.bind)ctx.vars[step.bind]={heads:heads, total:times};
 clog('コイン '+times+' 回: '+flips.join('・')+'');
@@ -2143,7 +2208,7 @@ ok=koedOnOpponentPrevTurn(S, koKey2, step.when.cause);
 else if(step.when&&step.when.kind!=='coinHeads'&&step.when.kind!=='pokemonKoedOnOpponentPrevTurn'){
 /* その他の条件（countAtLeast 等）は宣言要件と同じ評価器で判定する
    （例: リーリエの決心「サイドの残り枚数が6枚なら」） */
-ok=evalDeclaration(S, ctx.actorKey, step.when);
+ok=evalDeclaration(S, ctx.actorKey, step.when, null, {source:ctx.sourcePoke||null});
 }
 if(ok)ctx.stack.push({steps:step.steps||[], i:0, kind:'seq'});
 else if(Array.isArray(step.elseSteps)&&step.elseSteps.length)ctx.stack.push({steps:step.elseSteps, i:0, kind:'seq'});
@@ -2158,7 +2223,7 @@ if(step.bind)ctx.vars[step.bind]=items4[0];
 return null;
 }
 case 'repeat':{
-var cnt2=typeof step.times==='number'?step.times:countVal(step.times);
+var cnt2=typeof step.times==='number'?step.times:countVal(step.times, ctx);
 if(cnt2>0)ctx.stack.push({steps:step.steps||[], i:0, kind:'repeat', data:{left:cnt2}});
 return null;
 }
@@ -2508,7 +2573,7 @@ window.catalogSplitAttackSteps=splitAttackSteps;
 /* beforeDamage ウィンドウ側の対応検査: chooseTarget の phase 指定を許す点だけ
    programSupport と異なる（その他の未対応 op は同じく未接続として扱う） */
 function programSupportBefore(steps){
-var bad=[];
+var bad=unsupportedCounts(steps);
 (function walk(ss){
 (ss||[]).forEach(function(st){
 if(SUPPORTED_OPS.indexOf(st.op)<0)bad.push(st.op);
@@ -2713,7 +2778,8 @@ return;
 if(!target||!loc||loc.sideKey!==defKey||loc.zone!=='bench'){
 /* バトル場が対象（または対象が束縛されなかった）場合は本体の通常経路へ。
    弱点・抵抗力の計算と後段の処理は本体 execAttack / execCpuAttack が行う */
-innerExec(atkIdx);
+catAttackVars=ctx.vars; /* 選んだ枚数をダメージ式へ渡す（メタリックハンマー、ロケットフェザー） */
+try{ innerExec(atkIdx); }finally{ catAttackVars=null; }
 return;
 }
 /* ベンチが対象: 弱点・抵抗力を計算せずにダメージを与える（ダメージ経路。

@@ -187,6 +187,48 @@ function addError(errors, path, code, message) {
   errors.push({ path, code, message });
 }
 
+// 盤面から数える count（第2弾 2a。docs/engine-extension-2-design-2026-12-16.md）。エンジンの catalogCount と同じ種類。
+// side は self / opponent / both、on は source（発生源）/ defender（相手のバトルポケモン）/ target（効果を受けている1匹）。
+export const BOARD_COUNT_KINDS = new Set([
+  "prizesTaken", "cardsInZone", "pokemonInZone", "damageCounters", "attachedEnergy", "attachedEnergyOnActive", "retreatCost",
+]);
+export const COUNT_KINDS = new Set(["fixed", "upTo", "all", "any", "variable", "perCount", ...BOARD_COUNT_KINDS]);
+
+function validateBoardCount(count, path, errors) {
+  const onAllowed = { damageCounters: ["source", "defender", "target"], attachedEnergy: ["source", "defender"], retreatCost: ["source", "defender"] }[count.kind];
+  if (count.on !== undefined) {
+    if (!onAllowed || !onAllowed.includes(count.on)) {
+      addError(errors, `${path}.on`, "count-on", `${count.kind} の on は ${(onAllowed || ["なし"]).join(" / ")} のいずれかでなければならない（実際: ${String(count.on)}）`);
+    }
+    for (const key of ["side", "zone", "filter"]) {
+      if (count[key] !== undefined) addError(errors, `${path}.${key}`, "count-on", `on と ${key} は同時に使えない`);
+    }
+  } else {
+    if (count.kind === "retreatCost") addError(errors, `${path}.on`, "count-on", "retreatCost には on が必須");
+    if (!["self", "opponent", "both"].includes(count.side)) {
+      addError(errors, `${path}.side`, "damage-count-side", `count.side は self / opponent / both のいずれかでなければならない（実際: ${String(count.side)}）`);
+    }
+    if (["pokemonInZone", "damageCounters", "attachedEnergy"].includes(count.kind) && !["field", "bench", "active"].includes(count.zone)) {
+      addError(errors, `${path}.zone`, "damage-count-zone", `${count.kind} の zone は field / bench / active のいずれかでなければならない（実際: ${String(count.zone)}）`);
+    }
+  }
+  if (count.kind === "cardsInZone") {
+    if (!["hand", "discard"].includes(count.zone)) addError(errors, `${path}.zone`, "damage-count-zone", `cardsInZone の zone は hand / discard のいずれかでなければならない（実際: ${String(count.zone)}）`);
+    // 相手の手札は枚数だけが公開情報
+    if (count.zone === "hand" && count.side !== "self" && count.filter !== undefined) addError(errors, `${path}.filter`, "count-hidden", "相手の手札の中身は数えられない");
+    if (count.excludeThisCard !== undefined && typeof count.excludeThisCard !== "boolean") addError(errors, `${path}.excludeThisCard`, "count-exclude-this", "excludeThisCard は真偽値でなければならない");
+  }
+  if (count.types !== undefined && (count.kind !== "attachedEnergy" || !Array.isArray(count.types) || count.types.length === 0 || count.types.some((t) => typeof t !== "string"))) {
+    addError(errors, `${path}.types`, "count-types", "types は attachedEnergy だけに使える、空でない文字列の配列");
+  }
+  if (count.filter !== undefined) errors.push(...validateFilterExpr(count.filter, `${path}.filter`).errors);
+  const allowed = { prizesTaken: ["side"], cardsInZone: ["side", "zone", "filter", "excludeThisCard"], pokemonInZone: ["side", "zone", "filter"],
+    damageCounters: ["on", "side", "zone", "filter"], attachedEnergy: ["on", "side", "zone", "filter", "types"], attachedEnergyOnActive: ["side"], retreatCost: ["on"] }[count.kind];
+  for (const key of Object.keys(count)) {
+    if (key !== "kind" && !allowed.includes(key)) addError(errors, `${path}.${key}`, "count-key", `${count.kind} の未知のキー: ${key}`);
+  }
+}
+
 export function validateCountSpec(count, path = "count") {
   const errors = [];
   if (!isPlainObject(count)) {
@@ -213,8 +255,17 @@ export function validateCountSpec(count, path = "count") {
         addError(errors, `${path}.ref`, "count-ref", "count.ref は変数名でなければならない");
       }
       break;
+    case "perCount":
+      // base + per × 盤面から数えた数（例: 手札の枚数×2個ぶんのダメカン）
+      if (typeof count.per !== "number" || !(count.per > 0)) addError(errors, `${path}.per`, "count-per", "perCount の per は正の数でなければならない");
+      if (count.base !== undefined && !(Number.isInteger(count.base) && count.base >= 0)) addError(errors, `${path}.base`, "count-base", "perCount の base は0以上の整数でなければならない");
+      if (!isPlainObject(count.of) || !BOARD_COUNT_KINDS.has(count.of.kind)) {
+        addError(errors, `${path}.of`, "count-of", `perCount の of は盤面から数える count（${[...BOARD_COUNT_KINDS].join(" / ")}）でなければならない`);
+      } else validateBoardCount(count.of, `${path}.of`, errors);
+      break;
     default:
-      addError(errors, `${path}.kind`, "count-kind", `未知の count.kind: ${String(count.kind)}`);
+      if (BOARD_COUNT_KINDS.has(count.kind)) validateBoardCount(count, path, errors);
+      else addError(errors, `${path}.kind`, "count-kind", `未知の count.kind: ${String(count.kind)}`);
   }
   return makeResult(errors);
 }
@@ -717,13 +768,15 @@ function validateStep(step, path, context, errors) {
     const amount = step.amount;
     if (!isPlainObject(amount)) {
       addError(errors, `${path}.amount`, "damage-amount", "damage.amount はオブジェクトでなければならない");
-    } else if (!["fixed", "perBoundVariable", "perDamageCounters"].includes(amount.kind)) {
+    } else if (!["fixed", "perBoundVariable", "perDamageCounters", "perCount"].includes(amount.kind)) {
       addError(errors, `${path}.amount.kind`, "damage-amount-kind", `未知の damage.amount.kind: ${String(amount.kind)}`);
     } else {
       if (amount.kind === "fixed" && (typeof amount.value !== "number" || !(amount.value >= 0))) {
         addError(errors, `${path}.amount.value`, "damage-amount-value", "fixed の amount.value は0以上の数でなければならない");
       }
-      if (amount.kind !== "fixed") {
+      if (amount.kind === "perCount") {
+        errors.push(...validateCountSpec(amount, `${path}.amount`).errors);
+      } else if (amount.kind !== "fixed") {
         if (typeof amount.per !== "number" || !(amount.per > 0)) {
           addError(errors, `${path}.amount.per`, "damage-amount-per", `${amount.kind} の amount.per は正の数でなければならない`);
         }
@@ -803,7 +856,13 @@ function validateStep(step, path, context, errors) {
   }
 
   // op ごとの必須引数と選択指定。
-  if (["draw", "chooseCards", "searchDeck", "coinFlip"].includes(step.op) && step.count === undefined) {
+  // draw の until: 手札がその枚数になるように引く。count とどちらか一方だけを書く。
+  if (step.until !== undefined) {
+    if (step.op !== "draw") addError(errors, `${path}.until`, "draw-until", "until は draw だけに使える");
+    else if (!Number.isInteger(step.until) || step.until < 1) addError(errors, `${path}.until`, "draw-until", "draw の until は正の整数でなければならない");
+    else if (step.count !== undefined) addError(errors, `${path}.until`, "draw-until", "draw の count と until は同時に使えない");
+  }
+  if (["draw", "chooseCards", "searchDeck", "coinFlip"].includes(step.op) && step.count === undefined && !(step.op === "draw" && step.until !== undefined)) {
     addError(errors, `${path}.count`, "count-missing", `${step.op} には count が必須`);
   }
   if (SELECTION_OPS.has(step.op)) {
@@ -1314,8 +1373,8 @@ export function validateContinuousEffect(effect, path = "continuousEffect") {
 // addIfCondition は v1.2.5 で追加（条件を満たす場合のみ固定値を加える）。
 // setIfCondition は 2026-12-16 に追加（条件を満たす場合、ダメージを value にする。例：ビッグバイト）。
 export const DAMAGE_FORMULA_OPS = new Set(["addPerCount", "coinFlipUntilTails", "coinFlipTimes", "addIfCondition", "setIfCondition"]);
-export const DAMAGE_COUNT_KINDS = new Set(["pokemonInZone", "attachedEnergyOnActive"]);
-export const DAMAGE_COUNT_SIDES = new Set(["self", "opponent", "both"]);
+// variable は、phase: "beforeDamage" の手順で選んだ枚数（bindCount）。
+export const DAMAGE_COUNT_KINDS = new Set([...BOARD_COUNT_KINDS, "variable"]);
 
 export function validateDamageFormula(formula, path = "damage.formula") {
   const errors = [];
@@ -1339,12 +1398,8 @@ export function validateDamageFormula(formula, path = "damage.formula") {
       if (!DAMAGE_COUNT_KINDS.has(count.kind)) {
         addError(errors, `${path}.count.kind`, "damage-count-kind", `count.kind は ${[...DAMAGE_COUNT_KINDS].join(" / ")} のいずれかでなければならない（実際: ${String(count.kind)}）`);
       }
-      if (!DAMAGE_COUNT_SIDES.has(count.side)) {
-        addError(errors, `${path}.count.side`, "damage-count-side", `count.side は self / opponent / both のいずれかでなければならない（実際: ${String(count.side)}）`);
-      }
-      if (count.kind === "pokemonInZone" && !ZONES.has(count.zone)) {
-        addError(errors, `${path}.count.zone`, "damage-count-zone", "pokemonInZone の count には有効な zone が必須");
-      }
+      else if (count.on === "target") addError(errors, `${path}.count.on`, "count-on", "ダメージ式では on: target を使えない（defender を使う）");
+      else errors.push(...validateCountSpec(count, `${path}.count`).errors);
     }
   }
   if (formula.op === "coinFlipUntilTails") {
