@@ -461,7 +461,10 @@ function maxHpOf(state, p){
   if(p.tool&&!toolEffectsNegated(state)){
     var td=CAT_DEF_BY_NAME[p.tool.name];
     if(td)defActions(td).forEach(function(a){ (a.continuousEffects||[]).forEach(function(e){
-      var m=e.modify||{}; if(e.appliesTo==='$host'&&m.field==='maxHp'&&m.operation==='add')hp+=((m.value&&m.value.amount)||0);
+      var m=e.modify||{}; if(e.appliesTo!=='$host'||m.field!=='maxHp'||m.operation!=='add')return;
+      /* hostFilter: 付けているポケモンの条件（シロナのパワーウエイトは「シロナのポケモン」だけ） */
+      if(m.value&&m.value.hostFilter&&!pokeMatchesFilterBase(p, m.value.hostFilter))return;
+      hp+=((m.value&&m.value.amount)||0);
     }); });
   }
   stadiumEffects(state).forEach(function(e){

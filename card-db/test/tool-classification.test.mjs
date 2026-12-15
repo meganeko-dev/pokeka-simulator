@@ -22,3 +22,10 @@ test("すでにどうぐがついているポケモンには付けられない",
   const b = board([{ n: K, tool: "ふうせん" }], [K], { hand: { you: ["マキシマムベルト"] } });
   assert.equal(moves(b, "マキシマムベルト").some((m) => m.legal), false);
 });
+
+test("シロナのパワーウエイト: 最大HP+70は「シロナのポケモン」に付けたときだけ。ヒーローマントは誰でも+100", () => {
+  const up = (n, tool) => board([{ n, tool }], [K]).S.you.active.hp - board([n], [K]).S.you.active.hp;
+  assert.equal(up("シロナのガブリアスex", W), 70);
+  assert.equal(up(K, W), 0);
+  assert.equal(up(K, "ヒーローマント"), 100);
+});
