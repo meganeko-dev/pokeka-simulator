@@ -142,7 +142,7 @@
       case 'readyAttackers':{
         var md=c.maxDeficit!=null?c.maxDeficit:0;
         return [sd.active].concat(sd.bench).filter(function(p){
-          return p&&!p.hidden&&cpuDeficit(p).deficit<=md;
+          return p&&!p.hidden&&cpuDeficit(p,view,c.who==='opp'?op:me).deficit<=md;
         }).length;
       }
       case 'activeCanAttack': return c.who==='opp'?null:cpuAttackOptions(view, me, legal||[]).length>0;

@@ -448,8 +448,21 @@ export function validateConditionExpr(condition, path = "when") {
       }
       break;
     case "attachedEnergy":
-      if (!Number.isInteger(condition.atLeast) || condition.atLeast < 0) {
+      // atLeast（個数）か overAttackCost（使うワザのコストより何個以上多いか）の、どちらか一方。
+      if ((condition.atLeast === undefined) === (condition.overAttackCost === undefined)) {
+        addError(errors, path, "condition-value", "attachedEnergy には atLeast か overAttackCost のどちらか一方が必須");
+      }
+      if (condition.atLeast !== undefined && (!Number.isInteger(condition.atLeast) || condition.atLeast < 0)) {
         addError(errors, `${path}.atLeast`, "condition-value", "attachedEnergy.atLeast は0以上の整数でなければならない");
+      }
+      if (condition.overAttackCost !== undefined && (!Number.isInteger(condition.overAttackCost) || condition.overAttackCost < 1)) {
+        addError(errors, `${path}.overAttackCost`, "condition-value", "attachedEnergy.overAttackCost は1以上の整数でなければならない");
+      }
+      if (condition.who !== undefined && condition.who !== "source") {
+        addError(errors, `${path}.who`, "condition-who", `attachedEnergy.who は source のみ指定できる（実際: ${String(condition.who)}）`);
+      }
+      if (condition.overAttackCost !== undefined && condition.who !== "source") {
+        addError(errors, `${path}.who`, "condition-who", "attachedEnergy.overAttackCost には who: \"source\" が必須");
       }
       if (condition.filter !== undefined) {
         errors.push(...validateFilterExpr(condition.filter, `${path}.filter`).errors);
@@ -697,6 +710,9 @@ function validateStep(step, path, context, errors) {
     }
   }
   // damage ステップの amount（v1.2.5）。perBoundVariable の ref は数値変数専用。
+  if (step.op === "damage" && step.ignoreWeaknessResistance !== undefined && typeof step.ignoreWeaknessResistance !== "boolean") {
+    addError(errors, `${path}.ignoreWeaknessResistance`, "damage-ignore-wr", "damage の ignoreWeaknessResistance は真偽値でなければならない");
+  }
   if (step.op === "damage" && step.amount !== undefined) {
     const amount = step.amount;
     if (!isPlainObject(amount)) {
@@ -1177,6 +1193,8 @@ export const CONTINUOUS_DURATIONS = new Set([
 // attackEffect: ワザのダメージ以外の効果だけ、をそれぞれ受けない（handlerProgram が空のとき）。
 export const REPLACEMENT_EVENTS = new Set(["attackDamageOrEffect", "attackDamage", "attackEffect"]);
 
+export const ATTACK_COST_OPERATIONS = new Set(["set", "add", "reduce"]);
+
 export function validateContinuousEffect(effect, path = "continuousEffect") {
   const errors = [];
   if (!isPlainObject(effect)) {
@@ -1220,6 +1238,35 @@ export function validateContinuousEffect(effect, path = "continuousEffect") {
       }
       if (typeof effect.modify.operation !== "string" || effect.modify.operation.length === 0) {
         addError(errors, `${path}.modify.operation`, "continuous-effect-modify-operation", "modify.operation が必須");
+      }
+      // attackCost（2026-12-16 追加）: ワザを使うためのコストの修正。set / add / reduce だけを許す。
+      if (effect.modify.field === "attackCost") {
+        const op = effect.modify.operation;
+        const v = effect.modify.value;
+        const typesOk = (t) => Array.isArray(t) && t.length > 0 && t.every((x) => typeof x === "string");
+        if (!ATTACK_COST_OPERATIONS.has(op)) {
+          addError(errors, `${path}.modify.operation`, "continuous-effect-attack-cost-operation", `attackCost の operation は set / add / reduce のいずれかでなければならない（実際: ${String(op)}）`);
+        } else if (!isPlainObject(v)) {
+          addError(errors, `${path}.modify.value`, "continuous-effect-attack-cost-value", "attackCost の value はオブジェクトでなければならない");
+        } else {
+          if (v.attackName !== undefined && (typeof v.attackName !== "string" || v.attackName.length === 0)) {
+            addError(errors, `${path}.modify.value.attackName`, "continuous-effect-attack-cost-name", "value.attackName は空でない文字列でなければならない");
+          }
+          if (op !== "reduce" && !typesOk(v.energyTypes)) {
+            addError(errors, `${path}.modify.value.energyTypes`, "continuous-effect-attack-cost-types", `attackCost の ${op} には value.energyTypes（タイプ名の空でない配列）が必須`);
+          }
+          if (op === "reduce") {
+            if (typeof v.energyType !== "string") {
+              addError(errors, `${path}.modify.value.energyType`, "continuous-effect-attack-cost-type", "attackCost の reduce には value.energyType が必須");
+            }
+            const c = v.count;
+            const fixedOk = isPlainObject(c) && c.kind === "fixed" && Number.isInteger(c.value) && c.value > 0;
+            const prizesOk = isPlainObject(c) && c.kind === "prizesTaken" && (c.side === "self" || c.side === "opponent");
+            if (!fixedOk && !prizesOk) {
+              addError(errors, `${path}.modify.value.count`, "continuous-effect-attack-cost-count", "attackCost の reduce の count は {kind: fixed, value: 正の整数} か {kind: prizesTaken, side: self / opponent} でなければならない");
+            }
+          }
+        }
       }
       // checkupDamageCounters（v1.2.7で追加）: ポケモンチェックで特殊状態が
       // のせるダメカン数への加算。value は { condition, amount } の形を必須とする。
@@ -1265,7 +1312,8 @@ export function validateContinuousEffect(effect, path = "continuousEffect") {
 // ダメージ変動式（設計書 v1.2.4、ユーザー決定 D1 で追加した語彙）。
 // 式で表せるダメージ変動は customHandler ではなくデータ側の formula で持つ。
 // addIfCondition は v1.2.5 で追加（条件を満たす場合のみ固定値を加える）。
-export const DAMAGE_FORMULA_OPS = new Set(["addPerCount", "coinFlipUntilTails", "coinFlipTimes", "addIfCondition"]);
+// setIfCondition は 2026-12-16 に追加（条件を満たす場合、ダメージを value にする。例：ビッグバイト）。
+export const DAMAGE_FORMULA_OPS = new Set(["addPerCount", "coinFlipUntilTails", "coinFlipTimes", "addIfCondition", "setIfCondition"]);
 export const DAMAGE_COUNT_KINDS = new Set(["pokemonInZone", "attachedEnergyOnActive"]);
 export const DAMAGE_COUNT_SIDES = new Set(["self", "opponent", "both"]);
 
@@ -1312,12 +1360,15 @@ export function validateDamageFormula(formula, path = "damage.formula") {
       addError(errors, `${path}.perHeads`, "damage-formula-per-heads", "coinFlipTimes の perHeads は正の数でなければならない");
     }
   }
-  if (formula.op === "addIfCondition") {
-    if (typeof formula.amount !== "number" || !(formula.amount > 0)) {
+  if (formula.op === "addIfCondition" || formula.op === "setIfCondition") {
+    if (formula.op === "addIfCondition" && (typeof formula.amount !== "number" || !(formula.amount > 0))) {
       addError(errors, `${path}.amount`, "damage-formula-amount", "addIfCondition の amount は正の数でなければならない");
     }
+    if (formula.op === "setIfCondition" && (typeof formula.value !== "number" || !(formula.value >= 0))) {
+      addError(errors, `${path}.value`, "damage-formula-value", "setIfCondition の value は0以上の数でなければならない");
+    }
     if (formula.condition === undefined) {
-      addError(errors, `${path}.condition`, "damage-formula-condition-missing", "addIfCondition には condition が必須");
+      addError(errors, `${path}.condition`, "damage-formula-condition-missing", `${formula.op} には condition が必須`);
     } else {
       errors.push(...validateConditionExpr(formula.condition, `${path}.condition`).errors);
     }
@@ -1499,8 +1550,11 @@ export function validateCardSeedFile(seed, path = "cardSeed") {
       } else {
         errors.push(...validateDamageFormula(action.damage.formula, `${p}.damage.formula`).errors);
         // 弱点・抵抗力を計算しないワザ（2026-12-12 追加。例：ソルロック「コスモビーム」）。
-        if (action.damage.ignoreWeaknessResistance !== undefined && typeof action.damage.ignoreWeaknessResistance !== "boolean") {
-          addError(errors, `${p}.damage.ignoreWeaknessResistance`, "damage-ignore-wr", "damage.ignoreWeaknessResistance は真偽値でなければならない");
+        // 片方だけ（いわとばし）と、相手のバトルポケモンにかかっている効果（グレートシザー）は 2026-12-16 追加。
+        for (const key of ["ignoreWeaknessResistance", "ignoreWeakness", "ignoreResistance", "ignoreEffectsOnDefender"]) {
+          if (action.damage[key] !== undefined && typeof action.damage[key] !== "boolean") {
+            addError(errors, `${p}.damage.${key}`, "damage-ignore-wr", `damage.${key} は真偽値でなければならない`);
+          }
         }
       }
     }
