@@ -631,6 +631,7 @@ window.catalogAttackInfo=function(atk){
     if(x.op==='damage'&&!(x.target&&x.target.owner==='self')){
       info.programDamage=true;
       if(x.amount&&x.amount.kind==='perBoundVariable'&&info.perCount==null)info.perCount=x.amount.per||0;
+      if(x.perTargetHits&&info.perCount==null){ info.perCount=x.perTargetHits; info.perHits=true; }
       if(x.amount&&x.amount.kind==='perCount'&&info.perCount==null){ info.perCount=x.amount.per||0; info.perTarget=true; }
     }
     Object.keys(x).forEach(function(k){ if(k!=='target'&&k!=='amount')scan(x[k]); });
@@ -1846,6 +1847,7 @@ function cpuRemainingSteps(ctx){
    view はCPUが知りうる情報だけの盤面。
    - vars: 選んでトラッシュする枚数（bindCount）の見積もり。ダメージ式の variable が読む
    - dmg: 選んだ枚数でダメージが決まる手順（きょくらいごう、インフェルノX）。弱点の計算の前に足す
+   - ignoreWR: dmg が、弱点・抵抗力を計算しない手順の分（オイルマシンガン。全部をこの相手に使う前提）
    - counters: 相手のバトルポケモンにのせるダメカン（ハンドパワー）。ワザのダメージではないので弱点を計算しない */
 window.catalogEstSteps=function(view, actorKey, atk, attacker, target, targetZone){
   var out={vars:{}, dmg:0, counters:0}, act=atk&&atk.__actionId?CAT_ACTION_BY_ID[atk.__actionId]:null;
@@ -1873,9 +1875,11 @@ window.catalogEstSteps=function(view, actorKey, atk, attacker, target, targetZon
   }
   var f=atk.formula;
   if(f&&f.op==='addPerCount'&&f.count&&f.count.kind==='variable')out.vars[f.count.ref]=picks(f.count.ref, atk.dmg||0, f.per||0);
+  var hitN=(flat.filter(function(st){ return st.perTargetHits&&st.ignoreWeaknessResistance; })[0]||{}).perTargetHits||0;
   flat.forEach(function(st){
     if(st.op==='damage'&&st.amount&&st.amount.kind==='perBoundVariable'&&st.target&&st.target.owner==='opponent'&&st.target.zone==='active')
       out.dmg+=st.amount.per*picks(st.amount.ref, atk.dmg||0, st.amount.per);
+    if(st.op==='repeat'&&hitN){ out.dmg+=hitN*(typeof st.times==='number'?st.times:0); out.ignoreWR=true; }
     if(st.op==='placeDamageCounters'&&onActive[st.toPokemon])
       out.counters+=10*(st.value!=null?st.value:catalogCount(view, actorKey, st.count, {source:attacker, defender:target, target:target}));
   });
@@ -2046,6 +2050,13 @@ function cpuChoosePokemonAuto(ctx, step, cands, need){
       /* 対象のダメカンの数でダメージが決まるワザ（ねくびをかく）: きぜつさせられる → ダメカンの多い順 */
       var pc=cpuRemainingSteps(ctx).filter(function(st){ return st.op==='damage'&&st.amount&&st.amount.kind==='perCount'; })[0];
       if(pc){ var pd=pk(p.name).terastal?0:countVal(pc.amount, ctx, p); return (pd>=remain?1000+prize*100:0)+pd; }
+      /* くり返し選ぶワザ（オイルマシンガン）: 選び済みの分だけ残りHPを減らして考え、もうきぜつする相手は選ばない */
+      if(step.accumulate){
+        var hitStep=cpuRemainingSteps(ctx).filter(function(st){ return st.perTargetHits; })[0];
+        remain-=(hitStep?hitStep.perTargetHits:0)*(ctx.vars[step.bind]||[]).filter(function(q){ return q===p; }).length;
+        if(remain<=0)return -999;
+        if(ref.zone==='bench'&&pk(p.name).terastal)return -999;
+      }
       var s=prize*100-remain+p.energies.length*12;
       if(remain<=120)s+=500;
       if(remain<=60)s+=300;
@@ -2291,10 +2302,12 @@ var t2=step.target||{};
 if(t2.selection==='auto'){ if(step.bind)ctx.vars[step.bind]=cands.map(resolvePokeRef).filter(Boolean); return null; }
 var need=Math.min(t2.max||1, cands.length);
 var minP=t2.min!=null?t2.min:need;
-return requestSelection(ctx,{label:step.label||('ポケモンを選ぶ（'+ctx.actionName+'）'), min:Math.min(minP,cands.length), max:need,
-candidates:cands.map(function(r){ var o=resolvePokeRef(r); return{value:r, label:(r.sideKey===ctx.actorKey?'自分':'相手')+'の '+r.name+'（HP残り'+(o?o.hp-o.dmg:'?')+'）'};}),
+/* accumulate: くり返して選んだポケモンを、重なりも残して1つのリストに集める（オイルマシンガン） */
+var acc=step.accumulate?(ctx.vars[step.bind]||(ctx.vars[step.bind]=[])):null;
+return requestSelection(ctx,{label:step.label||('ポケモンを選ぶ（'+ctx.actionName+(acc?'・'+(acc.length+1)+'回目':'')+'）'), min:Math.min(minP,cands.length), max:need,
+candidates:cands.map(function(r){ var o=resolvePokeRef(r); return{value:r, label:(r.sideKey===ctx.actorKey?'自分':'相手')+'の '+r.name+'（HP残り'+(o?o.hp-o.dmg:'?')+'）'+(acc&&acc.indexOf(o)>=0?'［'+acc.filter(function(q){ return q===o; }).length+'回選択済み］':'')};}),
 auto:ctx.chooseTargetAuto?function(cc){return ctx.chooseTargetAuto(cc)}:function(cc){return cpuChoosePokemonAuto(ctx, step, cc, need)},
-onPick:function(sel){ if(step.bind)ctx.vars[step.bind]=sel.map(resolvePokeRef).filter(Boolean);}})?CAT_SUSPEND:null;
+onPick:function(sel){ var got=sel.map(resolvePokeRef).filter(Boolean); if(acc)got.forEach(function(p){ acc.push(p); }); else if(step.bind)ctx.vars[step.bind]=got;}})?CAT_SUSPEND:null;
 }
 case 'switchActive':{
 var targets2=resolveBound(ctx, step.withPokemon);
@@ -2351,9 +2364,12 @@ else if(step.target&&step.target.zone==='active'){
 var k3=step.target.owner==='opponent'?oppKeyOf(ctx.actorKey):ctx.actorKey;
 var a3=sideOfKey(S,k3).active; if(a3)targets3=[a3];
 }
+/* perTargetHits: 同じポケモンを何回選んでも、「選んだ回数×n」の1回のダメージにまとめる（オイルマシンガン） */
+var hits3=step.perTargetHits?targets3:null;
+if(hits3)targets3=hits3.filter(function(p,i){ return hits3.indexOf(p)===i; });
 targets3.forEach(function(p){
 if(attackEffectPrevented(ctx, p, 'damage')){ clog(''+p.name+' はワザのダメージを受けない（置換／予防効果）'); return; }
-var loc=locatePoke(p), d=step.amount&&step.amount.kind==='perCount'?countVal(step.amount, ctx, p):amount;
+var loc=locatePoke(p), d=hits3?step.perTargetHits*hits3.filter(function(q){ return q===p; }).length:(step.amount&&step.amount.kind==='perCount'?countVal(step.amount, ctx, p):amount);
 if(loc&&loc.zone==='bench'&&pk(p.name).terastal){ clog(''+p.name+' はテラスタルのため、ベンチではワザのダメージを受けない'); return; }
 /* 相手へのダメージには加算と軽減を反映する（自分へのダメージには反映しない） */
 var foe=!!(loc&&loc.sideKey!==ctx.actorKey&&ctx.sourcePoke);

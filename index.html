@@ -3829,7 +3829,7 @@ function cmdRowHTML(o){
    計算せず、式の説明だけを示す。 */
 function attackDamagePreviewText(a){
  var info=attackInfoOf(a);
- if(info.perCount!=null)return info.perCount+(info.perTarget?'×（選んだポケモンについて数えた分）':'×（ワザの効果で選んだ枚数ぶん）');
+ if(info.perCount!=null)return info.perCount+(info.perHits?'×（選んだ回数）':info.perTarget?'×（選んだポケモンについて数えた分）':'×（ワザの効果で選んだ枚数ぶん）');
  if(!info.dealsDamage)return '';
  if(a.formula){
    var f=a.formula;
@@ -4397,7 +4397,7 @@ function cpuEstDamage(view,playerKey,atk,attacker,target,targetZone){
    dmg+=window.catalogDamageBonus?window.catalogDamageBonus(view,playerKey,attacker,'active',target):0;
    dmg=Math.max(0,dmg);
    var metaE=window.catalogAttackMeta?window.catalogAttackMeta(atk):{};
-   if(!metaE.ignoreWR){
+   if(!metaE.ignoreWR&&!steps.ignoreWR){
      var wrE=window.catalogWeakResist?window.catalogWeakResist(view,attacker,target,playerKey):null;
      var od=pk(target.name), atkType=pk(attacker.name).type;
      if(!metaE.ignoreWeakness&&(wrE?wrE.weak:od.weak===atkType))dmg*=RULE_PARAMS.weakMult;

@@ -86,15 +86,15 @@ test("AST宣言3件（しるをとばす／リーフステップ／アロマシ�
   }
 });
 
-test("オイルマシンガンは20ダメージ×6回の宣言、ブライアは未実装で理由を明記する", () => {
+test("オイルマシンガンは6回選んで、選んだ回数×20を1回で与える宣言、ブライアは未実装で理由を明記する", () => {
   const oil = act("arboliva-ex#a1");
   assert.equal(oil.kind, "attack");
   assert.equal(oil.name, "オイルマシンガン");
   assert.deepEqual(oil.costs[0].energy.types, ["grass"]);
   assert.equal(oil.damage.base, 0);
   assert.equal(oil.effectProgram.steps[0].op, "repeat");
-  // 第2弾で1回のダメージにまとめる（被ダメージ軽減が入ると、20ごとに軽減されてしまうため）。
-  assert.ok(oil.sourceNote.includes("第2弾で1回のダメージにまとめる"));
+  assert.equal(oil.effectProgram.steps[0].times, 6);
+  assert.equal(oil.effectProgram.steps[1].perTargetHits, 20);
 
   const briar = act("briar#a1");
   assert.equal(briar.kind, "trainer_effect");

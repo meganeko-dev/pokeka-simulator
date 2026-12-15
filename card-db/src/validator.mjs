@@ -764,6 +764,13 @@ function validateStep(step, path, context, errors) {
   if (step.op === "damage" && step.ignoreWeaknessResistance !== undefined && typeof step.ignoreWeaknessResistance !== "boolean") {
     addError(errors, `${path}.ignoreWeaknessResistance`, "damage-ignore-wr", "damage の ignoreWeaknessResistance は真偽値でなければならない");
   }
+  // perTargetHits（2026-12-16 第2弾 2b）: くり返し選んだポケモンごとに「選ばれた回数×n」を1回のダメージで与える
+  if (step.perTargetHits !== undefined && (step.op !== "damage" || !Number.isInteger(step.perTargetHits) || step.perTargetHits < 1 || step.amount !== undefined || typeof step.toPokemon !== "string")) {
+    addError(errors, `${path}.perTargetHits`, "damage-per-target-hits", "perTargetHits は正の整数で、toPokemon を指定した damage だけに使い、amount とは併用できない");
+  }
+  if (step.accumulate !== undefined && (!["choosePokemon", "chooseTarget"].includes(step.op) || step.accumulate !== true || typeof step.bind !== "string")) {
+    addError(errors, `${path}.accumulate`, "choose-accumulate", "accumulate は bind のある choosePokemon／chooseTarget に true で書く");
+  }
   if (step.op === "damage" && step.amount !== undefined) {
     const amount = step.amount;
     if (!isPlainObject(amount)) {
@@ -1006,7 +1013,8 @@ function validateStep(step, path, context, errors) {
     } else if (step.toPokemon.startsWith("$")) {
       const ref = step.toPokemon.slice(1);
       const kind = context.bound.get(ref);
-      if (kind !== undefined && kind !== "item" && kind !== "value") {
+      // perTargetHits だけは、くり返し選んだポケモンのリストを受け取る
+      if (step.perTargetHits !== undefined ? kind !== undefined && kind !== "list" : kind !== undefined && kind !== "item" && kind !== "value") {
         addError(
           errors,
           `${path}.toPokemon`,

@@ -38434,6 +38434,7 @@
        {
         "op": "choosePokemon",
         "bind": "targets",
+        "accumulate": true,
         "target": {
          "min": 1,
          "max": 1,
@@ -38443,29 +38444,19 @@
          "skipIfNoCandidates": true,
          "zone": "field"
         }
-       },
-       {
-        "op": "forEach",
-        "items": "$targets",
-        "bind": "target",
-        "steps": [
-         {
-          "op": "damage",
-          "toPokemon": "$target",
-          "amount": {
-           "kind": "fixed",
-           "value": 20
-          },
-          "ignoreWeaknessResistance": true
-         }
-        ]
        }
       ]
+     },
+     {
+      "op": "damage",
+      "toPokemon": "$targets",
+      "perTargetHits": 20,
+      "ignoreWeaknessResistance": true
      }
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-16 エンジン拡張 第1弾（docs/engine-extension-1-design-2026-12-16.md）で宣言した: repeat 6回 × damage ステップ20（ignoreWeaknessResistance）。第2弾で1回のダメージにまとめる（被ダメージ軽減が入ると、20ごとに軽減されてしまうため）。以下は宣言前の記録: 2026-12-14 オーガポン みどりのめんex／オリーヴァex対応で追加。未実装（placeholder）。印刷ダメージは無く基本ダメージ0のみ記録。repeat＋choosePokemon＋damageで6回選択の振り分け自体は書けるが、damage opには弱点・抵抗力を計算しない指定が無く、相手バトルポケモンを選んだ場合にエンジンが弱点・抵抗力を適用してしまうため宣言していない。damageステップへの ignoreWeaknessResistance 相当のフラグ追加（あわせて基本ダメージ0のワザで対象選択前にバトルポケモンへ0ダメージが入らないことの確認）が必要。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2b（docs/engine-extension-2-design-2026-12-16.md）で宣言を書き直した: 6回選び終えてから、ポケモンごとに「選ばれた回数×20」を1回のダメージで与える（choosePokemon の accumulate と damage の perTargetHits）。ダメージの加算と軽減は、1匹につき1回だけ計算する（仮実装。公式の裁定は未確認）。以下は書き直す前の記録: 2026-12-16 エンジン拡張 第1弾（docs/engine-extension-1-design-2026-12-16.md）で宣言した: repeat 6回 × damage ステップ20（ignoreWeaknessResistance）。第2弾で1回のダメージにまとめる（被ダメージ軽減が入ると、20ごとに軽減されてしまうため）。以下は宣言前の記録: 2026-12-14 オーガポン みどりのめんex／オリーヴァex対応で追加。未実装（placeholder）。印刷ダメージは無く基本ダメージ0のみ記録。repeat＋choosePokemon＋damageで6回選択の振り分け自体は書けるが、damage opには弱点・抵抗力を計算しない指定が無く、相手バトルポケモンを選んだ場合にエンジンが弱点・抵抗力を適用してしまうため宣言していない。damageステップへの ignoreWeaknessResistance 相当のフラグ追加（あわせて基本ダメージ0のワザで対象選択前にバトルポケモンへ0ダメージが入らないことの確認）が必要。"
   },
   {
    "id": "arboliva-ex#a2",

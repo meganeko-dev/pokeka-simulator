@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { board } from "./helpers/extension-catalog.mjs";
-import { validateContinuousEffect } from "../src/validator.mjs";
+import { validateContinuousEffect, validateEffectProgram } from "../src/validator.mjs";
 
 const E = (t, n) => Array(n).fill(t);
 const mod = (field, operation, value, appliesTo = "$self") => ({ op: "addModifier", effect: { kind: "modifier", appliesTo, modify: { field, operation, value }, duration: field === "damage" ? "untilEndOfTurn" : "untilEndOfOpponentTurn" } });
@@ -100,4 +100,46 @@ test("検証器: damage と damageTaken の書き方", () => {
   for (const bad of [base("damage", "reduce", { amount: 30, target: "opponentActive" }), base("damage", "add", { amount: 30 }), base("damage", "add", 30), base("damageTaken", "reduce", { amount: -30 }),
     base("damageTaken", "reduce", { amount: 30, defenderFilter: {} }), base("damage", "add", { amount: 30, target: "opponentActive", hostFilter: {} }, "$self"),
     base("damage", "add", { amount: 20, target: "opponentActive", count: { kind: "nowhere" } })]) assert.ok(ok(bad) > 0, JSON.stringify(bad));
+});
+
+// ---- オイルマシンガン: 選んだ回数×20を、ポケモンごとに1回のダメージで与える ----
+const OIL = "オリーヴァex", OA = "オイルマシンガン";
+const oil = (opp, o) => board([{ n: OIL, e: ["grass"] }], opp, o);
+const fire = (b) => b.win.execAttack(idx(b, OIL, OA));
+
+test("オイルマシンガン: 選ぶ画面で同じポケモンを何回でも選べ、軽減は1匹につき1回だけ引く", () => {
+  const b = oil(["メガガルーラex", "メガクチートex"]);
+  run(b, "cpu", b.S.cpu.active, [mod("damageTaken", "reduce", { amount: 30 })]);
+  b.S.you.ownTurns++;
+  const [act, bench] = [b.S.cpu.active, b.S.cpu.bench[0]];
+  fire(b);
+  for (let i = 0; i < 6; i++) {
+    const pd = b.S.pending;
+    assert.match(pd.catalogLabel, new RegExp(`${i + 1}回目`));
+    assert.equal(act.dmg + bench.dmg, 0, "選び終えるまでダメージを与えない");
+    b.win.completePending([pd.candidates.find((c) => c.value.name === (i < 4 ? "メガガルーラex" : "メガクチートex")).value]);
+  }
+  b.drain();
+  assert.equal(act.dmg, 4 * 20 - 30);
+  assert.equal(bench.dmg, 2 * 20);
+});
+
+test("オイルマシンガン: CPUの見積もりは弱点・抵抗力を計算しない120。きぜつする分を選んだら、残りは別のポケモンへ", () => {
+  const b = oil([{ n: "オーガポンex（いしずえのめん）" }]);
+  assert.equal(b.est(OA), 120);
+  const c = oil([{ n: "ドロンチ", dmg: 50 }, "メガガルーラex"], { auto: { you: true } });
+  const [act, bench] = [c.S.cpu.active, c.S.cpu.bench[0]], left = act.hp - act.dmg;
+  fire(c); c.drain();
+  assert.equal(act.dmg, 50 + Math.ceil(left / 20) * 20);
+  assert.equal(act.dmg - 50 + bench.dmg, 120);
+});
+
+test("検証器: perTargetHits と accumulate の書き方", () => {
+  const pick = (x) => ({ op: "choosePokemon", bind: "targets", accumulate: true, target: { min: 1, max: 1, owner: "opponent", selection: "byActor", selectionRequirement: "mandatoryIfCandidates", skipIfNoCandidates: true, zone: "field" }, ...x });
+  const errs = (p, d) => validateEffectProgram({ schemaVersion: 1, steps: [{ op: "repeat", times: 6, steps: [pick(p)] }, { op: "damage", toPokemon: "$targets", perTargetHits: 20, ...d }] }).errors.length;
+  assert.equal(errs(), 0);
+  assert.ok(errs({}, { perTargetHits: 0 }) > 0);
+  assert.ok(errs({}, { amount: { kind: "fixed", value: 20 } }) > 0);
+  assert.ok(errs({ accumulate: "yes" }) > 0);
+  assert.ok(errs({}, { perTargetHits: undefined, amount: { kind: "fixed", value: 20 } }) > 0, "perTargetHits が無ければ、リストは渡せない");
 });
