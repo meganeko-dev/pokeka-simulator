@@ -14,7 +14,9 @@
    ユーザー確認）ため、公式 M4 073/083 の画像を追加し、63件すべてに画像がある。
    あわせてカプ・コケコexを SV3a-019（別ワザ）から SVM 046/175 公式画像に差し替えた。
    2026-12-12追補2: 環境上位デッキ（ドラパルトex最新型）対応の8種を公式画像で追加し（HTTP 200確認）、71件すべてに画像がある。
-   2026-12-12追補3: メガルカリオex対応の13種を公式画像で追加（伝説の溶岩洞は左右で1枚の公式画像を共用）。84件すべてに画像がある。 */
+   2026-12-12追補3: メガルカリオex対応の13種を公式画像で追加（伝説の溶岩洞は左右で1枚の公式画像を共用）。84件すべてに画像がある。
+   2026-12-16是正: ファイヤーを S9-018（別ワザ「れっかのつばさ」）から、定義の収録版 M2-014
+   （「とうしのつばさ」）の公式画像に差し替えた（HTTP 200確認）。 */
 window.CARD_IMAGE_BASE={
  "メガガルーラex":"https://www.pokemon-card.com/assets/images/card_images/large/M1S/048466_P_MGARURAEX.jpg" /* M1S-080 公式 */,
  "ニャースex":"https://www.pokemon-card.com/assets/images/card_images/large/M3/049694_P_NIXYASUEX.jpg" /* M3-061 公式 */,
@@ -41,7 +43,7 @@ window.CARD_IMAGE_BASE={
  "ドラパルトex":"https://assets.tcgdex.net/ja/SV/SV6/081" /* SV6-081 */,
  "モモワロウ":"https://assets.tcgdex.net/ja/SV/SV8/075" /* SV8-075 */,
  "マシマシラ":"https://assets.tcgdex.net/ja/SV/SV6/055" /* SV6-055 */,
- "ファイヤー":"https://assets.tcgdex.net/ja/S/S9/018" /* S9-018 */,
+ "ファイヤー":"https://www.pokemon-card.com/assets/images/card_images/large/M2/048354_P_FUAIYA.jpg" /* M2-014 公式（2026-12-16是正。旧S9-018は別ワザ「れっかのつばさ」） */,
  "アカマツ":"https://assets.tcgdex.net/ja/SV/SV7/097" /* SV7-097 */,
  "シアノ":"https://assets.tcgdex.net/ja/SV/SV8/102" /* SV8-102 */,
  "ボスの指令":"https://assets.tcgdex.net/ja/SV/SVK/039" /* SVK-039 */,
