@@ -230,26 +230,30 @@ window.energyType=function(name){
 };
 
 /* ---------- 段階B: ダメージ式の評価（本体 calcAttackDamage から呼ばれる） ---------- */
-function countForFormula(cnt, attSide, defSide){
-  if(!cnt)return 0;
-  if(cnt.kind==='pokemonInZone'){
-    var n=0;
-    function addSide(side){
-      if(cnt.zone==='bench')n+=side.bench.length;
-      else { if(side.active)n+=1; n+=side.bench.length; }
-    }
-    if(cnt.side==='self'||cnt.side==='both')addSide(attSide);
-    if(cnt.side==='opponent'||cnt.side==='both')addSide(defSide);
-    return n;
-  }
-  if(cnt.kind==='attachedEnergyOnActive'){
-    var m=0;
-    if(cnt.side==='self'||cnt.side==='both')m+=attSide.active?attSide.active.energies.length:0;
-    if(cnt.side==='opponent'||cnt.side==='both')m+=defSide.active?defSide.active.energies.length:0;
-    return m;
+/* 数え方（count）をすべてここで数える: ダメージ式、ワザのコストの軽減、効果の手順、CPUの見積もり（cpuEstDamage）。
+   actorKey は効果を使う側。state には CPU の view（知りうる情報だけ）も渡せる。
+   side は 'self'（actorKey の側）／'opponent'／'both' */
+var CAT_COUNT_KINDS=['fixed','upTo','all','any','prizesTaken','pokemonInZone','attachedEnergyOnActive'];
+/* エネルギー1枚を何個と数えるか。今はどれも1個（2個ぶんの特殊エネルギーは第3弾の energyProvision で、ここだけを直す） */
+function energyUnits(){ return 1; }
+function energyCountOf(p){ return (p&&p.energies||[]).reduce(function(n,e){ return n+energyUnits(e); },0); }
+function countSides(state, actorKey, side){
+  return (side==='both'?[actorKey,oppKeyOf(actorKey)]:[side==='opponent'?oppKeyOf(actorKey):actorKey])
+    .map(function(k){ return sideOfKey(state, k); }).filter(Boolean);
+}
+function catalogCount(state, actorKey, spec){
+  if(!spec)return 0;
+  function sum(fn){ return countSides(state, actorKey, spec.side).reduce(function(n,sd){ return n+fn(sd); },0); }
+  switch(spec.kind){
+    case 'fixed': case 'upTo': return spec.value||0;
+    case 'all': case 'any': return Infinity; /* all は候補の全量（選ぶ余地が無い）、any は0枚以上を好きなだけ */
+    case 'prizesTaken': return sum(function(sd){ return Math.max(0, RULE_PARAMS.prizeCount-(sd.prizes||[]).length); });
+    case 'pokemonInZone': return sum(function(sd){ return (spec.zone==='bench'?sd.bench:sidePokesArr(sd)).length; });
+    case 'attachedEnergyOnActive': return sum(function(sd){ return energyCountOf(sd.active); });
   }
   return 0;
 }
+window.catalogCount=catalogCount;
 /* ダメージ式の条件（addIfCondition / setIfCondition）が成立しているか。attacker は攻撃するポケモン、
    atk はそのワザ（attachedEnergy の who:"source" と overAttackCost が使う） */
 window.catalogFormulaConditionHolds=function(state, attackerKey, condition, attacker, atk){
@@ -259,7 +263,7 @@ window.catalogFormulaConditionHolds=function(state, attackerKey, condition, atta
 window.evalCatalogDamageFormula=function(formula, base, attSide, defSide, atk){
   var f=formula, notes=[];
   if(f.op==='addPerCount'){
-    var c=countForFormula(f.count, attSide, defSide);
+    var c=catalogCount(S, attSide===S.cpu?'cpu':'you', f.count);
     notes.push('対象 '+c+' × '+f.per+' 追加');
     return {dmg:base+f.per*c, notes:notes};
   }
@@ -338,16 +342,6 @@ function attackCostEffectsOf(def){
   }
   return def.__attackCostEffects;
 }
-/* 公開情報から数える count（attackCost の reduce）。side はそのポケモンの持ち主基準 */
-function publicCountVal(state, playerKey, cnt){
-  if(!cnt)return 0;
-  if(cnt.kind==='fixed')return cnt.value||0;
-  if(cnt.kind==='prizesTaken'){
-    var ps=sideOfKey(state, cnt.side==='opponent'?oppKeyOf(playerKey):playerKey);
-    return Math.max(0, RULE_PARAMS.prizeCount-((ps&&ps.prizes)||[]).length);
-  }
-  return 0;
-}
 window.catalogAttackCost=function(state, sideKey, poke, atk){
   var printed=(atk&&atk.cost)||[];
   state=state||S;
@@ -371,7 +365,7 @@ window.catalogAttackCost=function(state, sideKey, poke, atk){
       if(e.condition&&!evalDeclaration(state, sideKey, e.condition, null, {source:poke}))return;
       if(op==='set')cost=(v.energyTypes||[]).map(catType);
       else if(op==='add')cost=cost.concat((v.energyTypes||[]).map(catType));
-      else for(var n=publicCountVal(state, sideKey, v.count); n>0; n--){
+      else for(var n=catalogCount(state, sideKey, v.count); n>0; n--){
         var ix=cost.indexOf(catType(v.energyType)); if(ix<0)break;
         cost.splice(ix,1);
       }
@@ -1033,12 +1027,7 @@ function programSupport(steps){
   })(steps);
   return bad;
 }
-function countVal(c){
-  if(!c)return 0;
-  if(c.kind==='fixed'||c.kind==='upTo')return c.value||0;
-  if(c.kind==='any'||c.kind==='all')return Infinity; /* all は候補の全量（選ぶ余地が無い）、any は0枚以上を好きなだけ */
-  return 0;
-}
+function countVal(c){ return catalogCount(S, null, c); }
 function basicEnergyCardName(type){
   var found=null;
   SNAP.definitions.forEach(function(d){

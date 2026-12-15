@@ -4364,18 +4364,7 @@ function cpuEstDamage(view,playerKey,atk,attacker,target,targetZone){
  var dmg=atk.dmg||0, f=atk.formula;
  if(f){
    if(f.op==='addPerCount'&&f.count){
-     var c=0;
-     function addSide(sd){
-       if(f.count.zone==='bench')c+=sd.bench.length;
-       else c+=(sd.active?1:0)+sd.bench.length;
-     }
-     if(f.count.kind==='pokemonInZone'){
-       if(f.count.side==='self'||f.count.side==='both')addSide(side);
-       if(f.count.side==='opponent'||f.count.side==='both')addSide(opp);
-     }else if(f.count.kind==='attachedEnergyOnActive'){
-       if(f.count.side==='self'||f.count.side==='both')c+=side.active?side.active.energies.length:0;
-       if(f.count.side==='opponent'||f.count.side==='both')c+=opp.active?opp.active.energies.length:0;
-     }
+     var c=window.catalogCount?window.catalogCount(view,playerKey,f.count):0; /* 本番のダメージ計算と同じ数え方 */
      dmg+=(f.per||0)*c;
    }else if(f.op==='coinFlipUntilTails'){
      dmg+=(f.perHeads||0); /* オモテ回数の期待値は1 */
