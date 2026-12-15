@@ -26531,9 +26531,70 @@
     "period": "turn",
     "scope": "sourceInstance"
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "lookAtDeck",
+      "count": {
+       "kind": "fixed",
+       "value": 4
+      },
+      "pick": {
+       "count": {
+        "kind": "any"
+       },
+       "filter": {
+        "category": "energy",
+        "subCategory": "基本エネルギー",
+        "types": [
+         "metal"
+        ]
+       },
+       "bind": "picked"
+      },
+      "remainder": "shuffleToBottom",
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": false
+     },
+     {
+      "op": "forEach",
+      "items": "$picked",
+      "bind": "e",
+      "steps": [
+       {
+        "op": "choosePokemon",
+        "bind": "receivers",
+        "target": {
+         "min": 1,
+         "max": 1,
+         "owner": "self",
+         "selection": "byActor",
+         "selectionRequirement": "mandatoryIfCandidates",
+         "skipIfNoCandidates": true,
+         "zone": "field"
+        }
+       },
+       {
+        "op": "forEach",
+        "items": "$receivers",
+        "bind": "receiver",
+        "steps": [
+         {
+          "op": "attachEnergy",
+          "cards": [
+           "$e"
+          ],
+          "toPokemon": "$receiver"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 メガルカリオZex純メタング型対応で追加。未実装（placeholder）。現行 lookAtDeck は固定枚数を手札へ加え残りを切らずに戻す形のみで、「好きなだけ選んで付ける＋残りを切って下へ」を表せない。拡張案は docs/card-collection-mega-lucario-z-2026-12-13.md。公式ページ本文ではエネルギーアイコンが欠落するため [M] 表記はTCGdexで補った。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: lookAtDeck で基本鋼エネルギーを好きなだけ束縛し、残りを切って下へ、1枚ごとにつけ先を選ぶ。以下は宣言前の記録: 2026-12-13 メガルカリオZex純メタング型対応で追加。未実装（placeholder）。現行 lookAtDeck は固定枚数を手札へ加え残りを切らずに戻す形のみで、「好きなだけ選んで付ける＋残りを切って下へ」を表せない。拡張案は docs/card-collection-mega-lucario-z-2026-12-13.md。公式ページ本文ではエネルギーアイコンが欠落するため [M] 表記はTCGdexで補った。"
   },
   {
    "id": "metang#a2",
@@ -26739,12 +26800,55 @@
    ],
    "damage": {
     "base": 150,
-    "formula": null
+    "formula": {
+     "op": "addPerCount",
+     "per": 50,
+     "count": {
+      "kind": "variable",
+      "ref": "trashedCount"
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "optional",
+      "steps": [
+       {
+        "op": "chooseCards",
+        "bind": "trashed",
+        "bindCount": "trashedCount",
+        "from": {
+         "owner": "self",
+         "zone": "attached",
+         "attachedTo": "source"
+        },
+        "filter": {
+         "category": "energy",
+         "types": [
+          "metal"
+         ]
+        },
+        "count": {
+         "kind": "fixed",
+         "value": 3
+        },
+        "selectionRequirement": "mandatoryExact",
+        "skipIfNoCandidates": true
+       },
+       {
+        "op": "discard",
+        "cards": "$trashed"
+       }
+      ],
+      "phase": "beforeDamage"
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "additionalEffectStatus": "confirmed-official-placeholder",
-   "sourceNote": "2026-12-13 メガルカリオZex純メタング型対応で追加。追加効果は未実装（placeholder）。任意のエネルギー3個トラッシュと弱点計算前の+150を一体で表す語彙が無く、damage ステップで分けると弱点・抵抗力の計算がずれるため。基本ダメージ150のみ記録。"
+   "additionalEffectStatus": "confirmed-official-ast-created",
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: ダメージの前に鋼エネルギー3個のトラッシュを選び、枚数（3か0）×50をダメージ式の variable で足す。以下は宣言前の記録: 2026-12-13 メガルカリオZex純メタング型対応で追加。追加効果は未実装（placeholder）。任意のエネルギー3個トラッシュと弱点計算前の+150を一体で表す語彙が無く、damage ステップで分けると弱点・抵抗力の計算がずれるため。基本ダメージ150のみ記録。"
   },
   {
    "id": "genesect-ex#a1",
@@ -27302,9 +27406,62 @@
     "window": "immediate"
    },
    "usageLimit": null,
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "choosePokemon",
+      "bind": "targets",
+      "target": {
+       "min": 1,
+       "max": 1,
+       "owner": "self",
+       "selection": "auto",
+       "selectionRequirement": "mandatoryIfCandidates",
+       "skipIfNoCandidates": true,
+       "zone": "active"
+      }
+     },
+     {
+      "op": "forEach",
+      "items": "$targets",
+      "bind": "t",
+      "steps": [
+       {
+        "op": "heal",
+        "toPokemon": "$t",
+        "count": {
+         "kind": "perCount",
+         "base": 3,
+         "per": 3,
+         "of": {
+          "kind": "cardsInZone",
+          "side": "self",
+          "zone": "discard",
+          "filter": {
+           "name": "おいしいおむすび"
+          },
+          "excludeThisCard": true
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 イワパレス対応で追加。未実装（placeholder）。回復量がトラッシュ内の同名カード枚数で変わる可変量で、heal の count は固定値／chooseNumber の数値変数しか取れない。ゾーン内のカード枚数を数える count 語彙が必要。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: heal の count に perCount（3＋3×トラッシュのこのカード。使った1枚をのぞく）。ダメカンがのっていなければ使えない条件を足した。以下は宣言前の記録: 2026-12-13 イワパレス対応で追加。未実装（placeholder）。回復量がトラッシュ内の同名カード枚数で変わる可変量で、heal の count は固定値／chooseNumber の数値変数しか取れない。ゾーン内のカード枚数を数える count 語彙が必要。",
+   "declaration": {
+    "kind": "exists",
+    "target": {
+     "owner": "self",
+     "selection": "auto",
+     "zone": "active",
+     "filter": {
+      "hasDamage": true
+     }
+    }
+   }
   },
   {
    "id": "pokegear-3-0#a1",
@@ -27320,9 +27477,35 @@
     "window": "immediate"
    },
    "usageLimit": null,
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "lookAtDeck",
+      "count": {
+       "kind": "fixed",
+       "value": 7
+      },
+      "pick": {
+       "count": {
+        "kind": "upTo",
+        "value": 1
+       },
+       "filter": {
+        "category": "trainer",
+        "subCategory": "サポート"
+       },
+       "to": "hand",
+       "reveal": true
+      },
+      "remainder": "shuffleIn",
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": false
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 イワパレス対応で追加。未実装（placeholder）。現行 lookAtDeck は固定枚数を手札へ加え、残りを切らずに上／下へ置く形のみで、(a) サポートだけに絞るフィルタ、(b) 0枚（サポートが無い場合）の扱い、(c) 残りを山札にもどして切る、が表せない。メタルメーカー拡張案の pick フィルタ＋remainder: shuffle と共通の拡張で書ける見込み。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: lookAtDeck（7枚、サポート1枚まで、見せる、残りは山札にもどして切る）。以下は宣言前の記録: 2026-12-13 イワパレス対応で追加。未実装（placeholder）。現行 lookAtDeck は固定枚数を手札へ加え、残りを切らずに上／下へ置く形のみで、(a) サポートだけに絞るフィルタ、(b) 0枚（サポートが無い場合）の扱い、(c) 残りを山札にもどして切る、が表せない。メタルメーカー拡張案の pick フィルタ＋remainder: shuffle と共通の拡張で書ける見込み。"
   },
   {
    "id": "xerosics-machinations#a1",
@@ -27783,10 +27966,47 @@
     "base": 0,
     "formula": null
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseTarget",
+      "bind": "targets",
+      "target": {
+       "min": 1,
+       "max": 1,
+       "owner": "opponent",
+       "selection": "auto",
+       "selectionRequirement": "mandatoryIfCandidates",
+       "skipIfNoCandidates": true,
+       "zone": "active"
+      }
+     },
+     {
+      "op": "forEach",
+      "items": "$targets",
+      "bind": "target",
+      "steps": [
+       {
+        "op": "placeDamageCounters",
+        "toPokemon": "$target",
+        "count": {
+         "kind": "perCount",
+         "per": 2,
+         "of": {
+          "kind": "cardsInZone",
+          "side": "self",
+          "zone": "hand"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "additionalEffectStatus": "confirmed-official-unimplemented",
-   "sourceNote": "2026-12-13 フーディン対応で追加。未実装（placeholder）。ワザのダメージではなく効果でダメカンをのせる形式（手札1枚につき2個）。placeDamageCounters の value は固定値のみで、手札枚数を参照する可変量とダメージ式の count 種別（cardsInHand 等）が無い。damage.base は表記なしのため0。"
+   "additionalEffectStatus": "confirmed-official-ast-created",
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: placeDamageCounters の count に perCount（手札×2個）。ワザのダメージではないので弱点を計算しない。以下は宣言前の記録: 2026-12-13 フーディン対応で追加。未実装（placeholder）。ワザのダメージではなく効果でダメカンをのせる形式（手札1枚につき2個）。placeDamageCounters の value は固定値のみで、手札枚数を参照する可変量とダメージ式の count 種別（cardsInHand 等）が無い。damage.base は表記なしのため0。"
   },
   {
    "id": "smoochum#a1",
@@ -29054,9 +29274,34 @@
      "zone": "bench"
     }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseTarget",
+      "bind": "target",
+      "target": {
+       "min": 1,
+       "max": 1,
+       "owner": "self",
+       "selection": "byActor",
+       "selectionRequirement": "mandatoryIfCandidates",
+       "skipIfNoCandidates": true,
+       "zone": "bench"
+      }
+     },
+     {
+      "op": "switchActive",
+      "withPokemon": "$target"
+     },
+     {
+      "op": "draw",
+      "until": 5
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 ヤドキング対応で追加。未実装（placeholder）。入れ替えは switchActive で書けるが、「手札が5枚になるように引く」drawUntil 相当の count 種別が無く一体のため宣言しない。公式Q&Aで、ベンチにポケモンがいないときは使えないことを確認し宣言要件に記録。拡張案: draw count kind untilHandSize（value: 5）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: switchActive と、draw の until 5。以下は宣言前の記録: 2026-12-13 ヤドキング対応で追加。未実装（placeholder）。入れ替えは switchActive で書けるが、「手札が5枚になるように引く」drawUntil 相当の count 種別が無く一体のため宣言しない。公式Q&Aで、ベンチにポケモンがいないときは使えないことを確認し宣言要件に記録。拡張案: draw count kind untilHandSize（value: 5）。"
   },
   {
    "id": "night-academy#a1",
@@ -30728,11 +30973,22 @@
    ],
    "damage": {
     "base": 0,
-    "formula": null
+    "formula": {
+     "op": "addPerCount",
+     "per": 60,
+     "count": {
+      "kind": "prizesTaken",
+      "side": "opponent"
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 Nのゾロアークex対応で追加。未実装（placeholder）。公式カードDB 45914 で文面・悪悪・60×を確認。相手がとったサイド枚数による可変ダメージは damage.formula の count 種別（pokemonInZone / attachedEnergyOnActive のみ）に無い（フーディン「ハンドパワー」と同じ理由）。拡張案: DAMAGE_COUNT_KINDS に prizesTaken（side 指定）を追加し、countForFormula で実装する。damage.base は 0 で記録し、現状は0ダメージになる。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: damage.formula の prizesTaken（相手）×60。以下は宣言前の記録: 2026-12-13 Nのゾロアークex対応で追加。未実装（placeholder）。公式カードDB 45914 で文面・悪悪・60×を確認。相手がとったサイド枚数による可変ダメージは damage.formula の count 種別（pokemonInZone / attachedEnergyOnActive のみ）に無い（フーディン「ハンドパワー」と同じ理由）。拡張案: DAMAGE_COUNT_KINDS に prizesTaken（side 指定）を追加し、countForFormula で実装する。damage.base は 0 で記録し、現状は0ダメージになる。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   },
   {
    "id": "ns-reshiram#a1",
@@ -30761,11 +31017,22 @@
    ],
    "damage": {
     "base": 0,
-    "formula": null
+    "formula": {
+     "op": "addPerCount",
+     "per": 20,
+     "count": {
+      "kind": "damageCounters",
+      "on": "source"
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 Nのゾロアークex対応で追加。未実装（placeholder）。公式カードDB 49261 で文面・炎雷・20×を確認。自分にのっているダメカン数による可変ダメージは damage.formula の count 種別に無い。拡張案: DAMAGE_COUNT_KINDS に damageCountersOnSelf を追加し、countForFormula で実装する（ナイトジョーカーでコピーした場合はゾロアークexにのっているダメカン数で計算する）。damage.base は 0 で記録し、現状は0ダメージになる。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: damage.formula の damageCounters（自分）×20。以下は宣言前の記録: 2026-12-13 Nのゾロアークex対応で追加。未実装（placeholder）。公式カードDB 49261 で文面・炎雷・20×を確認。自分にのっているダメカン数による可変ダメージは damage.formula の count 種別に無い。拡張案: DAMAGE_COUNT_KINDS に damageCountersOnSelf を追加し、countForFormula で実装する（ナイトジョーカーでコピーした場合はゾロアークexにのっているダメカン数で計算する）。damage.base は 0 で記録し、現状は0ダメージになる。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   },
   {
    "id": "ns-reshiram#a2",
@@ -30998,11 +31265,27 @@
    ],
    "damage": {
     "base": 0,
-    "formula": null
+    "formula": {
+     "op": "addPerCount",
+     "per": 30,
+     "count": {
+      "kind": "cardsInZone",
+      "side": "opponent",
+      "zone": "discard",
+      "filter": {
+       "category": "energy",
+       "subCategory": "基本エネルギー"
+      }
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 Nのゾロアークex対応で追加。未実装（placeholder）。公式カードDB 48835 で文面を確認、無無コストは TCGdex SV9-016 で補完。相手トラッシュの基本エネルギー枚数による可変ダメージは damage.formula の count 種別に無い。拡張案: DAMAGE_COUNT_KINDS に basicEnergyInDiscard（side 指定）を追加し、countForFormula で実装する。damage.base は 0 で記録し、現状は0ダメージになる。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: damage.formula の cardsInZone（相手のトラッシュの基本エネルギー）×30。以下は宣言前の記録: 2026-12-13 Nのゾロアークex対応で追加。未実装（placeholder）。公式カードDB 48835 で文面を確認、無無コストは TCGdex SV9-016 で補完。相手トラッシュの基本エネルギー枚数による可変ダメージは damage.formula の count 種別に無い。拡張案: DAMAGE_COUNT_KINDS に basicEnergyInDiscard（side 指定）を追加し、countForFormula で実装する。damage.base は 0 で記録し、現状は0ダメージになる。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   },
   {
    "id": "ns-darmanitan#a2",
@@ -32612,10 +32895,23 @@
     "base": 100,
     "formula": null
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "optional",
+      "steps": [
+       {
+        "op": "draw",
+        "until": 6
+       }
+      ]
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "additionalEffectStatus": "confirmed-official-placeholder",
-   "sourceNote": "2026-12-14 シロナのガブリアスex対応で追加。未実装（placeholder）。追加効果のみ未実装で、基本ダメージ100のみ記録。公式カードDB 47339 で文面・100ダメージを確認、闘1個はTCGdex SV9a-091で補完。「手札が6枚になるように引く」drawUntil 相当の count 種別が無く、任意（のぞむなら）も含めて宣言できない（サーファーと同じ理由）。拡張案: draw count kind untilHandSize（value: 6）を追加し optional で包む。"
+   "additionalEffectStatus": "confirmed-official-ast-created",
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: optional の中の draw の until 6。以下は宣言前の記録: 2026-12-14 シロナのガブリアスex対応で追加。未実装（placeholder）。追加効果のみ未実装で、基本ダメージ100のみ記録。公式カードDB 47339 で文面・100ダメージを確認、闘1個はTCGdex SV9a-091で補完。「手札が6枚になるように引く」drawUntil 相当の count 種別が無く、任意（のぞむなら）も含めて宣言できない（サーファーと同じ理由）。拡張案: draw count kind untilHandSize（value: 6）を追加し optional で包む。"
   },
   {
    "id": "cynthias-garchomp-ex#a2",
@@ -32816,12 +33112,27 @@
    ],
    "damage": {
     "base": 0,
-    "formula": null
+    "formula": {
+     "op": "addPerCount",
+     "per": 10,
+     "count": {
+      "kind": "damageCounters",
+      "side": "self",
+      "zone": "bench",
+      "filter": {
+       "nameIncludes": "シロナの"
+      }
+     }
+    },
+    "ignoreWeakness": true
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "additionalEffectStatus": "confirmed-official-placeholder",
-   "sourceNote": "2026-12-14 シロナのガブリアスex対応で追加。未実装（placeholder）。公式カードDB 47345 で文面を確認、無1個はTCGdex M2a-208で補完。damage.base は変動ダメージのため0で記録し、現状は0ダメージのワザとしてしか使えない。「ベンチの『シロナのポケモン』全員のダメカン合計×10」を数える count 種別（damageCountersOnBench 相当＋nameIncludes フィルタ）が damage.formula の addPerCount に無く、「弱点だけを計算しない（抵抗力は計算する）」も ignoreWeaknessResistance（両方無視）では表せない。拡張案: addPerCount の count kind に damageCountersInZone（side / zone / filter）を追加し、damage に ignoreWeakness を分離する。"
+   "additionalEffectStatus": "confirmed-official-ast-created",
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: damage.formula の damageCounters（ベンチの「シロナのポケモン」全員）×10と ignoreWeakness。以下は宣言前の記録: 2026-12-14 シロナのガブリアスex対応で追加。未実装（placeholder）。公式カードDB 47345 で文面を確認、無1個はTCGdex M2a-208で補完。damage.base は変動ダメージのため0で記録し、現状は0ダメージのワザとしてしか使えない。「ベンチの『シロナのポケモン』全員のダメカン合計×10」を数える count 種別（damageCountersOnBench 相当＋nameIncludes フィルタ）が damage.formula の addPerCount に無く、「弱点だけを計算しない（抵抗力は計算する）」も ignoreWeaknessResistance（両方無視）では表せない。拡張案: addPerCount の count kind に damageCountersInZone（side / zone / filter）を追加し、damage に ignoreWeakness を分離する。"
   },
   {
    "id": "cynthias-power-weight#a1",
@@ -32901,12 +33212,22 @@
    ],
    "damage": {
     "base": 0,
-    "formula": null
+    "formula": {
+     "op": "addPerCount",
+     "per": 80,
+     "count": {
+      "kind": "prizesTaken",
+      "side": "self"
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "additionalEffectStatus": "confirmed-official-placeholder",
-   "sourceNote": "2026-12-14 メタグロス／ゲノセクトex対応で追加。未実装（placeholder）。公式カードDB 48437 で文面・80×を確認、鋼鋼はTCGdex M1L-046で補完。damage.base は変動ダメージのため0で記録し、現状は0ダメージのワザとしてしか使えない。「自分がすでにとったサイドの枚数」を数える count 種別（prizesTaken 相当）が damage.formula の addPerCount に無い（現行は pokemonInZone / attachedEnergyOnActive のみ）。拡張案: addPerCount の count kind に prizesTaken（side）を追加し、エンジンの countForFormula でサイド残り枚数から算出する。"
+   "additionalEffectStatus": "confirmed-official-ast-created",
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: damage.formula の prizesTaken（自分）×80。以下は宣言前の記録: 2026-12-14 メタグロス／ゲノセクトex対応で追加。未実装（placeholder）。公式カードDB 48437 で文面・80×を確認、鋼鋼はTCGdex M1L-046で補完。damage.base は変動ダメージのため0で記録し、現状は0ダメージのワザとしてしか使えない。「自分がすでにとったサイドの枚数」を数える count 種別（prizesTaken 相当）が damage.formula の addPerCount に無い（現行は pokemonInZone / attachedEnergyOnActive のみ）。拡張案: addPerCount の count kind に prizesTaken（side）を追加し、エンジンの countForFormula でサイド残り枚数から算出する。"
   },
   {
    "id": "mega-mawile-ex#a2",
@@ -33914,11 +34235,25 @@
    ],
    "damage": {
     "base": 70,
-    "formula": null
+    "formula": {
+     "op": "addPerCount",
+     "per": 50,
+     "count": {
+      "kind": "attachedEnergy",
+      "on": "source",
+      "types": [
+       "grass"
+      ]
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 メガフシギバナex／メガメガニウムex対応で追加。未実装（placeholder）。公式カードDB 48734 で文面を確認（［草］アイコンは公式本文抽出で欠落、TCGdex MC-018で補完）。基本ダメージ70のみ記録。damage.formula の count 種別は attachedEnergyOnActive（付着エネルギー総数）のみで、草エネルギーだけを数える filter が無く、宣言すると無色エネルギー等も数えて過大になるため formula は宣言しなかった。拡張案: count に energyTypes filter（草のみ）を追加し、エンジンの countForFormula で付着エネルギーのタイプ（energyProvision の倍化を含む）で数える。現状は草エネルギーをつけていても70ダメージになる（過小）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: damage.formula の attachedEnergy（自分の草）×50。以下は宣言前の記録: 2026-12-14 メガフシギバナex／メガメガニウムex対応で追加。未実装（placeholder）。公式カードDB 48734 で文面を確認（［草］アイコンは公式本文抽出で欠落、TCGdex MC-018で補完）。基本ダメージ70のみ記録。damage.formula の count 種別は attachedEnergyOnActive（付着エネルギー総数）のみで、草エネルギーだけを数える filter が無く、宣言すると無色エネルギー等も数えて過大になるため formula は宣言しなかった。拡張案: count に energyTypes filter（草のみ）を追加し、エンジンの countForFormula で付着エネルギーのタイプ（energyProvision の倍化を含む）で数える。現状は草エネルギーをつけていても70ダメージになる（過小）。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   },
   {
    "id": "celebi#a1",
@@ -34043,9 +34378,48 @@
     "window": "immediate"
    },
    "usageLimit": null,
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "lookAtDeck",
+      "count": {
+       "kind": "fixed",
+       "value": 7
+      },
+      "pick": {
+       "count": {
+        "kind": "upTo",
+        "value": 2
+       },
+       "filter": {
+        "or": [
+         {
+          "category": "pokemon",
+          "types": [
+           "grass"
+          ]
+         },
+         {
+          "category": "energy",
+          "subCategory": "基本エネルギー",
+          "types": [
+           "grass"
+          ]
+         }
+        ]
+       },
+       "to": "hand",
+       "reveal": true
+      },
+      "remainder": "shuffleIn",
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": false
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 メガフシギバナex／メガメガニウムex対応で追加。未実装（placeholder）。公式カードDB 49383 で文面を確認（［草］アイコンは公式本文抽出で欠落、TCGdex SV6-094で補完）。lookAtDeck は固定枚数の pick（filter なし、残りは山札の下か上）しか表せず、「上から7枚の中から条件に合うカードを合計2枚まで選び、残りを山札にもどして切る」形を表せない（ポケギア3.0と同じ課題）。宣言すると誤実行されるため未実装とした。拡張案: lookAtDeck の pick に count upTo と filter（or: 草ポケモン／基本草エネルギー）を追加し、remainder に shuffle を追加してエンジンで解決する。現状は使っても何も起きない（過小）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: lookAtDeck（7枚、草ポケモンか基本草エネルギーを合計2枚まで、見せる、残りは山札にもどして切る）。以下は宣言前の記録: 2026-12-14 メガフシギバナex／メガメガニウムex対応で追加。未実装（placeholder）。公式カードDB 49383 で文面を確認（［草］アイコンは公式本文抽出で欠落、TCGdex SV6-094で補完）。lookAtDeck は固定枚数の pick（filter なし、残りは山札の下か上）しか表せず、「上から7枚の中から条件に合うカードを合計2枚まで選び、残りを山札にもどして切る」形を表せない（ポケギア3.0と同じ課題）。宣言すると誤実行されるため未実装とした。拡張案: lookAtDeck の pick に count upTo と filter（or: 草ポケモン／基本草エネルギー）を追加し、remainder に shuffle を追加してエンジンで解決する。現状は使っても何も起きない（過小）。"
   },
   {
    "id": "lanas-aid#a1",
@@ -34492,11 +34866,23 @@
    ],
    "damage": {
     "base": 0,
-    "formula": null
+    "formula": {
+     "op": "addPerCount",
+     "per": 50,
+     "count": {
+      "kind": "cardsInZone",
+      "side": "opponent",
+      "zone": "hand"
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 ゲッコウガex／メガユキメノコex対応で追加。未実装（placeholder）。公式カードDB 48558 で50×の文面を確認（コスト水はTCGdex M2a-036）。damage formula の count kind は pokemonInZone / attachedEnergyOnActive のみで「相手の手札の枚数」を表せないため、宣言すると誤実行される。基本ダメージは0として記録し、現状は使ってもダメージ0（過小）。拡張案: DAMAGE_COUNT_KINDS に cardsInHand（side: self/opponent/both）を追加し、validator とエンジンのダメージ計算・CPU評価で解決する。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: damage.formula の cardsInZone（相手の手札）×50。以下は宣言前の記録: 2026-12-14 ゲッコウガex／メガユキメノコex対応で追加。未実装（placeholder）。公式カードDB 48558 で50×の文面を確認（コスト水はTCGdex M2a-036）。damage formula の count kind は pokemonInZone / attachedEnergyOnActive のみで「相手の手札の枚数」を表せないため、宣言すると誤実行される。基本ダメージは0として記録し、現状は使ってもダメージ0（過小）。拡張案: DAMAGE_COUNT_KINDS に cardsInHand（side: self/opponent/both）を追加し、validator とエンジンのダメージ計算・CPU評価で解決する。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   },
   {
    "id": "mega-froslass-ex#a2",
@@ -34751,11 +35137,48 @@
    ],
    "damage": {
     "base": 0,
-    "formula": null
+    "formula": {
+     "op": "addPerCount",
+     "per": 60,
+     "count": {
+      "kind": "variable",
+      "ref": "trashedCount"
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseCards",
+      "bind": "trashed",
+      "bindCount": "trashedCount",
+      "from": {
+       "owner": "self",
+       "zone": "hand"
+      },
+      "filter": {
+       "category": "trainer",
+       "subCategory": "サポート",
+       "nameIncludes": "ロケット団"
+      },
+      "count": {
+       "kind": "any"
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": true,
+      "phase": "beforeDamage"
+     },
+     {
+      "op": "discard",
+      "cards": "$trashed",
+      "phase": "beforeDamage"
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 ロケット団のドンカラス対応で追加。未実装（placeholder）。公式カードDB 48625 で文面・60×を確認。手札から任意枚数をトラッシュし、その枚数でダメージが決まる形は damage.formula の count 種別（pokemonInZone / attachedEnergyOnActive のみ）に無く、chooseCards の選択枚数を formula へ渡す束縛も無い。拡張案: DAMAGE_COUNT_KINDS に discardedByThisAttack（filter 指定）を追加するか、chooseCards の bind 枚数を参照する perBoundVariable を damage.formula でも使えるようにする。damage.base は0で記録し、現状は0ダメージになる（過小）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: ダメージの前に手札から選んでトラッシュし、枚数×60をダメージ式の variable で計算する。以下は宣言前の記録: 2026-12-14 ロケット団のドンカラス対応で追加。未実装（placeholder）。公式カードDB 48625 で文面・60×を確認。手札から任意枚数をトラッシュし、その枚数でダメージが決まる形は damage.formula の count 種別（pokemonInZone / attachedEnergyOnActive のみ）に無く、chooseCards の選択枚数を formula へ渡す束縛も無い。拡張案: DAMAGE_COUNT_KINDS に discardedByThisAttack（filter 指定）を追加するか、chooseCards の bind 枚数を参照する perBoundVariable を damage.formula でも使えるようにする。damage.base は0で記録し、現状は0ダメージになる（過小）。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   },
   {
    "id": "team-rockets-honchkrow#a2",
@@ -34850,11 +35273,28 @@
    ],
    "damage": {
     "base": 0,
-    "formula": null
+    "formula": {
+     "op": "addPerCount",
+     "per": 20,
+     "count": {
+      "kind": "cardsInZone",
+      "side": "self",
+      "zone": "discard",
+      "filter": {
+       "category": "trainer",
+       "subCategory": "サポート",
+       "nameIncludes": "ロケット団"
+      }
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 ロケット団のドンカラス対応で追加。未実装（placeholder）。文面・20×はTCGdex SV10-082由来の二次情報（公式個別ページID未特定）。トラッシュの特定カード枚数による可変ダメージは damage.formula の count 種別（pokemonInZone / attachedEnergyOnActive のみ）に無い。拡張案: DAMAGE_COUNT_KINDS に cardsInZone（side・zone・filter 指定）を追加し countForFormula で数える。damage.base は0で記録し、現状は0ダメージになる（過小）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: damage.formula の cardsInZone（トラッシュの、名前に「ロケット団」とつくサポート）×20。以下は宣言前の記録: 2026-12-14 ロケット団のドンカラス対応で追加。未実装（placeholder）。文面・20×はTCGdex SV10-082由来の二次情報（公式個別ページID未特定）。トラッシュの特定カード枚数による可変ダメージは damage.formula の count 種別（pokemonInZone / attachedEnergyOnActive のみ）に無い。拡張案: DAMAGE_COUNT_KINDS に cardsInZone（side・zone・filter 指定）を追加し countForFormula で数える。damage.base は0で記録し、現状は0ダメージになる（過小）。",
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created"
   },
   {
    "id": "team-rockets-articuno#a1",
@@ -34957,9 +35397,34 @@
     "window": "immediate"
    },
    "usageLimit": null,
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "lookAtDeck",
+      "count": {
+       "kind": "fixed",
+       "value": 4
+      },
+      "pick": {
+       "count": {
+        "kind": "any"
+       },
+       "filter": {
+        "category": "trainer",
+        "subCategory": "サポート"
+       },
+       "to": "hand",
+       "reveal": true
+      },
+      "remainder": "shuffleIn",
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": false
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 ロケット団のドンカラス対応で追加。未実装（placeholder）。文面はTCGdex SVP-160由来の二次情報（公式個別ページID未特定）。現行 lookAtDeck は固定枚数を手札へ加え、残りを切らずに上／下へ置く形のみで、(a) サポートだけに絞るフィルタ、(b) 好きなだけ（0〜4枚）の選択、(c) 残りを山札にもどして切る、が表せない（ポケギア3.0と同じ理由）。拡張案: lookAtDeck の pick に filter と upTo を追加し、remainder: shuffle を許可する。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: lookAtDeck（4枚、サポートを好きなだけ、見せる、残りは山札にもどして切る）。以下は宣言前の記録: 2026-12-14 ロケット団のドンカラス対応で追加。未実装（placeholder）。文面はTCGdex SVP-160由来の二次情報（公式個別ページID未特定）。現行 lookAtDeck は固定枚数を手札へ加え、残りを切らずに上／下へ置く形のみで、(a) サポートだけに絞るフィルタ、(b) 好きなだけ（0〜4枚）の選択、(c) 残りを山札にもどして切る、が表せない（ポケギア3.0と同じ理由）。拡張案: lookAtDeck の pick に filter と upTo を追加し、remainder: shuffle を許可する。"
   },
   {
    "id": "miracle-headset#a1",
@@ -35118,9 +35583,44 @@
     "window": "immediate"
    },
    "usageLimit": null,
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "if",
+      "when": {
+       "kind": "not",
+       "item": {
+        "kind": "exists",
+        "target": {
+         "owner": "self",
+         "selection": "auto",
+         "zone": "field",
+         "filter": {
+          "not": {
+           "nameIncludes": "ロケット団の"
+          }
+         }
+        }
+       }
+      },
+      "steps": [
+       {
+        "op": "draw",
+        "until": 8
+       }
+      ],
+      "elseSteps": [
+       {
+        "op": "draw",
+        "until": 5
+       }
+      ]
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 ロケット団のドンカラス対応で追加。未実装（placeholder）。公式カードDB 47484 で文面を確認。「手札が5枚（条件で8枚）になるように引く」drawUntil 相当の count 種別が無く（サーファーと同じ理由）、場の全員がロケット団のポケモンかという全称条件も ConditionExpr に無い。拡張案: draw count kind untilHandSize と、fieldAllMatch 条件（filter に全員一致）を追加する。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: if（「ロケット団の」でないポケモンが場にいない）で draw の until 8、ちがえば until 5。以下は宣言前の記録: 2026-12-14 ロケット団のドンカラス対応で追加。未実装（placeholder）。公式カードDB 47484 で文面を確認。「手札が5枚（条件で8枚）になるように引く」drawUntil 相当の count 種別が無く（サーファーと同じ理由）、場の全員がロケット団のポケモンかという全称条件も ConditionExpr に無い。拡張案: draw count kind untilHandSize と、fieldAllMatch 条件（filter に全員一致）を追加する。"
   },
   {
    "id": "team-rockets-apollo#a1",
@@ -35324,11 +35824,22 @@
    ],
    "damage": {
     "base": 80,
-    "formula": null
+    "formula": {
+     "op": "addPerCount",
+     "per": 10,
+     "count": {
+      "kind": "damageCounters",
+      "on": "source"
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 ブリジュラスex対応で追加。未実装（placeholder）。公式カードDB 46773 で文面・80+を確認、鋼鋼無はTCGdex SV8a-112で補完。追加ダメージのみ未実装で、基本ダメージ80のみ記録。「このポケモンにのっているダメカンの数」を数える count 種別が damage.formula の addPerCount に無い（現行は pokemonInZone / attachedEnergyOnActive のみ）。拡張案: addPerCount の count kind に damageCountersOnSelf（発生源ポケモンのダメカン数）を追加し、エンジンのダメージ計算で評価する。現状は追加ダメージなしの80ダメージとして扱われ過小。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: damage.formula の damageCounters（自分）×10。以下は宣言前の記録: 2026-12-14 ブリジュラスex対応で追加。未実装（placeholder）。公式カードDB 46773 で文面・80+を確認、鋼鋼無はTCGdex SV8a-112で補完。追加ダメージのみ未実装で、基本ダメージ80のみ記録。「このポケモンにのっているダメカンの数」を数える count 種別が damage.formula の addPerCount に無い（現行は pokemonInZone / attachedEnergyOnActive のみ）。拡張案: addPerCount の count kind に damageCountersOnSelf（発生源ポケモンのダメカン数）を追加し、エンジンのダメージ計算で評価する。現状は追加ダメージなしの80ダメージとして扱われ過小。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   },
   {
    "id": "archaludon-ex#a1",
@@ -35941,9 +36452,46 @@
     "base": 0,
     "formula": null
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "choosePokemon",
+      "bind": "targets",
+      "target": {
+       "min": 1,
+       "max": 1,
+       "owner": "opponent",
+       "selection": "byActor",
+       "selectionRequirement": "mandatoryIfCandidates",
+       "skipIfNoCandidates": true,
+       "zone": "bench"
+      }
+     },
+     {
+      "op": "forEach",
+      "items": "$targets",
+      "bind": "target",
+      "steps": [
+       {
+        "op": "damage",
+        "toPokemon": "$target",
+        "amount": {
+         "kind": "perCount",
+         "per": 20,
+         "of": {
+          "kind": "damageCounters",
+          "on": "target"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 ストリンダーバレット対応で追加。未実装（placeholder）。公式カードDB 48626で文面を確認、悪悪はTCGdex M2a-104で補完。対象のダメカン数を数える count 種別がAST語彙に無く、ベンチへの可変ダメージを表せないため未実装とした。拡張案: count に damageCountersOnTarget（対象ポケモンのダメカン数）を追加し、damage op の amount で使えるようにする（ブリジュラスex「レイジングハンマー」等と共通）。現状は0ダメージ（過小）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: 相手のベンチ1匹を選び、damage の amount に perCount（そのポケモンのダメカン×20）。以下は宣言前の記録: 2026-12-14 ストリンダーバレット対応で追加。未実装（placeholder）。公式カードDB 48626で文面を確認、悪悪はTCGdex M2a-104で補完。対象のダメカン数を数える count 種別がAST語彙に無く、ベンチへの可変ダメージを表せないため未実装とした。拡張案: count に damageCountersOnTarget（対象ポケモンのダメカン数）を追加し、damage op の amount で使えるようにする（ブリジュラスex「レイジングハンマー」等と共通）。現状は0ダメージ（過小）。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   },
   {
    "id": "brute-bonnet#a1",
@@ -36018,11 +36566,22 @@
    ],
    "damage": {
     "base": 50,
-    "formula": null
+    "formula": {
+     "op": "addPerCount",
+     "per": 50,
+     "count": {
+      "kind": "damageCounters",
+      "on": "defender"
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 ストリンダーバレット対応で追加。未実装（placeholder）。公式カードDB 49203で文面・50+ダメージを確認、悪悪悪はTCGdex MC-487で補完。相手バトルポケモンのダメカン数を数える count 種別がAST語彙に無く、追加ダメージを表せないため未実装とした。拡張案: count に damageCountersOnTarget を追加し、攻撃ダメージの可変部で使えるようにする（「ねくびをかく」「レイジングハンマー」と共通）。現状は基本50ダメージのみ（過小）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: damage.formula の damageCounters（相手のバトルポケモン）×50。以下は宣言前の記録: 2026-12-14 ストリンダーバレット対応で追加。未実装（placeholder）。公式カードDB 49203で文面・50+ダメージを確認、悪悪悪はTCGdex MC-487で補完。相手バトルポケモンのダメカン数を数える count 種別がAST語彙に無く、追加ダメージを表せないため未実装とした。拡張案: count に damageCountersOnTarget を追加し、攻撃ダメージの可変部で使えるようにする（「ねくびをかく」「レイジングハンマー」と共通）。現状は基本50ダメージのみ（過小）。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   },
   {
    "id": "mega-absol-ex#a1",
@@ -36130,9 +36689,31 @@
     "kind": "pokemonKoedOnOpponentPrevTurn"
    },
    "usageLimit": null,
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "lookAtDeck",
+      "count": {
+       "kind": "fixed",
+       "value": 8
+      },
+      "pick": {
+       "count": {
+        "kind": "upTo",
+        "value": 3
+       },
+       "min": 1,
+       "to": "hand"
+      },
+      "remainder": "shuffleIn",
+      "selectionRequirement": "mandatoryIfCandidates",
+      "skipIfNoCandidates": false
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 ストリンダーバレット対応で追加。未実装（placeholder）。公式カードDB 45789で文面を確認（0枚選択はできず最低1枚選ぶ旨も公式Q&Aで確認）。使用条件は declaration（pokemonKoedOnOpponentPrevTurn、アンフェアスタンプと共通語彙）で記録したが、本体は lookAtDeck の現行エンジン実装が pick 枚数を固定（min=max）として扱い、remainder: shuffleIn も山札上への未シャッフル戻しになるため、「上から8枚見て1〜3枚選び、残りを戻して切る」を忠実に表せず未実装とした。拡張案: lookAtDeck の pick.count upTo（最低1枚）と remainder: shuffleIn のシャッフル戻しをエンジンで処理する（ポケギア3.0・むしとりセットと共通）。新規トレーナーズは CAT_TRAINER_PROGRAMS 未登録でもある。現状は使っても何も起きない（過小）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: lookAtDeck（8枚、3枚まで、残りは山札にもどして切る）。公式Q&Aのとおり最低1枚は選ぶ（pick.min）。以下は宣言前の記録: 2026-12-14 ストリンダーバレット対応で追加。未実装（placeholder）。公式カードDB 45789で文面を確認（0枚選択はできず最低1枚選ぶ旨も公式Q&Aで確認）。使用条件は declaration（pokemonKoedOnOpponentPrevTurn、アンフェアスタンプと共通語彙）で記録したが、本体は lookAtDeck の現行エンジン実装が pick 枚数を固定（min=max）として扱い、remainder: shuffleIn も山札上への未シャッフル戻しになるため、「上から8枚見て1〜3枚選び、残りを戻して切る」を忠実に表せず未実装とした。拡張案: lookAtDeck の pick.count upTo（最低1枚）と remainder: shuffleIn のシャッフル戻しをエンジンで処理する（ポケギア3.0・むしとりセットと共通）。新規トレーナーズは CAT_TRAINER_PROGRAMS 未登録でもある。現状は使っても何も起きない（過小）。"
   },
   {
    "id": "ralts#a1",
@@ -36428,11 +37009,26 @@
    ],
    "damage": {
     "base": 0,
-    "formula": null
+    "formula": {
+     "op": "addPerCount",
+     "per": 50,
+     "count": {
+      "kind": "attachedEnergy",
+      "side": "self",
+      "zone": "field",
+      "types": [
+       "psychic"
+      ]
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 メガサーナイトex対応で追加。未実装（placeholder）。公式カードDB 49986で文面を確認（超アイコンは公式本文抽出で欠落し、TCGdex M2a-226で「超エネルギーの数×50」を補完）、超1個もTCGdexで補完。ダメージ式の count 種別は pokemonInZone／attachedEnergyOnActive のみで、「自分のポケモン全員についている超エネルギーの数」を数える種別が無い（ジャイアントブーケ／ストームエメラルダと同じ理由）。拡張案: count に attachedEnergyInPlay（side＋energyTypes フィルタ）を追加し、damage.formula の addPerCount で使えるようにする。現状は0ダメージ（過小）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: damage.formula の attachedEnergy（自分の場全体の超）×50。以下は宣言前の記録: 2026-12-14 メガサーナイトex対応で追加。未実装（placeholder）。公式カードDB 49986で文面を確認（超アイコンは公式本文抽出で欠落し、TCGdex M2a-226で「超エネルギーの数×50」を補完）、超1個もTCGdexで補完。ダメージ式の count 種別は pokemonInZone／attachedEnergyOnActive のみで、「自分のポケモン全員についている超エネルギーの数」を数える種別が無い（ジャイアントブーケ／ストームエメラルダと同じ理由）。拡張案: count に attachedEnergyInPlay（side＋energyTypes フィルタ）を追加し、damage.formula の addPerCount で使えるようにする。現状は0ダメージ（過小）。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   },
   {
    "id": "azs-tranquility#a1",
@@ -37217,9 +37813,30 @@
     "window": "immediate"
    },
    "usageLimit": null,
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "lookAtDeck",
+      "count": {
+       "kind": "fixed",
+       "value": 6
+      },
+      "pick": {
+       "count": {
+        "kind": "fixed",
+        "value": 2
+       },
+       "to": "hand"
+      },
+      "remainder": "discard",
+      "selectionRequirement": "mandatoryIfCandidates",
+      "skipIfNoCandidates": false
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 ばけがくれ（ジュペッタ）対応で追加。未実装（placeholder）。公式カードDB 49433で文面を確認。lookAtDeck の remainder 語彙は deckTop / deckBottom / shuffleIn のみで「残りをトラッシュする」を表せず、エンジンも remainder を山札へ戻す処理しか持たない。拡張案: lookAtDeck の remainder に discard を追加し、エンジンで残りをトラッシュへ送る（ポケギア3.0・むしとりセット・ハッサクのlookAtDeck拡張と共通）。新規トレーナーズはエンジンのトレーナーズ実行ホワイトリスト（CAT_TRAINER_PROGRAMS）に未登録のため、アプリ実行にはエンジン側の追加が別途必要。現状は使っても何も起きない（過小）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: lookAtDeck（6枚、2枚を必ず選ぶ、残りはトラッシュ）。以下は宣言前の記録: 2026-12-14 ばけがくれ（ジュペッタ）対応で追加。未実装（placeholder）。公式カードDB 49433で文面を確認。lookAtDeck の remainder 語彙は deckTop / deckBottom / shuffleIn のみで「残りをトラッシュする」を表せず、エンジンも remainder を山札へ戻す処理しか持たない。拡張案: lookAtDeck の remainder に discard を追加し、エンジンで残りをトラッシュへ送る（ポケギア3.0・むしとりセット・ハッサクのlookAtDeck拡張と共通）。新規トレーナーズはエンジンのトレーナーズ実行ホワイトリスト（CAT_TRAINER_PROGRAMS）に未登録のため、アプリ実行にはエンジン側の追加が別途必要。現状は使っても何も起きない（過小）。"
   },
   {
    "id": "gwynn#a1",
@@ -38032,12 +38649,26 @@
    ],
    "damage": {
     "base": 30,
-    "formula": null
+    "formula": {
+     "op": "addPerCount",
+     "per": 20,
+     "count": {
+      "kind": "cardsInZone",
+      "side": "self",
+      "zone": "discard",
+      "filter": {
+       "category": "energy"
+      }
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "additionalEffectStatus": "confirmed-official-placeholder",
-   "sourceNote": "2026-12-14 ソウブレイズex対応で追加。未実装（placeholder）: ダメージ式の count 語彙（validator の DAMAGE_COUNT_KINDS）は pokemonInZone と attachedEnergyOnActive のみで、自分のトラッシュにあるエネルギーの枚数を数える種別が無い。拡張案: count kind にトラッシュ等のゾーン内カード枚数（所有者・ゾーン・フィルタ指定）を追加し、エンジンの式評価に接続する。現状は基礎30のみで、デッキの主火力が大幅に過小評価される。"
+   "additionalEffectStatus": "confirmed-official-ast-created",
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: damage.formula の cardsInZone（自分のトラッシュのエネルギー）×20。以下は宣言前の記録: 2026-12-14 ソウブレイズex対応で追加。未実装（placeholder）: ダメージ式の count 語彙（validator の DAMAGE_COUNT_KINDS）は pokemonInZone と attachedEnergyOnActive のみで、自分のトラッシュにあるエネルギーの枚数を数える種別が無い。拡張案: count kind にトラッシュ等のゾーン内カード枚数（所有者・ゾーン・フィルタ指定）を追加し、エンジンの式評価に接続する。現状は基礎30のみで、デッキの主火力が大幅に過小評価される。"
   },
   {
    "id": "ceruledge-ex#a2",
@@ -38290,12 +38921,26 @@
    ],
    "damage": {
     "base": 30,
-    "formula": null
+    "formula": {
+     "op": "addPerCount",
+     "per": 30,
+     "count": {
+      "kind": "attachedEnergy",
+      "side": "self",
+      "zone": "field",
+      "types": [
+       "grass"
+      ]
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "additionalEffectStatus": "confirmed-official-placeholder",
-   "sourceNote": "2026-12-15 カミツオロチex対応で追加。未実装（placeholder）: ダメージ式の count 種別は pokemonInZone／attachedEnergyOnActive のみで、「自分のポケモン全員についている草エネルギーの数」を数える種別が無い（メガサーナイトex「メガシンフォニア」／メガメガニウムex「ジャイアントブーケ」と同じ理由。メガニウム「おいしげる」の2個ぶん換算も未実装のため二重に不足する）。拡張案: count に attachedEnergyInPlay（side＋energyTypes フィルタ）を追加し、damage.formula の addPerCount で使えるようにする。現状は基礎30のみで、デッキの主火力が大幅に過小評価される。"
+   "additionalEffectStatus": "confirmed-official-ast-created",
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: damage.formula の attachedEnergy（自分の場全体の草）×30。以下は宣言前の記録: 2026-12-15 カミツオロチex対応で追加。未実装（placeholder）: ダメージ式の count 種別は pokemonInZone／attachedEnergyOnActive のみで、「自分のポケモン全員についている草エネルギーの数」を数える種別が無い（メガサーナイトex「メガシンフォニア」／メガメガニウムex「ジャイアントブーケ」と同じ理由。メガニウム「おいしげる」の2個ぶん換算も未実装のため二重に不足する）。拡張案: count に attachedEnergyInPlay（side＋energyTypes フィルタ）を追加し、damage.formula の addPerCount で使えるようにする。現状は基礎30のみで、デッキの主火力が大幅に過小評価される。"
   },
   {
    "id": "ethans-cyndaquil#a1",
@@ -38467,12 +39112,26 @@
    ],
    "damage": {
     "base": 40,
-    "formula": null
+    "formula": {
+     "op": "addPerCount",
+     "per": 60,
+     "count": {
+      "kind": "cardsInZone",
+      "side": "self",
+      "zone": "discard",
+      "filter": {
+       "name": "ヒビキの冒険"
+      }
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-15 ヒビキのバクフーン対応で追加。未実装（placeholder）: ダメージ式の count 種別は pokemonInZone／attachedEnergyOnActive のみで、「自分のトラッシュにある特定カード名の枚数」を数える種別が無い（ソウブレイズex「しんえんほむら」／ばけがくれ系のトラッシュ枚数カウントと同じ課題。名前フィルタ付きゾーン枚数countが必要）。拡張案: damage.formula の addPerCount の count に cardsInZone（side＋zone＋filter）を追加し、エンジンの countForFormula でトラッシュ内の名前一致枚数を数える。現状は基礎40のみで、デッキの主火力が大幅に過小評価される（公式文面では最大280）。",
-   "additionalEffectStatus": "confirmed-official-placeholder"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: damage.formula の cardsInZone（トラッシュの「ヒビキの冒険」）×60。以下は宣言前の記録: 2026-12-15 ヒビキのバクフーン対応で追加。未実装（placeholder）: ダメージ式の count 種別は pokemonInZone／attachedEnergyOnActive のみで、「自分のトラッシュにある特定カード名の枚数」を数える種別が無い（ソウブレイズex「しんえんほむら」／ばけがくれ系のトラッシュ枚数カウントと同じ課題。名前フィルタ付きゾーン枚数countが必要）。拡張案: damage.formula の addPerCount の count に cardsInZone（side＋zone＋filter）を追加し、エンジンの countForFormula でトラッシュ内の名前一致枚数を数える。現状は基礎40のみで、デッキの主火力が大幅に過小評価される（公式文面では最大280）。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   },
   {
    "id": "ethans-typhlosion#a2",
@@ -38831,10 +39490,41 @@
     "period": "turn",
     "scope": "sourceInstance"
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "lookAtDeck",
+      "count": {
+       "kind": "fixed",
+       "value": 6
+      },
+      "pick": {
+       "count": {
+        "kind": "upTo",
+        "value": 1
+       },
+       "filter": {
+        "category": "trainer",
+        "subCategory": "サポート"
+       },
+       "to": "hand",
+       "reveal": true
+      },
+      "remainder": "shuffleIn",
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": false
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "additionalEffectStatus": "confirmed-official-placeholder",
-   "sourceNote": "2026-12-15 メガサメハダーex対応で追加。未実装（placeholder）: 公式カードDB 48270で文面を確認。現行 lookAtDeck は固定枚数を手札へ加え、残りを切らずに上／下へ置く形のみで、(a) サポートだけに絞るフィルタ、(b) 0枚（サポートが無い場合）の扱い、(c) 残りを山札にもどして切る、が表せない（ポケギア3.0と同じ課題）。加えて「バトル場にいるなら」の宣言条件と特性の実行ホワイトリスト登録もエンジン接続時に必要。拡張案: lookAtDeck.pick に filter（サポート）・任意選択（upTo）を追加し、remainder に shuffle（もどして切る）を追加する。現状は特性を使っても何も起きない（過小）。"
+   "additionalEffectStatus": "confirmed-official-ast-created",
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: lookAtDeck（6枚、サポート1枚まで、見せる、残りは山札にもどして切る）。「バトル場にいるなら」はエンジンが場所を実際に調べる。以下は宣言前の記録: 2026-12-15 メガサメハダーex対応で追加。未実装（placeholder）: 公式カードDB 48270で文面を確認。現行 lookAtDeck は固定枚数を手札へ加え、残りを切らずに上／下へ置く形のみで、(a) サポートだけに絞るフィルタ、(b) 0枚（サポートが無い場合）の扱い、(c) 残りを山札にもどして切る、が表せない（ポケギア3.0と同じ課題）。加えて「バトル場にいるなら」の宣言条件と特性の実行ホワイトリスト登録もエンジン接続時に必要。拡張案: lookAtDeck.pick に filter（サポート）・任意選択（upTo）を追加し、remainder に shuffle（もどして切る）を追加する。現状は特性を使っても何も起きない（過小）。",
+   "declaration": {
+    "kind": "zoneIs",
+    "who": "source",
+    "zone": "active"
+   }
   },
   {
    "id": "tatsugiri#a2",
@@ -39026,12 +39716,22 @@
    ],
    "damage": {
     "base": 130,
-    "formula": null
+    "formula": {
+     "op": "addPerCount",
+     "per": 50,
+     "count": {
+      "kind": "retreatCost",
+      "on": "defender"
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "additionalEffectStatus": "confirmed-official-placeholder",
-   "sourceNote": "2026-12-15 メガシャンデラex対応で追加。未実装（placeholder）: 追加効果のみ未実装で、基本ダメージ130のみ記録。公式カードDB 50255で文面・130+ダメージを確認（超超コストは二次情報複数件で補完）。「相手バトルポケモンのにげるエネルギーの数×50」は damage formula の count kind に無く（pokemonInZone / attachedEnergyOnActive のみ）、しかも数えるのは修正後（じゅばくのほのお・ふうせん等）の実効にげるコストのため、宣言すると誤実行される。拡張案: DAMAGE_COUNT_KINDS に retreatCostOfActive（side: opponent、実効値）を追加し、validator とエンジンのダメージ計算・CPU評価で解決する。現状は追加ダメージなしの130（過小）。デッキの主火力のため影響は大きい。"
+   "additionalEffectStatus": "confirmed-official-ast-created",
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: damage.formula の retreatCost（相手のバトルポケモン）×50。にげるコストは効果で変わった後の値で数える（仮実装。印刷された値かどうかの裁定は未確認）。以下は宣言前の記録: 2026-12-15 メガシャンデラex対応で追加。未実装（placeholder）: 追加効果のみ未実装で、基本ダメージ130のみ記録。公式カードDB 50255で文面・130+ダメージを確認（超超コストは二次情報複数件で補完）。「相手バトルポケモンのにげるエネルギーの数×50」は damage formula の count kind に無く（pokemonInZone / attachedEnergyOnActive のみ）、しかも数えるのは修正後（じゅばくのほのお・ふうせん等）の実効にげるコストのため、宣言すると誤実行される。拡張案: DAMAGE_COUNT_KINDS に retreatCostOfActive（side: opponent、実効値）を追加し、validator とエンジンのダメージ計算・CPU評価で解決する。現状は追加ダメージなしの130（過小）。デッキの主火力のため影響は大きい。"
   },
   {
    "id": "chandelure#a1",
@@ -39099,12 +39799,23 @@
    ],
    "damage": {
     "base": 0,
-    "formula": null
+    "formula": {
+     "op": "addPerCount",
+     "per": 30,
+     "count": {
+      "kind": "cardsInZone",
+      "side": "opponent",
+      "zone": "hand"
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "additionalEffectStatus": "confirmed-official-placeholder",
-   "sourceNote": "2026-12-15 メガシャンデラex対応で追加。未実装（placeholder）。公式カードDB 45712で文面・30×ダメージを確認（炎コストは二次情報複数件で補完）。damage formula の count kind は pokemonInZone / attachedEnergyOnActive のみで「相手の手札の枚数」を表せないため、宣言すると誤実行される（メガユキメノコex「うらみぶし」と同じ課題）。基本ダメージは0として記録し、現状は使ってもダメージ0（過小）。拡張案: DAMAGE_COUNT_KINDS に cardsInHand（side: self/opponent/both）を追加する。"
+   "additionalEffectStatus": "confirmed-official-ast-created",
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: damage.formula の cardsInZone（相手の手札）×30。以下は宣言前の記録: 2026-12-15 メガシャンデラex対応で追加。未実装（placeholder）。公式カードDB 45712で文面・30×ダメージを確認（炎コストは二次情報複数件で補完）。damage formula の count kind は pokemonInZone / attachedEnergyOnActive のみで「相手の手札の枚数」を表せないため、宣言すると誤実行される（メガユキメノコex「うらみぶし」と同じ課題）。基本ダメージは0として記録し、現状は使ってもダメージ0（過小）。拡張案: DAMAGE_COUNT_KINDS に cardsInHand（side: self/opponent/both）を追加する。"
   },
   {
    "id": "comfey#a1",
@@ -39509,12 +40220,26 @@
    ],
    "damage": {
     "base": 0,
-    "formula": null
+    "formula": {
+     "op": "addPerCount",
+     "per": 30,
+     "count": {
+      "kind": "pokemonInZone",
+      "side": "self",
+      "zone": "field",
+      "filter": {
+       "nameIncludes": "ロケット団の"
+      }
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-15 ロケット団のミュウツーex対応で追加。未実装（placeholder）。公式カードDB 47402で文面・30×を確認、草無コストはTCGdex SV10-009で補完。damage.formula の count 種別 pokemonInZone にはフィルタが無く、エンジンの countForFormula も場の全ポケモンを数えるため、宣言すると非ロケット団のポケモン（リーリエのピッピex等）まで数えて過大になる。拡張案: pokemonInZone の count に filter（nameIncludes 等）を追加し、countForFormula でフィルタ一致のみ数える。damage.base は0で記録し、現状は0ダメージになる（過小）。デッキのサブ火力のため影響は大きい。",
-   "additionalEffectStatus": "confirmed-official-placeholder"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: damage.formula の pokemonInZone（自分の場の「ロケット団の」）×30。以下は宣言前の記録: 2026-12-15 ロケット団のミュウツーex対応で追加。未実装（placeholder）。公式カードDB 47402で文面・30×を確認、草無コストはTCGdex SV10-009で補完。damage.formula の count 種別 pokemonInZone にはフィルタが無く、エンジンの countForFormula も場の全ポケモンを数えるため、宣言すると非ロケット団のポケモン（リーリエのピッピex等）まで数えて過大になる。拡張案: pokemonInZone の count に filter（nameIncludes 等）を追加し、countForFormula でフィルタ一致のみ数える。damage.base は0で記録し、現状は0ダメージになる（過小）。デッキのサブ火力のため影響は大きい。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   },
   {
    "id": "team-rockets-mimikyu#a1",

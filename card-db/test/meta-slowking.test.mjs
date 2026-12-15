@@ -85,7 +85,7 @@ test("借りる対象: キュレムは竜・弱点抵抗なし、パーモット
   assert.ok(act("annihilape#a2").sourceNote.includes("未実装"));
 });
 
-test("プライムキャッチャーはACE SPECで両者入れ替え、サーファー／夜のアカデミーは未実装", () => {
+test("プライムキャッチャーはACE SPECで両者入れ替え、サーファーは入れ替えて5枚まで引く、夜のアカデミーは未実装", () => {
   const pc = def("prime-catcher");
   assert.equal(pc.isAceSpec, true);
   assert.equal(pc.deckLimit, 1);
@@ -96,8 +96,7 @@ test("プライムキャッチャーはACE SPECで両者入れ替え、サーフ
   assert.equal(steps[0].target.owner, "opponent");
   assert.equal(steps[2].target.owner, "self");
   assert.equal(def("surfer").subCategory, "サポート");
-  assert.equal(act("surfer#a1").effectProgram, null);
-  assert.ok(act("surfer#a1").sourceNote.includes("未実装"));
+  assert.equal(act("surfer#a1").effectProgram.steps[2].until, 5); // 第2弾 2a で宣言
   assert.equal(def("night-academy").subCategory, "スタジアム");
   assert.equal(act("night-academy#a1").effectProgram, null);
   assert.ok(act("night-academy#a1").sourceNote.includes("未実装"));

@@ -89,16 +89,16 @@ test("じゅばくのほのおとレガシーエネルギー供給は継続効�
   assert.deepEqual(provision.continuousEffects[0].modify.value, { types: ["any"], count: 1 });
 });
 
-test("ファントムメイズ・マインドルーラー・レガシーエネルギーサイド減少はplaceholderとして明示される", () => {
+test("ファントムメイズとマインドルーラー（第2弾 2a で宣言）、placeholder のレガシーエネルギーサイド減少", () => {
   const maze = act("mega-chandelure-ex#a2");
   assert.equal(maze.damage.base, 130);
-  assert.equal(maze.damage.formula, null);
-  assert.equal(maze.effectProgram, null);
+  assert.deepEqual(maze.damage.formula.count, { kind: "retreatCost", on: "defender" });
+  assert.ok(maze.sourceNote.includes("未確認"));
   assert.ok(maze.sourceNote.includes("placeholder"));
   assert.ok(maze.sourceNote.includes("retreatCostOfActive"));
   const ruler = act("chandelure#a2");
   assert.equal(ruler.damage.base, 0);
-  assert.equal(ruler.effectProgram, null);
+  assert.deepEqual(ruler.damage.formula.count, { kind: "cardsInZone", side: "opponent", zone: "hand" });
   assert.ok(ruler.sourceNote.includes("cardsInHand"));
   const legacy = act("legacy-energy#a2");
   assert.equal(legacy.effectProgram, null);

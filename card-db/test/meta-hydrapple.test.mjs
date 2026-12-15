@@ -50,14 +50,12 @@ test("じゅくせいチャージはAST宣言済み（手札の基本草エネ�
   assert.ok(a.officialText.includes("基本草エネルギー"));
 });
 
-test("みつあめストームはplaceholder（場の草エネルギー数countの語彙が無い）として明示される", () => {
+test("みつあめストームは場全体の草エネルギー×30（第2弾 2a で宣言）", () => {
   const a = act("hydrapple-ex#a2");
   assert.equal(a.kind, "attack");
   assert.equal(a.damage.base, 30);
-  assert.equal(a.damage.formula, null);
-  assert.equal(a.effectProgram, null);
+  assert.deepEqual(a.damage.formula.count, { kind: "attachedEnergy", side: "self", zone: "field", types: ["grass"] });
   assert.ok(a.officialText.includes("草エネルギーの数×30"));
-  assert.ok(a.sourceNote.includes("未実装"));
   assert.ok(a.sourceNote.includes("attachedEnergyInPlay"));
 });
 

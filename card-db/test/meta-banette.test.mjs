@@ -131,7 +131,7 @@ test("AST宣言5件（ひっそりのせる／ぶらさがる／にんぎょう�
   assert.ok(gwynn.sourceNote.includes("CAT_TRAINER_PROGRAMS"));
 });
 
-test("placeholder4件（まっちゃスピン／たましいエンド／むねんのイカリ／探検家の先導）は effectProgram null で未実装・拡張案を明記する", () => {
+test("placeholder3件（まっちゃスピン／たましいエンド／むねんのイカリ）は effectProgram null で未実装・拡張案を明記する", () => {
   const rows = [
     ["sinistcha#a2", 0, ["colorless"]],
     ["spiritomb#a1", 0, ["psychic"]],
@@ -148,9 +148,7 @@ test("placeholder4件（まっちゃスピン／たましいエンド／むね�
     assert.deepEqual(a.costs[0].energy.types, types, id);
   }
   const guidance = act("explorers-guidance#a1");
-  assert.equal(guidance.effectProgram, null);
-  assert.ok(guidance.sourceNote.includes("未実装（placeholder）"));
-  assert.ok(guidance.sourceNote.includes("拡張案"));
+  assert.equal(guidance.effectProgram.steps[0].remainder, "discard"); // 第2弾 2a で宣言
 });
 
 test("代表リスト60枚・ACE SPEC1枚で、カード名がすべて定義に解決する", () => {

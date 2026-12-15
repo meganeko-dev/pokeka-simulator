@@ -107,16 +107,16 @@ test("AST宣言11件（しばりつける／ソーラートランス／ジャン
   assert.ok(lana.sourceNote.includes("CAT_TRAINER_PROGRAMS"));
 });
 
-test("placeholder3件は effectProgram null で未実装・拡張案を明記する", () => {
-  for (const id of ["meganium#a1", "mega-meganium-ex#a1", "bug-catching-set#a1"]) {
+test("placeholder1件は effectProgram null で未実装・拡張案を明記する", () => {
+  for (const id of ["meganium#a1"]) {
     const a = act(id);
     assert.equal(a.effectProgram, null, id);
     assert.ok(a.sourceNote.includes("未実装（placeholder）"), id);
     assert.ok(a.sourceNote.includes("拡張案"), id);
   }
-  // ジャイアントブーケは基本ダメージ70のみ記録（草エネルギー数×50は未実装で過小）。
+  // ジャイアントブーケは70＋草エネルギーの数×50（第2弾 2a で宣言）。
   assert.equal(act("mega-meganium-ex#a1").damage.base, 70);
-  assert.equal(act("mega-meganium-ex#a1").damage.formula, null);
+  assert.equal(act("mega-meganium-ex#a1").damage.formula.per, 50);
   assert.deepEqual(act("mega-meganium-ex#a1").costs,
     [{ kind: "energy", energy: { count: 3, types: ["colorless", "colorless", "colorless"] } }]);
   assert.ok(act("meganium#a1").officialText.includes("草エネルギー2個ぶん"));

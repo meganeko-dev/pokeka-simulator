@@ -4226,7 +4226,8 @@ function placeDamageCounters(poke,count){ if(!poke||count<=0)return 0; var amt=c
 function execAttack(atkIdx){
  var y=S.you,o=S.cpu; if(!y.active||!o.active)return;
  var d=pk(y.active.name); var atk=d.attacks[atkIdx]; if(!atk)return;
- if(!energySufficient(y.active,atk,S,'you')){toast('エネルギーが足りません：必要 '+attackCostOf(S,'you',y.active,atk).map(function(t){return TCHAR[t]}).join('・'));return}
+ /* catalogAttackPaid: エネルギーはワザを選んだときに確かめた。ダメージの前にトラッシュするワザ（メタリックハンマー）で、ここで不足にしない */
+ if(!window.catalogAttackPaid&&!energySufficient(y.active,atk,S,'you')){toast('エネルギーが足りません：必要 '+attackCostOf(S,'you',y.active,atk).map(function(t){return TCHAR[t]}).join('・'));return}
  pushUndo();
  var res=calcAttackDamage(y,o,atk);
  o.active.dmg+=res.dmg;
@@ -4240,7 +4241,7 @@ function execAttack(atkIdx){
 }
 function execCpuAttack(atkIdx){
  var c=S.cpu,y=S.you; if(!c.active||!y.active)return;
- var d=pk(c.active.name); var atk=d.attacks[atkIdx]; if(!atk||!energySufficient(c.active,atk,S,'cpu'))return;
+ var d=pk(c.active.name); var atk=d.attacks[atkIdx]; if(!atk||(!window.catalogAttackPaid&&!energySufficient(c.active,atk,S,'cpu')))return;
  pushUndo();
  var res=calcAttackDamage(c,y,atk);
  y.active.dmg+=res.dmg;
@@ -4521,6 +4522,16 @@ function cpuSupporterScore(view,playerKey,name,legal){
     var mcN=opp.bench.length;
     return (hand<2||mcN<2||deck<=mcN+3)?-1:(hand<=5?35+mcN*8:25);
   }
+  case 'サーファー': { /* 入れ替えて手札5枚まで引く。バトル場がワザを使えないか、代わりのアタッカーがいるとき */
+    var sfN=5-(hand-1), sfReady=side.bench.some(function(p){return cpuDeficit(p,view,playerKey).deficit===0});
+    return (side.bench.length&&sfN>=2&&deck>sfN+3&&(sfReady||!cpuAttackOptions(view,playerKey,legal).length))?35+sfN*7:-1;
+  }
+  case 'ロケット団のアテナ': { /* 手札5枚（全員がロケット団のポケモンなら8枚）まで引く */
+    var atN=(cpuFieldOf(side).every(function(x){return x.p.name.indexOf('ロケット団の')>=0})?8:5)-(hand-1);
+    return (atN>=2&&deck>atN+3)?Math.min(88,35+atN*8):-1;
+  }
+  case 'ハッサク': return deck>=8?75:-1; /* 8枚から3枚。使用条件（きぜつ）は合法手の側で見る */
+  case '探検家の先導': return deck>=14?45:-1; /* 2枚のために4枚をトラッシュするので、山札が多いときだけ */
   default: return 30;
  }
 }
@@ -4569,6 +4580,13 @@ function cpuItemScore(view,playerKey,name,legal){
     var alE=side.hand.filter(function(c){return c.kind==='energy'}).length;
     return deck>=5?(alE<=2?60:30):-1;
   }
+  case 'おいしいおむすび': { /* 30＋トラッシュの同名×30 を回復。回復量を無駄にしないとき */
+    var orHeal=30+30*side.trash.filter(function(c){return c.name==='おいしいおむすび'}).length;
+    return (side.active&&side.active.dmg>=orHeal)?50:-1;
+  }
+  case 'ポケギア3.0': return deck>=8?(side.supporterUsed?25:64):-1;
+  case 'ロトりぼう': return deck>=8?(side.supporterUsed?25:50):-1;
+  case 'むしとりセット': return deck>=8?62:-1;
   case 'ファイトゴング': return deck>=4?(benchSpace>0?62:45):-1;
   case 'パワープロテイン': {
     /* この番に闘ポケモンでワザを使えるときだけ（攻撃前に使う） */

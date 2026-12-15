@@ -81,13 +81,13 @@ test("オーガポンex（いしずえのめん）: 闘・HP210・テラスタ�
   assert.equal(act("ogerpon-cornerstone-mask-ex#a2").damage.ignoreEffectsOnDefender, true);
 });
 
-test("トレーナーズ: ビワのみAST化、他は未実装placeholderか継続宣言", () => {
+test("トレーナーズ: ビワ（とおいしいおむすび、ポケギア3.0）をAST化、他は未実装placeholderか継続宣言", () => {
   const erika = act("erika#a1").effectProgram.steps;
   assert.equal(erika[0].op, "chooseCards");
   assert.equal(erika[0].from.owner, "opponent");
   assert.equal(erika[0].filter.subCategory, "グッズ");
   assert.equal(erika[1].op, "discard");
-  for (const id of ["jumbo-ice-cream#a1", "tasty-rice-ball#a1", "pokegear-3-0#a1",
+  for (const id of ["jumbo-ice-cream#a1",
                     "xerosics-machinations#a1", "lumiose-city#a1", "prism-tower#a1"]) {
     assert.equal(act(id).effectProgram, null, id);
     assert.ok(act(id).sourceNote.includes("未実装"), id);

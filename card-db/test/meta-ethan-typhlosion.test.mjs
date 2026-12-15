@@ -74,13 +74,11 @@ test("ビクトリーエールは継続効果で宣言済み（炎タイプの�
   assert.ok(a.sourceNote.includes("未接続"));
 });
 
-test("バディブラストととりかえチケットはplaceholderとして明示される", () => {
+test("バディブラスト（第2弾 2a で宣言）と、placeholder のとりかえチケット", () => {
   const blast = act("ethans-typhlosion#a1");
   assert.equal(blast.damage.base, 40);
-  assert.equal(blast.damage.formula, null);
-  assert.equal(blast.effectProgram, null);
+  assert.deepEqual(blast.damage.formula.count.filter, { name: "ヒビキの冒険" });
   assert.ok(blast.officialText.includes("ヒビキの冒険"));
-  assert.ok(blast.sourceNote.includes("未実装"));
   assert.ok(blast.sourceNote.includes("cardsInZone"));
   const ticket = act("redeemable-ticket#a1");
   assert.equal(def("redeemable-ticket").subCategory, "グッズ");

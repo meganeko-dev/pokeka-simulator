@@ -79,16 +79,14 @@ test("AST宣言2件（おにび／ゼイユ）", () => {
   assert.ok(carmine.sourceNote.includes("CAT_TRAINER_PROGRAMS"));
 });
 
-test("placeholder2件（しんえんほむら／アメジストレイジ）は effectProgram null で未実装・理由を明記する", () => {
+test("しんえんほむら（第2弾 2a）とアメジストレイジ（第1弾）の宣言", () => {
   const flame = act("ceruledge-ex#a1");
   assert.equal(flame.kind, "attack");
   assert.equal(flame.name, "しんえんほむら");
   assert.deepEqual(flame.costs[0].energy.types, ["fire"]);
   assert.equal(flame.damage.base, 30);
-  assert.equal(flame.damage.formula, null);
-  assert.equal(flame.effectProgram, null);
+  assert.deepEqual(flame.damage.formula, { op: "addPerCount", per: 20, count: { kind: "cardsInZone", side: "self", zone: "discard", filter: { category: "energy" } } });
   assert.ok(flame.officialText.includes("トラッシュにあるエネルギーの枚数×20"));
-  assert.ok(flame.sourceNote.includes("未実装（placeholder）"));
   assert.ok(flame.sourceNote.includes("DAMAGE_COUNT_KINDS"));
 
   const rage = act("ceruledge-ex#a2");

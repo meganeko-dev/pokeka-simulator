@@ -42,8 +42,8 @@ test("メガルカリオZex: 鋼・HP330・サイド3枚、ハドウシーカー
   assert.equal(f.condition.target.filter.isPokemonEx, true);
 });
 
-test("メタング「メタルメーカー」は未実装placeholder、ビームは鋼無無60", () => {
-  assert.equal(act("metang#a1").effectProgram, null);
+test("メタング「メタルメーカー」は山札を見てつける、ビームは鋼無無60", () => {
+  assert.equal(act("metang#a1").effectProgram.steps[0].remainder, "shuffleToBottom"); // 第2弾 2a で宣言
   assert.equal(def("metang").retreatCost, 2);
   assert.equal(act("metang#a2").damage.base, 60);
 });
@@ -55,7 +55,7 @@ test("ダンバル／メタグロス／ゲノセクトex／シェイミの基本
   assert.equal(def("metagross").stage, "stage2");
   assert.equal(def("metagross").retreatCost, 3);
   assert.equal(act("metagross#a1").effectProgram.steps[0].target.selection, "byOpponent");
-  assert.equal(act("metagross#a2").effectProgram, null); // 任意トラッシュ+150は未実装
+  assert.equal(act("metagross#a2").damage.formula.count.kind, "variable"); // 第2弾 2a で宣言
   assert.equal(def("genesect-ex").prizeValue, 2);
   assert.equal(act("genesect-ex#a1").effectProgram.steps[0].filter.isBasicPokemon, false);
   assert.equal(act("genesect-ex#a2").effectProgram, null); // -30軽減は未実装

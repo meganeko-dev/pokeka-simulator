@@ -117,8 +117,8 @@ test("AST宣言3件（おうじゃのよびごえ／リューノスライス／�
   assert.ok(weight.sourceNote.includes("過大"));
 });
 
-test("placeholder3件は effectProgram null で未実装・拡張案を明記する", () => {
-  for (const id of ["cynthias-garchomp-ex#a1", "cynthias-spiritomb#a1", "forest-of-vitality#a1"]) {
+test("placeholder1件は effectProgram null で未実装・拡張案を明記する", () => {
+  for (const id of ["forest-of-vitality#a1"]) {
     const a = act(id);
     assert.equal(a.effectProgram, null, id);
     assert.ok(a.sourceNote.includes("未実装（placeholder）"), id);
@@ -128,7 +128,7 @@ test("placeholder3件は effectProgram null で未実装・拡張案を明記す
   assert.equal(act("cynthias-gible#a1").damage.base, 20);
   assert.equal(act("cynthias-gible#a1").damage.ignoreWeaknessResistance, undefined);
   assert.equal(act("cynthias-gible#a1").damage.ignoreResistance, true); // 第1弾で宣言
-  // スクリューダイブは基本ダメージのみ。リューノバスターは第1弾でエネルギーの全量トラッシュを宣言。
+  // スクリューダイブの「6枚になるように引く」は第2弾 2a で宣言。リューノバスターは第1弾でエネルギーの全量トラッシュを宣言。
   assert.equal(act("cynthias-garchomp-ex#a1").damage.base, 100);
   assert.deepEqual(act("cynthias-garchomp-ex#a2").costs,
     [{ kind: "energy", energy: { count: 2, types: ["fighting", "fighting"] } }]);
@@ -136,6 +136,7 @@ test("placeholder3件は effectProgram null で未実装・拡張案を明記す
   assert.equal(act("cynthias-garchomp-ex#a2").effectProgram.steps[0].count.kind, "all");
   // レイジングカースは変動ダメージのため base 0。
   assert.equal(act("cynthias-spiritomb#a1").damage.base, 0);
+  assert.equal(act("cynthias-spiritomb#a1").damage.ignoreWeakness, true);
   assert.ok(act("cynthias-spiritomb#a1").officialText.includes("弱点を計算しない"));
   // 活力の森は草ポケモン限定。
   assert.ok(act("forest-of-vitality#a1").officialText.includes("草ポケモン全員"));

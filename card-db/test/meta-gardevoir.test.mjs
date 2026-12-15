@@ -103,14 +103,10 @@ test("AST宣言6件（もってくる／ずつき／コールサイン／サイ�
   assert.deepEqual(az.effectProgram.steps[3].steps[0].count, { kind: "fixed", value: 8 });
 });
 
-test("placeholder1件（メガシンフォニア）は effectProgram null で未実装・拡張案を明記する", () => {
+test("メガシンフォニアは場全体の超エネルギー×50（第2弾 2a で宣言）", () => {
   const a = act("mega-gardevoir-ex#a2");
-  assert.equal(a.effectProgram, null);
-  assert.ok(a.sourceNote.includes("未実装（placeholder）"));
-  assert.ok(a.sourceNote.includes("拡張案"));
-  // 超エネルギーの数を数える count 種別が無いため0ダメージで記録（過小）。
   assert.equal(a.damage.base, 0);
-  assert.equal(a.damage.formula, null);
+  assert.deepEqual(a.damage.formula, { op: "addPerCount", per: 50, count: { kind: "attachedEnergy", side: "self", zone: "field", types: ["psychic"] } });
   assert.deepEqual(a.costs[0].energy.types, ["psychic"]);
 });
 

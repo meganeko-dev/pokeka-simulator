@@ -99,15 +99,16 @@ test("AST宣言5件（ぶちかます／ごうきんビルド／メタルディ�
     ["chooseTarget", "switchActive"]);
 });
 
-test("placeholder2件は effectProgram null で未実装・拡張案を明記する", () => {
-  for (const id of ["duraludon#a2", "fan-rotom#a1"]) {
+test("placeholder1件は effectProgram null で未実装・拡張案を明記する", () => {
+  for (const id of ["fan-rotom#a1"]) {
     const a = act(id);
     assert.equal(a.effectProgram, null, id);
     assert.ok(a.sourceNote.includes("未実装（placeholder）"), id);
     assert.ok(a.sourceNote.includes("拡張案"), id);
   }
-  // レイジングハンマーは基本80のみ記録（ダメカン数×10は未実装で過小）。
+  // レイジングハンマーは基本80＋ダメカンの数×10（第2弾 2a で宣言）。
   assert.equal(act("duraludon#a2").damage.base, 80);
+  assert.equal(act("duraludon#a2").damage.formula.per, 10);
   assert.deepEqual(act("duraludon#a2").costs[0].energy.types, ["metal", "metal", "colorless"]);
   // ファンコールの同名制限は usageLimit（abilityName）で記録する。
   assert.deepEqual(act("fan-rotom#a1").usageLimit, { max: 1, period: "turn", scope: "abilityName" });

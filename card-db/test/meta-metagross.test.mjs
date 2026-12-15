@@ -100,13 +100,8 @@ test("AST宣言2件（ソニックリッパー／ジプソ）", () => {
   assert.ok(philippe.sourceNote.includes("CAT_TRAINER_PROGRAMS"));
 });
 
-test("placeholder1件は effectProgram null で未実装・拡張案を明記する", () => {
-  for (const id of ["mega-mawile-ex#a1"]) {
-    const a = act(id);
-    assert.equal(a.effectProgram, null, id);
-    assert.ok(a.sourceNote.includes("未実装（placeholder）"), id);
-    assert.ok(a.sourceNote.includes("拡張案"), id);
-  }
+test("がっつく（第2弾 2a）とビッグバイト（第1弾）の宣言", () => {
+  assert.deepEqual(act("mega-mawile-ex#a1").damage.formula, { op: "addPerCount", per: 80, count: { kind: "prizesTaken", side: "self" } });
   // がっつくは変動ダメージのため base 0。
   assert.equal(act("mega-mawile-ex#a1").damage.base, 0);
   assert.deepEqual(act("mega-mawile-ex#a1").costs,

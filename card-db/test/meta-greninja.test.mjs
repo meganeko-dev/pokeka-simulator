@@ -118,17 +118,17 @@ test("AST宣言9件（もってくる／よびよせのじゅつ／しのびの�
       value: { types: ["colorless"], count: 1 } });
 });
 
-test("placeholder4件は effectProgram null で未実装・拡張案を明記する", () => {
-  for (const id of ["mega-froslass-ex#a1", "grand-tree#a1",
+test("placeholder3件は effectProgram null で未実装・拡張案を明記する", () => {
+  for (const id of ["grand-tree#a1",
                     "ignition-energy#a2", "ignition-energy#a3"]) {
     const a = act(id);
     assert.equal(a.effectProgram, null, id);
     assert.ok(a.sourceNote.includes("未実装（placeholder）"), id);
     assert.ok(a.sourceNote.includes("拡張案"), id);
   }
-  // うらみぶしは基本ダメージ0のみ記録（相手の手札の枚数×50は未実装で過小）。
+  // うらみぶしは相手の手札の枚数×50（第2弾 2a で宣言）。
   assert.equal(act("mega-froslass-ex#a1").damage.base, 0);
-  assert.equal(act("mega-froslass-ex#a1").damage.formula, null);
+  assert.equal(act("mega-froslass-ex#a1").damage.formula.per, 50);
   assert.ok(act("mega-froslass-ex#a1").officialText.includes("相手の手札の枚数×50"));
   assert.ok(act("grand-tree#a1").officialText.includes("1進化ポケモン"));
   assert.equal(act("ignition-energy#a3").trigger.type, "turn_end");

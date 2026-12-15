@@ -1249,7 +1249,7 @@ function requestSelection(ctx, spec){
     return false;
   }
   var cands=spec.candidates.slice(), min=spec.min;
-  if(ctx.optionalDepth>0){ cands=[{value:'__decline__',label:'使わない（任意の効果）'}].concat(cands); min=0; }
+  if(ctx.optionalDepth>0){ cands=[{value:'__decline__',label:'使わない（任意の効果）'}].concat(cands); if(!spec.exact)min=0; } /* exact: 決まった数を選ぶか、使わないか */
   setPending({kind:'catalogPick', purpose:'catalog:'+ctx.actionId, responder:ctx.actorKey,
     min:min, max:spec.max, candidates:cands, catalogLabel:spec.label||ctx.actionName,
     orderLabels:spec.ordered?catOrderLabels(spec.ordered, spec.max):null});
@@ -1774,6 +1774,7 @@ window.catalogEstSteps=function(view, actorKey, atk, attacker, target, targetZon
   flat.forEach(function(st){
     if(st.op==='chooseCards'&&st.bindCount)choose[st.bindCount]=st;
     if((st.op==='chooseTarget'||st.op==='choosePokemon')&&st.bind&&st.target&&st.target.owner==='opponent'&&st.target.zone==='active')onActive['$'+st.bind]=true;
+    if(st.op==='forEach'&&onActive[st.items])onActive['$'+st.bind]=true;
   });
   var side=sideOfKey(view, actorKey), remain=cpuPokeRemain(target);
   var mult=(targetZone==='active'&&pk(target.name).weak===pk(attacker.name).type)?RULE_PARAMS.weakMult:1;
@@ -1808,12 +1809,15 @@ function cpuEnergyDiscardCountForDamage(ctx, step, candCount){
   cpuRemainingSteps(ctx).forEach(function(st){
     if(st.op==='damage'&&st.amount&&st.amount.kind==='perBoundVariable')per=st.amount.per||per;
   });
+  var vform=act&&act.damage&&act.damage.formula, inFormula=!!(vform&&vform.count&&vform.count.kind==='variable');
+  if(inFormula)per=vform.per||per;
   var atkType=pk(ctx.sourcePoke.name).type;
   var od=pk(opp.active.name), mult=1, resist=0;
   if(od.weak===atkType)mult=RULE_PARAMS.weakMult;
   if(od.resist===atkType)resist=RULE_PARAMS.resistValue;
   var remain=cpuPokeRemain(opp.active);
   function total(n){
+    if(inFormula)return Math.max(0, (base+per*n)*mult-(base+per*n>0?resist:0)); /* 1回のダメージにまとめて計算する */
     var t=Math.max(0, base*mult-(base>0?resist:0));
     if(n>0)t+=Math.max(0, per*n*mult-resist);
     return t;
@@ -1881,6 +1885,10 @@ function cpuChooseCardsAuto(ctx, step, cands, maxC){
     return oppOrdered.slice(0, maxC);
   }
   if(from.zone==='hand'){
+    /* 手札を好きなだけトラッシュして、その枚数でダメージが決まるワザ（ロケットフェザー）: きぜつに足りる枚数だけ。
+       届かないときは2枚まで（きょくらいごう型と同じ線） */
+    var hAct=CAT_ACTION_BY_ID[ctx.actionId], hf=hAct&&hAct.kind==='attack'&&hAct.damage&&hAct.damage.formula;
+    if(step.bindCount&&hf&&hf.count&&hf.count.kind==='variable'&&hf.count.ref===step.bindCount)maxC=Math.min(maxC, cpuEnergyDiscardCountForDamage(ctx, step, items.length));
     /* ハイダイ等、手札を戻す選択: 有用度の低いカードから選ぶ */
     var handOrdered=cpuSortByScore(ctx, items, function(it){return -cpuCardUseScore(ctx, it)});
     return handOrdered.slice(0, maxC);
@@ -1933,6 +1941,9 @@ function cpuChoosePokemonAuto(ctx, step, cands, need){
     var remain=cpuPokeRemain(p), prize=prizeValueOf(p.name);
     if(t.owner==='opponent'){
       /* 引きずり出し／ベンチ狙い: KO圏・サイド枚数・育っている個体を優先 */
+      /* 対象のダメカンの数でダメージが決まるワザ（ねくびをかく）: きぜつさせられる → ダメカンの多い順 */
+      var pc=cpuRemainingSteps(ctx).filter(function(st){ return st.op==='damage'&&st.amount&&st.amount.kind==='perCount'; })[0];
+      if(pc){ var pd=pk(p.name).terastal?0:countVal(pc.amount, ctx, p); return (pd>=remain?1000+prize*100:0)+pd; }
       var s=prize*100-remain+p.energies.length*12;
       if(remain<=120)s+=500;
       if(remain<=60)s+=300;
@@ -1965,6 +1976,18 @@ function cpuChoosePokemonAuto(ctx, step, cands, need){
 function cpuDeclineOptional(ctx, step){
   if(humanOperates(ctx.actorKey))return false;
   var steps=step.steps||[];
+  /* 引くだけの効果（スクリューダイブ）: 引いた後に山札が3枚以上残るときだけ使う */
+  if(steps.length&&steps.every(function(st){ return st.op==='draw'&&st.owner!=='opponent'; })){
+    var dsd=actorSideOf(ctx), dn=steps.reduce(function(n,st){ return n+(st.until!=null?Math.max(0, st.until-dsd.hand.length):countVal(st.count, ctx)); },0);
+    return dsd.deck.length<dn+3;
+  }
+  /* 選んだ枚数でダメージが増えるワザ（メタリックハンマー）: トラッシュすればきぜつさせられるときだけ使う（打点見積もりと同じ判断） */
+  var vAct=CAT_ACTION_BY_ID[ctx.actionId], vf=vAct&&vAct.damage&&vAct.damage.formula;
+  if(vf&&vf.count&&vf.count.kind==='variable'&&steps.some(function(st){ return st.bindCount===vf.count.ref; })){
+    var vOpp=sideOfKey(S, oppKeyOf(ctx.actorKey)).active;
+    var vAtk=(pk(ctx.sourcePoke.name).attacks||[]).filter(function(a){ return a.__actionId===ctx.actionId; })[0];
+    return !(vOpp&&vAtk&&window.catalogEstSteps(S, ctx.actorKey, vAtk, ctx.sourcePoke, vOpp, 'active').vars[vf.count.ref]>0);
+  }
   var dmgStep=null, costStep=null;
   (function walk(ss){
     (ss||[]).forEach(function(st){
@@ -2134,9 +2157,12 @@ var pool2=zoneItems(ctx, step.from).filter(function(it){ return cardMatchesFilte
 if(step.count&&step.count.kind==='all'){ if(step.bind)ctx.vars[step.bind]=pool2; if(step.bindCount)ctx.vars[step.bindCount]=pool2.length; return null; }
 var maxC=countVal(step.count, ctx)===Infinity?pool2.length:Math.min(countVal(step.count, ctx), pool2.length);
 if(!pool2.length||maxC<=0){ if(step.bind)ctx.vars[step.bind]=[]; if(step.bindCount)ctx.vars[step.bindCount]=0; return null;}
+/* 「のぞむなら、3個トラッシュし」: 足りなければ、その効果は使えない */
+var exactC=step.selectionRequirement==='mandatoryExact'&&step.count&&step.count.kind==='fixed';
+if(exactC&&ctx.optionalDepth>0&&pool2.length<step.count.value){ declineOptional(ctx); return null; }
 var minC=step.selectionRequirement==='optional'||step.count.kind==='upTo'||step.count.kind==='any'?0:Math.min(countVal(step.count, ctx), pool2.length);
 var selSpecC=catSelectionSpec(ctx, step, step.label||('カードを選ぶ（'+ctx.actionName+'）'), maxC);
-return requestSelection(ctx,{label:selSpecC.label, ordered:selSpecC.ordered, min:minC, max:maxC,
+return requestSelection(ctx,{label:selSpecC.label, ordered:selSpecC.ordered, min:minC, max:maxC, exact:exactC,
 candidates:pool2.map(function(it){return{value:it, label:(step.from&&step.from.owner==='both'?sideLabel(ownerKeyOfItem(ctx, it))+'の ':'')+itemLabel(it)}}),
 /* 自動選択（CPU）: 案Bの方針で選ぶ（cpuChooseCardsAuto）。
    資源を移す任意選択は上限まで、付着エネルギーの消費・移動は必要分だけ */
@@ -2409,7 +2435,8 @@ var CAT_TRAINER_PROGRAMS=['ボスの指令','リーリエの決心','暗号マ�
 'アカマツ','エネルギーつけかえ','夜のタンカ','ガラスのラッパ','スペシャルレッドカード','ハイダイ',
 'クラッシュハンマー','メイのはげまし','ともだちてちょう','シークレットボックス',
 'ファイトゴング','パワープロテイン','ギリー','ミツルの思いやり','ツールスクラッパー',
-/* 第2弾 2a */ 'ぼうけんのランタン','マツバの確信'];
+/* 第2弾 2a */ 'ぼうけんのランタン','マツバの確信','おいしいおむすび','ポケギア3.0','サーファー','むしとりセット','ロトりぼう',
+'ロケット団のアテナ','ハッサク','探検家の先導'];
 /* HPが0になっているポケモン（最大HPの修正を反映した後） */
 function koReadyPokes(){
 window.catalogRefreshMaxHp(S);
@@ -2489,7 +2516,7 @@ return __origApplyTrainer(name, whoKey);
 };
 /* ================= 特性のカタログ接続 ================= */
 var CAT_ABILITY_PROGRAMS=['ていさつしれい','にげあしドロー','アドレナブレイン','さかてにとる','たぎるとうし','ルナサイクル',
-/* 第2弾 2a */ 'こんじきのほのお']; /* コライドンexはMC版で特性なし（2026-12-12是正） */
+/* 第2弾 2a */ 'こんじきのほのお','メタルメーカー','きゃくよせ']; /* コライドンexはMC版で特性なし（2026-12-12是正） */
 function watchtowerNegates(p){
 /* 名前は互換のため残す。実体はスタジアムの「特性がなくなる」継続効果の一般判定 */
 return abilityNegatedIn(S, p);
@@ -2518,6 +2545,9 @@ if(ab.name==='たぎるとうし'){
 var tsd=sideOfKey(state,playerKey);
 if(!(tsd.trash||[]).some(function(c){return c.kind==='energy'&&/^基本.*エネルギー$/.test(c.name)}))return {has:true, ok:false, why:'自分のトラッシュに基本エネルギーがありません'};
 }
+/* 「バトル場にいるなら」: 宣言の zoneIs は常に真を返すので、ここで場所を実際に調べる */
+if(ab.name==='きゃくよせ'&&sideOfKey(state,playerKey).active!==p)return {has:true, ok:false, why:'このポケモンがバトル場にいるときだけ使えます'};
+if((ab.name==='きゃくよせ'||ab.name==='メタルメーカー')&&!sideOfKey(state,playerKey).deck.length)return {has:true, ok:false, why:'自分の山札がありません'};
 if(ab.name==='こんじきのほのお'){
 var hsd=sideOfKey(state,playerKey);
 if(!hsd.hand.some(function(c){return c&&c.name==='基本炎エネルギー'})||!hsd.bench.some(function(x){return x.name.indexOf('ヒビキの')>=0}))
@@ -2867,7 +2897,8 @@ if(!target||!loc||loc.sideKey!==defKey||loc.zone!=='bench'){
 /* バトル場が対象（または対象が束縛されなかった）場合は本体の通常経路へ。
    弱点・抵抗力の計算と後段の処理は本体 execAttack / execCpuAttack が行う */
 catAttackVars=ctx.vars; /* 選んだ枚数をダメージ式へ渡す（メタリックハンマー、ロケットフェザー） */
-try{ innerExec(atkIdx); }finally{ catAttackVars=null; }
+window.catalogAttackPaid=true;
+try{ innerExec(atkIdx); }finally{ catAttackVars=null; window.catalogAttackPaid=false; }
 return;
 }
 /* ベンチが対象: 弱点・抵抗力を計算せずにダメージを与える（ダメージ経路。

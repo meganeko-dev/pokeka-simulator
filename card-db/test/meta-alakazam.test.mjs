@@ -40,7 +40,7 @@ test("ケーシィはSV8a版（HP40・テレポーター）で、特性は未実
   assert.deepEqual(act("abra#a2").costs[0].energy.types, ["psychic"]);
 });
 
-test("ユンゲラー／フーディンのサイコドローは進化時誘発で2枚／3枚ドロー、ハンドパワーは未実装", () => {
+test("ユンゲラー／フーディンのサイコドローは進化時誘発で2枚／3枚ドロー、ハンドパワーは手札×2個のダメカン", () => {
   assert.equal(def("kadabra").hp, 80);
   assert.equal(def("kadabra").evolvesFrom, "ケーシィ");
   assert.equal(act("kadabra#a1").trigger.type, "on_evolve");
@@ -56,8 +56,7 @@ test("ユンゲラー／フーディンのサイコドローは進化時誘発�
   const hand = act("alakazam#a2");
   assert.equal(hand.damage.base, 0); // ダメージ表記なし（ダメカン効果）
   assert.deepEqual(hand.costs[0].energy.types, ["psychic"]);
-  assert.equal(hand.effectProgram, null);
-  assert.ok(hand.sourceNote.includes("未実装"));
+  assert.equal(hand.effectProgram.steps[1].steps[0].count.kind, "perCount"); // 第2弾 2a で宣言
 });
 
 test("ムチュールはコストなしで基本超エネルギーを2枚までベンチ1匹へ、メガアブソルZexはたね・サイド3", () => {

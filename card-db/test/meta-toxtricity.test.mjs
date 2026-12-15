@@ -106,14 +106,14 @@ test("AST宣言7件（なかまをよぶ／やんちゃげり／バッドアッ�
   assert.deepEqual(claw.effectProgram.steps[0].from, { owner: "opponent", zone: "hand" });
 });
 
-test("placeholder4件は effectProgram null で未実装・拡張案を明記する", () => {
-  for (const id of ["team-rockets-sneasel#a2", "brute-bonnet#a2", "mega-absol-ex#a1", "hassel#a1"]) {
+test("placeholder1件は effectProgram null で未実装・拡張案を明記する", () => {
+  for (const id of ["mega-absol-ex#a1"]) {
     const a = act(id);
     assert.equal(a.effectProgram, null, id);
     assert.ok(a.sourceNote.includes("未実装（placeholder）"), id);
     assert.ok(a.sourceNote.includes("拡張案"), id);
   }
-  // ねくびをかくは0、まくしなぐるは基本50のみ記録（可変部は未実装で過小）。
+  // ねくびをかくは0、まくしなぐるは基本50（可変部は第2弾 2a で宣言）。
   assert.equal(act("team-rockets-sneasel#a2").damage.base, 0);
   assert.deepEqual(act("team-rockets-sneasel#a2").costs[0].energy.types, ["darkness", "darkness"]);
   assert.equal(act("brute-bonnet#a2").damage.base, 50);
