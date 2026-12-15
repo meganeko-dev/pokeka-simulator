@@ -1,0 +1,18 @@
+{
+ "id": "no-attacker-priority",
+ "extends": "baseline",
+ "description": "P3-06A 測り直し（フェアリーゾーン修正後）の対照: 既定からピッピ先行（attackerPriority）だけを外す。既定がピッピ先行を含む側（処置）になる。処置側の記録で比べる相手（--promo-ref）にも使うので、デッキは限定しない。条件は docs/experiments/ledger.md「P3-06AR」",
+ "rules": [
+  {
+   "id": "R-AP-0",
+   "source": "P3-06A 測り直しの対照（指針ではない）",
+   "kind": "param",
+   "level": "matchup",
+   "target": "attackerPriority",
+   "value": {},
+   "condition": null,
+   "exceptions": [],
+   "note": "attackerPriority を丸ごと空に置き換える"
+  }
+ ]
+}
