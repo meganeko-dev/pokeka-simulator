@@ -13,8 +13,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { wilson, pairedDiff } from "./stats.mjs";
+import { contentHashOf } from "./engine-host.mjs";
 
-export const ANALYZE_VERSION = "1.7.0"; // 1.1.0: きぜつ後の繰り上げの集計（CLI 1.4.0 の promotions）。1.2.0: ログが違った試合の内訳（CLI 1.5.0 の lookPromotions）。1.3.0: 繰り上げの記録で比べた相手（CLI 1.6.0 の promoRef）を条件に出し、処置と対照で揃っているか確かめる。1.4.0: 入れ替えの判断の集計（CLI 1.7.0 の switches・lookSwitches）と、ログが違った試合の内訳に「実際の入れ替え」を足す。1.5.0: 攻撃開始の条件の集計（CLI 1.8.0 の gate）と最初の攻撃の番（firstAttack）。内訳に「攻撃が止まった」を足す。1.6.0: エネルギー手貼りの判断の集計（CLI 1.9.0 の attaches）、最初の攻撃者の内訳（firstAttacker）、繰り上げ・入れ替え・手貼りのどれかが違った試合（judgements）。内訳に「実際の手貼り」を足す。1.7.0: G-L08 サイド落ち確認の集計（CLI 1.10.0 の prizeCheck）。内訳に「実際のサイド落ち確認」を足す
+export const ANALYZE_VERSION = "1.8.0"; // 1.8.0: 条件にカード中身のハッシュ（contentHash）。1.1.0: きぜつ後の繰り上げの集計（CLI 1.4.0 の promotions）。1.2.0: ログが違った試合の内訳（CLI 1.5.0 の lookPromotions）。1.3.0: 繰り上げの記録で比べた相手（CLI 1.6.0 の promoRef）を条件に出し、処置と対照で揃っているか確かめる。1.4.0: 入れ替えの判断の集計（CLI 1.7.0 の switches・lookSwitches）と、ログが違った試合の内訳に「実際の入れ替え」を足す。1.5.0: 攻撃開始の条件の集計（CLI 1.8.0 の gate）と最初の攻撃の番（firstAttack）。内訳に「攻撃が止まった」を足す。1.6.0: エネルギー手貼りの判断の集計（CLI 1.9.0 の attaches）、最初の攻撃者の内訳（firstAttacker）、繰り上げ・入れ替え・手貼りのどれかが違った試合（judgements）。内訳に「実際の手貼り」を足す。1.7.0: G-L08 サイド落ち確認の集計（CLI 1.10.0 の prizeCheck）。内訳に「実際のサイド落ち確認」を足す
 
 export function readRun(dir) {
   const meta = JSON.parse(fs.readFileSync(path.join(dir, "meta.json"), "utf8"));
@@ -184,7 +185,7 @@ export function breakdown(games) {
 function conditions(meta) {
   return {
     experimentId: meta.experimentId, cliVersion: meta.cliVersion, engineCommit: (meta.engineCommit || "").slice(0, 7),
-    worktreeDirty: meta.worktreeDirty, engineSourceHash: (meta.engineSourceHash || "").slice(0, 8), catalogHash: (meta.catalogHash || "").slice(0, 12),
+    worktreeDirty: meta.worktreeDirty, engineSourceHash: (meta.engineSourceHash || "").slice(0, 8), catalogHash: (meta.catalogHash || "").slice(0, 12), contentHash: contentHashOf(meta, 12),
     decks: { A: meta.decks.A.id, B: meta.decks.B.id },
     policies: { A: `${meta.policies.A.id}@${meta.policies.A.resolvedHash.slice(0, 8)}`, B: `${meta.policies.B.id}@${meta.policies.B.resolvedHash.slice(0, 8)}` },
     rulesApplied: { A: meta.policies.A.rulesApplied, B: meta.policies.B.rulesApplied },
@@ -203,6 +204,7 @@ export function comparability(mt, mc) {
   same("入れ替え方式", [mt.swap, mt.first], [mc.swap, mc.first]);
   same("エンジンのソース", mt.engineSourceHash, mc.engineSourceHash);
   same("カタログ", mt.catalogHash, mc.catalogHash);
+  same("カード中身", contentHashOf(mt), contentHashOf(mc));
   same("停止条件", mt.limits, mc.limits);
   same("シードの渡し方", mt.seedMapping, mc.seedMapping);
   same("繰り上げの記録の比較相手", (mt.promoRef || null) && mt.promoRef.A.resolvedHash, (mc.promoRef || null) && mc.promoRef.A.resolvedHash);

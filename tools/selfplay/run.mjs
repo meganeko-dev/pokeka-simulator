@@ -9,13 +9,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
-import { loadSources, gitInfo, repoRoot, sha256, createEngine, runIn } from "./engine-host.mjs";
+import { loadSources, gitInfo, repoRoot, sha256, createEngine, runIn, contentHashOf } from "./engine-host.mjs";
 import { resolvePolicy } from "./policy.mjs";
 import { playMatch, DEFAULT_LIMITS, LOG_NORMALIZATION } from "./match.mjs";
 import { summarize, pairedDiff } from "./stats.mjs";
 import { SEED_MAPPING } from "./setup.mjs";
 
-export const CLI_VERSION = "1.10.0"; // 1.1.0: 実験のシードを混ぜてからエンジンに渡す（SEED_MAPPING）。1.2.0: CPU方針の指定（--policy-a/b）と --compare-logs。1.3.0: 比較用に snapshot_hash を伏せたログのハッシュ（logHashNorm）。1.4.0: きぜつ後の繰り上げの記録（promotions）。1.5.0: 先読みの中の繰り上げの記録（lookPromotions）。1.6.0: 繰り上げの記録で比べる相手の方針（--promo-ref）。1.7.0: 入れ替えの判断の記録（switches・lookSwitches。--promo-ref はこちらの比べる相手にもなる）。1.8.0: 攻撃開始の条件の記録（gate）と最初の攻撃の番（firstAttack）。1.9.0: エネルギー手貼りの判断の記録（attaches・lookAttaches）と最初の攻撃者（firstAttacker）。1.10.0: G-L08 サイド落ち確認の記録（prizeCheck）
+export const CLI_VERSION = "1.11.0"; // 1.11.0: カード中身のハッシュ（contentHash）を meta.json・台帳・対戦ログの1行目に記録する。1.1.0: 実験のシードを混ぜてからエンジンに渡す（SEED_MAPPING）。1.2.0: CPU方針の指定（--policy-a/b）と --compare-logs。1.3.0: 比較用に snapshot_hash を伏せたログのハッシュ（logHashNorm）。1.4.0: きぜつ後の繰り上げの記録（promotions）。1.5.0: 先読みの中の繰り上げの記録（lookPromotions）。1.6.0: 繰り上げの記録で比べる相手の方針（--promo-ref）。1.7.0: 入れ替えの判断の記録（switches・lookSwitches。--promo-ref はこちらの比べる相手にもなる）。1.8.0: 攻撃開始の条件の記録（gate）と最初の攻撃の番（firstAttack）。1.9.0: エネルギー手貼りの判断の記録（attaches・lookAttaches）と最初の攻撃者（firstAttacker）。1.10.0: G-L08 サイド落ち確認の記録（prizeCheck）
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 
 function parseArgs(argv) {
@@ -137,7 +137,7 @@ function appendLedger(root, row) {
   const file = path.join(root, "docs", "experiments", "ledger.md");
   if (!fs.existsSync(file)) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, "# 実験台帳\n\n自己対戦の実験を1行ずつ記録する（設計メモ 第7.4節）。結果のファイルは gitに入れないので、再現は下の条件と `meta.json` で行う。\n\n| 実験ID | 日付 | 目的 | シード範囲 | デッキA | デッキB | 方針A/B | 先読みA/B | 試合数 | エンジンのコミット | 未コミットの変更 | カタログのハッシュ | 結果の置き場所 | 結論として採用 |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+    fs.writeFileSync(file, "# 実験台帳\n\n自己対戦の実験を1行ずつ記録する（設計メモ 第7.4節）。結果のファイルは gitに入れないので、再現は下の条件と `meta.json` で行う。\n\n| 実験ID | 日付 | 目的 | シード範囲 | デッキA | デッキB | 方針A/B | 先読みA/B | 試合数 | エンジンのコミット | 未コミットの変更 | カタログのハッシュ | カード中身のハッシュ | 結果の置き場所 | 結論として採用 |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
   }
   fs.appendFileSync(file, "| " + row.join(" | ") + " |\n");
 }
@@ -183,7 +183,7 @@ async function runExperiment(args) {
   const git = gitInfo(root);
   const meta = {
     experimentId: expId, cliVersion: CLI_VERSION, seedMapping: SEED_MAPPING, logNormalization: LOG_NORMALIZATION, argv: process.argv.slice(2), startedAt: new Date().toISOString(),
-    engineCommit: git.commit, worktreeDirty: git.dirty, catalogHash: ready.catalogHash, engineSourceHash: ready.sourceHash,
+    engineCommit: git.commit, worktreeDirty: git.dirty, catalogHash: ready.catalogHash, contentHash: ready.contentHash, engineSourceHash: ready.sourceHash,
     decks: { A: { id: deckA.id, version: deckA.version, fileHash: deckA.fileHash }, B: { id: deckB.id, version: deckB.version, fileHash: deckB.fileHash } },
     policies: {
       A: { id: policyA.id, resolvedHash: policyA.resolvedHash, rulesApplied: policyA.rulesApplied, files: policyA.files },
@@ -266,7 +266,7 @@ async function runExperiment(args) {
   if (args.ledger) {
     appendLedger(root, [expId, meta.startedAt.slice(0, 10), String(args.ledger === true ? "" : args.ledger), `${seedStart}〜${seedStart + units - 1}`,
       `${deckA.id}`, `${deckB.id}`, `${policyA.id}@${policyA.resolvedHash.slice(0, 8)}/${policyB.id}@${policyB.resolvedHash.slice(0, 8)}`, `${lookA ? "on" : "off"}/${lookB ? "on" : "off"}`, String(rows.length),
-      (git.commit || "").slice(0, 7), git.dirty ? "あり" : "なし", (ready.catalogHash || "").slice(0, 12), path.relative(root, outDir), "未"]);
+      (git.commit || "").slice(0, 7), git.dirty ? "あり" : "なし", (ready.catalogHash || "").slice(0, 12), contentHashOf(ready, 12), path.relative(root, outDir), "未"]);
   }
   console.log(JSON.stringify(summary, null, 1));
 }
@@ -285,6 +285,7 @@ async function runReplay(args) {
   if (git.commit !== meta.engineCommit) warnings.push(`エンジンのコミットが違う（記録 ${meta.engineCommit} / 今 ${git.commit}）`);
   if (loaded.sourceHash !== meta.engineSourceHash) warnings.push("エンジンのソースが記録時と違う");
   if (loaded.catalogHash !== meta.catalogHash) warnings.push("カタログのハッシュが違う");
+  if (meta.contentHash && loaded.contentHash !== meta.contentHash) warnings.push("カード中身のハッシュが違う");
   if ((meta.seedMapping || "identity") !== SEED_MAPPING) warnings.push(`シードの渡し方が違う（記録 ${meta.seedMapping || "identity（1.0.0）"} / 今 ${SEED_MAPPING}）。同じ試合にはならない`);
   if (deckA.fileHash !== meta.decks.A.fileHash || deckB.fileHash !== meta.decks.B.fileHash) warnings.push("デッキファイルが記録時と違う");
   const lookCfg = meta.lookahead.config;
@@ -328,6 +329,7 @@ function runCompare(args) {
     same("入れ替え方式", [mx.swap, mx.first], [my.swap, my.first]);
     same("エンジンのソース", mx.engineSourceHash, my.engineSourceHash);
     same("カタログ", mx.catalogHash, my.catalogHash);
+    same("カード中身", contentHashOf(mx), contentHashOf(my));
     same("停止条件", mx.limits, my.limits);
     same("シードの渡し方", mx.seedMapping || "identity", my.seedMapping || "identity");
   }
@@ -364,7 +366,7 @@ function runCompare(args) {
 /**
  * 2つの実験の試合ログを1試合ずつ比べる（設計メモ 第3.1節）。エンジンのソースが違うことは許し、
  * 代わりに全試合のログの一致を求める。既定の方針で挙動が変わっていないことの確認に使う。
- * 比べるのは release 固定の行の snapshot_hash を伏せたログのハッシュ（logHashNorm。ゲートBレビュー）。
+ * 比べるのは release 固定の行の snapshot_hash を伏せ、content_hash を除いたログのハッシュ（logHashNorm。ゲートBレビュー）。
  * 両方の記録にあるときはそれで判定し、伏せない logHash の一致数も参考に出す。片方でも古い記録
  * （CLI 1.2.0 以前で logHashNorm が無い）なら、伏せない logHash で判定し、その旨を出す。
  */
@@ -396,8 +398,8 @@ function runCompareLogs(args) {
     else diffs.push({ gameId: r.gameId, seed: r.seed, why: "ログが違う", X: { winner: r.winnerSide, turns: r.turns }, Y: { winner: o.winnerSide, turns: o.turns } });
   }
   const res = {
-    X: { dir: path.dirname(path.resolve(fx)), engineCommit: mx.engineCommit, engineSourceHash: mx.engineSourceHash, policies: mx.policies },
-    Y: { dir: path.dirname(path.resolve(fy)), engineCommit: my.engineCommit, engineSourceHash: my.engineSourceHash, policies: my.policies },
+    X: { dir: path.dirname(path.resolve(fx)), engineCommit: mx.engineCommit, engineSourceHash: mx.engineSourceHash, contentHash: contentHashOf(mx), policies: mx.policies },
+    Y: { dir: path.dirname(path.resolve(fy)), engineCommit: my.engineCommit, engineSourceHash: my.engineSourceHash, contentHash: contentHashOf(my), policies: my.policies },
     games: X.length, normalization: normUsed === X.length ? LOG_NORMALIZATION : (normUsed ? "一部の試合だけ（片方が古い記録）" : "なし（片方が古い記録。伏せない logHash で判定）"),
     logsIdentical: match, rawLogHashIdentical: rawMatch, differences: diffs.length, firstDifferences: diffs.slice(0, 10),
     note: diffs.length ? "1件でも違えば原因を特定する（再生 --replay --keepLog で両方のログを出して比べる）" : "全試合のログが一致した",

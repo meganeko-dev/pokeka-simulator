@@ -24,6 +24,14 @@ test("正規化: release 固定の行の snapshot_hash だけを伏せ、ほか�
   assert.notDeepEqual(normalizeLogForCompare([RELEASE_A, "x"]), normalizeLogForCompare([RELEASE_A, "y"]));
 });
 
+test("正規化: content_hash は取り除くので、content_hash が無かった頃の記録と同じ行になる", () => {
+  const withHash = (h) => RELEASE_A.replace(" / snapshot_hash", ` / content_hash=${h} / snapshot_hash`);
+  const old = normalizeLogForCompare([RELEASE_A, "x"]);
+  assert.deepEqual(normalizeLogForCompare([withHash("0123456789ab…"), "x"]), old);
+  assert.deepEqual(normalizeLogForCompare([withHash("ffffffffffff…"), "x"]), old);
+  assert.deepEqual(normalizeLogForCompare([withHash("不明"), "x"]), old);
+});
+
 test("試合の記録: logHashNorm は snapshot_hash を伏せたログのハッシュで、release 固定の行がある", () => {
   const out = playMatch({
     loaded: loadSources(ROOT), seed: 3900, matchId: "t3900",
@@ -35,6 +43,7 @@ test("試合の記録: logHashNorm は snapshot_hash を伏せたログのハッ
   });
   assert.equal(out.status, "ok");
   assert.ok(out.log.some((t) => /release を固定しました.*snapshot_hash=[0-9a-f]/.test(t)), "release 固定の行がある");
+  assert.ok(out.log.some((t) => t.includes(`content_hash=${loadSources(ROOT).contentHash.slice(0, 12)}…`)), "対戦ログの冒頭にカード中身のハッシュが出る");
   assert.equal(out.logHash, sha256(out.log.join("\n")));
   assert.equal(out.logHashNorm, sha256(normalizeLogForCompare(out.log).join("\n")));
   assert.notEqual(out.logHash, out.logHashNorm);

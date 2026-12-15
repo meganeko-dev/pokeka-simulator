@@ -2816,10 +2816,10 @@ var r=__origNewGame.apply(null, arguments);
 if(S){
 var decks=currentDeckNames();
 S.catalogRelease={releaseId:SNAP.releaseId, releaseStatus:SNAP.releaseStatus,
-catalogHash:SNAP.catalogHash, snapshotHash:computeSnapshotHash(decks),
+catalogHash:SNAP.catalogHash, contentHash:SNAP.contentHash||null, snapshotHash:computeSnapshotHash(decks),
 schemaVersion:SNAP.schemaVersion};
 clog('対戦開始時に release を固定しました: '+SNAP.releaseId+
-'（catalog_hash='+SNAP.catalogHash.slice(0,12)+'… / snapshot_hash='+S.catalogRelease.snapshotHash.slice(0,12)+'…）');
+'（catalog_hash='+SNAP.catalogHash.slice(0,12)+'… / content_hash='+(SNAP.contentHash?SNAP.contentHash.slice(0,12)+'…':'不明')+' / snapshot_hash='+S.catalogRelease.snapshotHash.slice(0,12)+'…）');
 }
 return r;
 };
@@ -2828,7 +2828,7 @@ window.buildSeriesExport=function(){
 var exp=__origBuildSeriesExport();
 if(S&&S.catalogRelease){
 exp.catalogRelease={releaseId:S.catalogRelease.releaseId, releaseStatus:S.catalogRelease.releaseStatus,
-catalogHash:S.catalogRelease.catalogHash, snapshotHash:S.catalogRelease.snapshotHash,
+catalogHash:S.catalogRelease.catalogHash, contentHash:S.catalogRelease.contentHash||null, snapshotHash:S.catalogRelease.snapshotHash,
 schemaVersion:S.catalogRelease.schemaVersion};
 exp.catalogSnapshot=JSON.parse(JSON.stringify(SNAP));
 }
