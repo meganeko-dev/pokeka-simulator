@@ -520,22 +520,101 @@ window.catalogRefreshMaxHp=function(state){
     });
   });
 };
-/* この番だけの与ダメージ修正（パワープロテイン）。addModifier field damage で登録する */
-function registerDamageModifier(ctx, e){
-  var side=sideOfKey(S, ctx.actorKey);
-  if(!S.__damageMods)S.__damageMods=[];
-  S.__damageMods.push({ownerKey:ctx.actorKey, ownAtSet:side.ownTurns, filter:(e.appliesTo&&e.appliesTo.filter)||null,
-    amount:(e.modify.value&&e.modify.value.amount)||0, target:(e.modify.value&&e.modify.value.target)||'opponentActive', source:ctx.actionName});
-  clog('この番、'+(e.appliesTo&&e.appliesTo.filter&&e.appliesTo.filter.types?'自分の'+e.appliesTo.filter.types.join('・')+'タイプの':'自分の')+'ポケモンのワザの、相手のバトルポケモンへのダメージは +'+((e.modify.value&&e.modify.value.amount)||0));
+/* ---------- ワザのダメージの加算と軽減（第2弾 2b） ----------
+   計算の順番は、基本と式 → 攻撃側の加算 → 弱点 → 抵抗力 → 受ける側の軽減。0未満にはしない
+   （順番の公式資料は未確認の仮実装。docs/engine-extension-2-gatea-review-2026-12-16.md）。
+   calcAttackDamage、damageAgainstTarget、手順の damage、cpuEstDamage の4経路が、ここの2つの関数を使う。
+   value は {amount, count?, target?, hostFilter?, attackerFilter?, defenderFilter?}。count があれば amount×数 */
+function modAmount(state, sideKey, v, source){
+  return (v.amount||0)*(v.count?catalogCount(state, sideKey, v.count, {source:source}):1);
 }
-/* attackerKey 側の攻撃ポケモンが相手のバトルポケモンに与えるダメージへの加算（弱点計算の前） */
-window.catalogDamageBonus=function(state, attackerKey, attacker, targetZone){
-  state=state||S; if(!state||!state.__damageMods||targetZone!=='active'||!attacker)return 0;
-  var side=sideOfKey(state, attackerKey), sum=0;
-  state.__damageMods.forEach(function(m){
+/* 定義の継続効果のうち、ダメージの修正（field: damage の add、damageTaken の reduce）だけ */
+function damageEffectsOf(def, field){
+  if(!def)return [];
+  if(!def.__damageEffects){
+    var out=[];
+    defActions(def).forEach(function(a){ (a.continuousEffects||[]).forEach(function(e){
+      var m=e.modify||{};
+      if(e.kind==='modifier'&&((m.field==='damage'&&m.operation==='add')||(m.field==='damageTaken'&&m.operation==='reduce')))out.push(e);
+    }); });
+    Object.defineProperty(def, '__damageEffects', {value:out}); /* 列挙されない（snapshot_hash に入れない） */
+  }
+  return def.__damageEffects.filter(function(e){ return e.modify.field===field; });
+}
+function toolDamageEffects(state, p, field){
+  return p.tool&&!toolEffectsNegated(state)?damageEffectsOf(CAT_DEF_BY_NAME[p.tool.name], field).filter(function(e){ return e.appliesTo==='$host'; }):[];
+}
+/* addModifier field damage の登録。「次の相手の番、このワザを受けたポケモンが使うワザのダメージは−30」（なきごえ）は
+   受けたポケモンに、それ以外（パワープロテイン、からておうの稽古、コルニの本気）は使った側のこの番の加算として載せる */
+function registerDamageModifier(ctx, e){
+  var side=sideOfKey(S, ctx.actorKey), at=e.appliesTo||{}, v=(e.modify&&e.modify.value)||{};
+  if(at.owner==='opponent'){
+    var tp=(ctx.targetPoke&&locatePoke(ctx.targetPoke))?ctx.targetPoke:sideOfKey(S, oppKeyOf(ctx.actorKey)).active;
+    if(!tp)return;
+    if(attackEffectPrevented(ctx, tp)){ clog(tp.name+' はワザの効果を受けないため、ダメージは変わらない（置換／予防効果）'); return; }
+    (tp.__attackMods||(tp.__attackMods=[])).push(timedPokeEffect(ctx, tp, e.duration, v.amount||0));
+    clog(tp.name+' は次の相手の番、ワザのダメージが '+(v.amount>0?'+':'−')+Math.abs(v.amount||0));
+    return;
+  }
+  if(!S.__damageMods)S.__damageMods=[];
+  S.__damageMods.push({ownerKey:ctx.actorKey, ownAtSet:side.ownTurns, filter:at.filter||null, value:v, source:ctx.actionName});
+  var who=at.filter&&at.filter.types?'自分の'+at.filter.types.join('・')+'タイプの':at.filter&&at.filter.isMegaEvolutionEx?'自分の「メガシンカex」の':'自分の';
+  clog('この番、'+who+'ポケモンのワザの、相手のバトル'+(v.defenderFilter&&v.defenderFilter.isPokemonEx?'場の「ポケモンex」':'ポケモン')+'へのダメージは +'+modAmount(S, ctx.actorKey, v));
+}
+/* 「次の相手の番、このポケモンが受けるワザのダメージは−30」（ガイアウェーブなど） */
+function registerDamageReduction(ctx, e){
+  var p=ctx.sourcePoke, n=(e.modify.value&&e.modify.value.amount)||0;
+  if(!p||!locatePoke(p))return;
+  (p.__damageReductions||(p.__damageReductions=[])).push(timedPokeEffect(ctx, p, e.duration, n));
+  clog(p.name+' は次の相手の番、受けるワザのダメージが −'+n);
+}
+/* ポケモンにかかる、期限つきの効果。寿命の数え方は置換／予防効果と同じ（registeredReplacementLive） */
+function timedPokeEffect(ctx, p, duration, amount){
+  return {name:p.name, ownerKey:ctx.actorKey, duration:duration||'untilEndOfOpponentTurn', amount:amount,
+    ownAtSet:sideOfKey(S, ctx.actorKey).ownTurns, oppAtSet:sideOfKey(S, oppKeyOf(ctx.actorKey)).ownTurns, source:ctx.actionName};
+}
+function timedPokeSum(state, p, list){
+  return (list||[]).reduce(function(n,r){ return n+(registeredReplacementLive(state, p, r)?r.amount:0); },0);
+}
+/* attackerKey 側の攻撃ポケモンが与えるダメージへの加算（弱点計算の前）。defender を省くと相手のバトルポケモン。
+   「相手のバトルポケモンへのダメージ」の加算は、targetZone が active のときだけ。なきごえの減少はベンチにも働く */
+window.catalogDamageBonus=function(state, attackerKey, attacker, targetZone, defender){
+  state=state||S; if(!state||!attacker)return 0;
+  var side=sideOfKey(state, attackerKey), opp=sideOfKey(state, oppKeyOf(attackerKey));
+  var sum=timedPokeSum(state, attacker, attacker.__attackMods);
+  if(targetZone!=='active'||!side)return sum;
+  var def=defender||(opp&&opp.active);
+  function hits(v){ return !v.defenderFilter||!!(def&&pokeMatchesFilter(def, v.defenderFilter, state)); }
+  /* この番だけの加算 */
+  (state.__damageMods||[]).forEach(function(m){
     if(m.ownerKey!==attackerKey||m.ownAtSet!==side.ownTurns||!isTurnOf(state, attackerKey))return;
-    if(m.filter&&m.filter.types){ var ts=pokeTypesIn(state, attacker); if(!m.filter.types.map(catType).some(function(t){return ts.indexOf(t)>=0}))return; }
-    sum+=m.amount;
+    if(pokeMatchesFilter(attacker, m.filter, state)&&hits(m.value))sum+=modAmount(state, attackerKey, m.value, attacker);
+  });
+  /* 攻撃するポケモンについているどうぐ */
+  toolDamageEffects(state, attacker, 'damage').forEach(function(e){
+    var v=e.modify.value||{};
+    if((!v.hostFilter||pokeMatchesFilter(attacker, v.hostFilter, state))&&hits(v))sum+=modAmount(state, attackerKey, v, attacker);
+  });
+  /* 自分の場の特性（グローリーエール、ビクトリーエール）。2匹いれば2回ぶん足す */
+  sidePokesArr(side).forEach(function(src){
+    damageEffectsOf(CAT_DEF_BY_NAME[src.name], 'damage').forEach(function(e){
+      var at=e.appliesTo, v=e.modify.value||{};
+      if(!at||typeof at!=='object'||at.owner==='opponent'||abilityNegatedIn(state, src))return;
+      if(pokeMatchesFilter(attacker, at.filter, state)&&hits(v))sum+=modAmount(state, attackerKey, v, src);
+    });
+  });
+  return sum;
+};
+/* defender（相手側の場のポケモン）が受けるワザのダメージの軽減（弱点・抵抗力の後）。バトル場でもベンチでも働く。
+   ignoreEffects のワザ（相手のバトルポケモンにかかっている効果を計算しない）では、呼び出し側が使わない */
+window.catalogDamageReduction=function(state, attackerKey, attacker, defender){
+  state=state||S; if(!state||!defender)return 0;
+  var sum=timedPokeSum(state, defender, defender.__damageReductions);
+  toolDamageEffects(state, defender, 'damageTaken').forEach(function(e){
+    var v=e.modify.value||{};
+    if(v.hostFilter&&!pokeMatchesFilter(defender, v.hostFilter, state))return;
+    if(v.attackerFilter&&!(attacker&&pokeMatchesFilter(attacker, v.attackerFilter, state)))return;
+    sum+=modAmount(state, oppKeyOf(attackerKey), v, defender);
   });
   return sum;
 };
@@ -1462,6 +1541,8 @@ if(typeof S!=='undefined'&&S&&window.catalogRefreshMaxHp)window.catalogRefreshMa
     ['you','cpu'].forEach(function(k){
       sideOfKey(S,k).bench.forEach(function(p){
         if(p.__attackShield)delete p.__attackShield;
+        if(p.__attackMods)delete p.__attackMods;
+        if(p.__damageReductions)delete p.__damageReductions;
         if(p.__replacements)delete p.__replacements; /* 置換／予防効果も、ポケモンにかかる効果としてベンチへ下がると消える */
         if(p.keepConditionsOnBench)return;
         if(p.conditions&&p.conditions.length)window.clearSpecialConditions(p);
@@ -2274,12 +2355,16 @@ targets3.forEach(function(p){
 if(attackEffectPrevented(ctx, p, 'damage')){ clog(''+p.name+' はワザのダメージを受けない（置換／予防効果）'); return; }
 var loc=locatePoke(p), d=step.amount&&step.amount.kind==='perCount'?countVal(step.amount, ctx, p):amount;
 if(loc&&loc.zone==='bench'&&pk(p.name).terastal){ clog(''+p.name+' はテラスタルのため、ベンチではワザのダメージを受けない'); return; }
+/* 相手へのダメージには加算と軽減を反映する（自分へのダメージには反映しない） */
+var foe=!!(loc&&loc.sideKey!==ctx.actorKey&&ctx.sourcePoke);
+if(foe&&d>0)d=Math.max(0, d+window.catalogDamageBonus(S, ctx.actorKey, ctx.sourcePoke, loc.zone, p));
 /* ignoreWeaknessResistance: このダメージは弱点・抵抗力を計算しない（オイルマシンガン） */
 if(!step.ignoreWeaknessResistance&&loc&&loc.zone==='active'&&loc.sideKey!==ctx.actorKey&&ctx.sourcePoke){
 var wi=weakInfo(loc.sideKey, p, energyTypeOfPoke(ctx.sourcePoke));
 if(wi.weak)d*=RULE_PARAMS.weakMult;
 if(wi.resist)d=Math.max(0, d-RULE_PARAMS.resistValue);
 }
+if(foe)d=Math.max(0, d-window.catalogDamageReduction(S, ctx.actorKey, ctx.sourcePoke, p));
 p.dmg+=d;
 clog(''+p.name+' に '+d+' ダメージ（ワザのダメージ）');
 });
@@ -2378,6 +2463,8 @@ clog(''+ctx.sourcePoke.name+' は次の自分の番にワザが使えない');
 }
 }else if(mod.field==='damage'&&mod.operation==='add'){
 registerDamageModifier(ctx, e);
+}else if(mod.field==='damageTaken'&&mod.operation==='reduce'){
+registerDamageReduction(ctx, e);
 }else if(mod.field==='cardPlay'&&mod.operation==='prohibit'){
 S.catalogItemBan={side:oppKeyOf(ctx.actorKey), stage:0};
 clog('相手は次の自分の番、グッズが使えない');
@@ -2848,12 +2935,13 @@ if(atk.formula&&window.evalCatalogDamageFormula){
 dmg=window.evalCatalogDamageFormula(atk.formula, atk.dmg, attSide, defSide, atk).dmg;
 }
 if(window.catalogAttackFails(S, actorKey, atk))return 0;
-if(zone!=='active')return dmg;
-dmg+=window.catalogDamageBonus(S, actorKey, attSide.active, 'active');
+var cut=(zone==='active'&&meta.ignoreEffects)?0:window.catalogDamageReduction(S, actorKey, attSide.active, targetPoke);
+if(dmg>0)dmg=Math.max(0,dmg+window.catalogDamageBonus(S, actorKey, attSide.active, zone, targetPoke));
+if(zone!=='active')return Math.max(0,dmg-cut);
 var wr=window.catalogWeakResist(S, attSide.active, targetPoke, actorKey);
 if(wr.weak&&!meta.ignoreWeakness&&dmg>0)dmg*=RULE_PARAMS.weakMult;
 if(wr.resist&&!meta.ignoreResistance&&dmg>0)dmg=Math.max(0,dmg-RULE_PARAMS.resistValue);
-return dmg;
+return Math.max(0,dmg-cut);
 }
 /* CPU（人間が操作しない側）の対象選択方針（beforeDamage の chooseTarget 共通）:
    1. そのワザのダメージでKOできるベンチを優先する（進化元などの狙撃）。
@@ -3231,6 +3319,7 @@ window.projectView=function(state, viewerKey){
     var realSide=sideOfKey(state, viewerKey);
     if(realSide&&realSide.__habUsed&&v[viewerKey])v[viewerKey].__habUsed=JSON.parse(JSON.stringify(realSide.__habUsed));
     if(realSide&&realSide.__abilityNameUsed&&v[viewerKey])v[viewerKey].__abilityNameUsed=JSON.parse(JSON.stringify(realSide.__abilityNameUsed));
+    if(state.__damageMods)v.__damageMods=JSON.parse(JSON.stringify(state.__damageMods)); /* この番だけの加算（使ったカードは公開情報）。CPUの打点見積もりが使う */
   }
   return v;
 };

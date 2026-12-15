@@ -23,7 +23,6 @@ const ACTIVATED = ["mega-lucario-z-ex#a1", "genesect-ex#a1", "ns-zoroark-ex#a1",
 const ON_EVOLVE = ["kadabra#a1", "alakazam#a1", "hariyama#a1", "archaludon-ex#a1", "marnies-grimmsnarl-ex#a1"];
 // 常時働く効果: 宣言を読む処理が無い
 const CONTINUOUS = [
-  "cynthias-roserade#a1", "victini#a1", // ワザのダメージの加算
   "ns-castle#a1", "charmander#a1", "mega-chandelure-ex#a1", // にげるコスト
   "battle-colosseum#a1", "patrat#a1", // ダメカンの配置・のせ替えの禁止
   "mega-golurk-ex#a1", // ワザの禁止
@@ -37,7 +36,8 @@ const CONTINUOUS = [
 const CONTINUOUS_CONNECTED = ["latias-ex#a1", "lillies-clefairy-ex#a1", "pecharunt#a2", "air-balloon#a1", "surfing-beach#a1",
   "area-zero-underdepths#a1", "team-rockets-watchtower#a1", "legendary-lava-cave-left#a1", "legendary-lava-cave-right#a1",
   "bubble-water-energy#a1", "palafin-ex#a2", "lillies-pearl#a1", "jamming-tower#a1", "carbink#a1", "hero-cape#a1",
-  "gravity-mountain#a1", "cynthias-power-weight#a1", "kyurem#a1", "bloodmoon-ursaluna-ex#a1", "nighttime-mine#a1"];
+  "gravity-mountain#a1", "cynthias-power-weight#a1", "kyurem#a1", "bloodmoon-ursaluna-ex#a1", "nighttime-mine#a1",
+  "cynthias-roserade#a1", "victini#a1"];
 
 const defOf = (a) => SEED.definitions.find((d) => d.definitionId === a.definitionId);
 const hasProgram = (a) => !!(a && a.effectProgram && (a.effectProgram.steps || []).length);

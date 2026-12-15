@@ -1352,6 +1352,34 @@ export function validateContinuousEffect(effect, path = "continuousEffect") {
           }
         }
       }
+      // damage / damageTaken（2026-12-16 第2弾 2b）: ワザのダメージの加算と軽減。
+      if (effect.modify.field === "damage" || effect.modify.field === "damageTaken") {
+        const taken = effect.modify.field === "damageTaken";
+        const v = effect.modify.value;
+        const vp = `${path}.modify.value`;
+        if (effect.modify.operation !== (taken ? "reduce" : "add")) {
+          addError(errors, `${path}.modify.operation`, "continuous-effect-damage-operation", `${effect.modify.field} の operation は ${taken ? "reduce" : "add"} でなければならない`);
+        }
+        if (!isPlainObject(v)) {
+          addError(errors, vp, "continuous-effect-damage-value", `${effect.modify.field} の value は { amount, … } のオブジェクトでなければならない`);
+        } else {
+          // damage は負の値（なきごえの −30）も書ける。damageTaken は減らす量を正の数で書く
+          if (!Number.isInteger(v.amount) || v.amount === 0 || (taken && v.amount < 0)) {
+            addError(errors, `${vp}.amount`, "continuous-effect-damage-amount", `value.amount は${taken ? "正の" : "0でない"}整数でなければならない`);
+          }
+          const keys = taken ? ["amount", "count", "hostFilter", "attackerFilter"] : ["amount", "count", "target", "hostFilter", "defenderFilter"];
+          for (const key of Object.keys(v)) {
+            if (!keys.includes(key)) addError(errors, `${vp}.${key}`, "continuous-effect-damage-key", `${effect.modify.field} の未知のキー: ${key}`);
+            else if (key.endsWith("Filter")) errors.push(...validateFilterExpr(v[key], `${vp}.${key}`).errors);
+          }
+          if (v.hostFilter !== undefined && effect.appliesTo !== "$host") addError(errors, `${vp}.hostFilter`, "continuous-effect-damage-host", "hostFilter は appliesTo: $host のときだけ使える");
+          if (!taken && v.target !== "opponentActive") addError(errors, `${vp}.target`, "continuous-effect-damage-target", "damage の value.target は opponentActive でなければならない");
+          if (v.count !== undefined) {
+            if (!isPlainObject(v.count) || !BOARD_COUNT_KINDS.has(v.count.kind)) addError(errors, `${vp}.count`, "continuous-effect-damage-count", "value.count は盤面から数える count でなければならない");
+            else errors.push(...validateCountSpec(v.count, `${vp}.count`).errors);
+          }
+        }
+      }
       // checkupDamageCounters（v1.2.7で追加）: ポケモンチェックで特殊状態が
       // のせるダメカン数への加算。value は { condition, amount } の形を必須とする。
       if (effect.modify.field === "checkupDamageCounters") {

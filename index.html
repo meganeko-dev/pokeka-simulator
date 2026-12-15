@@ -4208,9 +4208,12 @@ function calcAttackDamage(attackerSide,defSide,atk){
  var atkType=d.type;
  /* 攻撃側の効果による加算（パワープロテイン等）は弱点計算の前 */
  var bonusC=window.catalogDamageBonus?window.catalogDamageBonus(S,attKeyC,attackerSide.active,'active'):0;
- if(bonusC&&dmg>0){dmg+=bonusC;notes.push('ダメージ+'+bonusC)}
+ if(bonusC&&dmg>0){dmg=Math.max(0,dmg+bonusC);notes.push('ダメージ'+(bonusC>0?'+':'−')+Math.abs(bonusC))}
  var metaC=window.catalogAttackMeta?window.catalogAttackMeta(atk):{};
- if(metaC.ignoreWR){notes.push('弱点・抵抗力を計算しない');return {dmg:dmg,mult:1,notes:notes};}
+ /* 受ける側の軽減（ガイアウェーブ、とくちゅうチョッキ）は、弱点・抵抗力の後 */
+ var cutC=(window.catalogDamageReduction&&!metaC.ignoreEffects)?window.catalogDamageReduction(S,attKeyC,attackerSide.active,defSide.active):0;
+ function takeCut(){ if(cutC&&dmg>0){dmg=Math.max(0,dmg-cutC);notes.push('受けるダメージ−'+cutC)} }
+ if(metaC.ignoreWR){notes.push('弱点・抵抗力を計算しない');takeCut();return {dmg:dmg,mult:1,notes:notes};}
  /* ワザのダメージ経路：弱点（×RULE_PARAMS.weakMult）と抵抗力（−RULE_PARAMS.resistValue）を適用する。
     攻撃側のタイプは場での実効タイプ（メレシー「ダブルタイプ」） */
  var wrC=window.catalogWeakResist?window.catalogWeakResist(S,attackerSide.active,defSide.active,attKeyC):{weak:od.weak===atkType,resist:!!od.resist&&od.resist===atkType};
@@ -4219,6 +4222,7 @@ function calcAttackDamage(attackerSide,defSide,atk){
  if(wrC.weaknessOverride&&wrC.weak&&dmg>0)notes.push('フェアリーゾーンにより、相手のバトルポケモンの弱点は超')
  if(wrC.weak&&dmg>0){dmg*=RULE_PARAMS.weakMult;mult=RULE_PARAMS.weakMult;notes.push('弱点×'+RULE_PARAMS.weakMult)}
  if(wrC.resist&&dmg>0){dmg=Math.max(0,dmg-RULE_PARAMS.resistValue);notes.push('抵抗力−'+RULE_PARAMS.resistValue)}
+ takeCut();
  return {dmg:dmg,mult:mult,notes:notes};
 }
 /* 効果によるダメカン配置経路：弱点・抵抗力は適用しない。HPを0にしうるので、呼び出し側は直後に
@@ -4390,7 +4394,8 @@ function cpuEstDamage(view,playerKey,atk,attacker,target,targetZone){
  if(targetZone==='bench'&&target&&pk(target.name).terastal)dmg=0; /* テラスタルはベンチでワザダメージ無効 */
  if(window.catalogAttackFails&&window.catalogAttackFails(view,playerKey,atk))return 0;
  if(targetZone==='active'&&target&&dmg>0){
-   dmg+=window.catalogDamageBonus?window.catalogDamageBonus(view,playerKey,attacker,'active'):0;
+   dmg+=window.catalogDamageBonus?window.catalogDamageBonus(view,playerKey,attacker,'active',target):0;
+   dmg=Math.max(0,dmg);
    var metaE=window.catalogAttackMeta?window.catalogAttackMeta(atk):{};
    if(!metaE.ignoreWR){
      var wrE=window.catalogWeakResist?window.catalogWeakResist(view,attacker,target,playerKey):null;
@@ -4398,6 +4403,7 @@ function cpuEstDamage(view,playerKey,atk,attacker,target,targetZone){
      if(!metaE.ignoreWeakness&&(wrE?wrE.weak:od.weak===atkType))dmg*=RULE_PARAMS.weakMult;
      if(!metaE.ignoreResistance&&(wrE?wrE.resist:od.resist===atkType))dmg=Math.max(0,dmg-RULE_PARAMS.resistValue);
    }
+   if(window.catalogDamageReduction&&!metaE.ignoreEffects)dmg=Math.max(0,dmg-window.catalogDamageReduction(view,playerKey,attacker,target));
  }
  if(targetZone==='active')dmg+=steps.counters; /* ダメカンをのせる効果。弱点・抵抗力は計算しない */
  return dmg;
