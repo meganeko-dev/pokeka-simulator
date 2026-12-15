@@ -2276,12 +2276,22 @@ function koReadyPokes(){
 window.catalogRefreshMaxHp(S);
 return sidePokesArr(S.you).concat(sidePokesArr(S.cpu)).filter(function(p){ return p.dmg>=p.hp; });
 }
-/* トレーナーズの効果を実行する。この効果で新しくHPが0になったポケモンがいれば（ヒーローマントを外して
-   最大HPが下がった等）、その場できぜつの処理をする。番は終わらない */
+/* ワザ以外の効果（特性・トレーナーズ・スタジアム）が終わったときのきぜつの判定。HPが0のポケモンがいれば、
+   その場できぜつ・サイド・繰り上げ・勝敗を処理する。番は終わらない。
+   ワザとポケモンチェックのきぜつは、今までどおりそれぞれの処理の終わりに判定する */
+window.catalogSettleKO=function(){
+if(typeof S==='undefined'||!S||!S.setupComplete||S.over||S.pending||catRunCtx||(S.koQueue||[]).length)return;
+if(koReadyPokes().length)resolveKOCheckpoint('effect');
+};
+/* スタジアムを出す・入れ替えると、最大HPが変わることがある（グラビティーマウンテン） */
+var __origPlaceStadium=placeStadium;
+window.placeStadium=function(side, sideKey, card){
+__origPlaceStadium(side, sideKey, card);
+window.catalogSettleKO();
+};
 function runTrainerProgram(act, name, whoKey, prog){
-var before=koReadyPokes();
 runCatalogProgram({actorKey:whoKey, actionId:act.id, actionName:name, targetOwnerKey:whoKey}, prog, function(){
-if(!S.over&&!S.pending&&koReadyPokes().some(function(p){ return before.indexOf(p)<0; }))resolveKOCheckpoint('trainerEffect');
+window.catalogSettleKO();
 renderAll();
 if(typeof updateStuck==='function')updateStuck();
 });
@@ -2415,6 +2425,7 @@ addLog(playerKey,(playerKey==='cpu'?'相手':'自分')+' ベンチから '+promo
 /* ベンチもいない（にげあしドローでバトル場から山札へ）: 場に出せないので負け（修正依頼 2026-12-15 第1節） */
 evaluateWinLoss();
 }
+window.catalogSettleKO(); /* ダメカンをのせ替えた相手など（アドレナブレイン） */
 renderAll();
 if(typeof updateStuck==='function')updateStuck();
 });
