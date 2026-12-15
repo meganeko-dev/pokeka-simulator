@@ -27450,7 +27450,7 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: heal の count に perCount（3＋3×トラッシュのこのカード。使った1枚をのぞく）。ダメカンがのっていなければ使えない条件を足した。以下は宣言前の記録: 2026-12-13 イワパレス対応で追加。未実装（placeholder）。回復量がトラッシュ内の同名カード枚数で変わる可変量で、heal の count は固定値／chooseNumber の数値変数しか取れない。ゾーン内のカード枚数を数える count 語彙が必要。",
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: heal の count に perCount（3＋3×トラッシュのこのカード。使った1枚をのぞく）。【仮実装】ダメカンがのっていなければ使えない条件を足した。公式の裁定は未確認で、確認できたら直す。以下は宣言前の記録: 2026-12-13 イワパレス対応で追加。未実装（placeholder）。回復量がトラッシュ内の同名カード枚数で変わる可変量で、heal の count は固定値／chooseNumber の数値変数しか取れない。ゾーン内のカード枚数を数える count 語彙が必要。",
    "declaration": {
     "kind": "exists",
     "target": {
@@ -32156,7 +32156,7 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: draw の count に相手のベンチの数。相手のベンチが0匹でも使える扱い（0枚引く）で、使えるかどうかの裁定は未確認。以下は宣言前の記録: 2026-12-13 メガレックウザex対応で追加。未実装（placeholder）。公式カードDB 45535 で文面確認。相手ベンチ数ぶん引く可変ドローは draw の count 種別（fixed / upTo / all / any / variable）に無く、ゾーン内ポケモン数を数値束縛する手段も無い（サーファーと同じ理由）。拡張案: draw count kind pokemonInZone（owner・zone 指定）か、choosePokemon の bindCount を追加する。手札1枚トラッシュの使用コストは costs に記録した。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: draw の count に相手のベンチの数。【仮実装】相手のベンチが0匹でも使える扱い（0枚引く）。使えるかどうかの公式の裁定は未確認で、確認できたら直す。以下は宣言前の記録: 2026-12-13 メガレックウザex対応で追加。未実装（placeholder）。公式カードDB 45535 で文面確認。相手ベンチ数ぶん引く可変ドローは draw の count 種別（fixed / upTo / all / any / variable）に無く、ゾーン内ポケモン数を数値束縛する手段も無い（サーファーと同じ理由）。拡張案: draw count kind pokemonInZone（owner・zone 指定）か、choosePokemon の bindCount を追加する。手札1枚トラッシュの使用コストは costs に記録した。"
   },
   {
    "id": "duskull#a1",
