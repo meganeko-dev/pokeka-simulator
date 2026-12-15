@@ -59,3 +59,14 @@ test("弱点・抵抗力の共通関数（damageAgainstTarget が使う）も同
   assert.equal(b.win.catalogWeakResist(b.S, b.S.you.active, b.S.cpu.active, "you").weak, true);
   assert.equal(b.win.catalogWeaknessOverrideType(b.S, "cpu", b.S.you.active), null);
 });
+
+test("CPU の見積もり（cpuEstDamage）も、フェアリーゾーンを同じ向きで反映する", () => {
+  const est = (att, def) => {
+    const b = board(att, def);
+    return b.win.cpuEstDamage(b.S, "you", b.atk, b.S.you.active, b.S.cpu.active, "active");
+  };
+  assert.equal(est([CLEFAIRY], ["ドラパルトex"]), 200);
+  assert.equal(est(["ラティアスex", CLEFAIRY], ["ドラパルトex"]), 200);
+  assert.equal(est(["ラティアスex"], ["ドラパルトex"]), 100);
+  assert.equal(est(["ドラパルトex"], ["コライドンex", CLEFAIRY]), 100);
+});
