@@ -4182,20 +4182,15 @@ function calcAttackDamage(attackerSide,defSide,atk){
    dmg=fr.dmg; fr.notes.forEach(function(n){notes.push(n)});
  }
  var od=pk(defSide.active.name); var mult=1;
- var atkType=d.type, atkTypeOv=null;
+ var atkType=d.type;
  /* 攻撃側の効果による加算（パワープロテイン等）は弱点計算の前 */
  var bonusC=window.catalogDamageBonus?window.catalogDamageBonus(S,attKeyC,attackerSide.active,'active'):0;
  if(bonusC&&dmg>0){dmg+=bonusC;notes.push('ダメージ+'+bonusC)}
  if(window.catalogAttackMeta&&window.catalogAttackMeta(atk).ignoreWR){notes.push('弱点・抵抗力を計算しない');return {dmg:dmg,mult:1,notes:notes};}
- /* フェアリーゾーン（カタログ継続効果）: 弱点判定に使うタイプの上書き */
- if(window.catalogWeaknessOverrideType){
-   var defKey=(defSide===S.cpu)?'cpu':'you';
-   var ov=window.catalogWeaknessOverrideType(defKey, attackerSide.active);
-   if(ov){atkType=ov;atkTypeOv=ov;notes.push('フェアリーゾーンにより弱点判定タイプが '+ov+' に上書き')}
- }
  /* ワザのダメージ経路：弱点（×RULE_PARAMS.weakMult）と抵抗力（−RULE_PARAMS.resistValue）を適用する。
     攻撃側のタイプは場での実効タイプ（メレシー「ダブルタイプ」） */
- var wrC=window.catalogWeakResist?window.catalogWeakResist(S,attackerSide.active,defSide.active,atkTypeOv):{weak:od.weak===atkType,resist:!!od.resist&&od.resist===atkType};
+ var wrC=window.catalogWeakResist?window.catalogWeakResist(S,attackerSide.active,defSide.active,attKeyC):{weak:od.weak===atkType,resist:!!od.resist&&od.resist===atkType};
+ if(wrC.weaknessOverride&&wrC.weak&&dmg>0)notes.push('フェアリーゾーンにより、相手のバトルポケモンの弱点は超')
  if(wrC.weak&&dmg>0){dmg*=RULE_PARAMS.weakMult;mult=RULE_PARAMS.weakMult;notes.push('弱点×'+RULE_PARAMS.weakMult)}
  if(wrC.resist&&dmg>0){dmg=Math.max(0,dmg-RULE_PARAMS.resistValue);notes.push('抵抗力−'+RULE_PARAMS.resistValue)}
  return {dmg:dmg,mult:mult,notes:notes};
