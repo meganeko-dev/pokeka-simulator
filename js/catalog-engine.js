@@ -2299,8 +2299,19 @@ return null;
 }
 case 'optional':{
 if(cpuDeclineOptional(ctx, step))return null;
-ctx.stack.push({steps:step.steps||[], i:0, kind:'optional'});
+var optFrame={steps:step.steps||[], i:0, kind:'optional'};
+ctx.stack.push(optFrame);
 ctx.optionalDepth++;
+/* 最初の手順が選択なら、その画面の「使わない」で断れる。選択が無い（引く、ダメージ）か、先に山札を見てしまう効果では、
+   使うかどうかを先に聞く */
+var first=(step.steps||[])[0], asks=['chooseCards','choosePokemon','chooseTarget','searchDeck','chooseNumber','chooseOption'];
+if(first&&asks.indexOf(first.op)<0&&humanOperates(ctx.actorKey)){
+return requestSelection(ctx,{label:'「'+ctx.actionName+'」の効果を使いますか', min:1, max:1, candidates:[{value:'__use__', label:'使う'}],
+onPick:function(sel){
+if(!sel.length){ declineOptional(ctx); return; } /* 何も選ばずに決定したとき */
+optFrame.kind='seq'; ctx.optionalDepth--; /* 使うと決めた後の選択に「使わない」は出さない */
+}})?CAT_SUSPEND:null;
+}
 return null;
 }
 case 'addModifier':{
@@ -2397,7 +2408,8 @@ var CAT_TRAINER_PROGRAMS=['ボスの指令','リーリエの決心','暗号マ�
 'なかよしポフィン','ポケモンいれかえ','大漁ネット','トウコ','ジャッジマン','カウンターキャッチャー',
 'アカマツ','エネルギーつけかえ','夜のタンカ','ガラスのラッパ','スペシャルレッドカード','ハイダイ',
 'クラッシュハンマー','メイのはげまし','ともだちてちょう','シークレットボックス',
-'ファイトゴング','パワープロテイン','ギリー','ミツルの思いやり','ツールスクラッパー'];
+'ファイトゴング','パワープロテイン','ギリー','ミツルの思いやり','ツールスクラッパー',
+/* 第2弾 2a */ 'ぼうけんのランタン','マツバの確信'];
 /* HPが0になっているポケモン（最大HPの修正を反映した後） */
 function koReadyPokes(){
 window.catalogRefreshMaxHp(S);
@@ -2476,7 +2488,8 @@ return;
 return __origApplyTrainer(name, whoKey);
 };
 /* ================= 特性のカタログ接続 ================= */
-var CAT_ABILITY_PROGRAMS=['ていさつしれい','にげあしドロー','アドレナブレイン','さかてにとる','たぎるとうし','ルナサイクル']; /* コライドンexはMC版で特性なし（2026-12-12是正） */
+var CAT_ABILITY_PROGRAMS=['ていさつしれい','にげあしドロー','アドレナブレイン','さかてにとる','たぎるとうし','ルナサイクル',
+/* 第2弾 2a */ 'こんじきのほのお']; /* コライドンexはMC版で特性なし（2026-12-12是正） */
 function watchtowerNegates(p){
 /* 名前は互換のため残す。実体はスタジアムの「特性がなくなる」継続効果の一般判定 */
 return abilityNegatedIn(S, p);
@@ -2504,6 +2517,11 @@ if(ab.name==='たぎるとうし'){
 /* 自分のトラッシュに基本エネルギーが無ければ効果が無いため、使えない扱いにする */
 var tsd=sideOfKey(state,playerKey);
 if(!(tsd.trash||[]).some(function(c){return c.kind==='energy'&&/^基本.*エネルギー$/.test(c.name)}))return {has:true, ok:false, why:'自分のトラッシュに基本エネルギーがありません'};
+}
+if(ab.name==='こんじきのほのお'){
+var hsd=sideOfKey(state,playerKey);
+if(!hsd.hand.some(function(c){return c&&c.name==='基本炎エネルギー'})||!hsd.bench.some(function(x){return x.name.indexOf('ヒビキの')>=0}))
+return {has:true, ok:false, why:'手札に基本炎エネルギーがあり、ベンチに「ヒビキのポケモン」がいるときだけ使えます'};
 }
 if(ab.name==='アドレナブレイン'){
 var sd=sideOfKey(state,playerKey);
@@ -2580,7 +2598,7 @@ clog(''+poke.name+' にダメカン2個（スタジアム効果）');
 var def=CAT_DEF_BY_NAME[poke.name];
 var ab=def&&abilityActionOf(def);
 if(!ab||!ab.trigger||ab.trigger.type!=='on_play')return;
-if(['おくのてキャッチ','ラピッドバーニア','ゆきにしずめる'].indexOf(ab.name)<0)return;
+if(['おくのてキャッチ','ラピッドバーニア','ゆきにしずめる','はしゃのほうこう'].indexOf(ab.name)<0)return;
 var prog=ab.effectProgram&&ab.effectProgram.steps;
 if(!prog||programSupport(prog).length)return;
 /* ゆきにしずめるは自分の側は本体 doAction の組込み処理と等価のため、CPU側のみプログラム接続する */

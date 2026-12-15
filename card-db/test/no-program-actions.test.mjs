@@ -79,8 +79,6 @@ test("全行動が効果プログラムか継続効果宣言のどちらかを�
       "ns-zoroark-ex#a2", "pecharunt-ex#a2", "ns-reshiram#a1",
       "ns-darmanitan#a1", "binding-mochi#a1", "special-vest#a1",
       // 2026-12-13 メガレックウザex対応（理由と拡張案は docs/card-collection-mega-rayquaza-2026-12-13.md）
-      "mega-rayquaza-ex#a1", "mega-rayquaza-ex#a2", "reshiram-ex#a2",
-      "mortys-conviction#a1",
       // 2026-12-13 フーディン／ヨノワール対応（理由と拡張案は docs/card-collection-alakazam-dusknoir-2026-12-13.md）
       "dusclops#a1", "dusknoir#a1", "neo-upper-energy#a2",
       // 2026-12-14 旧メガルカリオex（闘）対応（理由と拡張案は docs/card-collection-mega-lucario-2026-12-14.md）

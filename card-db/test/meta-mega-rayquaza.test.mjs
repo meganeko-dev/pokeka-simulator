@@ -104,13 +104,13 @@ test("イニシャライズは継続効果宣言のみで、近似とエンジ�
   assert.ok(a.sourceNote.includes("実行されない"));
 });
 
-test("placeholder4件は effectProgram null で未実装・拡張案を明記する", () => {
+test("第2弾 2a で宣言した4件: 効果プログラムがあり、宣言前の記録も残る", () => {
   for (const id of ["mega-rayquaza-ex#a1", "mega-rayquaza-ex#a2",
     "reshiram-ex#a2", "mortys-conviction#a1"]) {
     const a = act(id);
-    assert.equal(a.effectProgram, null, id);
-    assert.ok(a.sourceNote.includes("未実装（placeholder）"), id);
-    assert.ok(a.sourceNote.includes("拡張案"), id);
+    assert.ok(a.effectProgram, id);
+    assert.ok(a.sourceNote.includes("第2弾 2a"), id);
+    assert.ok(a.sourceNote.includes("以下は宣言前の記録"), id);
   }
   assert.equal(act("mega-rayquaza-ex#a2").damage.base, 0);
   assert.deepEqual(act("mega-rayquaza-ex#a2").costs,

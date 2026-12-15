@@ -4516,6 +4516,11 @@ function cpuSupporterScore(view,playerKey,name,legal){
     var hurtMega=cpuFieldOf(side).some(function(x){ return /^メガ/.test(x.p.name)&&/ex$/.test(x.p.name)&&x.p.dmg>=Math.max(120,x.p.hp*0.5); });
     return hurtMega?72:-1;
   }
+  /* 第2弾 2a。点数はどれも仮の値（測る対象。docs/engine-extension-2a-report-2026-12-16.md） */
+  case 'マツバの確信': { /* コスト1枚で、相手のベンチの数ぶん引く */
+    var mcN=opp.bench.length;
+    return (hand<2||mcN<2||deck<=mcN+3)?-1:(hand<=5?35+mcN*8:25);
+  }
   default: return 30;
  }
 }
@@ -4560,6 +4565,10 @@ function cpuItemScore(view,playerKey,name,legal){
     return rcLegal?90:-1;
   }
   case 'ツールスクラッパー': return cpuFieldOf(view[cpuOppKey(playerKey)]).some(function(x){return x.p.tool})?45:-1; /* 相手のどうぐを外す。自分のどうぐだけのときは使わない */
+  case 'ぼうけんのランタン': { /* 基本炎と基本雷を1枚ずつ（仮の点数。測る対象） */
+    var alE=side.hand.filter(function(c){return c.kind==='energy'}).length;
+    return deck>=5?(alE<=2?60:30):-1;
+  }
   case 'ファイトゴング': return deck>=4?(benchSpace>0?62:45):-1;
   case 'パワープロテイン': {
     /* この番に闘ポケモンでワザを使えるときだけ（攻撃前に使う） */

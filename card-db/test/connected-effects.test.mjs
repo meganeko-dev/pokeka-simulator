@@ -11,12 +11,12 @@ const ENGINE = fs.readFileSync(new URL("../../js/catalog-engine.js", import.meta
 
 // グッズ・サポート: 使うと「仮置き」と記録され、効果なしで終わる
 const TRAINERS = ["ロケット団のラムダ", "ビワ", "ワンダーパッチ", "せいなるはい", "ヒカリ", "ユカリ", "アクロマの執念",
-  "プライムキャッチャー", "グラジオの決戦", "Nのポイントアップ", "ぼうけんのランタン", "ジプソ", "プレシャスキャリー",
+  "プライムキャッチャー", "グラジオの決戦", "Nのポイントアップ", "ジプソ", "プレシャスキャリー",
   "ロケット団のレシーバー", "エネルギーリサイクル", "スイレンのお世話", "ミラクルインカム", "ロケット団のサカキ",
   "ロケット団のランス", "ポケモンキャッチャー", "AZの安らぎ", "パーフェクトミキサー", "ムク", "エネルギー回収",
   "ひふきやろう", "ゼイユ", "ヒビキの冒険", "スクランブルスイッチ"];
 // 自分の番に使う特性: 使うための手が出ない
-const ACTIVATED = ["mega-lucario-z-ex#a1", "genesect-ex#a1", "ns-zoroark-ex#a1", "pecharunt-ex#a1", "ethans-ho-oh-ex#a1",
+const ACTIVATED = ["mega-lucario-z-ex#a1", "genesect-ex#a1", "ns-zoroark-ex#a1", "pecharunt-ex#a1",
   "cynthias-gabite#a1", "mega-venusaur-ex#a1", "toxtricity#a1", "hydrapple-ex#a1", "ethans-quilava#a1", "chandelure#a1",
   "team-rockets-spidops#a1", "stevens-metagross-ex#a1"];
 // 進化したときの特性: 進化しても発動しない

@@ -31427,9 +31427,53 @@
     "window": "immediate"
    },
    "usageLimit": null,
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "optional",
+      "steps": [
+       {
+        "op": "lookAtDeck",
+        "count": {
+         "kind": "fixed",
+         "value": 4
+        },
+        "pick": {
+         "count": {
+          "kind": "upTo",
+          "value": 1
+         },
+         "filter": {
+          "category": "energy",
+          "subCategory": "基本エネルギー"
+         },
+         "bind": "picked"
+        },
+        "remainder": "shuffleToBottom",
+        "selectionRequirement": "optional",
+        "skipIfNoCandidates": false
+       },
+       {
+        "op": "forEach",
+        "items": "$picked",
+        "bind": "e",
+        "steps": [
+         {
+          "op": "attachEnergy",
+          "cards": [
+           "$e"
+          ],
+          "toPokemon": "$self"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 メガレックウザex対応で追加。未実装（placeholder）。公式カードDB 50536 で文面確認。現行 lookAtDeck は固定枚数を手札へ加え残りを切らずに戻す形のみで、「基本エネルギーのみ1枚まで選んで自分に付ける＋残りを切って下へ」を表せない（メタング「メタルメーカー」と同じ理由）。拡張案: lookAtDeck.pick に filter（基本エネルギー）・任意選択（upTo）・行き先 attachToSource を追加し、remainder に shuffleToBottom（切って下へ）を追加する。現状はベンチに出しても加速が起きない。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: lookAtDeck で上から4枚を見て基本エネルギーを1枚まで束縛し、残りを切って下へ（shuffleToBottom）、選んだ1枚を自分につける。使うかどうかは先に選ぶ。「1枚選び」は選ばないことを認めた（ゲートAの回答）。以下は宣言前の記録: 2026-12-13 メガレックウザex対応で追加。未実装（placeholder）。公式カードDB 50536 で文面確認。現行 lookAtDeck は固定枚数を手札へ加え残りを切らずに戻す形のみで、「基本エネルギーのみ1枚まで選んで自分に付ける＋残りを切って下へ」を表せない（メタング「メタルメーカー」と同じ理由）。拡張案: lookAtDeck.pick に filter（基本エネルギー）・任意選択（upTo）・行き先 attachToSource を追加し、remainder に shuffleToBottom（切って下へ）を追加する。現状はベンチに出しても加速が起きない。"
   },
   {
    "id": "mega-rayquaza-ex#a2",
@@ -31459,11 +31503,27 @@
    ],
    "damage": {
     "base": 0,
-    "formula": null
+    "formula": {
+     "op": "addPerCount",
+     "per": 50,
+     "count": {
+      "kind": "attachedEnergy",
+      "side": "self",
+      "zone": "field",
+      "types": [
+       "fire",
+       "lightning"
+      ]
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 メガレックウザex対応で追加。未実装（placeholder）。公式カードDB 50536 で文面・50×確認、炎雷無コストと炎／雷エネルギーの指定は TCGdex M6-058 で補完。場全体の特定タイプ付着エネルギー数を数える可変ダメージは damage.formula の count 種別（pokemonInZone / attachedEnergyOnActive のみ）に無い。拡張案: DAMAGE_COUNT_KINDS に attachedEnergyOnField（side・types 指定）を追加し countForFormula で実装する。damage.base は 0 で記録し、現状は0ダメージになる。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: damage.formula の attachedEnergy（自分の場全体の炎と雷）×50。以下は宣言前の記録: 2026-12-13 メガレックウザex対応で追加。未実装（placeholder）。公式カードDB 50536 で文面・50×確認、炎雷無コストと炎／雷エネルギーの指定は TCGdex M6-058 で補完。場全体の特定タイプ付着エネルギー数を数える可変ダメージは damage.formula の count 種別（pokemonInZone / attachedEnergyOnActive のみ）に無い。拡張案: DAMAGE_COUNT_KINDS に attachedEnergyOnField（side・types 指定）を追加し countForFormula で実装する。damage.base は 0 で記録し、現状は0ダメージになる。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   },
   {
    "id": "reshiram-ex#a1",
@@ -31530,11 +31590,45 @@
    ],
    "damage": {
     "base": 130,
-    "formula": null
+    "formula": {
+     "op": "addPerCount",
+     "per": 50,
+     "count": {
+      "kind": "prizesTaken",
+      "side": "opponent"
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseCards",
+      "bind": "energy",
+      "from": {
+       "owner": "self",
+       "zone": "attached",
+       "attachedTo": "source"
+      },
+      "filter": {
+       "category": "energy"
+      },
+      "count": {
+       "kind": "fixed",
+       "value": 1
+      },
+      "selectionRequirement": "mandatoryIfCandidates",
+      "skipIfNoCandidates": true
+     },
+     {
+      "op": "discard",
+      "cards": "$energy"
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 メガレックウザex対応で追加。未実装（placeholder）。公式カードDB 48072 で文面・130＋確認、炎炎無コストは TCGdex SV11W-017 で補完。相手がとったサイド枚数による追加ダメージは damage.formula の count 種別に無い（モモワロウex「イライラバースト」と同じ理由）。拡張案: DAMAGE_COUNT_KINDS に prizesTaken（side 指定）を追加し countForFormula で実装する。damage.base は固定分130で記録し、現状は130ダメージのみで追加分とエネルギー1個トラッシュは処理されない。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: damage.formula の prizesTaken（相手）×50と、自分のエネルギー1個のトラッシュ。以下は宣言前の記録: 2026-12-13 メガレックウザex対応で追加。未実装（placeholder）。公式カードDB 48072 で文面・130＋確認、炎炎無コストは TCGdex SV11W-017 で補完。相手がとったサイド枚数による追加ダメージは damage.formula の count 種別に無い（モモワロウex「イライラバースト」と同じ理由）。拡張案: DAMAGE_COUNT_KINDS に prizesTaken（side 指定）を追加し countForFormula で実装する。damage.base は固定分130で記録し、現状は130ダメージのみで追加分とエネルギー1個トラッシュは処理されない。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   },
   {
    "id": "iron-thorns-ex#a1",
@@ -31765,9 +31859,21 @@
      "excludeSourceCard": true
     }
    ],
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "draw",
+      "count": {
+       "kind": "pokemonInZone",
+       "side": "opponent",
+       "zone": "bench"
+      }
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 メガレックウザex対応で追加。未実装（placeholder）。公式カードDB 45535 で文面確認。相手ベンチ数ぶん引く可変ドローは draw の count 種別（fixed / upTo / all / any / variable）に無く、ゾーン内ポケモン数を数値束縛する手段も無い（サーファーと同じ理由）。拡張案: draw count kind pokemonInZone（owner・zone 指定）か、choosePokemon の bindCount を追加する。手札1枚トラッシュの使用コストは costs に記録した。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2a（docs/engine-extension-2-design-2026-12-16.md）で宣言した: draw の count に相手のベンチの数。相手のベンチが0匹でも使える扱い（0枚引く）で、使えるかどうかの裁定は未確認。以下は宣言前の記録: 2026-12-13 メガレックウザex対応で追加。未実装（placeholder）。公式カードDB 45535 で文面確認。相手ベンチ数ぶん引く可変ドローは draw の count 種別（fixed / upTo / all / any / variable）に無く、ゾーン内ポケモン数を数値束縛する手段も無い（サーファーと同じ理由）。拡張案: draw count kind pokemonInZone（owner・zone 指定）か、choosePokemon の bindCount を追加する。手札1枚トラッシュの使用コストは costs に記録した。"
   },
   {
    "id": "duskull#a1",
