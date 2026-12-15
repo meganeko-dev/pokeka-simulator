@@ -2138,8 +2138,8 @@ else items2=[];
 var discardLabels={};
 items2.forEach(function(it){ var ok=ownerKeyOfItem(ctx, it); (discardLabels[ok]||(discardLabels[ok]=[])).push(itemLabel(it)); });
 items2.forEach(function(item){
-/* 付着物のトラッシュ先は持ち主側（相手のエネルギーをトラッシュする効果のため。v1.2.9） */
-var trashSide=(item&&(item.__energy||item.__tool))?sideOfKey(S, ownerKeyOfItem(ctx, item)):side;
+/* トラッシュ先は持ち主側。相手の付着物（v1.2.9）も、相手の手札（あくのかぎづめ）も同じ */
+var trashSide=item?sideOfKey(S, ownerKeyOfItem(ctx, item)):side;
 if(item.__energy){ removeItem(ctx, item); trashSide.trash.push({name:item.name||attachedEnergyName(item.energyRecord||item.type), kind:'energy'});}
 else if(item.__tool){ removeItem(ctx, item); trashSide.trash.push({name:item.name, kind:'trainer'});}
 else if(item.__stadium){ /* スタジアムは持ち主（出した側）のトラッシュへ */
@@ -2147,7 +2147,7 @@ var stOwner=S.stadiumOwner&&sideOfKey(S, S.stadiumOwner);
 var stPartner=S.stadiumPartner;
 removeItem(ctx, item); (stOwner||side).trash.push({name:item.name, kind:'trainer'});
 if(stPartner)(stOwner||side).trash.push({name:stPartner, kind:'trainer'});}
-else { removeItem(ctx, item); side.trash.push(item);}
+else { removeItem(ctx, item); trashSide.trash.push(item);}
 });
 Object.keys(discardLabels).forEach(function(k){ clog(sideLabel(k)+' '+discardLabels[k].join('・')+' をトラッシュした'); });
 return null;
