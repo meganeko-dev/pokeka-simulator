@@ -139,7 +139,9 @@ test("全行動が効果プログラムか継続効果宣言のどちらかを�
       // 2026-12-16 カミッチュ／バチンキー対応（理由と拡張案は docs/card-collection-dipplin-thwackey-2026-12-16.md）
       "hand-trimmer#a1",
       // 2026-12-16 ダイゴのメタグロスex対応（理由と拡張案は docs/card-collection-steven-metagross-2026-12-16.md）
-      "empoleon-ex#a2"];
+      "empoleon-ex#a2",
+      // 2026-12-16 ピッピフーディン（しんじゅ型）対応（理由と拡張案は docs/card-collection-alakazam-shinju-2026-12-16.md）
+      "genesect#a1", "handy-circulator#a1"];
     if (UNIMPLEMENTED.includes(a.id)) {
       assert.equal(a.effectProgram, null, a.id);
       assert.ok(a.sourceNote && a.sourceNote.includes("未実装"), a.id);
