@@ -27013,12 +27013,16 @@
    ],
    "damage": {
     "base": 120,
-    "formula": null
+    "formula": null,
+    "ignoreEffectsOnDefender": true
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "additionalEffectStatus": "confirmed-tcgdex-unimplemented",
-   "sourceNote": "2026-12-13 イワパレス対応で追加。未実装（placeholder）。基本ダメージ120のみ記録。「相手のバトルポケモンにかかっている効果を計算しない」（ダメージ計算時の効果無視）を表す語彙が無い。"
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "2026-12-16 エンジン拡張 第1弾（docs/engine-extension-1-design-2026-12-16.md）で宣言した: damage.ignoreEffectsOnDefender。以下は宣言前の記録: 2026-12-13 イワパレス対応で追加。未実装（placeholder）。基本ダメージ120のみ記録。「相手のバトルポケモンにかかっている効果を計算しない」（ダメージ計算時の効果無視）を表す語彙が無い。"
   },
   {
    "id": "azurill#a1",
@@ -27141,12 +27145,17 @@
    ],
    "damage": {
     "base": 140,
-    "formula": null
+    "formula": null,
+    "ignoreWeaknessResistance": true,
+    "ignoreEffectsOnDefender": true
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "additionalEffectStatus": "confirmed-official-unimplemented",
-   "sourceNote": "2026-12-13 イワパレス対応で追加。未実装（placeholder）。基本ダメージ140のみ記録。弱点・抵抗力と相手にかかっている効果を計算しないダメージ計算の語彙が無い（グレートシザーと同種）。"
+   "additionalEffectStatus": "confirmed-official-ast-created",
+   "sourceNote": "2026-12-16 エンジン拡張 第1弾（docs/engine-extension-1-design-2026-12-16.md）で宣言した: damage.ignoreWeaknessResistance と ignoreEffectsOnDefender。以下は宣言前の記録: 2026-12-13 イワパレス対応で追加。未実装（placeholder）。基本ダメージ140のみ記録。弱点・抵抗力と相手にかかっている効果を計算しないダメージ計算の語彙が無い（グレートシザーと同種）。"
   },
   {
    "id": "jumbo-ice-cream#a1",
@@ -28500,7 +28509,32 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 ヤドキング対応で追加。未実装（placeholder）。相手トラッシュのカード名を条件にしたワザコスト置換（modify.field: attackCost 相当）が継続効果語彙に無く、無色アイコンも公式本文では未確認。拡張案: 継続効果 field attackCost（対象ワザ名・置換後コスト）＋条件 hasCardInZone（owner: opponent, zone: discard, filter.nameIncludes: アクロマ）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第1弾（docs/engine-extension-1-design-2026-12-16.md）で宣言した: 継続効果 attackCost の set（トライフロストを無色1個に。条件は相手のトラッシュの「アクロマ」）。以下は宣言前の記録: 2026-12-13 ヤドキング対応で追加。未実装（placeholder）。相手トラッシュのカード名を条件にしたワザコスト置換（modify.field: attackCost 相当）が継続効果語彙に無く、無色アイコンも公式本文では未確認。拡張案: 継続効果 field attackCost（対象ワザ名・置換後コスト）＋条件 hasCardInZone（owner: opponent, zone: discard, filter.nameIncludes: アクロマ）。",
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": "$self",
+     "condition": {
+      "kind": "hasCardInZone",
+      "owner": "opponent",
+      "zone": "discard",
+      "filter": {
+       "nameIncludes": "アクロマ"
+      }
+     },
+     "modify": {
+      "field": "attackCost",
+      "operation": "set",
+      "value": {
+       "attackName": "トライフロスト",
+       "energyTypes": [
+        "colorless"
+       ]
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
   },
   {
    "id": "kyurem#a2",
@@ -28534,10 +28568,63 @@
     "base": 0,
     "formula": null
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseCards",
+      "bind": "allEnergy",
+      "from": {
+       "owner": "self",
+       "zone": "attached",
+       "attachedTo": "source"
+      },
+      "filter": {
+       "category": "energy"
+      },
+      "count": {
+       "kind": "all"
+      },
+      "selectionRequirement": "mandatoryIfCandidates",
+      "skipIfNoCandidates": true
+     },
+     {
+      "op": "discard",
+      "cards": "$allEnergy"
+     },
+     {
+      "op": "choosePokemon",
+      "bind": "targets",
+      "target": {
+       "min": 3,
+       "max": 3,
+       "owner": "opponent",
+       "selection": "byActor",
+       "selectionRequirement": "mandatoryIfCandidates",
+       "skipIfNoCandidates": true,
+       "zone": "field"
+      }
+     },
+     {
+      "op": "forEach",
+      "items": "$targets",
+      "bind": "target",
+      "steps": [
+       {
+        "op": "damage",
+        "toPokemon": "$target",
+        "amount": {
+         "kind": "fixed",
+         "value": 110
+        }
+       }
+      ]
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "additionalEffectStatus": "confirmed-official-unimplemented",
-   "sourceNote": "2026-12-13 ヤドキング対応で追加。未実装（placeholder）。「ついているエネルギーをすべてトラッシュ」は count kind any（0枚以上任意）では表せず全量選択が無い。相手3匹への110は choosePokemon（zone: field, max 3）＋damage で部分的に書けるが、全量トラッシュと一体のため宣言しない。damage.base は効果ダメージのため0。拡張案: chooseCards count kind all（候補全量を強制選択）。"
+   "additionalEffectStatus": "confirmed-official-ast-created",
+   "sourceNote": "2026-12-16 エンジン拡張 第1弾（docs/engine-extension-1-design-2026-12-16.md）で宣言した: chooseCards の count: all でエネルギーを全部トラッシュし、choosePokemon で相手の3匹に110。以下は宣言前の記録: 2026-12-13 ヤドキング対応で追加。未実装（placeholder）。「ついているエネルギーをすべてトラッシュ」は count kind any（0枚以上任意）では表せず全量選択が無い。相手3匹への110は choosePokemon（zone: field, max 3）＋damage で部分的に書けるが、全量トラッシュと一体のため宣言しない。damage.base は効果ダメージのため0。拡張案: chooseCards count kind all（候補全量を強制選択）。"
   },
   {
    "id": "pawmot#a1",
@@ -29715,7 +29802,16 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 おまつりおんど対応で追加。chooseCards（おたがいの付着カード、ポケモンのどうぐ、2枚まで）→discard で宣言。トレーナー実行ホワイトリスト未登録のためアプリでは未実行。"
+   "sourceNote": "2026-12-16 エンジン拡張 第1弾（docs/engine-extension-1-design-2026-12-16.md）で宣言した: 使用条件（hasCardInZone、zone: attached）を足し、エンジンの実行対象に登録した。以下は宣言前の記録: 2026-12-13 おまつりおんど対応で追加。chooseCards（おたがいの付着カード、ポケモンのどうぐ、2枚まで）→discard で宣言。トレーナー実行ホワイトリスト未登録のためアプリでは未実行。",
+   "declaration": {
+    "kind": "hasCardInZone",
+    "owner": "both",
+    "zone": "attached",
+    "filter": {
+     "category": "trainer",
+     "subCategory": "ポケモンのどうぐ"
+    }
+   }
   },
   {
    "id": "brave-bangle#a1",
@@ -29935,12 +30031,17 @@
    ],
    "damage": {
     "base": 210,
-    "formula": null
+    "formula": null,
+    "ignoreWeaknessResistance": true,
+    "ignoreEffectsOnDefender": true
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 イルカマンex対応で追加。未実装（placeholder、追加効果のみ）。基本ダメージ210のみ記録。弱点・抵抗力と相手にかかっている効果を計算しないダメージ計算の語彙が無い（ぶちやぶる／グレートシザーと同種）。拡張案: damage に ignoreWeaknessResistance / ignoreEffects フラグを追加し、ダメージ計算で置換効果と弱点・抵抗力を飛ばす。",
-   "additionalEffectStatus": "confirmed-official-unimplemented"
+   "sourceNote": "2026-12-16 エンジン拡張 第1弾（docs/engine-extension-1-design-2026-12-16.md）で宣言した: damage.ignoreWeaknessResistance と ignoreEffectsOnDefender。以下は宣言前の記録: 2026-12-13 イルカマンex対応で追加。未実装（placeholder、追加効果のみ）。基本ダメージ210のみ記録。弱点・抵抗力と相手にかかっている効果を計算しないダメージ計算の語彙が無い（ぶちやぶる／グレートシザーと同種）。拡張案: damage に ignoreWeaknessResistance / ignoreEffects フラグを追加し、ダメージ計算で置換効果と弱点・抵抗力を飛ばす。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   },
   {
    "id": "psyduck#a1",
@@ -30046,7 +30147,26 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 タケルライコex対応で追加。未実装（placeholder）。相手がとったサイド枚数ぶん対象ワザの無色コストが減る可変のコスト軽減で、継続効果語彙に attackCost 相当の field が無い（キュレム「アンチプラズマ」と同種）。公式本文では［無］アイコンが読めず、無色であることは二次情報で補完。拡張案: 継続効果 field attackCost（対象ワザ名・operation reduceColorlessByCount・value.count に相手の取得サイド枚数）を追加し、エンジンのワザコスト計算で参照する。"
+   "sourceNote": "2026-12-16 エンジン拡張 第1弾（docs/engine-extension-1-design-2026-12-16.md）で宣言した: 継続効果 attackCost の reduce（ブラッドムーンの無色を、相手がとったサイドの枚数ぶん）。以下は宣言前の記録: 2026-12-13 タケルライコex対応で追加。未実装（placeholder）。相手がとったサイド枚数ぶん対象ワザの無色コストが減る可変のコスト軽減で、継続効果語彙に attackCost 相当の field が無い（キュレム「アンチプラズマ」と同種）。公式本文では［無］アイコンが読めず、無色であることは二次情報で補完。拡張案: 継続効果 field attackCost（対象ワザ名・operation reduceColorlessByCount・value.count に相手の取得サイド枚数）を追加し、エンジンのワザコスト計算で参照する。",
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": "$self",
+     "modify": {
+      "field": "attackCost",
+      "operation": "reduce",
+      "value": {
+       "attackName": "ブラッドムーン",
+       "energyType": "colorless",
+       "count": {
+        "kind": "prizesTaken",
+        "side": "opponent"
+       }
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
   },
   {
    "id": "bloodmoon-ursaluna-ex#a2",
@@ -30325,11 +30445,15 @@
    ],
    "damage": {
     "base": 70,
-    "formula": null
+    "formula": null,
+    "ignoreEffectsOnDefender": true
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 Nのゾロアークex対応で追加。未実装（placeholder）。公式カードDB 48651 で文面・無無無・70ダメージを確認。相手バトルポケモンにかかっている効果を計算しないダメージは現行AST語彙に無い（イワパレス「グレートシザー」・オーガポンex（いしずえのめん）「ぶちやぶる」と同じ理由）。拡張案: attackDamage の置換効果（しんぴのいしやど等）とダメージ修正を無視するフラグ（ignoreEffectsOnDefender 等）を damage 宣言に追加し、ダメージ計算時に参照する。現状は通常の70ダメージとして処理され、壁効果等で防がれてしまう。"
+   "sourceNote": "2026-12-16 エンジン拡張 第1弾（docs/engine-extension-1-design-2026-12-16.md）で宣言した: damage.ignoreEffectsOnDefender。以下は宣言前の記録: 2026-12-13 Nのゾロアークex対応で追加。未実装（placeholder）。公式カードDB 48651 で文面・無無無・70ダメージを確認。相手バトルポケモンにかかっている効果を計算しないダメージは現行AST語彙に無い（イワパレス「グレートシザー」・オーガポンex（いしずえのめん）「ぶちやぶる」と同じ理由）。拡張案: attackDamage の置換効果（しんぴのいしやど等）とダメージ修正を無視するフラグ（ignoreEffectsOnDefender 等）を damage 宣言に追加し、ダメージ計算時に参照する。現状は通常の70ダメージとして処理され、壁効果等で防がれてしまう。"
   },
   {
    "id": "ns-zekrom#a2",
@@ -30797,9 +30921,62 @@
     "base": 90,
     "formula": null
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseCards",
+      "bind": "allEnergy",
+      "from": {
+       "owner": "self",
+       "zone": "attached",
+       "attachedTo": "source"
+      },
+      "filter": {
+       "category": "energy"
+      },
+      "count": {
+       "kind": "all"
+      },
+      "selectionRequirement": "mandatoryIfCandidates",
+      "skipIfNoCandidates": true
+     },
+     {
+      "op": "discard",
+      "cards": "$allEnergy"
+     },
+     {
+      "op": "choosePokemon",
+      "bind": "targets",
+      "target": {
+       "min": 1,
+       "max": 1,
+       "owner": "opponent",
+       "selection": "byActor",
+       "selectionRequirement": "mandatoryIfCandidates",
+       "skipIfNoCandidates": true,
+       "zone": "bench"
+      }
+     },
+     {
+      "op": "forEach",
+      "items": "$targets",
+      "bind": "target",
+      "steps": [
+       {
+        "op": "damage",
+        "toPokemon": "$target",
+        "amount": {
+         "kind": "fixed",
+         "value": 90
+        }
+       }
+      ]
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 Nのゾロアークex対応で追加。未実装（placeholder）。公式カードDB 48835 で文面を確認、炎炎無コストは TCGdex SV9-016 で補完。付いているエネルギー全ての強制トラッシュは count {kind: all} で宣言できるが、エンジンの countVal が all を 0 として扱うため、宣言すると「0枚選んでトラッシュ＋ベンチ90」として誤実行される。ベンチへの90ダメージ自体は choosePokemon＋damage で書ける（ジェットブロー型）。拡張案: countVal に all（候補全数）を実装するか、chooseCards に強制全選択の selectionRequirement を追加してからAST化する。現状はバトルポケモンへの90ダメージのみが処理される。"
+   "sourceNote": "2026-12-16 エンジン拡張 第1弾（docs/engine-extension-1-design-2026-12-16.md）で宣言した: chooseCards の count: all でエネルギーを全部トラッシュし、相手のベンチ1匹にも90。以下は宣言前の記録: 2026-12-13 Nのゾロアークex対応で追加。未実装（placeholder）。公式カードDB 48835 で文面を確認、炎炎無コストは TCGdex SV9-016 で補完。付いているエネルギー全ての強制トラッシュは count {kind: all} で宣言できるが、エンジンの countVal が all を 0 として扱うため、宣言すると「0枚選んでトラッシュ＋ベンチ90」として誤実行される。ベンチへの90ダメージ自体は choosePokemon＋damage で書ける（ジェットブロー型）。拡張案: countVal に all（候補全数）を実装するか、chooseCards に強制全選択の selectionRequirement を追加してからAST化する。現状はバトルポケモンへの90ダメージのみが処理される。"
   },
   {
    "id": "ns-pp-up#a1",
@@ -32089,12 +32266,16 @@
    ],
    "damage": {
     "base": 20,
-    "formula": null
+    "formula": null,
+    "ignoreResistance": true
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "additionalEffectStatus": "confirmed-tcgdex-unimplemented",
-   "sourceNote": "2026-12-14 シロナのガブリアスex対応で追加。未実装（placeholder）。追加効果のみ未実装で、基本ダメージ20のみ記録。TCGdex SV9a-042で文面・闘20を確認。「抵抗力だけを計算しない（弱点は計算する）」を表す語彙が無く、damage.ignoreWeaknessResistance は弱点も無視してしまうため過小になる（ソルロック「コスモビーム」は弱点・抵抗力の両方無視のため宣言可能だった）。拡張案: damage に ignoreResistance / ignoreWeakness を分離したフラグを追加し、catalogAttackMeta とダメージ計算で個別に参照する。"
+   "additionalEffectStatus": "confirmed-tcgdex-ast-created",
+   "sourceNote": "2026-12-16 エンジン拡張 第1弾（docs/engine-extension-1-design-2026-12-16.md）で宣言した: damage.ignoreResistance（弱点は計算する）。以下は宣言前の記録: 2026-12-14 シロナのガブリアスex対応で追加。未実装（placeholder）。追加効果のみ未実装で、基本ダメージ20のみ記録。TCGdex SV9a-042で文面・闘20を確認。「抵抗力だけを計算しない（弱点は計算する）」を表す語彙が無く、damage.ignoreWeaknessResistance は弱点も無視してしまうため過小になる（ソルロック「コスモビーム」は弱点・抵抗力の両方無視のため宣言可能だった）。拡張案: damage に ignoreResistance / ignoreWeakness を分離したフラグを追加し、catalogAttackMeta とダメージ計算で個別に参照する。"
   },
   {
    "id": "cynthias-gabite#a1",
@@ -32246,10 +32427,35 @@
     "base": 260,
     "formula": null
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseCards",
+      "bind": "allEnergy",
+      "from": {
+       "owner": "self",
+       "zone": "attached",
+       "attachedTo": "source"
+      },
+      "filter": {
+       "category": "energy"
+      },
+      "count": {
+       "kind": "all"
+      },
+      "selectionRequirement": "mandatoryIfCandidates",
+      "skipIfNoCandidates": true
+     },
+     {
+      "op": "discard",
+      "cards": "$allEnergy"
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "additionalEffectStatus": "confirmed-official-placeholder",
-   "sourceNote": "2026-12-14 シロナのガブリアスex対応で追加。未実装（placeholder）。追加効果のみ未実装で、基本ダメージ260のみ記録。公式カードDB 47339 で文面・260ダメージを確認、闘闘はTCGdex SV9a-091で補完。付いているエネルギー全ての強制トラッシュは count {kind: all} で宣言できるが、エンジンの countVal が all を 0 として扱うため、宣言すると「0枚トラッシュ」として誤実行される（Nのヒヒダルマ「ひだるまキャノン」・キュレム「トライフロスト」と同じ理由）。拡張案: countVal に all（候補全数）を実装するか、chooseCards に強制全選択の selectionRequirement を追加してからAST化する。現状は260ダメージのみが処理され、エネルギーコストは残る（過大）。"
+   "additionalEffectStatus": "confirmed-official-ast-created",
+   "sourceNote": "2026-12-16 エンジン拡張 第1弾（docs/engine-extension-1-design-2026-12-16.md）で宣言した: chooseCards の count: all でエネルギーを全部トラッシュ。以下は宣言前の記録: 2026-12-14 シロナのガブリアスex対応で追加。未実装（placeholder）。追加効果のみ未実装で、基本ダメージ260のみ記録。公式カードDB 47339 で文面・260ダメージを確認、闘闘はTCGdex SV9a-091で補完。付いているエネルギー全ての強制トラッシュは count {kind: all} で宣言できるが、エンジンの countVal が all を 0 として扱うため、宣言すると「0枚トラッシュ」として誤実行される（Nのヒヒダルマ「ひだるまキャノン」・キュレム「トライフロスト」と同じ理由）。拡張案: countVal に all（候補全数）を実装するか、chooseCards に強制全選択の selectionRequirement を追加してからAST化する。現状は260ダメージのみが処理され、エネルギーコストは残る（過大）。"
   },
   {
    "id": "cynthias-roselia#a1",
@@ -32511,12 +32717,29 @@
    ],
    "damage": {
     "base": 260,
-    "formula": null
+    "formula": {
+     "op": "setIfCondition",
+     "value": 30,
+     "condition": {
+      "kind": "exists",
+      "target": {
+       "owner": "opponent",
+       "selection": "auto",
+       "zone": "active",
+       "filter": {
+        "hasDamage": true
+       }
+      }
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "additionalEffectStatus": "confirmed-official-placeholder",
-   "sourceNote": "2026-12-14 メタグロス／ゲノセクトex対応で追加。未実装（placeholder）。追加効果のみ未実装で、基本ダメージ260のみ記録。公式カードDB 48437 で文面・260ダメージを確認、鋼鋼無はTCGdex M1L-046で補完。「基本30＋相手バトルポケモンにダメカンが無ければ+230」は addIfCondition（not(exists(active, filter hasDamage))）で宣言できる形だが、エンジンの addIfCondition 評価は exists/active の場合 isPokemonEx しか見ず hasDamage と not を無視するため、宣言すると誤実行される。拡張案: エンジンのダメージ式条件評価を汎用条件評価（evalDeclaration 相当＋hasDamage フィルタ）に寄せてからAST化する。現状はダメカンがのっていても260ダメージになる（過大）。"
+   "additionalEffectStatus": "confirmed-official-ast-created",
+   "sourceNote": "2026-12-16 エンジン拡張 第1弾（docs/engine-extension-1-design-2026-12-16.md）で宣言した: damage.formula の setIfCondition（相手のバトルポケモンにダメカンがあれば30）。以下は宣言前の記録: 2026-12-14 メタグロス／ゲノセクトex対応で追加。未実装（placeholder）。追加効果のみ未実装で、基本ダメージ260のみ記録。公式カードDB 48437 で文面・260ダメージを確認、鋼鋼無はTCGdex M1L-046で補完。「基本30＋相手バトルポケモンにダメカンが無ければ+230」は addIfCondition（not(exists(active, filter hasDamage))）で宣言できる形だが、エンジンの addIfCondition 評価は exists/active の場合 isPokemonEx しか見ず hasDamage と not を無視するため、宣言すると誤実行される。拡張案: エンジンのダメージ式条件評価を汎用条件評価（evalDeclaration 相当＋hasDamage フィルタ）に寄せてからAST化する。現状はダメカンがのっていても260ダメージになる（過大）。"
   },
   {
    "id": "mega-skarmory-ex#a1",
@@ -32845,12 +33068,23 @@
    ],
    "damage": {
     "base": 200,
-    "formula": null
+    "formula": {
+     "op": "addIfCondition",
+     "amount": 130,
+     "condition": {
+      "kind": "attachedEnergy",
+      "who": "source",
+      "overAttackCost": 2
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "additionalEffectStatus": "confirmed-official-placeholder",
-   "sourceNote": "2026-12-14 メガドリュウズex／メタング対応で追加。未実装（placeholder）。追加効果のみ未実装で、基本ダメージ200のみ記録。公式カードDB 50321 で文面・200＋ダメージを確認、鋼鋼鋼はTCGdex M5-063で補完。「コストより2個多くついている」（このワザでは合計5個以上）を表す条件種別が damage.formula の addIfCondition に無く、エンジンの条件評価も exists（isPokemonExのみ）／hasCardInZone（スタジアム）／pokemonKoedOnOpponentPrevTurn／prizesRemainingAtMost しか見ないため、宣言すると誤実行される。拡張案: addIfCondition の条件に attachedEnergyAtLeast（対象と個数、またはコスト超過数）を追加し、エンジンで攻撃ポケモンの付着エネルギー数を数える。現状は5個以上ついていても200ダメージになる（過小）。"
+   "additionalEffectStatus": "confirmed-official-ast-created",
+   "sourceNote": "2026-12-16 エンジン拡張 第1弾（docs/engine-extension-1-design-2026-12-16.md）で宣言した: damage.formula の addIfCondition（attachedEnergy、who: source、overAttackCost: 2）。コストは実効コスト。以下は宣言前の記録: 2026-12-14 メガドリュウズex／メタング対応で追加。未実装（placeholder）。追加効果のみ未実装で、基本ダメージ200のみ記録。公式カードDB 50321 で文面・200＋ダメージを確認、鋼鋼鋼はTCGdex M5-063で補完。「コストより2個多くついている」（このワザでは合計5個以上）を表す条件種別が damage.formula の addIfCondition に無く、エンジンの条件評価も exists（isPokemonExのみ）／hasCardInZone（スタジアム）／pokemonKoedOnOpponentPrevTurn／prizesRemainingAtMost しか見ないため、宣言すると誤実行される。拡張案: addIfCondition の条件に attachedEnergyAtLeast（対象と個数、またはコスト超過数）を追加し、エンジンで攻撃ポケモンの付着エネルギー数を数える。現状は5個以上ついていても200ダメージになる（過小）。"
   },
   {
    "id": "precious-trolley#a1",
@@ -34470,11 +34704,25 @@
    ],
    "damage": {
     "base": 60,
-    "formula": null
+    "formula": {
+     "op": "addIfCondition",
+     "amount": 60,
+     "condition": {
+      "kind": "attachedEnergy",
+      "who": "source",
+      "filter": {
+       "name": "ロケット団エネルギー"
+      },
+      "atLeast": 1
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 ロケット団のドンカラス対応で追加。未実装（placeholder）。公式カードDB 48556 で文面・60＋を確認。基本ダメージ60のみ記録。「ロケット団エネルギーがついているなら」は attachedEnergy 条件に filter（name 指定）自体は書けるが、エンジンの addIfCondition 条件評価が attachedEnergy を解決せず、宣言すると追加ダメージが付かないか誤評価される。拡張案: countForFormula／条件評価で attachedEnergy（filter 付き）を攻撃ポケモンの付着カードから解決する。現状はロケット団エネルギーがついていても60ダメージになる（過小）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第1弾（docs/engine-extension-1-design-2026-12-16.md）で宣言した: damage.formula の addIfCondition（attachedEnergy、who: source、name: ロケット団エネルギー）。以下は宣言前の記録: 2026-12-14 ロケット団のドンカラス対応で追加。未実装（placeholder）。公式カードDB 48556 で文面・60＋を確認。基本ダメージ60のみ記録。「ロケット団エネルギーがついているなら」は attachedEnergy 条件に filter（name 指定）自体は書けるが、エンジンの addIfCondition 条件評価が attachedEnergy を解決せず、宣言すると追加ダメージが付かないか誤評価される。拡張案: countForFormula／条件評価で attachedEnergy（filter 付き）を攻撃ポケモンの付着カードから解決する。現状はロケット団エネルギーがついていても60ダメージになる（過小）。"
   },
   {
    "id": "roto-stick#a1",
@@ -36186,12 +36434,16 @@
    ],
    "damage": {
     "base": 160,
-    "formula": null
+    "formula": null,
+    "ignoreEffectsOnDefender": true
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 メガミミロップex対応で追加。未実装（placeholder）。公式カードDB 48412で文面を確認、無無はTCGdex M2-072で補完。基本ダメージ160のみ記録。「相手のバトルポケモンにかかっている効果を計算しない」（ダメージ計算時の効果無視）を表す語彙が無い（イワパレス「グレートシザー」と同じ理由）。拡張案: damageに ignoreEffectsOnDefender フラグを追加し、エンジンのダメージ計算で防御側の継続・置換効果を素通しする。",
-   "additionalEffectStatus": "confirmed-official-unimplemented"
+   "sourceNote": "2026-12-16 エンジン拡張 第1弾（docs/engine-extension-1-design-2026-12-16.md）で宣言した: damage.ignoreEffectsOnDefender。以下は宣言前の記録: 2026-12-14 メガミミロップex対応で追加。未実装（placeholder）。公式カードDB 48412で文面を確認、無無はTCGdex M2-072で補完。基本ダメージ160のみ記録。「相手のバトルポケモンにかかっている効果を計算しない」（ダメージ計算時の効果無視）を表す語彙が無い（イワパレス「グレートシザー」と同じ理由）。拡張案: damageに ignoreEffectsOnDefender フラグを追加し、エンジンのダメージ計算で防御側の継続・置換効果を素通しする。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   },
   {
    "id": "cacnea#a1",
@@ -37336,9 +37588,48 @@
     "base": 0,
     "formula": null
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "repeat",
+      "times": 6,
+      "steps": [
+       {
+        "op": "choosePokemon",
+        "bind": "targets",
+        "target": {
+         "min": 1,
+         "max": 1,
+         "owner": "opponent",
+         "selection": "byActor",
+         "selectionRequirement": "mandatoryIfCandidates",
+         "skipIfNoCandidates": true,
+         "zone": "field"
+        }
+       },
+       {
+        "op": "forEach",
+        "items": "$targets",
+        "bind": "target",
+        "steps": [
+         {
+          "op": "damage",
+          "toPokemon": "$target",
+          "amount": {
+           "kind": "fixed",
+           "value": 20
+          },
+          "ignoreWeaknessResistance": true
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 オーガポン みどりのめんex／オリーヴァex対応で追加。未実装（placeholder）。印刷ダメージは無く基本ダメージ0のみ記録。repeat＋choosePokemon＋damageで6回選択の振り分け自体は書けるが、damage opには弱点・抵抗力を計算しない指定が無く、相手バトルポケモンを選んだ場合にエンジンが弱点・抵抗力を適用してしまうため宣言していない。damageステップへの ignoreWeaknessResistance 相当のフラグ追加（あわせて基本ダメージ0のワザで対象選択前にバトルポケモンへ0ダメージが入らないことの確認）が必要。"
+   "sourceNote": "2026-12-16 エンジン拡張 第1弾（docs/engine-extension-1-design-2026-12-16.md）で宣言した: repeat 6回 × damage ステップ20（ignoreWeaknessResistance）。第2弾で1回のダメージにまとめる（被ダメージ軽減が入ると、20ごとに軽減されてしまうため）。以下は宣言前の記録: 2026-12-14 オーガポン みどりのめんex／オリーヴァex対応で追加。未実装（placeholder）。印刷ダメージは無く基本ダメージ0のみ記録。repeat＋choosePokemon＋damageで6回選択の振り分け自体は書けるが、damage opには弱点・抵抗力を計算しない指定が無く、相手バトルポケモンを選んだ場合にエンジンが弱点・抵抗力を適用してしまうため宣言していない。damageステップへの ignoreWeaknessResistance 相当のフラグ追加（あわせて基本ダメージ0のワザで対象選択前にバトルポケモンへ0ダメージが入らないことの確認）が必要。"
   },
   {
    "id": "arboliva-ex#a2",
@@ -37559,10 +37850,35 @@
     "base": 280,
     "formula": null
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseCards",
+      "bind": "allEnergy",
+      "from": {
+       "owner": "self",
+       "zone": "attached",
+       "attachedTo": "source"
+      },
+      "filter": {
+       "category": "energy"
+      },
+      "count": {
+       "kind": "all"
+      },
+      "selectionRequirement": "mandatoryIfCandidates",
+      "skipIfNoCandidates": true
+     },
+     {
+      "op": "discard",
+      "cards": "$allEnergy"
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "additionalEffectStatus": "confirmed-official-placeholder",
-   "sourceNote": "2026-12-14 ソウブレイズex対応で追加。未実装（placeholder）: ついているエネルギーすべてをトラッシュする全量指定は、エンジンの countVal が count:\"all\" を0として扱うため（シロナのガブリアスex「リューノバスター」で確認済み）、宣言すると0枚トラッシュとして誤実行される。拡張案: count:\"all\" を候補数として解決するか、全量強制の選択指定を追加する。現状は280ダメージのみでエネルギーが残るため過大評価になる。"
+   "additionalEffectStatus": "confirmed-official-ast-created",
+   "sourceNote": "2026-12-16 エンジン拡張 第1弾（docs/engine-extension-1-design-2026-12-16.md）で宣言した: chooseCards の count: all でエネルギーを全部トラッシュ。以下は宣言前の記録: 2026-12-14 ソウブレイズex対応で追加。未実装（placeholder）: ついているエネルギーすべてをトラッシュする全量指定は、エンジンの countVal が count:\"all\" を0として扱うため（シロナのガブリアスex「リューノバスター」で確認済み）、宣言すると0枚トラッシュとして誤実行される。拡張案: count:\"all\" を候補数として解決するか、全量強制の選択指定を追加する。現状は280ダメージのみでエネルギーが残るため過大評価になる。"
   },
   {
    "id": "carmine#a1",
@@ -37617,7 +37933,30 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-15 メガスターミーex単独デッキ対応で追加。未実装（placeholder）。公式カードDB 48710 でスタジアム分類と文面を確認、［無］アイコンは公式本文抽出で欠落するため二次情報複数件で補完。対象フィルタ isTerastal は語彙にあるが、ワザコストを増減する継続効果 field（attackCost）が語彙に無く、エンジンのコスト判定も継続効果を集計しない（ガチグマ アカツキex「ろうれんのわざ」・キュレム「アンチプラズマ」のコスト軽減と同系統で、こちらは増加側）。宣言だけしても実行されず、既存2件と扱いを揃えてplaceholderとした。拡張案: 継続効果 field attackCost（operation: add、value: {energyTypes:[colorless], amount:1}、appliesTo: both/field＋filter isTerastal）を追加し、ワザ使用可否・コスト支払い判定で場のスタジアム由来の継続効果を集計する。なお新規トレーナーズはエンジンの実行ホワイトリスト未登録のため、AST化しても接続作業が別途必要。"
+   "sourceNote": "2026-12-16 エンジン拡張 第1弾（docs/engine-extension-1-design-2026-12-16.md）で宣言した: 継続効果 attackCost の add（おたがいの場のテラスタルに無色1個）。以下は宣言前の記録: 2026-12-15 メガスターミーex単独デッキ対応で追加。未実装（placeholder）。公式カードDB 48710 でスタジアム分類と文面を確認、［無］アイコンは公式本文抽出で欠落するため二次情報複数件で補完。対象フィルタ isTerastal は語彙にあるが、ワザコストを増減する継続効果 field（attackCost）が語彙に無く、エンジンのコスト判定も継続効果を集計しない（ガチグマ アカツキex「ろうれんのわざ」・キュレム「アンチプラズマ」のコスト軽減と同系統で、こちらは増加側）。宣言だけしても実行されず、既存2件と扱いを揃えてplaceholderとした。拡張案: 継続効果 field attackCost（operation: add、value: {energyTypes:[colorless], amount:1}、appliesTo: both/field＋filter isTerastal）を追加し、ワザ使用可否・コスト支払い判定で場のスタジアム由来の継続効果を集計する。なお新規トレーナーズはエンジンの実行ホワイトリスト未登録のため、AST化しても接続作業が別途必要。",
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": {
+      "owner": "both",
+      "selection": "auto",
+      "zone": "field",
+      "filter": {
+       "isTerastal": true
+      }
+     },
+     "modify": {
+      "field": "attackCost",
+      "operation": "add",
+      "value": {
+       "energyTypes": [
+        "colorless"
+       ]
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
   },
   {
    "id": "hydrapple-ex#a1",
@@ -38232,12 +38571,29 @@
    ],
    "damage": {
     "base": 120,
-    "formula": null
+    "formula": {
+     "op": "addIfCondition",
+     "amount": 150,
+     "condition": {
+      "kind": "exists",
+      "target": {
+       "owner": "self",
+       "selection": "auto",
+       "zone": "active",
+       "filter": {
+        "hasDamage": true
+       }
+      }
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "additionalEffectStatus": "confirmed-official-placeholder",
-   "sourceNote": "2026-12-15 メガサメハダーex対応で追加。未実装（placeholder）: 追加効果のみ未実装で、基本ダメージ120のみ記録。公式カードDB 48504で文面・120+ダメージを確認（悪悪コストは二次情報複数件で補完）。「このポケモンにダメカンがのっているなら+150」は addIfCondition（exists(self/active, filter hasDamage)）で宣言できる形だが、エンジンの addIfCondition 評価は exists/active の場合 isPokemonEx しか見ず hasDamage を無視するため、宣言すると誤実行される（メガクチートex「ビッグバイト」と同じ課題）。拡張案: エンジンのダメージ式条件評価を汎用条件評価（evalDeclaration 相当＋hasDamage フィルタ、対象 self を含む）に寄せてからAST化する。現状はダメカンがのっていても120ダメージになる（過小）。デッキの主火力（270）のため影響は大きい。"
+   "additionalEffectStatus": "confirmed-official-ast-created",
+   "sourceNote": "2026-12-16 エンジン拡張 第1弾（docs/engine-extension-1-design-2026-12-16.md）で宣言した: damage.formula の addIfCondition（自分のバトルポケモンにダメカン）。以下は宣言前の記録: 2026-12-15 メガサメハダーex対応で追加。未実装（placeholder）: 追加効果のみ未実装で、基本ダメージ120のみ記録。公式カードDB 48504で文面・120+ダメージを確認（悪悪コストは二次情報複数件で補完）。「このポケモンにダメカンがのっているなら+150」は addIfCondition（exists(self/active, filter hasDamage)）で宣言できる形だが、エンジンの addIfCondition 評価は exists/active の場合 isPokemonEx しか見ず hasDamage を無視するため、宣言すると誤実行される（メガクチートex「ビッグバイト」と同じ課題）。拡張案: エンジンのダメージ式条件評価を汎用条件評価（evalDeclaration 相当＋hasDamage フィルタ、対象 self を含む）に寄せてからAST化する。現状はダメカンがのっていても120ダメージになる（過小）。デッキの主火力（270）のため影響は大きい。"
   },
   {
    "id": "tatsugiri#a1",
@@ -39240,12 +39596,29 @@
    ],
    "damage": {
     "base": 100,
-    "formula": null
+    "formula": {
+     "op": "addIfCondition",
+     "amount": 230,
+     "condition": {
+      "kind": "exists",
+      "target": {
+       "owner": "opponent",
+       "selection": "auto",
+       "zone": "active",
+       "filter": {
+        "isTerastal": true
+       }
+      }
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-16 メガヤンマex対応で追加。未実装（placeholder）。追加効果のみ未実装。公式カードDB 46793で文面・100＋を確認、無無無無コストはTCGdex SV8a-132で補完。damage.formula の addIfCondition は形としては exists（相手バトル場・filter isTerastal）で書けるが、エンジンの評価は対象がポケモンexかどうかしか見ず filter を無視するため、宣言するとテラスタルでないexにも+230が乗り、テラスタルの非exには乗らない誤実行になる。拡張案: addIfCondition の exists 評価で target.filter を pokeMatchesFilter 等で汎用評価する（isTerastal／stage 等）。現状は基本ダメージ100のみ（過小）。",
-   "additionalEffectStatus": "confirmed-official-placeholder"
+   "sourceNote": "2026-12-16 エンジン拡張 第1弾（docs/engine-extension-1-design-2026-12-16.md）で宣言した: damage.formula の addIfCondition（相手のバトルポケモンが isTerastal）。以下は宣言前の記録: 2026-12-16 メガヤンマex対応で追加。未実装（placeholder）。追加効果のみ未実装。公式カードDB 46793で文面・100＋を確認、無無無無コストはTCGdex SV8a-132で補完。damage.formula の addIfCondition は形としては exists（相手バトル場・filter isTerastal）で書けるが、エンジンの評価は対象がポケモンexかどうかしか見ず filter を無視するため、宣言するとテラスタルでないexにも+230が乗り、テラスタルの非exには乗らない誤実行になる。拡張案: addIfCondition の exists 評価で target.filter を pokeMatchesFilter 等で汎用評価する（isTerastal／stage 等）。現状は基本ダメージ100のみ（過小）。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   },
   {
    "id": "paldean-tauros#a1",
@@ -39311,12 +39684,29 @@
    ],
    "damage": {
     "base": 90,
-    "formula": null
+    "formula": {
+     "op": "addIfCondition",
+     "amount": 90,
+     "condition": {
+      "kind": "exists",
+      "target": {
+       "owner": "opponent",
+       "selection": "auto",
+       "zone": "active",
+       "filter": {
+        "stage": "stage1"
+       }
+      }
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-16 メガヤンマex対応で追加。未実装（placeholder）。追加効果のみ未実装。公式カードDB 48809で文面・90＋を確認、炎無無コストは二次情報複数件で補完。damage.formula の addIfCondition は形としては exists（相手バトル場・filter stage: stage1）で書けるが、エンジンの評価は対象がポケモンexかどうかしか見ず filter を無視するため、宣言すると1進化でないexにも+90が乗り、1進化の非exには乗らない誤実行になる（ジュエルブレイクと同じ課題）。拡張案: addIfCondition の exists 評価で target.filter を汎用評価する。現状は基本ダメージ90のみ（過小）。メガルカリオZex等の1進化exへの180打点が再現されない。",
-   "additionalEffectStatus": "confirmed-official-placeholder"
+   "sourceNote": "2026-12-16 エンジン拡張 第1弾（docs/engine-extension-1-design-2026-12-16.md）で宣言した: damage.formula の addIfCondition（相手のバトルポケモンが stage1）。以下は宣言前の記録: 2026-12-16 メガヤンマex対応で追加。未実装（placeholder）。追加効果のみ未実装。公式カードDB 48809で文面・90＋を確認、炎無無コストは二次情報複数件で補完。damage.formula の addIfCondition は形としては exists（相手バトル場・filter stage: stage1）で書けるが、エンジンの評価は対象がポケモンexかどうかしか見ず filter を無視するため、宣言すると1進化でないexにも+90が乗り、1進化の非exには乗らない誤実行になる（ジュエルブレイクと同じ課題）。拡張案: addIfCondition の exists 評価で target.filter を汎用評価する。現状は基本ダメージ90のみ（過小）。メガルカリオZex等の1進化exへの180打点が再現されない。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   },
   {
    "id": "scramble-switch#a1",
@@ -40273,12 +40663,23 @@
   ],
   "damage": {
    "base": 80,
-   "formula": null
+   "formula": {
+    "op": "addIfCondition",
+    "amount": 80,
+    "condition": {
+     "kind": "attachedEnergy",
+     "who": "source",
+     "overAttackCost": 2
+    }
+   }
   },
-  "effectProgram": null,
+  "effectProgram": {
+   "schemaVersion": 1,
+   "steps": []
+  },
   "effectStatus": "draft",
-  "sourceNote": "2026-12-16 ブルンゲルex対応で追加。未実装（placeholder）。追加効果のみ未実装で、基本ダメージ80のみ記録。公式カードDB 48082で文面・80+を確認、超無コストは二次情報複数件で補完。「コストより2個多くついている」（このワザでは合計4個以上）を表す条件種別が damage.formula の addIfCondition に無い（メガドリュウズex「マキシマムドリル」と同じ理由）。拡張案: addIfCondition の条件に attachedEnergyAtLeast（対象と個数、またはコスト超過数）を追加し、エンジンで攻撃ポケモンの付着エネルギー数を数える。現状は4個以上ついていても80ダメージになる（過小）。",
-  "additionalEffectStatus": "confirmed-official-placeholder"
+  "sourceNote": "2026-12-16 エンジン拡張 第1弾（docs/engine-extension-1-design-2026-12-16.md）で宣言した: damage.formula の addIfCondition（attachedEnergy、who: source、overAttackCost: 2）。コストは実効コスト。以下は宣言前の記録: 2026-12-16 ブルンゲルex対応で追加。未実装（placeholder）。追加効果のみ未実装で、基本ダメージ80のみ記録。公式カードDB 48082で文面・80+を確認、超無コストは二次情報複数件で補完。「コストより2個多くついている」（このワザでは合計4個以上）を表す条件種別が damage.formula の addIfCondition に無い（メガドリュウズex「マキシマムドリル」と同じ理由）。拡張案: addIfCondition の条件に attachedEnergyAtLeast（対象と個数、またはコスト超過数）を追加し、エンジンで攻撃ポケモンの付着エネルギー数を数える。現状は4個以上ついていても80ダメージになる（過小）。",
+  "additionalEffectStatus": "confirmed-official-ast-created"
  },
  {
   "id": "scream-tail-ex#a1",

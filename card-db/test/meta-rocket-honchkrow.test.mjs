@@ -117,10 +117,10 @@ test("AST宣言7件（たぶらかす／ぶちかます／レジストヴェー�
       value: { types: ["psychic", "darkness"], count: 2 } });
 });
 
-test("placeholder10件は effectProgram null で未実装・拡張案を明記する", () => {
+test("placeholder9件は effectProgram null で未実装・拡張案を明記する", () => {
   for (const id of ["team-rockets-murkrow#a2", "team-rockets-honchkrow#a1",
                     "team-rockets-porygon#a1", "team-rockets-porygon2#a1",
-                    "team-rockets-articuno#a2", "roto-stick#a1",
+                    "roto-stick#a1",
                     "team-rockets-athena#a1", "team-rockets-apollo#a1",
                     "team-rockets-factory#a1", "team-rockets-energy#a2"]) {
     const a = act(id);
@@ -128,10 +128,11 @@ test("placeholder10件は effectProgram null で未実装・拡張案を明記�
     assert.ok(a.sourceNote.includes("未実装（placeholder）"), id);
     assert.ok(a.sourceNote.includes("拡張案"), id);
   }
-  // 可変ダメージは基本0、ダークフロストは基本60のみ記録（追加分は未実装で過小）。
+  // 可変ダメージは基本0。ダークフロストの+60は第1弾で宣言。
   assert.equal(act("team-rockets-honchkrow#a1").damage.base, 0);
   assert.equal(act("team-rockets-porygon2#a1").damage.base, 0);
   assert.equal(act("team-rockets-articuno#a2").damage.base, 60);
+  assert.equal(act("team-rockets-articuno#a2").damage.formula.amount, 60);
   assert.equal(act("team-rockets-murkrow#a2").damage.base, 30);
   assert.ok(act("team-rockets-apollo#a1").officialText.includes("ロケット団のポケモン」がきぜつ"));
 });

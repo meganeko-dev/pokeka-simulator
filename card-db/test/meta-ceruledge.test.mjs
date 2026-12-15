@@ -96,10 +96,9 @@ test("placeholder2件（しんえんほむら／アメジストレイジ）は e
   assert.equal(rage.name, "アメジストレイジ");
   assert.deepEqual(rage.costs[0].energy.types, ["fire", "psychic", "metal"]);
   assert.equal(rage.damage.base, 280);
-  assert.equal(rage.effectProgram, null);
+  assert.equal(rage.effectProgram.steps[0].count.kind, "all"); // 第1弾で宣言
   assert.ok(rage.officialText.includes("すべてトラッシュする"));
-  assert.ok(rage.sourceNote.includes("未実装（placeholder）"));
-  assert.ok(rage.sourceNote.includes("countVal"));
+  assert.ok(rage.sourceNote.includes("第1弾"));
 });
 
 test("同名ブロッカー（カルボウM2版／モグリューSV5M版）は追加されず既存定義のままである", () => {

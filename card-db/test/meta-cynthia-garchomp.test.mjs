@@ -117,9 +117,8 @@ test("AST宣言3件（おうじゃのよびごえ／リューノスライス／�
   assert.ok(weight.sourceNote.includes("過大"));
 });
 
-test("placeholder5件は effectProgram null で未実装・拡張案を明記する", () => {
-  for (const id of ["cynthias-gible#a1", "cynthias-garchomp-ex#a1", "cynthias-garchomp-ex#a2",
-                    "cynthias-spiritomb#a1", "forest-of-vitality#a1"]) {
+test("placeholder3件は effectProgram null で未実装・拡張案を明記する", () => {
+  for (const id of ["cynthias-garchomp-ex#a1", "cynthias-spiritomb#a1", "forest-of-vitality#a1"]) {
     const a = act(id);
     assert.equal(a.effectProgram, null, id);
     assert.ok(a.sourceNote.includes("未実装（placeholder）"), id);
@@ -128,11 +127,13 @@ test("placeholder5件は effectProgram null で未実装・拡張案を明記す
   // いわとばしは抵抗力だけ無視。弱点・抵抗力の両方無視では宣言しない。
   assert.equal(act("cynthias-gible#a1").damage.base, 20);
   assert.equal(act("cynthias-gible#a1").damage.ignoreWeaknessResistance, undefined);
-  // スクリューダイブ／リューノバスターは基本ダメージのみ記録する。
+  assert.equal(act("cynthias-gible#a1").damage.ignoreResistance, true); // 第1弾で宣言
+  // スクリューダイブは基本ダメージのみ。リューノバスターは第1弾でエネルギーの全量トラッシュを宣言。
   assert.equal(act("cynthias-garchomp-ex#a1").damage.base, 100);
   assert.deepEqual(act("cynthias-garchomp-ex#a2").costs,
     [{ kind: "energy", energy: { count: 2, types: ["fighting", "fighting"] } }]);
   assert.equal(act("cynthias-garchomp-ex#a2").damage.base, 260);
+  assert.equal(act("cynthias-garchomp-ex#a2").effectProgram.steps[0].count.kind, "all");
   // レイジングカースは変動ダメージのため base 0。
   assert.equal(act("cynthias-spiritomb#a1").damage.base, 0);
   assert.ok(act("cynthias-spiritomb#a1").officialText.includes("弱点を計算しない"));

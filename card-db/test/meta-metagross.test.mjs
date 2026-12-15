@@ -100,8 +100,8 @@ test("AST宣言2件（ソニックリッパー／ジプソ）", () => {
   assert.ok(philippe.sourceNote.includes("CAT_TRAINER_PROGRAMS"));
 });
 
-test("placeholder2件は effectProgram null で未実装・拡張案を明記する", () => {
-  for (const id of ["mega-mawile-ex#a1", "mega-mawile-ex#a2"]) {
+test("placeholder1件は effectProgram null で未実装・拡張案を明記する", () => {
+  for (const id of ["mega-mawile-ex#a1"]) {
     const a = act(id);
     assert.equal(a.effectProgram, null, id);
     assert.ok(a.sourceNote.includes("未実装（placeholder）"), id);
@@ -111,11 +111,11 @@ test("placeholder2件は effectProgram null で未実装・拡張案を明記す
   assert.equal(act("mega-mawile-ex#a1").damage.base, 0);
   assert.deepEqual(act("mega-mawile-ex#a1").costs,
     [{ kind: "energy", energy: { count: 2, types: ["metal", "metal"] } }]);
-  // ビッグバイトは基本ダメージ260のみ記録（ダメカン条件は未実装で過大）。
+  // ビッグバイトは基本260、相手にダメカンがあれば30になる（第1弾で宣言）。
   assert.equal(act("mega-mawile-ex#a2").damage.base, 260);
   assert.deepEqual(act("mega-mawile-ex#a2").costs,
     [{ kind: "energy", energy: { count: 3, types: ["metal", "metal", "colorless"] } }]);
-  assert.ok(act("mega-mawile-ex#a2").sourceNote.includes("過大"));
+  assert.equal(act("mega-mawile-ex#a2").damage.formula.op, "setIfCondition");
 });
 
 test("代表リスト60枚・ACE SPEC1枚・全カード名がseedで引ける", () => {

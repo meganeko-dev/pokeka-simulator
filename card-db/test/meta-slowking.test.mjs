@@ -54,11 +54,10 @@ test("借りる対象: キュレムは竜・弱点抵抗なし、パーモット
   assert.equal(ky.weakness, null);
   assert.equal(ky.resistance, null);
   assert.equal(ky.retreatCost, 2);
-  assert.equal(act("kyurem#a1").effectProgram, null);
-  assert.ok(act("kyurem#a1").sourceNote.includes("未実装"));
+  assert.equal(act("kyurem#a1").continuousEffects[0].modify.field, "attackCost"); // 第1弾で宣言
   assert.deepEqual(act("kyurem#a2").costs[0].energy.types,
     ["water", "water", "metal", "metal", "colorless"]);
-  assert.equal(act("kyurem#a2").effectProgram, null);
+  assert.equal(act("kyurem#a2").effectProgram.steps[0].count.kind, "all"); // 第1弾で宣言
   const pa = def("pawmot");
   assert.equal(pa.hp, 140);
   assert.equal(pa.stage, "stage2");

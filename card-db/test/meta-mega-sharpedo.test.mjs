@@ -59,13 +59,11 @@ test("とつげき・よくばるキバ・なみのりはAST宣言済み", () =>
   assert.ok(surf.effectProgram);
 });
 
-test("ハングリージョーときゃくよせはplaceholderとして明示される", () => {
+test("ハングリージョーは条件つき+150、きゃくよせはplaceholderとして明示される", () => {
   const jaws = act("mega-sharpedo-ex#a2");
   assert.equal(jaws.damage.base, 120);
-  assert.equal(jaws.damage.formula, null);
-  assert.equal(jaws.effectProgram, null);
-  assert.ok(jaws.sourceNote.includes("placeholder"));
-  assert.ok(jaws.sourceNote.includes("hasDamage"));
+  assert.equal(jaws.damage.formula.op, "addIfCondition"); // 第1弾で宣言
+  assert.equal(jaws.damage.formula.amount, 150);
   const ability = act("tatsugiri#a1");
   assert.equal(ability.kind, "ability");
   assert.equal(ability.usageLimit.max, 1);

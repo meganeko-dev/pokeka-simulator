@@ -111,8 +111,8 @@ test("AST宣言5件（なかまをよぶ／ツメをたてる／プレシャス�
   }
 });
 
-test("placeholder3件は effectProgram null で未実装・拡張案を明記する", () => {
-  for (const id of ["mega-excadrill-ex#a1", "mega-excadrill-ex#a2", "kieran#a1"]) {
+test("placeholder2件は effectProgram null で未実装・拡張案を明記する", () => {
+  for (const id of ["mega-excadrill-ex#a1", "kieran#a1"]) {
     const a = act(id);
     assert.equal(a.effectProgram, null, id);
     assert.ok(a.sourceNote.includes("未実装（placeholder）"), id);
@@ -122,8 +122,9 @@ test("placeholder3件は effectProgram null で未実装・拡張案を明記す
   assert.equal(act("mega-excadrill-ex#a1").damage.base, 90);
   assert.deepEqual(act("mega-excadrill-ex#a1").costs,
     [{ kind: "energy", energy: { count: 2, types: ["metal", "metal"] } }]);
-  // マキシマムドリルは基本ダメージ200のみ記録（+130条件は未実装で過小）。
+  // マキシマムドリルは基本200、コストより2個以上多いとき+130（第1弾で宣言）。
   assert.equal(act("mega-excadrill-ex#a2").damage.base, 200);
+  assert.equal(act("mega-excadrill-ex#a2").damage.formula.amount, 130);
   assert.deepEqual(act("mega-excadrill-ex#a2").costs,
     [{ kind: "energy", energy: { count: 3, types: ["metal", "metal", "metal"] } }]);
   assert.ok(act("kieran#a1").officialText.includes("2つの効果から1つを選んで使う"));

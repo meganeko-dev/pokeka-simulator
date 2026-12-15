@@ -113,14 +113,15 @@ test("継続効果宣言3件（きどうせいげん／うみののろい／あ�
   assert.ok(flutter.sourceNote.includes("実行されない"));
 });
 
-test("placeholder4件は effectProgram null で未実装・拡張案を明記する", () => {
-  for (const id of ["jellicent-ex#a2", "scream-tail-ex#a1", "unown#a1", "mystery-garden#a1"]) {
+test("placeholder3件は effectProgram null で未実装・拡張案を明記する", () => {
+  for (const id of ["scream-tail-ex#a1", "unown#a1", "mystery-garden#a1"]) {
     const a = act(id);
     assert.equal(a.effectProgram, null, id);
     assert.ok(a.sourceNote.includes("未実装（placeholder）"), id);
     assert.ok(a.sourceNote.includes("拡張案"), id);
   }
   assert.equal(act("jellicent-ex#a2").damage.base, 80);
+  assert.equal(act("jellicent-ex#a2").damage.formula.amount, 80); // 第1弾で宣言
   assert.equal(act("unown#a1").damage.base, 40);
   assert.ok(act("scream-tail-ex#a1").officialText.includes("後攻プレイヤーの最初の番"));
   assert.ok(act("mystery-garden#a1").officialText.includes("［超］ポケモン"));

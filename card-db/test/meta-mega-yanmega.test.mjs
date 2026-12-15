@@ -96,18 +96,20 @@ test("AST宣言5件と継続効果宣言1件（通常ワザ／ジェットサイ
   assert.deepEqual(prism.continuousEffects[0].modify.value, { types: ["colorless"], count: 1 });
 });
 
-test("placeholder4件は effectProgram null で未実装・拡張案を明記する", () => {
-  for (const id of ["mega-yanmega-ex#a1", "regigigas#a1", "paldean-tauros#a2", "prism-energy#a2"]) {
+test("placeholder2件は effectProgram null で未実装・拡張案を明記する", () => {
+  for (const id of ["mega-yanmega-ex#a1", "prism-energy#a2"]) {
     const a = act(id);
     assert.equal(a.effectProgram, null, id);
     assert.ok(a.sourceNote.includes("未実装（placeholder）"), id);
     assert.ok(a.sourceNote.includes("拡張案"), id);
   }
-  // 条件追加ダメージは基本のみ記録（過小）。
+  // 条件つきの追加ダメージは第1弾で宣言。
   assert.equal(act("regigigas#a1").damage.base, 100);
   assert.deepEqual(act("regigigas#a1").costs[0].energy,
     { count: 4, types: ["colorless", "colorless", "colorless", "colorless"] });
+  assert.equal(act("regigigas#a1").damage.formula.amount, 230);
   assert.equal(act("paldean-tauros#a2").damage.base, 90);
+  assert.equal(act("paldean-tauros#a2").damage.formula.amount, 90);
   assert.ok(act("mega-yanmega-ex#a1").officialText.includes("基本草エネルギー"));
 });
 

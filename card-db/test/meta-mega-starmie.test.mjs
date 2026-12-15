@@ -32,13 +32,14 @@ test("夜の鉱山が存在し、公式出典とレギュレーションを持�
   assert.equal(r.ok, true, JSON.stringify(r.errors, null, 1));
 });
 
-test("夜の鉱山はplaceholder（attackCost継続修正の語彙が無い）として明示される", () => {
+test("夜の鉱山は attackCost の継続効果として宣言されている", () => {
   const a = act("nighttime-mine#a1");
   assert.equal(a.kind, "stadium_effect");
   assert.equal(a.effectProgram, null);
-  assert.equal(a.continuousEffects, undefined);
+  assert.equal(a.continuousEffects.length, 1); // 第1弾で宣言
+  assert.equal(a.continuousEffects[0].modify.field, "attackCost");
+  assert.equal(a.continuousEffects[0].modify.operation, "add");
   assert.ok(a.officialText.includes("テラスタル"));
-  assert.ok(a.sourceNote.includes("未実装"));
   assert.ok(a.sourceNote.includes("attackCost"));
 });
 
@@ -57,11 +58,11 @@ test("代表リスト60枚がすべて名前解決でき、ACE SPECはプライ�
   assert.equal(byName.get("プライムキャッチャー").deckLimit, 1);
 });
 
-test("メガスターミーex既存定義は不変（ジェットブロー宣言済み／ネビュラビームplaceholder）", () => {
+test("メガスターミーex既存定義は不変（ジェットブロー宣言済み／ネビュラビームは第1弾で宣言）", () => {
   const d = def("mega-starmie-ex");
   assert.equal(d.hp, 330);
   assert.equal(d.prizeValue, 3);
   assert.ok(act("mega-starmie-ex#a1").effectProgram);
-  assert.equal(act("mega-starmie-ex#a2").effectProgram, null);
-  assert.ok(act("mega-starmie-ex#a2").sourceNote.includes("未実装"));
+  assert.equal(act("mega-starmie-ex#a2").damage.ignoreWeaknessResistance, true);
+  assert.equal(act("mega-starmie-ex#a2").damage.ignoreEffectsOnDefender, true);
 });

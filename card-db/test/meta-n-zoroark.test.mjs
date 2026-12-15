@@ -107,9 +107,9 @@ test("Nの城は継続効果で宣言（エンジン未接続を明記）", () =
   assert.ok(castle.sourceNote.includes("現状実行されない"));
 });
 
-test("未実装placeholder8行動は effectProgram null で理由を明記", () => {
-  for (const id of ["ns-zoroark-ex#a2", "ns-zekrom#a1", "pecharunt-ex#a2",
-      "ns-reshiram#a1", "ns-darmanitan#a1", "ns-darmanitan#a2",
+test("未実装placeholder6行動は effectProgram null で理由を明記", () => {
+  for (const id of ["ns-zoroark-ex#a2", "pecharunt-ex#a2",
+      "ns-reshiram#a1", "ns-darmanitan#a1",
       "binding-mochi#a1", "special-vest#a1"]) {
     assert.equal(act(id).effectProgram, null, id);
     assert.ok(act(id).sourceNote.includes("未実装（placeholder）"), id);
@@ -117,7 +117,9 @@ test("未実装placeholder8行動は effectProgram null で理由を明記", () 
   }
   assert.deepEqual(act("ns-zoroark-ex#a2").costs[0].energy.types, ["darkness", "darkness"]);
   assert.equal(act("ns-zekrom#a1").damage.base, 70);
+  assert.equal(act("ns-zekrom#a1").damage.ignoreEffectsOnDefender, true); // 第1弾で宣言
   assert.equal(act("ns-darmanitan#a2").damage.base, 90);
+  assert.equal(act("ns-darmanitan#a2").effectProgram.steps[0].count.kind, "all"); // 第1弾で宣言
 });
 
 test("評価用デッキ n-zoroark-v1 は60枚・ACE SPEC 1枚・全カード名がseedで解決できる", () => {

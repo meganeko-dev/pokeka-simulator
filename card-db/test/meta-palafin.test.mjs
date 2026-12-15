@@ -28,7 +28,7 @@ test("追加5種が存在し、出典とレギュレーションマークを持�
   assert.equal(r.ok, true, JSON.stringify(r.errors, null, 1));
 });
 
-test("ヒトデマン／メガスターミーex: 進化連鎖、ジェットブローはベンチ50、ネビュラビーム追加効果は未実装", () => {
+test("ヒトデマン／メガスターミーex: 進化連鎖、ジェットブローはベンチ50、ネビュラビームは弱点・抵抗力・効果を計算しない", () => {
   const st = def("staryu");
   assert.equal(st.hp, 70);
   assert.deepEqual(st.types, ["water"]);
@@ -52,8 +52,8 @@ test("ヒトデマン／メガスターミーex: 進化連鎖、ジェットブ�
   const nebula = act("mega-starmie-ex#a2");
   assert.equal(nebula.damage.base, 210);
   assert.deepEqual(nebula.costs[0].energy.types, ["colorless", "colorless", "colorless"]);
-  assert.equal(nebula.effectProgram, null);
-  assert.ok(nebula.sourceNote.includes("未実装"));
+  assert.equal(nebula.damage.ignoreWeaknessResistance, true); // 第1弾で宣言
+  assert.equal(nebula.damage.ignoreEffectsOnDefender, true);
 });
 
 test("コダック: しめりけは未実装、ぶつかるは通常ワザ", () => {

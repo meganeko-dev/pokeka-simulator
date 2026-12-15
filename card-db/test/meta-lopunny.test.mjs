@@ -88,10 +88,9 @@ test("AST宣言4件（はしゃぐ／キック／はねとばす／ちょくげ�
   assert.equal(snipe.effectProgram.steps[0].target.owner, "opponent");
 });
 
-test("placeholder3件（しっぷうづき／スパイクホッパー／パニッシュニードル）は effectProgram null で未実装・拡張案を明記する", () => {
+test("placeholder2件（しっぷうづき／パニッシュニードル）は effectProgram null で未実装・拡張案を明記する", () => {
   const rows = [
     ["mega-lopunny-ex#a1", 60, ["colorless"]],
-    ["mega-lopunny-ex#a2", 160, ["colorless", "colorless"]],
     ["cacturne#a2", 10, ["grass"]],
   ];
   for (const [id, base, types] of rows) {
@@ -99,11 +98,16 @@ test("placeholder3件（しっぷうづき／スパイクホッパー／パニ�
     assert.equal(a.effectProgram, null, id);
     assert.ok(a.sourceNote.includes("未実装（placeholder）"), id);
     assert.ok(a.sourceNote.includes("拡張案"), id);
-    // 追加ダメージ・効果無視は未表現のため基本ダメージのみ記録（過小）。
+    // 追加ダメージは未表現のため基本ダメージのみ記録（過小）。
     assert.equal(a.damage.base, base, id);
     assert.equal(a.damage.formula, null, id);
     assert.deepEqual(a.costs[0].energy.types, types, id);
   }
+  // スパイクホッパーは第1弾で宣言。
+  const hopper = act("mega-lopunny-ex#a2");
+  assert.equal(hopper.damage.base, 160);
+  assert.equal(hopper.damage.ignoreEffectsOnDefender, true);
+  assert.deepEqual(hopper.costs[0].energy.types, ["colorless", "colorless"]);
 });
 
 test("代表リスト60枚・ACE SPEC1枚で、カード名がすべて定義に解決する", () => {

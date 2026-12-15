@@ -29,7 +29,7 @@ test("追加15種が存在し、出典とレギュレーションマークを持
   assert.equal(r.ok, true, JSON.stringify(r.errors, null, 1));
 });
 
-test("イワパレス: 草・HP150・にげる3、しんぴのいしやどはex限定の置換、グレートシザーは未実装", () => {
+test("イワパレス: 草・HP150・にげる3、しんぴのいしやどはex限定の置換、グレートシザーは効果を計算しない", () => {
   const c = def("crustle");
   assert.equal(c.hp, 150);
   assert.deepEqual(c.types, ["grass"]);
@@ -45,7 +45,8 @@ test("イワパレス: 草・HP150・にげる3、しんぴのいしやどはex�
   const attack = act("crustle#a2");
   assert.equal(attack.damage.base, 120);
   assert.deepEqual(attack.costs[0].energy.types, ["grass", "colorless", "colorless"]);
-  assert.equal(attack.effectProgram, null); // 効果を計算しない部分は未実装
+  assert.equal(attack.damage.ignoreEffectsOnDefender, true); // 第1弾で宣言
+  assert.equal(attack.damage.ignoreWeaknessResistance, undefined); // 弱点・抵抗力は計算する
 });
 
 test("イシズマイ「かくせい」は未実装、ルリリはコストなしで山札からベンチへ付ける", () => {
@@ -65,7 +66,7 @@ test("イシズマイ「かくせい」は未実装、ルリリはコストな�
   assert.equal(steps[steps.length - 1].op, "shuffleDeck");
 });
 
-test("オーガポンex（いしずえのめん）: 闘・HP210・テラスタル、特性とワザは未実装", () => {
+test("オーガポンex（いしずえのめん）: 闘・HP210・テラスタル、特性は未実装、ワザは弱点・抵抗力・効果を計算しない", () => {
   const o = def("ogerpon-cornerstone-mask-ex");
   assert.equal(o.hp, 210);
   assert.deepEqual(o.types, ["fighting"]);
@@ -76,7 +77,8 @@ test("オーガポンex（いしずえのめん）: 闘・HP210・テラスタ�
   assert.equal(act("ogerpon-cornerstone-mask-ex#a1").effectProgram, null);
   assert.equal(act("ogerpon-cornerstone-mask-ex#a1").continuousEffects, undefined);
   assert.equal(act("ogerpon-cornerstone-mask-ex#a2").damage.base, 140);
-  assert.equal(act("ogerpon-cornerstone-mask-ex#a2").effectProgram, null);
+  assert.equal(act("ogerpon-cornerstone-mask-ex#a2").damage.ignoreWeaknessResistance, true);
+  assert.equal(act("ogerpon-cornerstone-mask-ex#a2").damage.ignoreEffectsOnDefender, true);
 });
 
 test("トレーナーズ: ビワのみAST化、他は未実装placeholderか継続宣言", () => {

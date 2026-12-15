@@ -86,15 +86,15 @@ test("AST宣言3件（しるをとばす／リーフステップ／アロマシ�
   }
 });
 
-test("placeholder2件（オイルマシンガン／ブライア）は effectProgram null で未実装・理由を明記する", () => {
+test("オイルマシンガンは20ダメージ×6回の宣言、ブライアは未実装で理由を明記する", () => {
   const oil = act("arboliva-ex#a1");
   assert.equal(oil.kind, "attack");
   assert.equal(oil.name, "オイルマシンガン");
   assert.deepEqual(oil.costs[0].energy.types, ["grass"]);
   assert.equal(oil.damage.base, 0);
-  assert.equal(oil.effectProgram, null);
-  assert.ok(oil.sourceNote.includes("未実装（placeholder）"));
-  assert.ok(oil.sourceNote.includes("弱点・抵抗力"));
+  assert.equal(oil.effectProgram.steps[0].op, "repeat");
+  // 第2弾で1回のダメージにまとめる（被ダメージ軽減が入ると、20ごとに軽減されてしまうため）。
+  assert.ok(oil.sourceNote.includes("第2弾で1回のダメージにまとめる"));
 
   const briar = act("briar#a1");
   assert.equal(briar.kind, "trainer_effect");

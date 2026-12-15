@@ -34,11 +34,12 @@ test("ガチグマ アカツキex: HP260・無色・たね・にげる3・闘弱
   assert.equal(d.isBasicPokemon, true);
 });
 
-test("ろうれんのわざは未実装、ブラッドムーンは無色5個240＋次番ワザ不可の宣言", () => {
+test("ろうれんのわざは attackCost の軽減、ブラッドムーンは無色5個240＋次番ワザ不可の宣言", () => {
   const ability = act("bloodmoon-ursaluna-ex#a1");
   assert.equal(ability.kind, "ability");
   assert.equal(ability.effectProgram, null);
-  assert.ok(ability.sourceNote.includes("未実装"));
+  assert.equal(ability.continuousEffects[0].modify.field, "attackCost"); // 第1弾で宣言
+  assert.equal(ability.continuousEffects[0].modify.operation, "reduce");
   const attack = act("bloodmoon-ursaluna-ex#a2");
   assert.equal(attack.damage.base, 240);
   assert.deepEqual(attack.costs[0].energy.types, ["colorless", "colorless", "colorless", "colorless", "colorless"]);
