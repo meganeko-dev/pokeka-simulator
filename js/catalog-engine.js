@@ -1760,6 +1760,44 @@ function cpuRemainingSteps(ctx){
   });
   return out;
 }
+/* CPUの打点見積もり（index.html の cpuEstDamage）で、ワザの手順から決まる分。盤面は動かさない。
+   view はCPUが知りうる情報だけの盤面。
+   - vars: 選んでトラッシュする枚数（bindCount）の見積もり。ダメージ式の variable が読む
+   - dmg: 選んだ枚数でダメージが決まる手順（きょくらいごう、インフェルノX）。弱点の計算の前に足す
+   - counters: 相手のバトルポケモンにのせるダメカン（ハンドパワー）。ワザのダメージではないので弱点を計算しない */
+window.catalogEstSteps=function(view, actorKey, atk, attacker, target, targetZone){
+  var out={vars:{}, dmg:0, counters:0}, act=atk&&atk.__actionId?CAT_ACTION_BY_ID[atk.__actionId]:null;
+  var steps=act&&act.effectProgram&&act.effectProgram.steps;
+  if(!steps||!target||programSupportBefore(steps).length)return out;
+  var flat=[], choose={}, onActive={};
+  (function walk(ss){ (ss||[]).forEach(function(st){ flat.push(st); walk(st.steps); }); })(steps);
+  flat.forEach(function(st){
+    if(st.op==='chooseCards'&&st.bindCount)choose[st.bindCount]=st;
+    if((st.op==='chooseTarget'||st.op==='choosePokemon')&&st.bind&&st.target&&st.target.owner==='opponent'&&st.target.zone==='active')onActive['$'+st.bind]=true;
+  });
+  var side=sideOfKey(view, actorKey), remain=cpuPokeRemain(target);
+  var mult=(targetZone==='active'&&pk(target.name).weak===pk(attacker.name).type)?RULE_PARAMS.weakMult:1;
+  /* きぜつに足りる分だけを選ぶ前提。足りなければ選べるだけ選ぶ */
+  function picks(ref, base, per){
+    var st=choose[ref]; if(!st||!per)return 0;
+    var from=st.from||{}, pool=[];
+    if(from.owner&&from.owner!=='self')return 0;
+    if(from.zone==='attached')(from.attachedTo==='source'?[attacker]:sidePokesArr(side)).forEach(function(p){ pool=pool.concat(normalizeAttachedEnergies(p)); });
+    else if(from.zone==='hand')pool=side.hand;
+    var avail=pool.filter(function(c){ return c&&c.name&&cardMatchesFilter({name:c.name, kind:c.kind||kindOfName(c.name)}, st.filter); }).length;
+    if(st.count.kind==='fixed')return (avail>=st.count.value&&base*mult<remain&&(base+per*st.count.value)*mult>=remain)?st.count.value:0; /* 全部か、なしか（メタリックハンマー） */
+    return Math.max(0, Math.min(Math.ceil((remain-base*mult)/(per*mult)), avail, countVal(st.count)));
+  }
+  var f=atk.formula;
+  if(f&&f.op==='addPerCount'&&f.count&&f.count.kind==='variable')out.vars[f.count.ref]=picks(f.count.ref, atk.dmg||0, f.per||0);
+  flat.forEach(function(st){
+    if(st.op==='damage'&&st.amount&&st.amount.kind==='perBoundVariable'&&st.target&&st.target.owner==='opponent'&&st.target.zone==='active')
+      out.dmg+=st.amount.per*picks(st.amount.ref, atk.dmg||0, st.amount.per);
+    if(st.op==='placeDamageCounters'&&onActive[st.toPokemon])
+      out.counters+=10*(st.value!=null?st.value:catalogCount(view, actorKey, st.count, {source:attacker, defender:target, target:target}));
+  });
+  return out;
+};
 /* きょくらいごう型（付着エネルギーを任意枚数トラッシュして枚数比例ダメージ）:
    KOに必要な枚数だけ捨てる。KOできない場合は最大2枚までにとどめる。 */
 function cpuEnergyDiscardCountForDamage(ctx, step, candCount){

@@ -4367,9 +4367,11 @@ function cpuHandCardUseScore(view,playerKey,card){
 function cpuEstDamage(view,playerKey,atk,attacker,target,targetZone){
  var side=view[playerKey], opp=view[cpuOppKey(playerKey)];
  var dmg=atk.dmg||0, f=atk.formula;
+ /* 選んでトラッシュする枚数や、のせるダメカンの数など、ワザの手順から決まる分 */
+ var steps=window.catalogEstSteps?window.catalogEstSteps(view,playerKey,atk,attacker,target,targetZone):{vars:{},dmg:0,counters:0};
  if(f){
    if(f.op==='addPerCount'&&f.count){
-     var c=window.catalogCount?window.catalogCount(view,playerKey,f.count,{source:attacker,defender:target}):0; /* 本番のダメージ計算と同じ数え方 */
+     var c=window.catalogCount?window.catalogCount(view,playerKey,f.count,{source:attacker,defender:target,vars:steps.vars}):0; /* 本番のダメージ計算と同じ数え方 */
      dmg+=(f.per||0)*c;
    }else if(f.op==='coinFlipUntilTails'){
      dmg+=(f.perHeads||0); /* オモテ回数の期待値は1 */
@@ -4382,15 +4384,7 @@ function cpuEstDamage(view,playerKey,atk,attacker,target,targetZone){
      }
    }
  }
- if(atk.n==='きょくらいごう'){
-   /* 付着基本エネルギーを必要分だけ捨てる前提の見積もり */
-   var avail=0;
-   cpuFieldOf(side).forEach(function(x){ x.p.energies.forEach(function(e){ if(/^基本/.test(attachedEnergyName(e)))avail++; }); });
-   var remainT=cpuRemain(target);
-   var mult0=(target&&pk(target.name).weak===pk(attacker.name).type&&targetZone==='active')?RULE_PARAMS.weakMult:1;
-   var needN=Math.max(0,Math.ceil(remainT/(70*mult0)));
-   dmg=70*Math.min(needN,avail);
- }
+ dmg+=steps.dmg;
  if(targetZone==='bench'&&target&&pk(target.name).terastal)dmg=0; /* テラスタルはベンチでワザダメージ無効 */
  if(window.catalogAttackFails&&window.catalogAttackFails(view,playerKey,atk))return 0;
  if(targetZone==='active'&&target&&dmg>0){
@@ -4403,6 +4397,7 @@ function cpuEstDamage(view,playerKey,atk,attacker,target,targetZone){
      if(!metaE.ignoreResistance&&(wrE?wrE.resist:od.resist===atkType))dmg=Math.max(0,dmg-RULE_PARAMS.resistValue);
    }
  }
+ if(targetZone==='active')dmg+=steps.counters; /* ダメカンをのせる効果。弱点・抵抗力は計算しない */
  return dmg;
 }
 /* ワザ効果の加点は方針の attackEffectBonus（js/cpu-policy.js。旧 CPU_ATTACK_EFFECT_BONUS） */
