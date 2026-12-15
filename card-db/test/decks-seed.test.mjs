@@ -8,12 +8,12 @@ const defByName = (n) => seed.definitions.find((d) => d.name === n);
 const actionByName = (defName, actName) =>
   seed.actions.find((a) => a.definitionId === defByName(defName).definitionId && a.name === actName);
 
-test("seed全体（84種）がバリデータを通過する", () => {
+test("seed全体（321種）がバリデータを通過する", () => {
   const r = validateCardSeedFile(seed);
   assert.equal(r.ok, true, JSON.stringify(r.errors, null, 1));
 });
 
-test("種数の内訳が棚卸しと一致する（ポケモン37／トレーナーズ39／エネルギー8）", () => {
+test("種数の内訳が棚卸しと一致する（ポケモン116／トレーナーズ83／エネルギー18）", () => {
   // ポケモンは当初の26種に、課題9（2026-12-10）で進化連鎖用に追加した
   // ヤヤコマ／ヒノヤコマの2種を加えた28種。
   // 2026-12-12 の環境上位デッキ（ドラパルトex最新型）対応で、ポケモン4種
@@ -22,10 +22,51 @@ test("種数の内訳が棚卸しと一致する（ポケモン37／トレーナ
   // 同日のメガルカリオex対応で、ポケモン5種（リオル／メガルカリオex／ソルロック／ルナトーン／メレシー）と
   // トレーナーズ8種（ファイトゴング／パワープロテイン／ヒーローマント／ギリー／ミツルの思いやり／
   // グラビティーマウンテン／伝説の溶岩洞（左）／伝説の溶岩洞（右））を加えた。
-  assert.equal(seed.definitions.length, 84);
-  assert.equal(seed.definitions.filter((d) => d.category === "pokemon").length, 37);
-  assert.equal(seed.definitions.filter((d) => d.category === "trainer").length, 39);
-  assert.equal(seed.definitions.filter((d) => d.category === "energy").length, 8);
+  // 2026-12-13 のメガルカリオZex純メタング型対応で、ポケモン6種
+  // （メガルカリオZex／メタング／ダンバル／メタグロス／ゲノセクトex／シェイミ）と
+  // トレーナーズ5種（タケシのスカウト／ロケット団のラムダ／からておうの稽古／
+  // コルニの本気／ファイトアリーナ）と基本鋼エネルギーを加えた。
+  // 同日のイワパレス対応で、ポケモン4種（イシズマイ／イワパレス／ルリリ／
+  // オーガポンex（いしずえのめん））とトレーナーズ8種（ジャンボアイス／
+  // おいしいおむすび／ポケギア3.0／ビワ／クセロシキのたくらみ／ミアレシティ／
+  // お祭り会場／プリズムタワー）と特殊エネルギー3種（スパイク／ミスト／
+  // グロウ草）を加えた。
+  // 同日のフーディン対応で、ポケモン5種とトレーナーズ6種と特殊エネルギー2種を加えた。
+  // 同日のヤドキング対応で、ポケモン6種（ヤドン／ヤドキング／キュレム／パーモット／
+  // ミュウex／コノヨザル）とトレーナーズ3種（プライムキャッチャー／サーファー／
+  // 夜のアカデミー）とブーメランエネルギーを加えた。進化連鎖を閉じるため
+  // パモ／パモット／マンキー／オコリザルも追加した。
+  // 同日のおまつりおんど対応で、ポケモン8種（トサキント／アズマオウ／
+  // カジッチュ／カミッチュ／サルノリ／バチンキー／シガロコ／ベラカス）と
+  // トレーナーズ3種（ツールスクラッパー／ブレイブバングル／グラジオの決戦）を加えた。
+  // 同日のイルカマンex対応で、ポケモン3種（ヒトデマン／メガスターミーex／コダック）と
+  // トレーナーズ2種（マキシマムベルト／マキシの熱血）を加えた。
+  // 同日のタケルライコex対応で、ポケモン1種（ガチグマ アカツキex）を加えた。
+  // 同日のバシャーモドラパルト対応で、ポケモン1種（ミネズミ）を加えた。
+  // 同日のNのゾロアークex対応で、ポケモン8種とトレーナーズ4種を加えた。
+  // 同日のメガレックウザex対応で、ポケモン4種（ヒビキのホウオウex／メガレックウザex／
+  // レシラムex／テツノイバラex）とトレーナーズ2種（ぼうけんのランタン／マツバの確信）を加えた。
+  // 同日のフーディン／ヨノワール対応で、ポケモン3種（ヨマワル／ヨノワールと進化連鎖用の
+  // サマヨール）とネオアッパーエネルギーを加えた。
+  // 2026-12-14 の旧メガルカリオex（闘）対応で、ポケモン3種（マクノシタ／
+  // ハリテヤマ／メガジガルデex）とトレーナーズ1種（セイジ）と
+  // ロック闘エネルギーを加えた。
+  // 同日のシロナのガブリアスex対応で、ポケモン6種（シロナのフカマル／
+  // ガバイト／ガブリアスex／ロゼリア／ロズレイド／ミカルゲ）と
+  // トレーナーズ2種（シロナのパワーウエイト／活力の森）を加えた。
+  // 同日のメタグロス／ゲノセクトex対応で、ポケモン2種（メガクチートex／
+  // メガエアームドex）とトレーナーズ1種（ジプソ）を加えた。
+  // 同日のメガドリュウズex／メタング対応で、ポケモン2種（モグリュー／
+  // メガドリュウズex）とトレーナーズ4種（プレシャスキャリー／
+  // ロケット団のレシーバー／エネルギーリサイクル／スグリ）を加えた。
+  // 同日のメガフシギバナex／メガメガニウムex対応で、ポケモン8種（フシギダネ／
+  // フシギソウ／メガフシギバナex／チコリータ／ベイリーフ／メガニウム／
+  // メガメガニウムex／セレビィ）とトレーナーズ2種（むしとりセット／
+  // スイレンのお世話）を加えた。
+  assert.equal(seed.definitions.length, 321); // 2026-12-16 ピッピフーディン（しんじゅ型）対応で2種を加え319→321、 2026-12-16 ダイゴのメタグロスex対応で6種を加え313→319、 2026-12-16 カミッチュ／バチンキー対応で1種を加え312→313、同日 ブルンゲルex対応で8種を加え304→312、同日 マリィのオーロンゲex対応で5種を加え299→304、同日 メガヤンマex対応で6種を加え293→299、2026-12-15 ロケット団のミュウツーex対応で4種を加え289→293、同日 メガシャンデラex対応で7種を加え282→289、同日 メガサメハダーex対応で3種を加え279→282、同日 ヒビキのバクフーン対応で6種を加え273→279、同日 カミツオロチex対応でカミツオロチex1種を加え272→273、同日 メガスターミーex単独デッキ対応で夜の鉱山1種を加え271→272、2026-12-14 ソウブレイズex対応で3種を加え268→271、同日 オーガポン／オリーヴァ対応で4種を加え264→268、同日 メガリザードンXex／Yex対応で7種を加え257→264、同日 ばけがくれ対応で9種を加え248→257、同日 ロケット団のドンカラス対応で13種を加え217→230、同日のブリジュラスex対応で4種を加え230→234、同日のストリンダーバレット対応で6種を加え234→240、同日のメガサーナイトex対応で4種を加え240→244、同日のメガミミロップex対応で4種を加え244→248
+  assert.equal(seed.definitions.filter((d) => d.category === "pokemon").length, 192); // ピッピフーディン（しんじゅ型）対応でポケモン1種（ゲノセクト）追加、 ダイゴのメタグロスex対応でポケモン6種追加、 ブルンゲルex対応でポケモン7種追加、マリィのオーロンゲex対応でポケモン4種追加、メガヤンマex対応でポケモン4種追加、ロケット団のミュウツーex対応でポケモン4種追加、メガシャンデラex対応でポケモン6種追加、メガサメハダーex対応でポケモン3種追加、ヒビキのバクフーン対応でポケモン4種追加、カミツオロチex対応でポケモン1種追加（ソウブレイズex対応でポケモン2種追加）
+  assert.equal(seed.definitions.filter((d) => d.category === "trainer").length, 108); // ピッピフーディン（しんじゅ型）対応でハンディサーキュレーター追加、 カミッチュ／バチンキー対応でハンドトリマー追加、ブルンゲルex対応でミステリーガーデン追加、マリィのオーロンゲex対応でスパイクタウンジム追加、メガヤンマex対応でスクランブルスイッチ追加、ヒビキのバクフーン対応でトレーナーズ2種追加、メガスターミーex単独デッキ対応で夜の鉱山追加（ソウブレイズex対応でゼイユ追加）
+  assert.equal(seed.definitions.filter((d) => d.category === "energy").length, 21); // メガヤンマex対応でプリズムエネルギー追加、メガシャンデラex対応でレガシーエネルギー追加
 });
 
 test("D1: ダメージ変動式が formula で記録され、customHandler は無い", () => {
@@ -36,7 +77,8 @@ test("D1: ダメージ変動式が formula で記録され、customHandler は�
   // コライドンex MC版是正（2026-12-12）で「ひひいろのキバ」（addIfCondition）を加え8件。
   // 2026-12-12 にワカシャモ「にどげり」（coinFlipTimes）とイーユイ「グラウンドメルト」（addIfCondition）を加え10件。
   // 同日のメガルカリオex対応でメレシー「カウンタージュエル」（addIfCondition）を加え11件。
-  assert.equal(formulas.length, 11);
+  // 2026-12-13 にメガルカリオZex「ダンシングフィスト」（addIfCondition）を加え12件。
+  assert.equal(formulas.length, 17); // 2026-12-15 メガシャンデラex対応でキュワワー「じゃれつく」（coinFlipTimes）を加え17件。 2026-12-13 ヤドキング対応で13件、同日のおまつりおんど対応でカミッチュ「ともだちのわ」とベラカス「サイコキネシス」（addPerCount）を加え15件。2026-12-14 メガミミロップex対応でサボネア「はねとばす」（coinFlipTimes）を加え16件。
   assert.equal(seed.actions.some((a) => a.customHandler), false);
   assert.deepEqual(actionByName("カプ・コケコex", "サンダーコネクト").damage, {
     base: 60,
@@ -99,9 +141,313 @@ test("D2: にげるコストは原則0（無し）だったが、すべて公式
     "カプ・コケコex": [0, "confirmed-official"], "スボミー": [0, "confirmed-official"],
     "ファイアローex": [0, "confirmed-tcgdex"], "ノコッチ": [0, "confirmed-tcgdex"],
   };
+  // 2026-12-13 のメガルカリオZex対応で追加した6種（公式値で登録）。
+  const lucarioZ = { "メガルカリオZex": 2, "メタング": 2, "ダンバル": 1, "メタグロス": 3, "ゲノセクトex": 2, "シェイミ": 1 };
+  // 2026-12-13 のイワパレス対応で追加した4種（イワパレスのみMC版の公式ID未確認のためTCGdex値）。
+  const crustle = {
+    "イシズマイ": [2, "confirmed-official"], "イワパレス": [3, "confirmed-tcgdex"],
+    "ルリリ": [0, "confirmed-official"], "オーガポンex（いしずえのめん）": [1, "confirmed-official"],
+  };
+  // 2026-12-13 のフーディン対応で追加した5種（メガアブソルZexのみ二次情報補完）。
+  const alakazam = {
+    "ケーシィ": [1, "confirmed-tcgdex"], "ユンゲラー": [1, "confirmed-tcgdex"],
+    "フーディン": [1, "confirmed-tcgdex"], "ムチュール": [0, "confirmed-tcgdex"],
+    "メガアブソルZex": [1, "confirmed-secondary"],
+  };
+  // 2026-12-13 のヤドキング対応で追加した6種（にげるはTCGdex値）。
+  const slowking = {
+    "ヤドン": [2, "confirmed-tcgdex"], "ヤドキング": [3, "confirmed-tcgdex"],
+    "キュレム": [2, "confirmed-tcgdex"], "パーモット": [1, "confirmed-tcgdex"],
+    "ミュウex": [0, "confirmed-tcgdex"], "コノヨザル": [2, "confirmed-tcgdex"],
+    "パモ": [1, "confirmed-tcgdex"], "パモット": [1, "confirmed-tcgdex"],
+    "マンキー": [1, "confirmed-tcgdex"], "オコリザル": [2, "confirmed-tcgdex"],
+  };
+  // 2026-12-13 のおまつりおんど対応で追加した8種（にげるはTCGdex値）。
+  const festival = {
+    "トサキント": [1, "confirmed-tcgdex"], "アズマオウ": [1, "confirmed-tcgdex"],
+    "カジッチュ": [1, "confirmed-tcgdex"], "カミッチュ": [2, "confirmed-tcgdex"],
+    "サルノリ": [1, "confirmed-tcgdex"], "バチンキー": [2, "confirmed-tcgdex"],
+    "シガロコ": [1, "confirmed-tcgdex"], "ベラカス": [1, "confirmed-tcgdex"],
+  };
+  // 2026-12-13 のイルカマンex対応で追加した3種（にげるはTCGdex値）。
+  const palafin = {
+    "ヒトデマン": [1, "confirmed-tcgdex"], "メガスターミーex": [2, "confirmed-tcgdex"],
+    "コダック": [1, "confirmed-tcgdex"],
+  };
+  // 2026-12-13 のタケルライコex対応で追加した1種（にげるはTCGdex値）。
+  const ragingBolt = { "ガチグマ アカツキex": [3, "confirmed-tcgdex"] };
+  // 2026-12-13 のバシャーモドラパルト対応で追加した1種（にげるは二次情報補完）。
+  const blazikenDragapult = { "ミネズミ": [1, "confirmed-secondary"] };
+  // 2026-12-13 のNのゾロアークex対応で追加した8種。
+  // 2026-12-13 のメガレックウザex対応で追加した4種（にげるはTCGdex値）。
+  // 2026-12-13 のフーディン／ヨノワール対応で追加した3種（にげるはTCGdex値）。
+  // 2026-12-14 の旧メガルカリオex（闘）対応で追加した3種（にげるはTCGdex値）。
+  const megaLucario = {
+    "マクノシタ": [2, "confirmed-tcgdex"], "ハリテヤマ": [3, "confirmed-tcgdex"],
+    "メガジガルデex": [2, "confirmed-tcgdex"],
+  };
+  // 2026-12-14 のメタグロス／ゲノセクトex対応で追加した2種（にげるはTCGdex値。メガエアームドexは0）。
+  const metagross = {
+    "メガクチートex": [2, "confirmed-tcgdex"], "メガエアームドex": [0, "confirmed-tcgdex"],
+  };
+  // 2026-12-14 のメガドリュウズex／メタング対応で追加した2種（にげるはTCGdex値）。
+  const megaExcadrill = {
+    "モグリュー": [2, "confirmed-tcgdex"], "メガドリュウズex": [4, "confirmed-tcgdex"],
+  };
+  // 2026-12-14 のメガフシギバナex／メガメガニウムex対応で追加した8種（にげるはTCGdex値）。
+  const megaVenusaur = {
+    "フシギダネ": [2, "confirmed-tcgdex"], "フシギソウ": [3, "confirmed-tcgdex"],
+    "メガフシギバナex": [4, "confirmed-tcgdex"], "チコリータ": [1, "confirmed-tcgdex"],
+    "ベイリーフ": [2, "confirmed-tcgdex"], "メガニウム": [2, "confirmed-tcgdex"],
+    "メガメガニウムex": [2, "confirmed-tcgdex"], "セレビィ": [1, "confirmed-tcgdex"],
+  };
+  // 2026-12-14 のシロナのガブリアスex対応で追加した6種（にげるはTCGdex値。ガブリアスexは0）。
+  const cynthiaGarchomp = {
+    "シロナのフカマル": [1, "confirmed-tcgdex"], "シロナのガバイト": [1, "confirmed-tcgdex"],
+    "シロナのガブリアスex": [0, "confirmed-tcgdex"], "シロナのロゼリア": [1, "confirmed-tcgdex"],
+    "シロナのロズレイド": [1, "confirmed-tcgdex"], "シロナのミカルゲ": [1, "confirmed-tcgdex"],
+  };
+  const alakazamDusknoir = {
+    "ヨマワル": [1, "confirmed-tcgdex"], "サマヨール": [2, "confirmed-tcgdex"],
+    "ヨノワール": [3, "confirmed-tcgdex"],
+  };
+  const megaRayquaza = {
+    "ヒビキのホウオウex": [2, "confirmed-tcgdex"], "メガレックウザex": [2, "confirmed-tcgdex"],
+    "レシラムex": [2, "confirmed-tcgdex"], "テツノイバラex": [4, "confirmed-tcgdex"],
+  };
+  const nZoroark = {
+    "Nのゾロア": [1, "confirmed-tcgdex"], "Nのゾロアークex": [2, "confirmed-official"],
+    "Nのゼクロム": [2, "confirmed-official"], "モモワロウex": [1, "confirmed-official"],
+    "Nのレシラム": [2, "confirmed-official"], "イベルタル": [0, "confirmed-official"],
+    "Nのダルマッカ": [2, "confirmed-secondary-2sources"],
+    "Nのヒヒダルマ": [3, "confirmed-tcgdex"],
+  };
+  // 2026-12-14 のゲッコウガex／メガユキメノコex対応で追加した5種（にげるはTCGdex値）。
+  const greninja = {
+    "ケロマツ": [1, "confirmed-tcgdex"], "ゲコガシラ": [1, "confirmed-tcgdex"],
+    "ゲッコウガex": [1, "confirmed-tcgdex"], "ユキワラシ": [1, "confirmed-tcgdex"],
+    "メガユキメノコex": [1, "confirmed-tcgdex"],
+  };
+  // 2026-12-14 のロケット団のドンカラス対応で追加した5種（にげるはTCGdex値）。
+  const rocketHonchkrow = {
+    "ロケット団のヤミカラス": [1, "confirmed-tcgdex"], "ロケット団のドンカラス": [1, "confirmed-tcgdex"],
+    "ロケット団のポリゴン": [1, "confirmed-tcgdex"], "ロケット団のポリゴン2": [1, "confirmed-tcgdex"],
+    "ロケット団のフリーザー": [1, "confirmed-tcgdex"],
+  };
+  // 2026-12-14 のブリジュラスex対応で追加した3種（にげるはTCGdex値）。
+  const archaludon = {
+    "ジュラルドン": [2, "confirmed-tcgdex"], "ブリジュラスex": [2, "confirmed-tcgdex"],
+    "スピンロトム": [1, "confirmed-tcgdex"],
+  };
+  // 2026-12-14 のストリンダーバレット対応で追加した5種（にげるはTCGdex値）。
+  const toxtricity = {
+    "エレズン": [1, "confirmed-tcgdex"], "ストリンダー": [2, "confirmed-tcgdex"],
+    "ロケット団のニューラ": [1, "confirmed-tcgdex"], "アラブルタケ": [3, "confirmed-tcgdex"],
+    "メガアブソルex": [2, "confirmed-tcgdex"],
+  };
+  // 2026-12-14 のメガサーナイトex対応で追加した3種（にげるはTCGdex値）。
+  const gardevoir = {
+    "ラルトス": [1, "confirmed-tcgdex"], "キルリア": [1, "confirmed-tcgdex"],
+    "メガサーナイトex": [2, "confirmed-tcgdex"],
+  };
+  // 2026-12-14 のメガミミロップex対応で追加した4種（にげるはTCGdex値）。
+  // 2026-12-14 のばけがくれ対応で追加した6種（にげるはTCGdex値、チャデスは0を明示）。
+  const banette = {
+    "チャデス": [0, "confirmed-tcgdex"], "ヤバソチャ": [1, "confirmed-tcgdex"],
+    "カゲボウズ": [1, "confirmed-tcgdex"], "ジュペッタ": [1, "confirmed-tcgdex"],
+    "ミカルゲ": [1, "confirmed-tcgdex"], "ダダリン": [3, "confirmed-tcgdex"],
+  };
+  // 2026-12-14 のメガリザードンXex／Yex対応で追加した5種（にげるはTCGdex値）。
+  const charizard = {
+    "ヒトカゲ": [2, "confirmed-tcgdex"], "リザード": [2, "confirmed-tcgdex"],
+    "メガリザードンXex": [2, "confirmed-tcgdex"], "メガリザードンYex": [1, "confirmed-tcgdex"],
+    "オドリドリex": [1, "confirmed-tcgdex"],
+  };
+  // 2026-12-14 のオーガポン／オリーヴァ対応で追加した3種
+  // （ミニーブ／オリーニョは二次情報2件以上の一致、オリーヴァexも二次情報）。
+  const ogerponArboliva = {
+    "ミニーブ": [1, "confirmed-secondary-2sources"],
+    "オリーニョ": [1, "confirmed-secondary-2sources"],
+    "オリーヴァex": [2, "confirmed-secondary-2sources"],
+  };
+  // 2026-12-14 のソウブレイズex対応で追加した2種（にげるは二次情報2件以上の一致）。
+  const ceruledge = {
+    "カルボウ": [1, "confirmed-secondary-2sources"],
+    "ソウブレイズex": [2, "confirmed-secondary-2sources"],
+  };
+  // 2026-12-15 のカミツオロチex対応で追加した1種（にげるは二次情報2件以上の一致）。
+  const hydrapple = {
+    "カミツオロチex": [3, "confirmed-secondary-2sources"],
+  };
+  // 2026-12-15 のヒビキのバクフーン対応で追加した4種（にげるは二次情報2件以上の一致）。
+  const ethanTyphlosion = {
+    "ヒビキのヒノアラシ": [1, "confirmed-secondary-2sources"],
+    "ヒビキのマグマラシ": [1, "confirmed-secondary-2sources"],
+    "ヒビキのバクフーン": [2, "confirmed-secondary-2sources"],
+    "ビクティニ": [1, "confirmed-secondary-2sources"],
+  };
+  // 2026-12-15 のメガサメハダーex対応で追加した3種（にげるは二次情報2件以上の一致、メガサメハダーexは0を明示）。
+  const megaSharpedo = {
+    "キバニア": [1, "confirmed-secondary-2sources"],
+    "メガサメハダーex": [0, "confirmed-secondary-2sources"],
+    "シャリタツ": [1, "confirmed-secondary-2sources"],
+  };
+  // 2026-12-15 のメガシャンデラex対応で追加した6種（にげるは二次情報2件以上の一致）。
+  const megaChandelure = {
+    "ヒトモシ": [1, "confirmed-secondary-2sources"],
+    "ランプラー": [1, "confirmed-secondary-2sources"],
+    "メガシャンデラex": [2, "confirmed-secondary-2sources"],
+    "シャンデラ": [2, "confirmed-secondary-2sources"],
+    "キュワワー": [1, "confirmed-secondary-2sources"],
+    "リグレー": [1, "confirmed-secondary-2sources"],
+  };
+  // 2026-12-15 のロケット団のミュウツーex対応で追加した4種（にげるはTCGdex値、ミミッキュは0を明示）。
+  // 2026-12-16 のメガヤンマex対応で追加した4種（ヤンヤンマ／パルデア ケンタロスは二次情報複数件、他はTCGdex値。ヤンヤンマは0を明示）。
+  // 2026-12-16 のマリィのオーロンゲex対応で追加した4種（にげるは二次情報複数件の一致）。
+  // 2026-12-16 のブルンゲルex対応で追加した7種（にげるは二次情報複数件の一致）。
+  // 2026-12-16 のダイゴのメタグロスex対応で追加した6種（にげるは二次情報複数件の一致）。
+  // 2026-12-16 のピッピフーディン（しんじゅ型）対応で追加した1種（にげるは二次情報複数件の一致）。
+  const alakazamShinju = {
+    "ゲノセクト": [1, "confirmed-secondary-2sources"],
+  };
+  const stevenMetagross = {
+    "ポッチャマ": [1, "confirmed-secondary-2sources"], "ポッタイシ": [2, "confirmed-secondary-2sources"],
+    "エンペルトex": [2, "confirmed-secondary-2sources"], "ダイゴのダンバル": [1, "confirmed-secondary-2sources"],
+    "ダイゴのメタング": [2, "confirmed-secondary-2sources"], "ダイゴのメタグロスex": [3, "confirmed-secondary-2sources"],
+  };
+  const jellicent = {
+    "ゴビット": [3, "confirmed-secondary-2sources"], "メガゴルーグex": [3, "confirmed-secondary-2sources"],
+    "プルリル": [3, "confirmed-secondary-2sources"], "ブルンゲルex": [3, "confirmed-secondary-2sources"],
+    "サケブシッポex": [1, "confirmed-secondary-2sources"], "アンノーン": [1, "confirmed-secondary-2sources"],
+    "ハバタクカミ": [1, "confirmed-secondary-2sources"],
+  };
+  const marnieGrimmsnarl = {
+    "マリィのベロバー": [1, "confirmed-secondary-2sources"], "マリィのギモー": [1, "confirmed-secondary-2sources"],
+    "マリィのオーロンゲex": [2, "confirmed-secondary-2sources"], "ユキメノコ": [1, "confirmed-secondary-2sources"],
+  };
+  const megaYanmega = {
+    "ヤンヤンマ": [0, "confirmed-secondary-2sources"], "メガヤンマex": [1, "confirmed-tcgdex"],
+    "レジギガス": [4, "confirmed-tcgdex"], "パルデア ケンタロス": [2, "confirmed-secondary-2sources"],
+  };
+  const rocketMewtwo = {
+    "ロケット団のタマンチュラ": [1, "confirmed-tcgdex"], "ロケット団のワナイダー": [2, "confirmed-tcgdex"],
+    "ロケット団のミミッキュ": [0, "confirmed-tcgdex"], "ロケット団のミュウツーex": [3, "confirmed-tcgdex"],
+  };
+  const lopunny = {
+    "ミミロル": [1, "confirmed-tcgdex"], "メガミミロップex": [1, "confirmed-tcgdex"],
+    "サボネア": [2, "confirmed-tcgdex"], "ノクタス": [2, "confirmed-tcgdex"],
+  };
   for (const d of seed.definitions.filter((x) => x.category === "pokemon")) {
     assert.notEqual(d.fieldStatus.retreatCost, "user-decision-d2", `${d.name} のにげるコストが未照合のまま`);
-    if (d.name in verified1213) {
+    if (d.name in alakazamShinju) {
+      assert.equal(d.retreatCost, alakazamShinju[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, alakazamShinju[d.name][1], d.name);
+    } else if (d.name in stevenMetagross) {
+      assert.equal(d.retreatCost, stevenMetagross[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, stevenMetagross[d.name][1], d.name);
+    } else if (d.name in jellicent) {
+      assert.equal(d.retreatCost, jellicent[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, jellicent[d.name][1], d.name);
+    } else if (d.name in marnieGrimmsnarl) {
+      assert.equal(d.retreatCost, marnieGrimmsnarl[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, marnieGrimmsnarl[d.name][1], d.name);
+    } else if (d.name in megaYanmega) {
+      assert.equal(d.retreatCost, megaYanmega[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, megaYanmega[d.name][1], d.name);
+    } else if (d.name in rocketMewtwo) {
+      assert.equal(d.retreatCost, rocketMewtwo[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, rocketMewtwo[d.name][1], d.name);
+    } else if (d.name in megaChandelure) {
+      assert.equal(d.retreatCost, megaChandelure[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, megaChandelure[d.name][1], d.name);
+    } else if (d.name in megaSharpedo) {
+      assert.equal(d.retreatCost, megaSharpedo[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, megaSharpedo[d.name][1], d.name);
+    } else if (d.name in ethanTyphlosion) {
+      assert.equal(d.retreatCost, ethanTyphlosion[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, ethanTyphlosion[d.name][1], d.name);
+    } else if (d.name in hydrapple) {
+      assert.equal(d.retreatCost, hydrapple[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, hydrapple[d.name][1], d.name);
+    } else if (d.name in ceruledge) {
+      assert.equal(d.retreatCost, ceruledge[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, ceruledge[d.name][1], d.name);
+    } else if (d.name in ogerponArboliva) {
+      assert.equal(d.retreatCost, ogerponArboliva[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, ogerponArboliva[d.name][1], d.name);
+    } else if (d.name in charizard) {
+      assert.equal(d.retreatCost, charizard[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, charizard[d.name][1], d.name);
+    } else if (d.name in banette) {
+      assert.equal(d.retreatCost, banette[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, banette[d.name][1], d.name);
+    } else if (d.name in lopunny) {
+      assert.equal(d.retreatCost, lopunny[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, lopunny[d.name][1], d.name);
+    } else if (d.name in gardevoir) {
+      assert.equal(d.retreatCost, gardevoir[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, gardevoir[d.name][1], d.name);
+    } else if (d.name in toxtricity) {
+      assert.equal(d.retreatCost, toxtricity[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, toxtricity[d.name][1], d.name);
+    } else if (d.name in archaludon) {
+      assert.equal(d.retreatCost, archaludon[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, archaludon[d.name][1], d.name);
+    } else if (d.name in rocketHonchkrow) {
+      assert.equal(d.retreatCost, rocketHonchkrow[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, rocketHonchkrow[d.name][1], d.name);
+    } else if (d.name in greninja) {
+      assert.equal(d.retreatCost, greninja[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, greninja[d.name][1], d.name);
+    } else if (d.name in megaVenusaur) {
+      assert.equal(d.retreatCost, megaVenusaur[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, megaVenusaur[d.name][1], d.name);
+    } else if (d.name in megaExcadrill) {
+      assert.equal(d.retreatCost, megaExcadrill[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, megaExcadrill[d.name][1], d.name);
+    } else if (d.name in metagross) {
+      assert.equal(d.retreatCost, metagross[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, metagross[d.name][1], d.name);
+    } else if (d.name in cynthiaGarchomp) {
+      assert.equal(d.retreatCost, cynthiaGarchomp[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, cynthiaGarchomp[d.name][1], d.name);
+    } else if (d.name in megaLucario) {
+      assert.equal(d.retreatCost, megaLucario[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, megaLucario[d.name][1], d.name);
+    } else if (d.name in alakazamDusknoir) {
+      assert.equal(d.retreatCost, alakazamDusknoir[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, alakazamDusknoir[d.name][1], d.name);
+    } else if (d.name in megaRayquaza) {
+      assert.equal(d.retreatCost, megaRayquaza[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, megaRayquaza[d.name][1], d.name);
+    } else if (d.name in nZoroark) {
+      assert.equal(d.retreatCost, nZoroark[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, nZoroark[d.name][1], d.name);
+    } else if (d.name in blazikenDragapult) {
+      assert.equal(d.retreatCost, blazikenDragapult[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, blazikenDragapult[d.name][1], d.name);
+    } else if (d.name in ragingBolt) {
+      assert.equal(d.retreatCost, ragingBolt[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, ragingBolt[d.name][1], d.name);
+    } else if (d.name in palafin) {
+      assert.equal(d.retreatCost, palafin[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, palafin[d.name][1], d.name);
+    } else if (d.name in festival) {
+      assert.equal(d.retreatCost, festival[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, festival[d.name][1], d.name);
+    } else if (d.name in slowking) {
+      assert.equal(d.retreatCost, slowking[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, slowking[d.name][1], d.name);
+    } else if (d.name in alakazam) {
+      assert.equal(d.retreatCost, alakazam[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, alakazam[d.name][1], d.name);
+    } else if (d.name in crustle) {
+      assert.equal(d.retreatCost, crustle[d.name][0], d.name);
+      assert.equal(d.fieldStatus.retreatCost, crustle[d.name][1], d.name);
+    } else if (d.name in lucarioZ) {
+      assert.equal(d.retreatCost, lucarioZ[d.name], d.name);
+      assert.equal(d.fieldStatus.retreatCost, "confirmed-official", d.name);
+    } else if (d.name in verified1213) {
       assert.equal(d.retreatCost, verified1213[d.name][0], d.name);
       assert.equal(d.fieldStatus.retreatCost, verified1213[d.name][1], d.name);
     } else if (d.name in officialNew) {
@@ -180,7 +526,20 @@ test("公式照合（2026-12-08）: 抵抗力は22種で確定し、マシマシ
   // 当初26種全種に、課題9で追加した2種（どちらも抵抗力 闘-30 で確定）を加え28種。
   // 2026-12-12 追加の4種（いずれも抵抗力なしで確定）を加え32種。
   // 同日のメガルカリオex対応の5種（いずれも抵抗力なし）を加え37種。
-  assert.equal(poke.filter((d) => d.fieldStatus.resistance !== "unconfirmed").length, 37);
+  // 2026-12-13 のメガルカリオZex対応の6種（うち5種は草-30、シェイミは抵抗力なし）を加え43種。
+  // 同日のイワパレス対応の4種（いずれも抵抗力なし）を加え47種。
+  // 同日のフーディン対応の5種（いずれも闘-30で確定）を加え52種。
+  // 同日のヤドキング対応の6種（ヤドン／ヤドキング／ミュウexは闘-30、
+  // キュレム／パーモット／コノヨザルは抵抗力なし）を加え58種。
+  // 進化元の4種（いずれも抵抗力なし）を加え62種。
+  // 同日のおまつりおんど対応の8種（いずれも抵抗力なし）を加え70種。
+  // 同日のイルカマンex対応の3種（いずれも抵抗力なし）を加え73種。
+  // 同日のタケルライコex対応の1種（抵抗力なし）を加え74種。
+  // 同日のバシャーモドラパルト対応の1種（抵抗力なし）を加え75種。
+  // 同日のNのゾロアークex対応の8種（イベルタルは闘-30、他7種は抵抗力なし）を加え83種。
+  // 同日のメガレックウザex対応の4種（メガレックウザexは闘-30、他3種は抵抗力なし）を加え87種。
+  // 同日のフーディン／ヨノワール対応の3種（いずれも闘-30）を加え90種。
+  assert.equal(poke.filter((d) => d.fieldStatus.resistance !== "unconfirmed").length, 192); // 2026-12-16 ピッピフーディン（しんじゅ型）対応の1種（草-30）を加え191→192、 2026-12-16 ダイゴのメタグロスex対応の6種（草-30が4種、抵抗力なし2種）を加え185→191、 2026-12-16 ブルンゲルex対応の7種（闘-30が6種、抵抗力なし1種）を加え178→185、同日 マリィのオーロンゲex対応の4種（いずれも抵抗力なし）を加え174→178、同日 メガヤンマex対応の4種（闘-30が2種、抵抗力なし2種）を加え170→174、2026-12-15 ロケット団のミュウツーex対応の4種（抵抗力なし2種、闘-30が2種）を加え166→170、同日 メガシャンデラex対応の6種（闘-30が4種、抵抗力なし2種）を加え160→166、同日 メガサメハダーex対応の3種（いずれも抵抗力なし）を加え157→160、同日 ヒビキのバクフーン対応の4種（いずれも抵抗力なし）を加え153→157、同日 カミツオロチex対応の1種（抵抗力なし）を加え152→153、2026-12-14 ソウブレイズex対応の2種（いずれも抵抗力なし）を加え150→152、同日 オーガポン／オリーヴァ対応の3種（いずれも抵抗力なし）を加え147→150、同日 メガリザードンXex／Yex対応の5種（いずれも抵抗力なし）を加え142→147、同日 ばけがくれ対応の6種（抵抗力なし2種、闘-30が4種）を加え136→142、同日 メガミミロップex対応の4種（いずれも抵抗力なし）を加え132→136、同日のメガサーナイトex対応の3種（いずれも闘-30）を加え129→132、同日のストリンダーバレット対応の5種（いずれも抵抗力なし）を加え124→129、同日のブリジュラスex対応の3種（草-30が2種、闘-30が1種）を加え121→124、同日のロケット団のドンカラス対応の5種（闘-30が3種、抵抗力なしが2種）を加え116→121、同日のゲッコウガex対応の5種（いずれも抵抗力なし）を加え111→116、同日のメガフシギバナex対応の8種（いずれも抵抗力なし）を加え103→111、同日のメガドリュウズex対応の2種（抵抗力なし／草-30）を加え101→103、 旧メガルカリオex対応の3種を加え90→93、同日のシロナのガブリアスex対応の6種（いずれも抵抗力なし）を加え93→99、同日のメタグロス／ゲノセクトex対応の2種（草-30／闘-30）を加え99→101
   assert.deepEqual(defByName("マシマシラ").resistance, { type: "fighting", amount: -30 });
   for (const d of poke.filter((x) => x.fieldStatus.resistance.startsWith("confirmed-none"))) {
     assert.equal(d.resistance, null, d.name);
@@ -230,7 +589,23 @@ test("公式照合（2026-12-08）: 確定した定義には出典（verificatio
   // 2026-12-12 に大漁ネット（M4-073、旧名グレートキャッチャーネット）を公式照合し 48。
   // 2026-12-12 に環境上位デッキ対応の8種（いずれも出典つき）を加え 56。
   // 同日のメガルカリオex対応の13種（出典つき）を加え 69。
-  assert.equal(withSources.length, 69);
+  // 2026-12-13 のメガルカリオZex対応の12種（出典つき）を加え 81。
+  // 同日のイワパレス対応の15種（出典つき）を加え 96。
+  // 同日のフーディン対応の13種（出典つき）を加え 109。
+  // 同日のヤドキング対応の14種（出典つき、進化元4種含む）を加え 123。
+  // 同日のおまつりおんど対応の11種（出典つき）を加え 134。
+  // 同日のイルカマンex対応の5種（出典つき）を加え 139。
+  // 同日のタケルライコex対応の1種（出典つき）を加え 140。
+  // 同日のバシャーモドラパルト対応の1種（出典つき）を加え 141。
+  // 同日のNのゾロアークex対応の12種（出典つき）を加え 153。
+  // 同日のメガレックウザex対応の6種（出典つき）を加え 159。
+  // 同日のフーディン／ヨノワール対応の4種（出典つき）を加え 163。
+  // 2026-12-14 の旧メガルカリオex（闘）対応の5種（出典つき）を加え 168。
+  // 同日のシロナのガブリアスex対応の8種（出典つき）を加え 176。
+  // 同日のメタグロス／ゲノセクトex対応の3種（出典つき）を加え 179。
+  // 同日のメガドリュウズex／メタング対応の6種（出典つき）を加え 185。
+  // 同日のメガフシギバナex／メガメガニウムex対応の10種（出典つき）を加え 195。
+  assert.equal(withSources.length, 304); // 2026-12-16 ピッピフーディン（しんじゅ型）対応の2種（出典つき）を加え302→304、 2026-12-16 ダイゴのメタグロスex対応の6種（出典つき）を加え296→302、 2026-12-16 カミッチュ／バチンキー対応の1種（出典つき）を加え295→296、同日 ブルンゲルex対応の8種（出典つき）を加え287→295、同日 マリィのオーロンゲex対応の5種（出典つき）を加え282→287、同日 メガヤンマex対応の5種（出典つき、ヤンヤンマは公式ID未確認で出典なし）を加え277→282、2026-12-15 ロケット団のミュウツーex対応の4種（出典つき）を加え273→277、同日 メガシャンデラex対応の6種（出典つき、ヒトモシは公式ID未確認で出典なし）を加え267→273、同日 メガサメハダーex対応の3種（出典つき、キバニアは公式ID特定のみで二次情報）を加え264→267、同日 ヒビキのバクフーン対応の6種（出典つき）を加え258→264、同日 カミツオロチex対応の1種（出典つき）を加え257→258、同日 メガスターミーex単独デッキ対応の1種（出典つき）を加え256→257、2026-12-14 ソウブレイズex対応の3種（出典つき、カルボウは公式ID特定のみで二次情報）を加え253→256、同日 オーガポン／オリーヴァ対応の4種（出典つき、ミニーブ／オリーニョは公式ID特定のみで二次情報）を加え249→253、同日 メガリザードンXex／Yex対応の7種（出典つき、ヒトカゲ／リザードはTCGdexのみ）を加え242→249、同日 ばけがくれ対応の9種（出典つき、パーフェクトミキサーはTCGdexのみ）を加え233→242、同日 ロケット団のドンカラス対応の13種（出典つき）を加え202→215、同日のブリジュラスex対応の4種（出典つき）を加え215→219、同日のストリンダーバレット対応の6種（出典つき）を加え219→225、同日のメガサーナイトex対応の4種（出典つき）を加え225→229、同日のメガミミロップex対応の4種（出典つき）を加え229→233
   for (const d of withSources) {
     // 販売店の記載（shop-*）は、公式ページにテキストが無いカードの補助出典としてだけ認め、
     // その場合も公式カード検索の出典を併記する（バシャーモex）。
@@ -624,9 +999,10 @@ test("公式照合（2026-12-12）: グレートキャッチャーネットは�
   assert.equal(steps[5].to, "deck");
 });
 
-test("公式照合（2026-12-12）: テラスタルは オーガポンex 2種・ドラパルトex・コライドンex の4種", () => {
+test("公式照合（2026-12-12）: テラスタルは オーガポンex 3種・ドラパルトex・コライドンex・ゲッコウガex・ソウブレイズex の7種", () => {
+  // 2026-12-13 のイワパレス対応でオーガポンex（いしずえのめん）を、2026-12-14 のゲッコウガex対応でゲッコウガexを、同日のソウブレイズex対応でソウブレイズexを追加した。
   const tera = seed.definitions.filter((d) => d.isTerastal === true).map((d) => d.name).sort();
-  assert.deepEqual(tera, ["オーガポンex（いどのめん）", "オーガポンex（みどりのめん）", "コライドンex", "ドラパルトex"].sort());
+  assert.deepEqual(tera, ["オーガポンex（いしずえのめん）", "オーガポンex（いどのめん）", "オーガポンex（みどりのめん）", "コライドンex", "ドラパルトex", "ゲッコウガex", "ソウブレイズex"].sort());
 });
 
 test("レギュレーションマーク: 基本エネルギー以外の全定義に regulationMarks を持ち、未確認は理由つき", () => {
