@@ -318,6 +318,72 @@ window.catalogRetreatCost=function(state, sideKey, poke){
   if(toZero)total=0;
   return Math.max(0,total);
 };
+/* ワザを使うためのコストの実効値（継続効果 modify.field: attackCost）。
+   発生源は、そのポケモン自身の特性（appliesTo: "$self"。特性がなくなっていれば効かない）と、場のスタジアム
+   （appliesTo.filter に合うポケモン）。
+     set    : {attackName, energyTypes}            コストを energyTypes に置き換える（アンチプラズマ）
+     add    : {energyTypes}                        コストに energyTypes を足す（夜の鉱山）
+     reduce : {attackName, energyType, count}      energyType のコストを count 個減らす。そのタイプのぶんだけ（ろうれんのわざ）
+   attackName は省略すると全部のワザ。set → add → reduce の順に固定して適用する（重なる裁定は未確認で、
+   今のカードプールでは重ならない。docs/engine-extension-1-design-2026-12-16.md 第1節）。
+   変える効果が無ければ、印刷されたコストの配列をそのまま返す（呼び出し側で書き換えないこと） */
+var ATTACK_COST_OPS=['set','add','reduce'];
+function attackCostEffectsOf(def){
+  if(!def.__attackCostEffects){
+    var out=[];
+    defActions(def).forEach(function(a){ (a.continuousEffects||[]).forEach(function(e){
+      if(e.kind==='modifier'&&e.modify&&e.modify.field==='attackCost')out.push({effect:e, ability:a.kind==='ability'});
+    }); });
+    Object.defineProperty(def, '__attackCostEffects', {value:out}); /* 列挙されない（snapshot_hash に入れない） */
+  }
+  return def.__attackCostEffects;
+}
+/* 公開情報から数える count（attackCost の reduce）。side はそのポケモンの持ち主基準 */
+function publicCountVal(state, playerKey, cnt){
+  if(!cnt)return 0;
+  if(cnt.kind==='fixed')return cnt.value||0;
+  if(cnt.kind==='prizesTaken'){
+    var ps=sideOfKey(state, cnt.side==='opponent'?oppKeyOf(playerKey):playerKey);
+    return Math.max(0, RULE_PARAMS.prizeCount-((ps&&ps.prizes)||[]).length);
+  }
+  return 0;
+}
+window.catalogAttackCost=function(state, sideKey, poke, atk){
+  var printed=(atk&&atk.cost)||[];
+  state=state||S;
+  if(!state||!poke||!atk||!sideKey)return printed;
+  var mods=[], def=CAT_DEF_BY_NAME[poke.name], st=stadiumDefOf(state);
+  if(def)attackCostEffectsOf(def).forEach(function(x){
+    if(x.effect.appliesTo!=='$self')return;
+    if(x.ability&&abilityNegatedIn(state, poke))return;
+    mods.push(x.effect);
+  });
+  if(st)attackCostEffectsOf(st).forEach(function(x){
+    var at=x.effect.appliesTo;
+    if(at&&typeof at==='object'&&pokeMatchesFilterBase(poke, at.filter))mods.push(x.effect);
+  });
+  if(!mods.length)return printed;
+  var cost=printed.slice();
+  ATTACK_COST_OPS.forEach(function(op){
+    mods.forEach(function(e){
+      var m=e.modify, v=m.value||{};
+      if(m.operation!==op||(v.attackName&&v.attackName!==atk.n))return;
+      if(e.condition&&!evalDeclaration(state, sideKey, e.condition, null, {source:poke}))return;
+      if(op==='set')cost=(v.energyTypes||[]).map(catType);
+      else if(op==='add')cost=cost.concat((v.energyTypes||[]).map(catType));
+      else for(var n=publicCountVal(state, sideKey, v.count); n>0; n--){
+        var ix=cost.indexOf(catType(v.energyType)); if(ix<0)break;
+        cost.splice(ix,1);
+      }
+    });
+  });
+  return cost;
+};
+/* 対戦中の盤面 S の場のポケモンについての実効コスト（持ち主は場から特定する） */
+function effectiveCostInPlay(p, atk){
+  var loc=locatePoke(p);
+  return window.catalogAttackCost(S, loc&&loc.sideKey, p, atk);
+}
 /* 場のスタジアムが「ポケモンのどうぐの効果をなくす」継続効果（toolEffects の negate）を
    宣言していれば true（ジャミングタワー）。どうぐ自体は付いたまま残る */
 function toolEffectsNegated(state){
@@ -1534,7 +1600,7 @@ function cpuAttackDeficit(p){
   var d=pk(p.name), best=null;
   (d.attacks||[]).forEach(function(a){
     var pool=normalizeAttachedEnergies(p).map(function(e){return e.type}), missing=[];
-    (a.cost||[]).forEach(function(need){
+    effectiveCostInPlay(p, a).forEach(function(need){
       var ix=need==='colorless'?(pool.length?0:-1):pool.indexOf(need);
       if(ix<0)missing.push(need); else pool.splice(ix,1);
     });
@@ -1615,12 +1681,12 @@ function cpuAttachedEnergyGiveScore(ctx, item){
   if(loc&&loc.zone==='bench')score+=40;
   if(ctx.sourcePoke&&p===ctx.sourcePoke)score-=35;
   var def=cpuAttackDeficit(p);
-  var costLen=def.attack?(def.attack.cost||[]).length:0;
+  var costLen=def.attack?effectiveCostInPlay(p, def.attack).length:0;
   var surplus=p.energies.length-costLen;
   score+=surplus*18;
   if(def.missing.indexOf(item.type)>=0)score-=50; /* そのポケモンが今必要としているタイプ */
   var typedNeeds=[];
-  (pk(p.name).attacks||[]).forEach(function(a){ (a.cost||[]).forEach(function(t){ if(t!=='colorless')typedNeeds.push(t); }); });
+  (pk(p.name).attacks||[]).forEach(function(a){ effectiveCostInPlay(p, a).forEach(function(t){ if(t!=='colorless')typedNeeds.push(t); }); });
   if(typedNeeds.indexOf(item.type)<0)score+=20; /* そのポケモンのワザに要らないタイプ */
   if(side.active&&p===side.active&&def.deficit===0)score-=15;
   return score;
@@ -1701,7 +1767,7 @@ function cpuChooseCardsAuto(ctx, step, cands, maxC){
       var def=cpuAttackDeficit(p);
       if(def.deficit===0)s+=30; /* 今ワザが使える個体を止める */
       var typedNeeds=[];
-      (pk(p.name).attacks||[]).forEach(function(a){ (a.cost||[]).forEach(function(t){ if(t!=='colorless')typedNeeds.push(t); }); });
+      (pk(p.name).attacks||[]).forEach(function(a){ effectiveCostInPlay(p, a).forEach(function(t){ if(t!=='colorless')typedNeeds.push(t); }); });
       if(typedNeeds.indexOf(it.type)>=0)s+=25;
       s+=p.energies.length*3;
       return s;
@@ -2638,7 +2704,7 @@ if(!attSide||!attSide.active||S.over||S.pending){ innerExec(atkIdx); return; }
 var atk=pk(attSide.active.name).attacks[atkIdx];
 var info=beforeDamageInfo(atk);
 if(!info){ innerExec(atkIdx); return; }
-if(!energySufficient(attSide.active, atk)){ innerExec(atkIdx); return; } /* 不足時の挙動（トースト等）は本体に委ねる */
+if(!energySufficient(attSide.active, atk, S, actorKey)){ innerExec(atkIdx); return; } /* 不足時の挙動（トースト等）は本体に委ねる */
 var ctx={actorKey:actorKey, actionId:info.act.id, actionName:info.act.name,
 sourcePoke:attSide.active, targetPoke:sideOfKey(S,oppKeyOf(actorKey)).active};
 ctx.chooseTargetAuto=function(cc){ return beforeDamageAutoPick(actorKey, atk, cc); };
@@ -2844,7 +2910,7 @@ function evalDeclaration(state, playerKey, d, selfCardName, opts){
       });
       if(d.overAttackCost!=null){
         if(!opts||!opts.atk)return false;
-        return countAE>=(opts.atk.cost||[]).length+d.overAttackCost;
+        return countAE>=window.catalogAttackCost(state, playerKey, opts.source, opts.atk).length+d.overAttackCost;
       }
       return countAE>=(d.atLeast||1);
     }

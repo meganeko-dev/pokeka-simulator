@@ -1190,6 +1190,8 @@ export const CONTINUOUS_DURATIONS = new Set([
 // attackEffect: ワザのダメージ以外の効果だけ、をそれぞれ受けない（handlerProgram が空のとき）。
 export const REPLACEMENT_EVENTS = new Set(["attackDamageOrEffect", "attackDamage", "attackEffect"]);
 
+export const ATTACK_COST_OPERATIONS = new Set(["set", "add", "reduce"]);
+
 export function validateContinuousEffect(effect, path = "continuousEffect") {
   const errors = [];
   if (!isPlainObject(effect)) {
@@ -1233,6 +1235,35 @@ export function validateContinuousEffect(effect, path = "continuousEffect") {
       }
       if (typeof effect.modify.operation !== "string" || effect.modify.operation.length === 0) {
         addError(errors, `${path}.modify.operation`, "continuous-effect-modify-operation", "modify.operation が必須");
+      }
+      // attackCost（2026-12-16 追加）: ワザを使うためのコストの修正。set / add / reduce だけを許す。
+      if (effect.modify.field === "attackCost") {
+        const op = effect.modify.operation;
+        const v = effect.modify.value;
+        const typesOk = (t) => Array.isArray(t) && t.length > 0 && t.every((x) => typeof x === "string");
+        if (!ATTACK_COST_OPERATIONS.has(op)) {
+          addError(errors, `${path}.modify.operation`, "continuous-effect-attack-cost-operation", `attackCost の operation は set / add / reduce のいずれかでなければならない（実際: ${String(op)}）`);
+        } else if (!isPlainObject(v)) {
+          addError(errors, `${path}.modify.value`, "continuous-effect-attack-cost-value", "attackCost の value はオブジェクトでなければならない");
+        } else {
+          if (v.attackName !== undefined && (typeof v.attackName !== "string" || v.attackName.length === 0)) {
+            addError(errors, `${path}.modify.value.attackName`, "continuous-effect-attack-cost-name", "value.attackName は空でない文字列でなければならない");
+          }
+          if (op !== "reduce" && !typesOk(v.energyTypes)) {
+            addError(errors, `${path}.modify.value.energyTypes`, "continuous-effect-attack-cost-types", `attackCost の ${op} には value.energyTypes（タイプ名の空でない配列）が必須`);
+          }
+          if (op === "reduce") {
+            if (typeof v.energyType !== "string") {
+              addError(errors, `${path}.modify.value.energyType`, "continuous-effect-attack-cost-type", "attackCost の reduce には value.energyType が必須");
+            }
+            const c = v.count;
+            const fixedOk = isPlainObject(c) && c.kind === "fixed" && Number.isInteger(c.value) && c.value > 0;
+            const prizesOk = isPlainObject(c) && c.kind === "prizesTaken" && (c.side === "self" || c.side === "opponent");
+            if (!fixedOk && !prizesOk) {
+              addError(errors, `${path}.modify.value.count`, "continuous-effect-attack-cost-count", "attackCost の reduce の count は {kind: fixed, value: 正の整数} か {kind: prizesTaken, side: self / opponent} でなければならない");
+            }
+          }
+        }
       }
       // checkupDamageCounters（v1.2.7で追加）: ポケモンチェックで特殊状態が
       // のせるダメカン数への加算。value は { condition, amount } の形を必須とする。

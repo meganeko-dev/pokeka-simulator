@@ -104,7 +104,7 @@
       var t=-(p.dmg/hp)*pv*320;                 /* 受けているダメージ */
       t+=pv*60;                                  /* 場にいること自体の価値 */
       t+=(p.energies||[]).length*(isActive?32:26);
-      var def=cpuDeficit(p);
+      var def=cpuDeficit(p, st, sign>0?me:oppOf(me));
       if(def.deficit===0)t+=isActive?90:35;
       else if(def.deficit===1)t+=isActive?30:12;
       condOf(p).forEach(function(c){ if(isActive)t-=(COND_VALUE[c]||0); });
@@ -119,7 +119,7 @@
        自分のバトルポケモンがきぜつするなら、そのサイド分を減点する */
     var threat=0, opA=op.active;
     (pk(opA.name).attacks||[]).forEach(function(a){
-      var pool=(opA.energies||[]).length, need=(a.cost||[]).length;
+      var pool=(opA.energies||[]).length, need=attackCostOf(st, oppOf(me), opA, a).length;
       if(need>pool+1)return;
       var est=0;
       try{ est=cpuEstDamage(st, oppOf(me), a, opA, my.active, 'active'); }catch(e){ est=a.dmg||0; }
