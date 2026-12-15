@@ -1080,6 +1080,45 @@ function declineOptional(ctx){
     if(fr.kind==='optional'){ ctx.optionalDepth--; break; }
   }
 }
+/* 選択の用途（修正依頼 2026-12-15 第2節）: 選んだカード（step.bind）が、このあと同じ効果の中でどこへ行くか。
+   アカマツのように選択が2回ある効果では見出しで1枚目・2枚目の行き先を示し、
+   暗号マニアの解読・ハイダイのように山札の上・下へ好きな順でもどす効果では、選んだ順を山札の並びに対応させる。
+   表示（人の選択）だけに使う。自動側（CPU・先読み）の選び方とログは変えない */
+var CAT_PURPOSE_LABEL={hand:'手札に加える', attach:'自分のポケモンにつける', deckTop:'山札の上にもどす', deckBottom:'山札の下にもどす'};
+function catSelectionInfo(ctx, step){
+  var act=ctx&&CAT_ACTION_BY_ID[ctx.actionId];
+  var steps=act&&act.effectProgram&&act.effectProgram.steps;
+  if(!steps)return {dest:null, nth:-1, total:0};
+  var ref=step.bind?'$'+step.bind:null, dest=null, sels=[];
+  (function walk(list){ (list||[]).forEach(function(st){
+    if(st.op==='searchDeck'||st.op==='chooseCards')sels.push(st);
+    if(ref&&!dest&&st.op!=='revealCards'){
+      var refs=[].concat(st.cards||[], st.items||[]);
+      if(refs.indexOf(ref)>=0){
+        if(st.op==='moveCards')dest=st.to;
+        else if(st.op==='forEach'&&JSON.stringify(st.steps||[]).indexOf('"attachEnergy"')>=0)dest='attach';
+      }
+    }
+    ['steps','then','else'].forEach(function(k){ if(Array.isArray(st[k]))walk(st[k]); });
+  }); })(steps);
+  return {dest:dest, nth:sels.indexOf(step), total:sels.length};
+}
+/* 見出しと、山札の上・下へ好きな順でもどすときの並び（ordered）を決める。当てはまらなければ fallback のまま */
+function catSelectionSpec(ctx, step, fallback, maxN){
+  var info=catSelectionInfo(ctx, step), what=CAT_PURPOSE_LABEL[info.dest];
+  var ordered=(info.dest==='deckTop'||info.dest==='deckBottom')&&maxN>1?info.dest:null;
+  if(!what||!(info.total>1||ordered))return {label:fallback, ordered:null};
+  var kind=(step.filter&&step.filter.subCategory==='基本エネルギー')?'基本エネルギー':'カード';
+  var from=step.op==='searchDeck'?'山札から':'';
+  var head=ctx.actionName+(info.total>1&&info.nth>=0?'（'+(info.nth+1)+'枚目）':'');
+  return {label:head+'：'+from+what+kind+'を選ぶ'+(step.excludeTypesOf?'（1枚目とちがうタイプ）':''), ordered:ordered};
+}
+/* 選んだ順（1つ目から）の位置の名前。1つ目が山札のいちばん上（下）になる */
+function catOrderLabels(ordered, n){
+  var out=[];
+  for(var i=0;i<n;i++)out.push(ordered==='deckTop'?(i===0?'山札のいちばん上':'上から'+(i+1)+'枚目'):(i===0?'山札のいちばん下':'下から'+(i+1)+'枚目'));
+  return out;
+}
 function requestSelection(ctx, spec){
   if(!spec.candidates.length){ spec.onPick([]); return false; }
   if(!humanOperates(ctx.actorKey)){
@@ -1089,7 +1128,8 @@ function requestSelection(ctx, spec){
   var cands=spec.candidates.slice(), min=spec.min;
   if(ctx.optionalDepth>0){ cands=[{value:'__decline__',label:'使わない（任意の効果）'}].concat(cands); min=0; }
   setPending({kind:'catalogPick', purpose:'catalog:'+ctx.actionId, responder:ctx.actorKey,
-    min:min, max:spec.max, candidates:cands, catalogLabel:spec.label||ctx.actionName});
+    min:min, max:spec.max, candidates:cands, catalogLabel:spec.label||ctx.actionName,
+    orderLabels:spec.ordered?catOrderLabels(spec.ordered, spec.max):null});
   catPendingSel={ctx:ctx, spec:spec};
   renderAll();
   return true;
@@ -1105,6 +1145,12 @@ function catalogResolvePending(selection){
   var values=Array.isArray(selection)?selection:(selection==null?[]:[selection]);
   if(sel){
     if(values.indexOf('__decline__')>=0)declineOptional(sel.ctx);
+    else if(sel.spec.ordered&&values.length>1){
+      /* 山札の上（下）へは選択の並びの先頭から積むので、1つ目がいちばん上（下）になるよう逆にして渡す */
+      var labs=catOrderLabels(sel.spec.ordered, values.length);
+      clogPrivate(sel.ctx.actorKey, sideLabel(sel.ctx.actorKey)+' '+sel.ctx.actionName+'：選んだ順に '+values.map(function(v,i){ return labs[i]+' '+itemLabel(v); }).join('、'));
+      sel.spec.onPick(values.slice().reverse());
+    }
     else sel.spec.onPick(values);
     catAdvance(sel.ctx);
   }
@@ -1132,7 +1178,8 @@ function showCatDlg(){
   if(dlg.open&&catDlgId===p.id)return;
   catDlgId=p.id; catDlgSel=[];
   document.getElementById('catalogDlgTitle').textContent=(p.catalogLabel||'カードを選ぶ');
-  document.getElementById('catalogDlgNote').textContent=p.min===p.max?p.min+'つ選んでください':'0〜'+p.max+'つ選べます';
+  document.getElementById('catalogDlgNote').textContent=(p.min===p.max?p.min+'つ選んでください':'0〜'+p.max+'つ選べます')
+    +(p.orderLabels?'。選んだ順に並びます（'+p.orderLabels.map(function(l,i){return (i+1)+'つ目＝'+l}).join('、')+'）':'');
   renderCatDlgOpts();
   if(!dlg.open)dlg.showModal();
 }
@@ -1155,7 +1202,9 @@ function renderCatDlgOpts(){
   if(typeof renderCardSelectionGrid==='function'){
     renderCardSelectionGrid(box,p.candidates||[],{
       isSelected:function(cand){ return catDlgSel.indexOf(cand.value)>=0; },
-      onToggle:onToggle
+      onToggle:onToggle,
+      /* 山札の上・下へ好きな順でもどす効果: 選んだカードに、選んだ順とその位置を出す */
+      badgeOf:p.orderLabels?function(cand){ var ix=catDlgSel.indexOf(cand.value); return ix>=0?(ix+1)+'：'+p.orderLabels[ix]:''; }:null
     });
   }else{
     box.innerHTML='';
@@ -1786,7 +1835,8 @@ maxN=Math.min(maxN, space);
 if(window.cpuNotePrizeMemo)cpuNotePrizeMemo(S, ctx.actorKey); /* G-L08: 山札全体を見た時点（サーチする人は山札全体を見られる） */
 if(!pool.length||maxN<=0){ if(step.bind)ctx.vars[step.bind]=[]; return null;}
 var minN=(step.count.kind==='fixed'&&step.selectionRequirement!=='optional')?maxN:0;
-return requestSelection(ctx,{label:'山札から選ぶ（'+ctx.actionName+'）', min:minN, max:maxN,
+var selSpec=catSelectionSpec(ctx, step, '山札から選ぶ（'+ctx.actionName+'）', maxN);
+return requestSelection(ctx,{label:selSpec.label, ordered:selSpec.ordered, min:minN, max:maxN,
 candidates:pool.map(function(cd){return{value:cd, label:cd.name}}),
 auto:function(cands){return cpuSearchAuto(ctx, step, cands, maxN)},
 onPick:function(sel){ if(step.bind)ctx.vars[step.bind]=sel;}})?CAT_SUSPEND:null;
@@ -1882,7 +1932,8 @@ var pool2=zoneItems(ctx, step.from).filter(function(it){ return it.__energy?card
 var maxC=countVal(step.count)===Infinity?pool2.length:Math.min(countVal(step.count), pool2.length);
 if(!pool2.length||maxC<=0){ if(step.bind)ctx.vars[step.bind]=[]; if(step.bindCount)ctx.vars[step.bindCount]=0; return null;}
 var minC=step.selectionRequirement==='optional'||step.count.kind==='upTo'||step.count.kind==='any'?0:Math.min(countVal(step.count), pool2.length);
-return requestSelection(ctx,{label:step.label||('カードを選ぶ（'+ctx.actionName+'）'), min:minC, max:maxC,
+var selSpecC=catSelectionSpec(ctx, step, step.label||('カードを選ぶ（'+ctx.actionName+'）'), maxC);
+return requestSelection(ctx,{label:selSpecC.label, ordered:selSpecC.ordered, min:minC, max:maxC,
 candidates:pool2.map(function(it){return{value:it, label:itemLabel(it)}}),
 /* 自動選択（CPU）: 案Bの方針で選ぶ（cpuChooseCardsAuto）。
    資源を移す任意選択は上限まで、付着エネルギーの消費・移動は必要分だけ */
@@ -2271,6 +2322,9 @@ var promoted=sd.bench.splice(bestIx,1)[0];
 sd.active=promoted;
 addLog(playerKey,(playerKey==='cpu'?'相手':'自分')+' ベンチから '+promoted.name+' をバトル場に出した','public');
 }
+}else if(sd&&!sd.active&&!sd.bench.length&&typeof evaluateWinLoss==='function'){
+/* ベンチもいない（にげあしドローでバトル場から山札へ）: 場に出せないので負け（修正依頼 2026-12-15 第1節） */
+evaluateWinLoss();
 }
 renderAll();
 if(typeof updateStuck==='function')updateStuck();

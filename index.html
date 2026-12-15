@@ -1870,7 +1870,8 @@ function renderCardSelectionGrid(box,candidates,opts){
    (candidates||[]).forEach(function(cand){
      var b=document.createElement('button'); b.type='button';
      b.className='btn'+(isSel(cand)?' sel':'');
-     b.innerHTML=cardThumbForLabel(cand.label)+esc(cand.label);
+     var bg=opts.badgeOf?opts.badgeOf(cand):'';
+     b.innerHTML=cardThumbForLabel(cand.label)+esc(cand.label)+(bg?'（'+esc(bg)+'）':'');
      b.addEventListener('click',function(){ if(opts.onToggle)opts.onToggle(cand); });
      box.appendChild(b);
    });
@@ -1905,7 +1906,7 @@ function renderCardSelectionGrid(box,candidates,opts){
    box.appendChild(tabs);
  }
  var shown=activeTab?cards.filter(function(c){return c.cat===activeTab}):cards;
- var needCap=shown.some(function(c){ return String(c.cand.label||'')!==c.name; });
+ var needCap=!!opts.badgeOf||shown.some(function(c){ return String(c.cand.label||'')!==c.name; });
  var grid=document.createElement('div'); grid.className='selgrid';
  shown.forEach(function(c){
    var b=document.createElement('button'); b.type='button';
@@ -1914,7 +1915,9 @@ function renderCardSelectionGrid(box,candidates,opts){
    b.setAttribute('aria-label',c.cand.label||c.name);
    b.setAttribute('aria-pressed',isSel(c.cand)?'true':'false');
    /* 補足（HP残り等）がある候補だけキャプションを出し、カード名そのものは重複表示しない */
-   b.innerHTML=cardFaceHTML(c.name)+(needCap?'<span class="selcap">'+(String(c.cand.label||'')!==c.name?esc(c.cand.label||''):'')+'</span>':'');
+   /* 選んだ順の表示（badgeOf。山札の上・下へもどす効果）があれば、キャプションに出す */
+   var badge=opts.badgeOf?opts.badgeOf(c.cand):'';
+   b.innerHTML=cardFaceHTML(c.name)+(needCap?'<span class="selcap">'+(badge?esc(badge):(String(c.cand.label||'')!==c.name?esc(c.cand.label||''):''))+'</span>':'');
    b.addEventListener('click',function(){ if(opts.onToggle)opts.onToggle(c.cand); });
    grid.appendChild(b);
  });
@@ -3415,6 +3418,10 @@ function resolveKOCheckpoint(context){
  if(!S||S.over)return true;
  if(window.catalogRefreshMaxHp)window.catalogRefreshMaxHp(S); /* 最大HPの修正（ヒーローマント・グラビティーマウンテン）を反映してから判定 */
  ['you','cpu'].forEach(function(k){ var sd=sideOf(k); if(sd.active&&sd.active.dmg>=sd.active.hp&&!S.koQueue.some(function(q){return q.sideKey===k}))S.koQueue.push({sideKey:k,context:context,fromCheckup:context==='pokemonCheck',cause:(context==='playerAttack'||context==='cpuAttack')?'attackDamage':null}); });
+ /* バトル場が空いている側（しっぽをまく等で、バトルポケモンが手札・山札にもどった）: きぜつではないので
+    トラッシュもサイドも無く、繰り上げだけをきぜつと同じ流れ（人は選択、自動側は方針の promote.attackKO）で行う。
+    ベンチもいなければ、finishKOProcessing の勝敗判定で「場に出せない」負けになる（修正依頼 2026-12-15 第1節） */
+ if(S.setupComplete)['you','cpu'].forEach(function(k){ var sd=sideOf(k); if(!sd.active&&sd.bench.length&&!S.koQueue.some(function(q){return q.sideKey===k}))S.koQueue.push({sideKey:k,context:context,vacated:true,discarded:true,prizesTaken:true,prizeCount:0}); });
  if(!S.koQueue.length){ finishKOProcessing(context); return true; }
  return processKOQueue(context);
 }
