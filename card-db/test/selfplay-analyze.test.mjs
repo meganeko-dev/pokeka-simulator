@@ -45,6 +45,10 @@ test("比べてよいか: 方針と先読み以外（シード・デッキ・エ
   const m = { seedStart: 1, seedEnd: 2, pairs: 2, games: null, decks: { A: { id: "a" }, B: { id: "b" } }, swap: "side", first: null, engineSourceHash: "e", catalogHash: "c", limits: {}, seedMapping: "mix32-v1" };
   assert.deepEqual(comparability(m, { ...m }), []);
   assert.deepEqual(comparability(m, { ...m, engineSourceHash: "f", seedStart: 3 }), ["シード範囲", "エンジンのソース"]);
+  // CLI 1.11.0: カード中身のハッシュ。記録に無い（不明）実験と、ある実験は同じとみなさない
+  assert.deepEqual(comparability({ ...m, contentHash: "x" }, { ...m, contentHash: "x" }), []);
+  assert.deepEqual(comparability({ ...m, contentHash: "x" }, { ...m, contentHash: "y" }), ["カード中身"]);
+  assert.deepEqual(comparability({ ...m, contentHash: "x" }, m), ["カード中身"]);
   // CLI 1.6.0: 繰り上げの記録で比べた相手（--promo-ref）が処置と対照で違えば問題として出す
   const ref = { A: { id: "promote-front-scored", resolvedHash: "9bdce92f" }, B: { id: "promote-front-scored", resolvedHash: "9bdce92f" } };
   assert.deepEqual(comparability({ ...m, promoRef: ref }, { ...m, promoRef: ref }), []);

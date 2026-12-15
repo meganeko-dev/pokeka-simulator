@@ -19,6 +19,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateCardSeedFile } from "./validator.mjs";
+import { computeContentHash } from "./content-hash.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(here, "..", "..");
@@ -99,11 +100,15 @@ const catalogHash = sha256Hex(canonicalJson(
     `${a.printing_id ?? ""}${a.definition_id}`.localeCompare(`${b.printing_id ?? ""}${b.definition_id}`)),
 ));
 
+// ---------- カード中身のハッシュ（宣言内容の特定用。catalog_hash とは別） ----------
+const contentHash = computeContentHash({ definitions, actions });
+
 // ---------- スナップショット本体 ----------
 const snapshot = {
   releaseId: RELEASE_ID,
   releaseStatus: "draft-snapshot", // Supabase 側 release は未公開。seed を release のスナップショットとして埋め込む
   catalogHash,
+  contentHash,
   seedId: seed.seedId,
   schemaVersion: seed.schemaVersion,
   printings: Object.fromEntries(definitions.map((def) => [def.definitionId, printingByDefinition.get(def.definitionId) ?? null])),
@@ -117,6 +122,7 @@ const out = [
   "// 生成元: card-db/src/generate-catalog-snapshot.mjs",
   `// release: ${RELEASE_ID}（Supabase 側はドラフト未公開のため、seed を release のスナップショットとして埋め込む）`,
   `// catalog_hash: ${catalogHash}`,
+  `// content_hash: ${contentHash}`,
   `// seed: ${seed.seedId} / definitions ${definitions.length} / actions ${actions.length} / printings ${printings.size}`,
   "// ============================================================",
   `window.CATALOG_SNAPSHOT = ${JSON.stringify(snapshot)};`,
@@ -127,6 +133,7 @@ writeFileSync(outputPath, out, "utf8");
 console.log(`生成完了: ${outputPath}`);
 console.log(`  release_id     : ${RELEASE_ID} (draft-snapshot)`);
 console.log(`  catalog_hash   : ${catalogHash}`);
+console.log(`  content_hash   : ${contentHash}`);
 console.log(`  definitions    : ${definitions.length}`);
 console.log(`  actions        : ${actions.length}`);
 console.log(`  printings      : ${printings.size}`);

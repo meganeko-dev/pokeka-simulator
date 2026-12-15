@@ -7,10 +7,12 @@ import { installSetupHelpers, runSetup, setNewGameSeed, tiebreakSeed } from "./s
  * ログ一致の比較用の正規化（ゲートBレビュー 2026-12-13）。対戦開始時の release 固定の行にある
  * snapshot_hash は、カタログ（スナップショット）を作り直すたびに変わり、判断や盤面とは関係がない。
  * その値だけを伏せた行で比べる。ほかの行・ほかの値（catalog_hash など）は変えない。
+ * カード中身のハッシュ（content_hash、CLI 1.11.0）も、宣言を足すたびに変わるので行から取り除く。
+ * 伏せ字ではなく取り除くのは、content_hash が無かった頃の記録と同じ値（logHashNorm）になるようにするため。
  */
-export const LOG_NORMALIZATION = "snapshot_hash-v1";
+export const LOG_NORMALIZATION = "snapshot_hash+content_hash-v2";
 export function normalizeLogForCompare(lines) {
-  return lines.map((t) => (/release を固定しました/.test(t) ? t.replace(/snapshot_hash=[0-9a-f]+…?/g, "snapshot_hash=*") : t));
+  return lines.map((t) => (/release を固定しました/.test(t) ? t.replace(/ \/ content_hash=(?:[0-9a-f]+…?|不明)/g, "").replace(/snapshot_hash=[0-9a-f]+…?/g, "snapshot_hash=*") : t));
 }
 
 export const DEFAULT_LIMITS = {

@@ -9,7 +9,7 @@ let loaded = null;
 parentPort.on("message", (msg) => {
   if (msg.type === "init") {
     loaded = loadSources(msg.root);
-    parentPort.postMessage({ type: "ready", catalogHash: loaded.catalogHash, sourceHash: loaded.sourceHash });
+    parentPort.postMessage({ type: "ready", catalogHash: loaded.catalogHash, contentHash: loaded.contentHash, sourceHash: loaded.sourceHash });
     return;
   }
   if (msg.type === "play") {

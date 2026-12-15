@@ -32,12 +32,20 @@ export function loadSources(root = repoRoot()) {
   const scripts = sources.map((s) => new vm.Script(s.code, { filename: s.filename }));
   const snapshot = sources.find((s) => s.filename === "js/catalog-snapshot.js").code;
   const m = snapshot.match(/catalog_hash:\s*([0-9a-f]{64})/);
+  const c = snapshot.match(/content_hash:\s*([0-9a-f]{64})/);
   return {
     root,
     scripts,
     catalogHash: m ? m[1] : null,
+    contentHash: c ? c[1] : null,
     sourceHash: sha256(sources.map((s) => s.filename + "\n" + s.code).join("\n")),
   };
+}
+
+/** 記録のカード中身のハッシュ。CLI 1.10.0 以前の記録には無い。後から推定はせず「不明」とする。 */
+export const CONTENT_HASH_UNKNOWN = "中身ハッシュ不明";
+export function contentHashOf(meta, length = 64) {
+  return meta && meta.contentHash ? meta.contentHash.slice(0, length) : CONTENT_HASH_UNKNOWN;
 }
 
 /** エンジンのコミットと、作業ツリーに未コミットの変更があるか。 */
