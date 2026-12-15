@@ -1,6 +1,6 @@
 # エンジン拡張 第2弾 2a: ゲートB報告書
 
-作成: Claude Code（2026-12-16）。対象: ブランチ `feat/engine-extension-2a`（`main` の `d988fa2` から。未プッシュ、未マージ）。設計は `docs/engine-extension-2-design-2026-12-16.md`、条件は `docs/engine-extension-2-gatea-review-2026-12-16.md`。
+作成: Claude Code（2026-12-16）。対象: ブランチ `feat/engine-extension-2a`（`main` の `d988fa2` から。プッシュ済み、未マージ）。差分は `docs/engine-extension-2a-diff-2026-12-16.md`。設計は `docs/engine-extension-2-design-2026-12-16.md`、条件は `docs/engine-extension-2-gatea-review-2026-12-16.md`。
 
 ## 結論
 
