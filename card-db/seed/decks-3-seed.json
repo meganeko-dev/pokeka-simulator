@@ -20733,6 +20733,119 @@
    "regulationMarksNote": "2026-12-16 代表リストの収録版はSVOD 007/018。公式カードDB 47278で2進化・HP340・特性／ワザ文面・ポケモンexのサイド2枚・弱点×2・抵抗力-30を確認した。特性文面の［超］［鋼］アイコン、アイコン項目（鋼タイプ・炎弱点・草抵抗力・にげる3・コスト鋼無無）、進化元ダイゴのメタング、レギュレーションIは二次情報複数件の一致で補完。",
    "sourceNote": "2026-12-16 ダイゴのメタグロスex対応で追加。詳細は docs/card-collection-steven-metagross-2026-12-16.md。"
   }
+,
+  {
+   "definitionId": "genesect",
+   "revision": 1,
+   "name": "ゲノセクト",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 110,
+   "types": [
+    "metal"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 1,
+   "prizeValue": 1,
+   "weakness": {
+    "type": "fire",
+    "modifier": "x2"
+   },
+   "resistance": {
+    "type": "grass",
+    "modifier": "-30"
+   },
+   "isPokemonEx": false,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed-official",
+    "types": "confirmed-secondary-2sources",
+    "weakness": "confirmed-secondary-2sources",
+    "resistance": "confirmed-secondary-2sources",
+    "stage": "confirmed-official",
+    "evolvesFrom": "confirmed-none-official",
+    "retreatCost": "confirmed-secondary-2sources",
+    "ability": "confirmed-official",
+    "attackAdditionalEffects": "confirmed-official",
+    "prizeValue": "confirmed-rule"
+   },
+   "actions": [
+    "genesect#a1",
+    "genesect#a2"
+   ],
+   "verificationSources": [
+    {
+     "source": "official-card-db",
+     "cardId": "45915",
+     "set": "SV6a",
+     "localId": "040",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/45915",
+     "fields": [
+      "hp",
+      "stage",
+      "abilityText",
+      "attackText"
+     ],
+     "regulationMark": "H"
+    }
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-16 代表リストの収録版はSV6a 040/064。公式カードDB 45915でたね・HP110・特性／ワザ文面・弱点×2・抵抗力-30を確認した。アイコン項目（鋼タイプ・炎弱点・草抵抗力・にげる1・コスト鋼無無）とレギュレーションHは二次情報複数件の一致で補完。ACE SPECではない。",
+   "sourceNote": "2026-12-16 ピッピフーディン（しんじゅ型）対応で追加。詳細は docs/card-collection-alakazam-shinju-2026-12-16.md。ゲノセクトexとは別カード。"
+  },
+  {
+   "definitionId": "handy-circulator",
+   "revision": 1,
+   "name": "ハンディサーキュレーター",
+   "category": "trainer",
+   "subCategory": "ポケモンのどうぐ",
+   "stage": null,
+   "hp": null,
+   "types": [],
+   "evolvesFrom": null,
+   "retreatCost": null,
+   "prizeValue": null,
+   "weakness": null,
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": false,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "subCategory": "confirmed-official",
+    "officialText": "confirmed-official",
+    "effect": "draft"
+   },
+   "actions": [
+    "handy-circulator#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "official-card-db",
+     "cardId": "45786",
+     "set": "SV6",
+     "localId": "095",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/45786",
+     "fields": [
+      "subCategory",
+      "officialText"
+     ],
+     "regulationMark": "H"
+    }
+   ],
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-16 代表リストでは収録版の明示なし（ポケモンのどうぐ欄）。公式カードDB 45786（SV6 095/101）でどうぐ分類と文面を確認した。レギュレーションHは二次情報複数件の一致で補完。ACE SPECではない（isAceSpec: false / deckLimit: null）。",
+   "sourceNote": "2026-12-16 ピッピフーディン（しんじゅ型）対応で追加。詳細は docs/card-collection-alakazam-shinju-2026-12-16.md。"
+  }
  ],
  "actions": [
   {
@@ -41086,6 +41199,80 @@
    "effectStatus": "draft",
    "sourceNote": "2026-12-16 ダイゴのメタグロスex対応で追加。詳細は docs/card-collection-steven-metagross-2026-12-16.md。 公式カードDB 47278で追加効果なしを確認。通常ワザとしてAST宣言（steps空）。",
    "additionalEffectStatus": "confirmed-none-official"
+  }
+,
+  {
+   "id": "genesect#a1",
+   "revision": 1,
+   "definitionId": "genesect",
+   "sortOrder": 1,
+   "kind": "ability",
+   "name": "エースキャンセラー",
+   "officialText": "このポケモンに「ポケモンのどうぐ」がついているなら、相手は手札から「ACE SPEC」のカードを出して使えない。",
+   "officialTextStatus": "verified-official",
+   "trigger": {
+    "type": "continuous"
+   },
+   "usageLimit": null,
+   "effectProgram": null,
+   "effectStatus": "draft",
+   "sourceNote": "2026-12-16 ピッピフーディン（しんじゅ型）対応で追加。未実装（placeholder）。公式カードDB 45915で文面を確認。継続効果 prohibition（cardPlay / prohibit）の形はあるが、条件「このポケモンにどうぐがついている」を表す condition（hasTool相当）が無く、対象フィルタにも isAceSpec が無い（FILTER_KEYSに無い）ため、ACE SPEC全般（トレーナーズ／エネルギー横断）を正確に表せない。近似宣言すると過剰・過小のいずれかになるためplaceholderとした。拡張案: filterに isAceSpec を追加し、continuousEffectsの condition に $self の付着どうぐ有無（hasAttachedTool）を追加したうえで、特性由来 prohibition の cardPlay 収集をエンジンに接続する（ブルンゲルex「うみののろい」と同じ接続課題）。現状は相手のACE SPEC使用を止められない（過小）。デッキの妨害の核のため影響は大きい。"
+  },
+  {
+   "id": "genesect#a2",
+   "revision": 1,
+   "definitionId": "genesect",
+   "sortOrder": 2,
+   "kind": "attack",
+   "name": "マグネブラスト",
+   "officialText": null,
+   "officialTextStatus": "verified-official",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 3,
+      "types": [
+       "metal",
+       "colorless",
+       "colorless"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 100,
+    "formula": null
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
+   "effectStatus": "draft",
+   "sourceNote": "2026-12-16 ピッピフーディン（しんじゅ型）対応で追加。公式カードDB 45915で追加効果なし・100ダメージを確認（コスト鋼無無は二次情報複数件で補完）。通常ワザとしてAST宣言（steps空）。",
+   "additionalEffectStatus": "confirmed-none-official"
+  },
+  {
+   "id": "handy-circulator#a1",
+   "revision": 1,
+   "definitionId": "handy-circulator",
+   "sortOrder": 1,
+   "kind": "tool_effect",
+   "name": null,
+   "officialText": "このカードをつけているポケモンが、バトル場で相手のポケモンからワザのダメージを受けたとき、ワザを使ったポケモンについているエネルギーを1個選び、相手のベンチポケモンにつけ替える。ポケモンのどうぐは、自分の番に何枚でも、自分のポケモンにつけられる。ポケモン1匹につき1枚だけつけられ、つけたままにする。",
+   "officialTextStatus": "verified-official",
+   "trigger": {
+    "type": "on_damaged",
+    "window": "afterAttackEffectsBeforeKnockOutCheck"
+   },
+   "usageLimit": null,
+   "effectProgram": null,
+   "effectStatus": "draft",
+   "sourceNote": "2026-12-16 ピッピフーディン（しんじゅ型）対応で追加。未実装（placeholder）。公式カードDB 45786で文面を確認。validatorには on_damaged トリガーがあるが、エンジンに被ダメージ時の誘発解決が無く、付着先がバトル場である条件と「ワザを使ったポケモン」の参照、そこから相手ベンチへのエネルギー付け替え（moveEnergyの付け替え元・先の選択）も表せない（スパイクエネルギーと同じ課題）。公式Q&Aでは、ベンチが2匹以上いても付け替えない選択はできず、ワザを使ったポケモンが入れ替わった場合は新しいバトルポケモンへは付け替えられない。拡張案: on_damaged誘発解決（きぜつ判定前・$attacker参照・$hostのzone条件）を追加し、moveEnergyで付け替え元エネルギーの選択と相手ベンチへの付け先選択を接続する。現状はエネルギーが動かない（過小）。"
   }
  ]
 }
