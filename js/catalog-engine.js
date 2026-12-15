@@ -2068,6 +2068,7 @@ function cpuChoosePokemonAuto(ctx, step, cands, need){
   var t=step.target||{};
   var refs=cands.map(function(c){return c.value});
   var side=actorSideOf(ctx), opp=sideOfKey(S, oppKeyOf(ctx.actorKey));
+  var chain=ctx.actionName==='しはいのくさり'?cpuChainTarget(projectView(S, ctx.actorKey), ctx.actorKey, legalMoves(S, ctx.actorKey)):null;
   function scoreRef(ref){
     var p=resolvePokeRef(ref); if(!p)return -999;
     var remain=cpuPokeRemain(p), prize=prizeValueOf(p.name);
@@ -2097,6 +2098,8 @@ function cpuChoosePokemonAuto(ctx, step, cands, need){
     }
     var def=cpuAttackDeficit(p);
     if(t.zone==='bench'){
+      if(ctx.actionName==='しはいのくさり'&&chain)return ref.idx===chain.idx?1000:0;
+      if(ctx.actionName==='バッドアッパー')return window.cpuBadUpperScore(p, S, ctx.actorKey);
       if(ctx.actionName==='ガラスのラッパ'||ctx.actionName==='エキサイトターボ'){
         return def.deficit>0?def.deficit*60+remain/3:-100;
       }
@@ -2590,7 +2593,8 @@ var CAT_TRAINER_PROGRAMS=['ボスの指令','リーリエの決心','暗号マ�
 'ファイトゴング','パワープロテイン','ギリー','ミツルの思いやり','ツールスクラッパー',
 /* 第2弾 2a */ 'ぼうけんのランタン','マツバの確信','おいしいおむすび','ポケギア3.0','サーファー','むしとりセット','ロトりぼう',
 'ロケット団のアテナ','ハッサク','探検家の先導',
-/* 第2弾 2b */ 'からておうの稽古','コルニの本気','ジャンボアイス','ロケット団のアポロ'];
+/* 第2弾 2b */ 'からておうの稽古','コルニの本気','ジャンボアイス','ロケット団のアポロ',
+/* メガサメハダーex */ 'ロケット団のラムダ'];
 /* HPが0になっているポケモン（最大HPの修正を反映した後） */
 function koReadyPokes(){
 window.catalogRefreshMaxHp(S);
@@ -2671,7 +2675,8 @@ return __origApplyTrainer(name, whoKey);
 /* ================= 特性のカタログ接続 ================= */
 var CAT_ABILITY_PROGRAMS=['ていさつしれい','にげあしドロー','アドレナブレイン','さかてにとる','たぎるとうし','ルナサイクル',
 /* 第2弾 2a */ 'こんじきのほのお','メタルメーカー','きゃくよせ',
-/* 第2弾 2b */ 'ドンドンだいこ','エキサイトターボ']; /* コライドンexはMC版で特性なし（2026-12-12是正） */
+/* 第2弾 2b */ 'ドンドンだいこ','エキサイトターボ',
+/* メガサメハダーex */ 'しはいのくさり','バッドアッパー']; /* コライドンexはMC版で特性なし（2026-12-12是正） */
 function watchtowerNegates(p){
 /* 名前は互換のため残す。実体はスタジアムの「特性がなくなる」継続効果の一般判定 */
 return abilityNegatedIn(S, p);
@@ -2694,6 +2699,7 @@ return {has:true, ok:false, why:ab.declaration.kind==='pokemonKoedOnOpponentPrev
 ?'前の相手の番に、自分のポケモンがきぜつしていないため使えません'
 :(ab.name==='ドンドンだいこ'?'バトルポケモンが特性「おまつりおんど」を持っているときだけ使えます'
 :ab.name==='エキサイトターボ'?'自分の場に炎タイプの「メガシンカex」がいて、ベンチに炎ポケモン、手札に基本炎エネルギーがあるときだけ使えます'
+:ab.name==='しはいのくさり'?'ベンチに「モモワロウex」以外の悪ポケモンがいるときだけ使えます'
 :ab.name==='ルナサイクル'?'自分の場にソルロックがいて、手札に基本闘エネルギーがあるときだけ使えます'
 :'使用条件を満たしていません（宣言要件）')};
 }
@@ -2704,7 +2710,7 @@ if(!(tsd.trash||[]).some(function(c){return c.kind==='energy'&&/^基本.*エネ�
 }
 /* 「バトル場にいるなら」: 宣言の zoneIs は常に真を返すので、ここで場所を実際に調べる */
 if(ab.name==='きゃくよせ'&&sideOfKey(state,playerKey).active!==p)return {has:true, ok:false, why:'このポケモンがバトル場にいるときだけ使えます'};
-if((ab.name==='きゃくよせ'||ab.name==='メタルメーカー'||ab.name==='ドンドンだいこ')&&!sideOfKey(state,playerKey).deck.length)return {has:true, ok:false, why:'自分の山札がありません'};
+if((ab.name==='きゃくよせ'||ab.name==='メタルメーカー'||ab.name==='ドンドンだいこ'||ab.name==='バッドアッパー')&&!sideOfKey(state,playerKey).deck.length)return {has:true, ok:false, why:'自分の山札がありません'};
 if(ab.name==='こんじきのほのお'){
 var hsd=sideOfKey(state,playerKey);
 if(!hsd.hand.some(function(c){return c&&c.name==='基本炎エネルギー'})||!hsd.bench.some(function(x){return x.name.indexOf('ヒビキの')>=0}))

@@ -4553,10 +4553,38 @@ function cpuSupporterScore(view,playerKey,name,legal){
     var atN=(cpuFieldOf(side).every(function(x){return x.p.name.indexOf('ロケット団の')>=0})?8:5)-(hand-1);
     return (atN>=2&&deck>atN+3)?Math.min(88,35+atN*8):-1;
   }
+  case 'ロケット団のラムダ': return deck>=4?40:-1; /* トレーナーズ1枚。仮の値（測る対象） */
   case 'ハッサク': return deck>=8?75:-1; /* 8枚から3枚。使用条件（きぜつ）は合法手の側で見る */
   case '探検家の先導': return deck>=14?45:-1; /* 2枚のために4枚をトラッシュするので、山札が多いときだけ */
   default: return 30;
  }
+}
+/* しはいのくさり（モモワロウex）で、どのベンチポケモンと入れ替えるか。入れ替えて「どく」にした後の打点を、今のバトル場と比べる
+   （くさりもちの+40も入る）。次のどちらかのときだけ使う: 今のバトル場よりダメージが増える／相手をきぜつさせられるようになる。
+   どくのダメカン1個できぜつするポケモンは選ばない。条件は仮のもの（測る対象） */
+function cpuChainTarget(view,playerKey,legal){
+ var side=view[playerKey], opp=view[cpuOppKey(playerKey)], best=null;
+ if(!side.active||!opp.active)return null;
+ var now=cpuAttackOptions(view,playerKey,legal)[0], nowEst=now?now.est:0;
+ if(now&&now.ko)return null;
+ side.bench.forEach(function(p,i){
+   if(!p||p.name==='モモワロウex'||pk(p.name).type!=='dark'||cpuRemain(p)<=10)return;
+   var q=Object.assign({},p,{conditions:['poisoned']}), est=0;
+   (pk(p.name).attacks||[]).forEach(function(a){
+     if(energySufficient(p,a,view,playerKey))est=Math.max(est,cpuEstDamage(view,playerKey,a,q,opp.active,'active'));
+   });
+   if(est>nowEst&&(!best||est>best.est))best={idx:i,est:est};
+ });
+ return best;
+}
+/* バッドアッパー（ストリンダー）で、エネルギーとダメカン2個をのせる相手の点数。0以下なら使わない。
+   エネルギーが足りないワザがあるか、自分のダメカンで強くなるワザ（ハングリージョー）を持ち、まだダメカンがないポケモンへ。点数は仮の値（測る対象） */
+function cpuBadUpperScore(p,view,playerKey){
+ if(!p||pk(p.name).type!=='dark'||cpuRemain(p)<=20)return -1;
+ var atks=pk(p.name).attacks||[], short=atks.filter(function(a){return !energySufficient(p,a,view,playerKey)}).length;
+ var rage=!p.dmg&&atks.some(function(a){ var t=a.formula&&a.formula.condition&&a.formula.condition.target; return !!(t&&t.owner==='self'&&t.filter&&t.filter.hasDamage); });
+ if(!short&&!rage)return -1;
+ return (short===atks.length?200:short?120:0)+(rage?100:0)+atks.reduce(function(m,a){return Math.max(m,Math.min(150,a.dmg||0))},0)/2+cpuRemain(p)/10;
 }
 /* この番だけの加算（からておうの稽古、コルニの本気）を使うかどうか。使った後の見積もりと比べる。
    加算でちょうどきぜつさせられるなら高く、ダメージが増えるだけなら低くする。点数は仮の値（測る対象） */
@@ -4744,6 +4772,8 @@ var CPU_PHASES={
      }
      /* エキサイトターボは何回でも使える。ワザのエネルギーが足りない炎ポケモンがベンチにいる間だけ使う */
      if(mm.cardName==='オドリドリex'&&!side.bench.some(function(p){return pk(p.name).type==='fire'&&cpuDeficit(p,view,playerKey).deficit>0}))return false;
+     if(mm.cardName==='モモワロウex'&&!cpuChainTarget(view,playerKey,legal))return false;
+     if(mm.cardName==='ストリンダー'&&!side.bench.some(function(p){return cpuBadUpperScore(p,view,playerKey)>0}))return false;
      var minDeck=pol.abilityMinDeck[mm.cardName];
      return minDeck!=null?deck>=minDeck:true;
    });
