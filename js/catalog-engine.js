@@ -988,7 +988,7 @@ window.catalogAttackPrevented=function(poke, attackerKey, kind, attackerPoke){
   var atk=attackerPoke||(sideOfKey(S, attackerKey)||{}).active||null;
   function hit(r){
     var ev=REPLACEMENT_EVENTS[r.event]; if(!ev||!ev[kind])return false;
-    if(r.attackerFilter&&!(atk&&cardMatchesFilter({name:atk.name, kind:'pokemon'}, r.attackerFilter)))return false;
+    if(r.attackerFilter&&!(atk&&pokeMatchesFilter(atk, r.attackerFilter, S)))return false;
     return true;
   }
   var list=(poke.__replacements||[]).slice();
@@ -1095,7 +1095,7 @@ window.legalMoves=function(state, playerKey){
          &&!evalDeclaration(state, playerKey, tAct.declaration, m.cardName)){
         m.legal=false;
         m.reason=tAct.declaration.kind==='pokemonKoedOnOpponentPrevTurn'
-          ?'前の相手の番に、自分のポケモンがきぜつしていないため使えません'
+          ?'前の相手の番に、自分の'+(tAct.declaration.filter?'対象の':'')+'ポケモンがきぜつしていないため使えません'
           :(m.cardName==='ミツルの思いやり'?'自分の場にメガシンカexがいないため使えません'
           :'使用条件を満たしていません（使用条件）');
       }
@@ -1181,8 +1181,8 @@ function basicEnergyCardName(type){
 function normSub(sub){ return sub==='basic'?'基本エネルギー':sub==='ポケモンのどうぐ'?'どうぐ':sub; }
 /* 2つのフィルタ照合が扱うキー。知らないキーは黙って無視せず、キーごとに1回だけ警告する
    （照合されない条件は「一致」と同じに働くため。card-db/test/cpu-policy-filter-keys.test.mjs で種データと照合する） */
-var CAT_CARD_FILTER_KEYS=['category','name','nameIncludes','subCategory','types','isPokemonEx','isTerastal','isBasicPokemon','hpAtMost','and','or','not'];
-var CAT_POKE_FILTER_KEYS=['category','isTerastal','hasDamage','nameIncludes','name','isPokemonEx','and','or','types','isBasicPokemon','hpAtMost','minAttachedEnergy','stage','not'];
+var CAT_CARD_FILTER_KEYS=['category','name','nameIncludes','subCategory','types','isPokemonEx','isTerastal','isBasicPokemon','hpAtMost','hasAbility','isMegaEvolutionEx','isRuleBox','and','or','not'];
+var CAT_POKE_FILTER_KEYS=['category','isTerastal','hasDamage','nameIncludes','name','isPokemonEx','and','or','types','isBasicPokemon','hpAtMost','minAttachedEnergy','stage','hasAbility','isMegaEvolutionEx','isRuleBox','hasCondition','not'];
 window.CAT_FILTER_KEYS={card:CAT_CARD_FILTER_KEYS.slice(), poke:CAT_POKE_FILTER_KEYS.slice()};
 var catFilterWarned={};
 function catWarnFilterKey(kind, key){
@@ -1190,6 +1190,16 @@ function catWarnFilterKey(kind, key){
   catFilterWarned[kind+':'+key]=true;
   if(typeof console!=='undefined'&&console.warn)console.warn('フィルタの知らないキーを無視した（'+kind+'）: '+key);
 }
+/* 定義だけで決まるフィルタ。
+   hasAbility: 真偽値（特性を持つか）か、特性の名前（その特性を持つか）。印刷された特性で見る
+   isMegaEvolutionEx: メガシンカex（サイド3枚のポケモンex。収録カードに例外は無い）
+   isRuleBox: ルールを持つポケモン（ポケモンexか、サイドを2枚以上とられるポケモン） */
+function defHasAbility(def, v){
+  var abs=def?defActions(def).filter(function(a){ return a.kind==='ability'; }):[];
+  return typeof v==='string'?abs.some(function(a){ return a.name===v; }):(abs.length>0)===v;
+}
+function defIsMegaEx(def){ return !!(def&&def.isPokemonEx&&def.prizeValue===3); }
+function defIsRuleBox(def){ return !!(def&&def.category==='pokemon'&&(def.isPokemonEx||def.prizeValue>1)); }
 function cardMatchesFilter(card, filter){
   if(!filter)return true;
   var def=CAT_DEF_BY_NAME[card.name];
@@ -1213,6 +1223,9 @@ function cardMatchesFilter(card, filter){
       var hpd=(def&&def.category==='pokemon'&&def.hp!=null)?def.hp:null;
       if(hpd==null){ var pkh=(card.kind==='pokemon'&&typeof pk==='function')?pk(card.name):null; hpd=pkh&&pkh.hp?pkh.hp:null; }
       if(hpd==null||hpd>v)return false; }
+    else if(key==='hasAbility'){ if(!defHasAbility(def, v))return false; }
+    else if(key==='isMegaEvolutionEx'){ if(defIsMegaEx(def)!==v)return false; }
+    else if(key==='isRuleBox'){ if(defIsRuleBox(def)!==v)return false; }
     else if(key==='and'){ if(!v.every(function(f){return cardMatchesFilter(card,f)}))return false; }
     else if(key==='or'){ if(!v.some(function(f){return cardMatchesFilter(card,f)}))return false; }
     else if(key==='not'){ if(cardMatchesFilter(card,v))return false; }
@@ -1242,6 +1255,13 @@ function pokeMatchesFilterImpl(p, filter, effectiveTypes, state){
     else if(key==='hpAtMost'){ var hpp=(def&&def.hp!=null)?def.hp:(pk(p.name).hp||p.hp); if(hpp>v)return false; } /* 印刷されたHP */
     else if(key==='minAttachedEnergy'){ if(p.energies.length<v)return false; }
     else if(key==='stage'){ var st=!def||def.stage==='basic'?'basic':def.stage; if(st!==v)return false; }
+    else if(key==='hasAbility'){ /* 場では、特性がなくなっていれば「持っていない」（監視塔、溶岩洞） */
+      if(effectiveTypes&&abilityNegatedIn(state||S, p)){ if(v!==false)return false; }
+      else if(!defHasAbility(def, v))return false;
+    }
+    else if(key==='isMegaEvolutionEx'){ if(defIsMegaEx(def)!==v)return false; }
+    else if(key==='isRuleBox'){ if(defIsRuleBox(def)!==v)return false; }
+    else if(key==='hasCondition'){ if(![].concat(v).some(function(c){ return pokeConditions(p).indexOf(c)>=0; }))return false; }
     else if(key==='not'){ if(pokeMatchesFilterImpl(p,v,effectiveTypes,state))return false; }
     else catWarnFilterKey('poke', key);
   }
@@ -2421,7 +2441,7 @@ var ok=false;
 if(step.when&&step.when.kind==='coinHeads'){ var cv=ctx.vars[step.when.ref]; ok=!!(cv&&cv.heads>0);}
 if(step.when&&step.when.kind==='pokemonKoedOnOpponentPrevTurn'&&typeof koedOnOpponentPrevTurn==='function'){
 var koKey2=step.when.owner==='opponent'?oppKeyOf(ctx.actorKey):ctx.actorKey;
-ok=koedOnOpponentPrevTurn(S, koKey2, step.when.cause);
+ok=koedOnOpponentPrevTurn(S, koKey2, step.when.cause, koNameTest(step.when.filter));
 }
 else if(step.when&&step.when.kind!=='coinHeads'&&step.when.kind!=='pokemonKoedOnOpponentPrevTurn'){
 /* その他の条件（countAtLeast 等）は宣言要件と同じ評価器で判定する
@@ -2883,7 +2903,7 @@ pokeUnderCards(item.poke).forEach(function(uc){ koSide.trash.push(uc); });
 normalizeAttachedEnergies(item.poke).forEach(function(e){ koSide.trash.push({name:attachedEnergyName(e),kind:'energy'}); });
 if(item.poke.tool)koSide.trash.push({name:item.poke.tool.name,kind:'trainer'});
 /* 「前の相手の番にきぜつした」フラグへ記録する（ポケモンチェック中のきぜつは除く） */
-if(typeof recordPokemonKo==='function')recordPokemonKo(item.sideKey, fromCheckup, cause);
+if(typeof recordPokemonKo==='function')recordPokemonKo(item.sideKey, fromCheckup, cause, item.poke&&item.poke.name);
 addLog('attack',(item.sideKey==='cpu'?'相手':'自分')+' の '+item.poke.name+' がきぜつ！（ベンチ・きぜつチェックポイントで処理）','public');
 var count=Math.min(window.catalogPrizesForKO(item.poke, cause), taker.prizes.length);
 if(count<=0){ next(); return; }
@@ -3166,6 +3186,8 @@ function handAbilityActionOf(cardName){
   var toBench=prog.some(function(st){return st.op==='moveCards'&&st.cards==='$self'&&st.to==='bench'});
   return toBench?ab:null;
 }
+/* 「ロケット団のポケモン」などに絞るときの判定（pokemonKoedOnOpponentPrevTurn の filter） */
+function koNameTest(filter){ return filter?function(name){ return cardMatchesFilter({name:name, kind:'pokemon'}, filter); }:null; }
 /* 宣言要件のゾーン件数（v1.2.9で countAtLeast / countCompare 用に追加）。
    hand を数えるとき、使用したカード自身はすでに手札を離れているものとして
    除外する（legalMoves 時点ではまだ手札にあるため） */
@@ -3176,7 +3198,7 @@ function declarationZoneCount(state, playerKey, target, selfCardName){
   var z=target.zone;
   if(z==='prizes')return side.prizes?side.prizes.length:0;
   if(z==='deck')return side.deck?side.deck.length:0;
-  if(z==='discard')return side.trash?side.trash.length:0;
+  if(z==='discard')return (side.trash||[]).filter(function(c){ return cardMatchesFilter(c, target.filter); }).length;
   if(z==='hand'){
     var n=side.hand?side.hand.length:0;
     if(selfCardName&&ownerKey===playerKey&&side.hand&&side.hand.some(function(c){return c.name===selfCardName}))n=Math.max(0, n-1);
@@ -3270,7 +3292,7 @@ function evalDeclaration(state, playerKey, d, selfCardName, opts){
          判定は本体の koedOnOpponentPrevTurn（公開状態フラグ）に委ねる。
          state が projectView でも、フラグと ownTurns・phase は含まれるため同じに評価できる */
       var koOwnerKey=d.owner==='opponent'?oppKeyOf(playerKey):playerKey;
-      return typeof koedOnOpponentPrevTurn==='function'&&koedOnOpponentPrevTurn(state, koOwnerKey, d.cause);
+      return typeof koedOnOpponentPrevTurn==='function'&&koedOnOpponentPrevTurn(state, koOwnerKey, d.cause, koNameTest(d.filter));
     }
     case 'hasCardInZone':{
       /* owner 側の zone（hand / discard / deck / field / attached）にフィルタに合うカードがあるか。field はスタジアムを含む。
@@ -3294,6 +3316,7 @@ function evalDeclaration(state, playerKey, d, selfCardName, opts){
   }
   return false; /* 評価できない宣言種別は、推測で有効化せず「満たさない」として扱う */
 }
+window.catalogEvalDeclaration=evalDeclaration; /* テスト用 */
 function declarationHolds(state, playerKey, ab){
   var d=ab&&ab.declaration;
   if(!d)return true;

@@ -2983,22 +2983,28 @@ function isTurnOf(state,playerKey){return (playerKey==='you'&&state.phase==='自
      次の自分の番（ownTurns がさらに進む）では自動的に失効する。明示的な
      リセット処理は不要で、undo のスナップショットにもそのまま含まれる。
    - きぜつは公開情報のため、projectView には両サイド分を含める。 */
-function recordPokemonKo(koSideKey,fromCheckup,cause){
+function recordPokemonKo(koSideKey,fromCheckup,cause,name){
  if(!S||fromCheckup)return;
  if(isTurnOf(S,koSideKey))return; /* 自分の番のきぜつは対象外 */
  var side=sideOf(koSideKey);
  side.koDuringOpponentTurnAtOwnTurns=side.ownTurns;
+ /* きぜつしたポケモンの名前（「ロケット団のポケモン」に限る条件用。ロケット団のアポロ） */
+ if(!side.koNames||side.koNames.at!==side.ownTurns)side.koNames={at:side.ownTurns,list:[]};
+ if(name)side.koNames.list.push({name:name,cause:cause||null});
  /* 「ワザのダメージで」きぜつしたか（ひひいろのキバ等の cause: attackDamage 条件用）。
     原因はきぜつチェックポイントの文脈で判定する近似: ワザ解決後（playerAttack/cpuAttack）は
     ワザのダメージ、効果プログラム解決後（catalogEffect）はそれ以外として記録する */
  if(cause==='attackDamage')side.koByAttackDamageDuringOpponentTurnAtOwnTurns=side.ownTurns;
 }
-function koedOnOpponentPrevTurn(state,playerKey,cause){
+/* nameTest: きぜつしたポケモンの名前の条件（省略時は問わない） */
+function koedOnOpponentPrevTurn(state,playerKey,cause,nameTest){
  if(!state||!isTurnOf(state,playerKey))return false;
  var side=sideOfKey(state,playerKey);
  if(!side)return false;
  var field=cause==='attackDamage'?'koByAttackDamageDuringOpponentTurnAtOwnTurns':'koDuringOpponentTurnAtOwnTurns';
- return side[field]!=null&&side[field]===side.ownTurns-1;
+ if(side[field]==null||side[field]!==side.ownTurns-1)return false;
+ if(!nameTest)return true;
+ return !!side.koNames&&side.koNames.at===side.ownTurns-1&&side.koNames.list.some(function(k){return (!cause||k.cause===cause)&&nameTest(k.name)});
 }
 function humanOperates(key){
  /* 自己対戦（検証用）では S.autoSides で指定した側も自動操作にする。
@@ -3045,6 +3051,7 @@ function projectSideForViewer(side,viewerKey,sideKey,state){
    prizesCount: side.prizes.length,
    trash: clone(side.trash), /* トラッシュは公開情報 */
    attachedTurn: side.attachedTurn, supporterUsed: side.supporterUsed, stadiumUsed: side.stadiumUsed, ownTurns: side.ownTurns,
+   koNames: side.koNames?clone(side.koNames):undefined,
    koDuringOpponentTurnAtOwnTurns: side.koDuringOpponentTurnAtOwnTurns /* きぜつは公開情報。両サイド分を渡す */
  };
 }
@@ -3456,7 +3463,7 @@ function processKOQueue(context){
      ko.energies.forEach(function(e){ koSide.trash.push({name:attachedEnergyName(e),kind:'energy'}); });
      if(ko.tool)koSide.trash.push({name:ko.tool.name,kind:'trainer'});
      koSide.active=null;
-     recordPokemonKo(item.sideKey,item.fromCheckup,item.cause);
+     recordPokemonKo(item.sideKey,item.fromCheckup,item.cause,ko.name);
      addLog('attack',(item.sideKey==='cpu'?'相手':'自分')+' の '+ko.name+' がきぜつ！（きぜつチェックポイントで処理）','public');
    }
    if(item.prizeCount>0&&!item.prizesTaken){
