@@ -823,9 +823,34 @@ function validateStep(step, path, context, errors) {
       if (step.pick.to !== undefined && !ZONES.has(step.pick.to)) {
         addError(errors, `${path}.pick.to`, "look-at-deck-pick-to", `lookAtDeck.pick.to は有効なゾーンでなければならない（実際: ${String(step.pick.to)}）`);
       }
+      // エンジンが選んだカードを動かせる行き先は手札だけ。ほかは bind して続く手順で動かす（第2弾 2a）
+      if (ZONES.has(step.pick.to) && step.pick.to !== "hand") {
+        addError(errors, `${path}.pick.to`, "look-at-deck-pick-to", "lookAtDeck.pick.to は hand だけに対応している（ほかは pick.bind で束縛する）");
+      }
+      if (step.pick.to === undefined && step.pick.bind === undefined) {
+        addError(errors, `${path}.pick`, "look-at-deck-pick", "lookAtDeck.pick には to か bind が必須");
+      }
+      if (step.pick.filter !== undefined) errors.push(...validateFilterExpr(step.pick.filter, `${path}.pick.filter`).errors);
+      if (step.pick.reveal !== undefined && typeof step.pick.reveal !== "boolean") {
+        addError(errors, `${path}.pick.reveal`, "look-at-deck-pick", "lookAtDeck.pick.reveal は真偽値でなければならない");
+      }
+      // min: 「3枚まで選ぶ。0枚は選べない」（ハッサク。公式Q&A）のような下限
+      if (step.pick.min !== undefined && !(Number.isInteger(step.pick.min) && step.pick.min >= 1)) {
+        addError(errors, `${path}.pick.min`, "look-at-deck-pick", "lookAtDeck.pick.min は1以上の整数でなければならない");
+      }
+      for (const key of Object.keys(step.pick)) {
+        if (!["count", "to", "filter", "reveal", "bind", "min"].includes(key)) addError(errors, `${path}.pick.${key}`, "look-at-deck-pick", `lookAtDeck.pick の未知のキー: ${key}`);
+      }
+      if (step.pick.bind !== undefined) {
+        if (typeof step.pick.bind !== "string" || !BIND_NAME_PATTERN.test(step.pick.bind)) {
+          addError(errors, `${path}.pick.bind`, "bind-name", "pick.bind は変数名でなければならない");
+        } else if (context.bound.has(step.pick.bind)) {
+          addError(errors, `${path}.pick.bind`, "bind-duplicate", `変数 ${step.pick.bind} が二重に bind されている`);
+        } else context.bound.set(step.pick.bind, "list");
+      }
     }
-    if (step.remainder !== undefined && !["deckTop", "deckBottom", "shuffleIn"].includes(step.remainder)) {
-      addError(errors, `${path}.remainder`, "look-at-deck-remainder", `lookAtDeck.remainder は deckTop / deckBottom / shuffleIn のいずれかでなければならない（実際: ${String(step.remainder)}）`);
+    if (step.remainder !== undefined && !["deckTop", "deckBottom", "shuffleIn", "shuffleToBottom", "discard"].includes(step.remainder)) {
+      addError(errors, `${path}.remainder`, "look-at-deck-remainder", `lookAtDeck.remainder は deckTop / deckBottom / shuffleIn / shuffleToBottom / discard のいずれかでなければならない（実際: ${String(step.remainder)}）`);
     }
   }
 

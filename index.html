@@ -689,6 +689,7 @@
   .selcard{padding:0;border:none;background:transparent;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0;min-height:0;font:inherit}
   .selcard .cardface{border:2.5px solid #d6d3c8;box-shadow:0 3px 9px rgba(20,40,25,.12)}
   .selcard.sel .cardface{outline:3.5px solid #f97316;outline-offset:1px;border-color:#f97316}
+  .selcard.dis .cardface{opacity:.45}
   .selcard .selcap{height:20px;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
   .selcard.sel .selcap{color:#ea580c}
   .seltabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
@@ -1890,7 +1891,10 @@ function renderCardSelectionGrid(box,candidates,opts){
  var activeTab=null;
  if(cats.length>1){
    activeTab=box._cardSelTab;
-   if(cats.indexOf(activeTab)<0)activeTab=cats[0];
+   if(cats.indexOf(activeTab)<0){ /* 選べるカードがある種類を先に開く */
+     var usable=cards.filter(function(c){return !c.cand.disabled});
+     activeTab=cats.filter(function(cat){return usable.some(function(c){return c.cat===cat})})[0]||cats[0];
+   }
    box._cardSelTab=activeTab;
    var tabs=document.createElement('div'); tabs.className='seltabs';
    cats.forEach(function(cat){
@@ -1910,7 +1914,8 @@ function renderCardSelectionGrid(box,candidates,opts){
  var grid=document.createElement('div'); grid.className='selgrid';
  shown.forEach(function(c){
    var b=document.createElement('button'); b.type='button';
-   b.className='selcard'+(isSel(c.cand)?' sel':'');
+   b.className='selcard'+(isSel(c.cand)?' sel':'')+(c.cand.disabled?' dis':'');
+   if(c.cand.disabled)b.setAttribute('aria-disabled','true');
    b.setAttribute('data-card-name',c.name);
    b.setAttribute('aria-label',c.cand.label||c.name);
    b.setAttribute('aria-pressed',isSel(c.cand)?'true':'false');

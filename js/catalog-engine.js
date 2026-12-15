@@ -1166,6 +1166,7 @@ function pokeMatchesFilterImpl(p, filter, effectiveTypes, state){
   }
   return true;
 }
+window.catalogRunProgram=runCatalogProgram; /* 手順を直接動かすテスト用 */
 function runCatalogProgram(ctx, steps, onDone){
   ctx.vars={}; ctx.stack=[{steps:steps, i:0, kind:'seq'}];
   ctx.onDone=onDone||null; ctx.optionalDepth=0;
@@ -1300,8 +1301,9 @@ function showCatDlg(){
   if(dlg.open&&catDlgId===p.id)return;
   catDlgId=p.id; catDlgSel=[];
   document.getElementById('catalogDlgTitle').textContent=(p.catalogLabel||'カードを選ぶ');
-  document.getElementById('catalogDlgNote').textContent=(p.min===p.max?p.min+'つ選んでください':'0〜'+p.max+'つ選べます')
+  document.getElementById('catalogDlgNote').textContent=(p.max===0?'選べるカードがありません。確かめたら「決定」を押してください':p.min===p.max?p.min+'つ選んでください':p.min+'〜'+p.max+'つ選べます')
     +(p.orderLabels?'。選んだ順に並びます（'+p.orderLabels.map(function(l,i){return (i+1)+'つ目＝'+l}).join('、')+'）':'');
+  document.getElementById('catalogDlgOpts')._cardSelTab=null; /* 前の選択で開いたタブを引き継がない */
   renderCatDlgOpts();
   if(!dlg.open)dlg.showModal();
 }
@@ -1309,6 +1311,7 @@ function renderCatDlgOpts(){
   var p=S.pending; if(!p)return;
   var box=document.getElementById('catalogDlgOpts');
   var onToggle=function(cand){
+    if(cand.disabled){ toast('このカードは選べません'); return; }
     var ix=catDlgSel.indexOf(cand.value);
     if(ix>=0)catDlgSel.splice(ix,1);
     else{
@@ -1848,6 +1851,20 @@ function cpuChooseCardsAuto(ctx, step, cands, maxC){
   var scored=cpuSortByScore(ctx, items, function(it){return cpuCardUseScore(ctx, it)});
   return scored.slice(0, maxC);
 }
+/* 山札の上から見たカード（fits は条件に合うもの）から、CPUが選ぶ。見たカード以外の山札の中身は使わない */
+function cpuLookAutoPick(ctx, step, fits, minN, maxN){
+  var pick=step.pick||{}, limit=maxN;
+  if(minN<maxN&&pick.to==='hand'){ /* 山札切れを早めない（cpuSearchAuto と同じ線） */
+    var left=actorSideOf(ctx).deck.length;
+    limit=Math.max(minN, left<=2?0:left<=5?Math.min(1, maxN):maxN);
+  }
+  /* 選んだエネルギーを自分につける特性（はしゃのほうこう）: 自分のワザに足りないタイプを先に */
+  var toSelf=!pick.to&&ctx.sourcePoke&&cpuRemainingSteps(ctx).some(function(st){ return st.op==='attachEnergy'&&st.toPokemon==='$self'; });
+  var missing=toSelf?cpuAttackDeficit(ctx.sourcePoke).missing:[];
+  return cpuSortByScore(ctx, fits, function(it){
+    return cpuCardUseScore(ctx, it)+(missing.length&&missing.indexOf(energyType(it.name))>=0?200:0);
+  }).slice(0, limit);
+}
 function cpuSearchAuto(ctx, step, cands, maxN){
   var side=actorSideOf(ctx);
   var destToDeck=cpuRemainingSteps(ctx).some(function(st){
@@ -1973,22 +1990,37 @@ auto:function(cands){return cpuSearchAuto(ctx, step, cands, maxN)},
 onPick:function(sel){ if(step.bind)ctx.vars[step.bind]=sel;}})?CAT_SUSPEND:null;
 }
 case 'lookAtDeck':{
+/* 山札の上から count 枚を見て、pick に合うカードを選び、残りを remainder の場所へ置く。
+   合うカードが無くても、選ばなくても、残りの処理は必ず行う。
+   pick.to が無ければ、選んだカードは山札に置いたまま pick.bind に束縛する（続く手順でつける） */
 var n2=countVal(step.count, ctx);
 var top=side.deck.slice(Math.max(0, side.deck.length-n2));
-var pickN=step.pick?countVal(step.pick.count, ctx):0;
-if(!top.length||pickN<=0)return null;
-return requestSelection(ctx,{label:'山札の上から '+top.length+' 枚を見て、'+pickN+' 枚を手札に加える（'+ctx.actionName+'）',
-min:Math.min(pickN,top.length), max:Math.min(pickN,top.length),
-candidates:top.map(function(cd){return{value:cd, label:cd.name, cardName:cd.name}}),
-auto:function(cands){return cpuSortByScore(ctx, cands.map(function(c){return c.value}), function(it){return cpuCardUseScore(ctx, it)}).slice(0,pickN)},
+if(!top.length)return null;
+var pick=step.pick||{};
+var fits=top.filter(function(cd){ return !!step.pick&&cardMatchesFilter(cd, pick.filter); });
+var maxL=Math.min(step.pick?countVal(pick.count, ctx):0, fits.length);
+var free=step.selectionRequirement==='optional'||(pick.count&&pick.count.kind!=='fixed'); /* 選ばなくてもよい */
+var minL=Math.min(free?(pick.min||0):maxL, maxL);
+return requestSelection(ctx,{label:'山札の上から '+top.length+' 枚を見て、'+(fits.length?maxL+' 枚'+(minL<maxL?'まで':'')+(pick.to==='hand'?'を手札に加える':'を選ぶ'):'選べるカードがありません')+'（'+ctx.actionName+'）',
+min:minL, max:maxL,
+candidates:top.map(function(cd){return{value:cd, label:cd.name, cardName:cd.name, disabled:fits.indexOf(cd)<0}}), /* 選べないカードも見せる */
+auto:function(){ return cpuLookAutoPick(ctx, step, fits, minL, maxL); },
 onPick:function(sel){
+sel=sel.filter(function(cd){ return fits.indexOf(cd)>=0; }).slice(0, maxL);
 var rest=top.filter(function(cd){return sel.indexOf(cd)<0});
-sel.forEach(function(cd){ removeItem(ctx, cd); side.hand.push(cd);});
+var names=function(cs){ return cs.length?cs.map(function(cd){return cd.name}).join('・'):'なし'; };
+var toHand=pick.to==='hand';
+if(pick.bind)ctx.vars[pick.bind]=sel;
+if(toHand)sel.forEach(function(cd){ removeItem(ctx, cd); side.hand.push(cd);});
 rest.forEach(function(cd){ removeItem(ctx, cd);});
 if(step.remainder==='deckBottom')rest.slice().reverse().forEach(function(cd){ side.deck.unshift(cd);});
+else if(step.remainder==='shuffleToBottom')shuffle(rest.slice()).forEach(function(cd){ side.deck.unshift(cd);});
+else if(step.remainder==='discard')rest.forEach(function(cd){ side.trash.push(cd);});
 else rest.forEach(function(cd){ side.deck.push(cd);});
-clog(sideLabel(ctx.actorKey)+' 山札の上から '+top.length+' 枚を見て '+sel.length+' 枚を手札に加えた');
-clogPrivate(ctx.actorKey, sideLabel(ctx.actorKey)+' 山札の上から見たカード：'+top.map(function(cd){return cd.name}).join('・')+'／手札に加えた：'+(sel.length?sel.map(function(cd){return cd.name}).join('・'):'なし'));
+if(step.remainder==='shuffleIn')shuffle(side.deck);
+clog(sideLabel(ctx.actorKey)+' 山札の上から '+top.length+' 枚を見て '+sel.length+' 枚を'+(toHand?'手札に加えた':'選んだ')+(pick.reveal&&sel.length?'：'+names(sel):''));
+if(step.remainder==='discard'&&rest.length)clog(sideLabel(ctx.actorKey)+' '+names(rest)+' をトラッシュした');
+clogPrivate(ctx.actorKey, sideLabel(ctx.actorKey)+' 山札の上から見たカード：'+names(top)+'／'+(toHand?'手札に加えた：':'選んだ：')+names(sel));
 }})?CAT_SUSPEND:null;
 }
 case 'revealCards':{

@@ -256,7 +256,7 @@ test("ていさつしれい: lookAtDeck の pick / remainder が検証を通り�
   const program = actionById("drakloak#a2").effectProgram;
   assert.equal(validateEffectProgram(program).ok, true);
   const bad = JSON.parse(JSON.stringify(program));
-  bad.steps[0].remainder = "discard";
+  bad.steps[0].remainder = "nowhere";
   assert.equal(validateEffectProgram(bad).ok, false);
 });
 
