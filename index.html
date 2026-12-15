@@ -3052,6 +3052,8 @@ function projectSideForViewer(side,viewerKey,sideKey,state){
    trash: clone(side.trash), /* トラッシュは公開情報 */
    attachedTurn: side.attachedTurn, supporterUsed: side.supporterUsed, stadiumUsed: side.stadiumUsed, ownTurns: side.ownTurns,
    koNames: side.koNames?clone(side.koNames):undefined,
+   /* 「ワザのダメージで」きぜつした記録。無いと、CPUが「ひひいろのキバ」の+120を見積もれない */
+   koByAttackDamageDuringOpponentTurnAtOwnTurns: side.koByAttackDamageDuringOpponentTurnAtOwnTurns,
    koDuringOpponentTurnAtOwnTurns: side.koDuringOpponentTurnAtOwnTurns /* きぜつは公開情報。両サイド分を渡す */
  };
 }
