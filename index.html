@@ -2496,15 +2496,26 @@ function renderEditor(){
   document.querySelectorAll('[data-del]').forEach(function(b){b.addEventListener('click',function(){delete editing.counts[b.getAttribute('data-del')];renderEditor();});});
 }
 function renderSearch(q){
-  var res=CATALOG.filter(function(c){return !q||c.name.indexOf(q)>=0}).slice(0,40);
+  /* 一覧（検索文字列が空）でも内蔵カードデータの全件を表示する（件数上限で切らない）。
+     画像は cardFaceHTML 側で loading="lazy" のため、全件描画でも画面外の画像は読み込まれない */
+  var res=CATALOG.filter(function(c){return !q||c.name.indexOf(q)>=0});
   document.getElementById('searchRes').innerHTML=res.length?'<div class="deckgrid3">'+res.map(function(c){
     var cur=editing.counts[c.name]||0;
     /* 検索結果もカード画像＋枚数のみ（カード名は画像と長押し拡大で確認する） */
     return '<div class="deckcell" data-card-name="'+escAttr(c.name)+'">'+cardFaceHTML(c.name)
       +'<div class="cellcount"><button class="cntbtn" data-sdec="'+escAttr(c.name)+'" type="button" aria-label="1枚減らす"'+(cur?'':' disabled')+'>−</button><span>'+cur+'</span><button class="cntbtn" data-add="'+escAttr(c.name)+'" type="button" aria-label="1枚増やす">＋</button></div></div>';
   }).join('')+'</div>':'<p style="color:var(--muted)">内蔵カードデータに見つかりませんでした。</p>';
-  document.querySelectorAll('[data-add]').forEach(function(b){b.addEventListener('click',function(){var n=b.getAttribute('data-add');editing.counts[n]=(editing.counts[n]||0)+1;renderEditor();renderSearch(document.getElementById('cardSearch').value.trim());});});
-  document.querySelectorAll('[data-sdec]').forEach(function(b){b.addEventListener('click',function(){var n=b.getAttribute('data-sdec');editing.counts[n]=Math.max(0,(editing.counts[n]||0)-1);renderEditor();renderSearch(document.getElementById('cardSearch').value.trim());});});
+  /* 枚数ボタンでは一覧全体を再描画せず、該当セルの枚数表示だけを更新する（全件表示でも軽く保つ） */
+  document.querySelectorAll('[data-add]').forEach(function(b){b.addEventListener('click',function(){var n=b.getAttribute('data-add');editing.counts[n]=(editing.counts[n]||0)+1;renderEditor();updateSearchCount(n);});});
+  document.querySelectorAll('[data-sdec]').forEach(function(b){b.addEventListener('click',function(){var n=b.getAttribute('data-sdec');editing.counts[n]=Math.max(0,(editing.counts[n]||0)-1);renderEditor();updateSearchCount(n);});});
+}
+function updateSearchCount(name){
+  var cur=editing.counts[name]||0;
+  document.querySelectorAll('#searchRes .deckcell').forEach(function(cell){
+    if(cell.getAttribute('data-card-name')!==name)return;
+    var span=cell.querySelector('.cellcount span'); if(span)span.textContent=cur;
+    var dec=cell.querySelector('[data-sdec]'); if(dec)dec.disabled=!cur;
+  });
 }
 function parseTextList(txt){
   var added=0,warns=[];
