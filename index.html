@@ -4192,10 +4192,13 @@ function calcAttackDamage(attackerSide,defSide,atk){
  /* 攻撃側の効果による加算（パワープロテイン等）は弱点計算の前 */
  var bonusC=window.catalogDamageBonus?window.catalogDamageBonus(S,attKeyC,attackerSide.active,'active'):0;
  if(bonusC&&dmg>0){dmg+=bonusC;notes.push('ダメージ+'+bonusC)}
- if(window.catalogAttackMeta&&window.catalogAttackMeta(atk).ignoreWR){notes.push('弱点・抵抗力を計算しない');return {dmg:dmg,mult:1,notes:notes};}
+ var metaC=window.catalogAttackMeta?window.catalogAttackMeta(atk):{};
+ if(metaC.ignoreWR){notes.push('弱点・抵抗力を計算しない');return {dmg:dmg,mult:1,notes:notes};}
  /* ワザのダメージ経路：弱点（×RULE_PARAMS.weakMult）と抵抗力（−RULE_PARAMS.resistValue）を適用する。
     攻撃側のタイプは場での実効タイプ（メレシー「ダブルタイプ」） */
  var wrC=window.catalogWeakResist?window.catalogWeakResist(S,attackerSide.active,defSide.active,attKeyC):{weak:od.weak===atkType,resist:!!od.resist&&od.resist===atkType};
+ if(metaC.ignoreWeakness&&wrC.weak){wrC.weak=false;notes.push('弱点を計算しない')}
+ if(metaC.ignoreResistance&&wrC.resist){wrC.resist=false;notes.push('抵抗力を計算しない')}
  if(wrC.weaknessOverride&&wrC.weak&&dmg>0)notes.push('フェアリーゾーンにより、相手のバトルポケモンの弱点は超')
  if(wrC.weak&&dmg>0){dmg*=RULE_PARAMS.weakMult;mult=RULE_PARAMS.weakMult;notes.push('弱点×'+RULE_PARAMS.weakMult)}
  if(wrC.resist&&dmg>0){dmg=Math.max(0,dmg-RULE_PARAMS.resistValue);notes.push('抵抗力−'+RULE_PARAMS.resistValue)}
@@ -4387,11 +4390,12 @@ function cpuEstDamage(view,playerKey,atk,attacker,target,targetZone){
  if(window.catalogAttackFails&&window.catalogAttackFails(view,playerKey,atk))return 0;
  if(targetZone==='active'&&target&&dmg>0){
    dmg+=window.catalogDamageBonus?window.catalogDamageBonus(view,playerKey,attacker,'active'):0;
-   if(!(window.catalogAttackMeta&&window.catalogAttackMeta(atk).ignoreWR)){
+   var metaE=window.catalogAttackMeta?window.catalogAttackMeta(atk):{};
+   if(!metaE.ignoreWR){
      var wrE=window.catalogWeakResist?window.catalogWeakResist(view,attacker,target,playerKey):null;
      var od=pk(target.name), atkType=pk(attacker.name).type;
-     if(wrE?wrE.weak:od.weak===atkType)dmg*=RULE_PARAMS.weakMult;
-     if(wrE?wrE.resist:od.resist===atkType)dmg=Math.max(0,dmg-RULE_PARAMS.resistValue);
+     if(!metaE.ignoreWeakness&&(wrE?wrE.weak:od.weak===atkType))dmg*=RULE_PARAMS.weakMult;
+     if(!metaE.ignoreResistance&&(wrE?wrE.resist:od.resist===atkType))dmg=Math.max(0,dmg-RULE_PARAMS.resistValue);
    }
  }
  return dmg;

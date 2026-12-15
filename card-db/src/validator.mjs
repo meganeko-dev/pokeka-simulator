@@ -710,6 +710,9 @@ function validateStep(step, path, context, errors) {
     }
   }
   // damage ステップの amount（v1.2.5）。perBoundVariable の ref は数値変数専用。
+  if (step.op === "damage" && step.ignoreWeaknessResistance !== undefined && typeof step.ignoreWeaknessResistance !== "boolean") {
+    addError(errors, `${path}.ignoreWeaknessResistance`, "damage-ignore-wr", "damage の ignoreWeaknessResistance は真偽値でなければならない");
+  }
   if (step.op === "damage" && step.amount !== undefined) {
     const amount = step.amount;
     if (!isPlainObject(amount)) {
@@ -1547,8 +1550,11 @@ export function validateCardSeedFile(seed, path = "cardSeed") {
       } else {
         errors.push(...validateDamageFormula(action.damage.formula, `${p}.damage.formula`).errors);
         // 弱点・抵抗力を計算しないワザ（2026-12-12 追加。例：ソルロック「コスモビーム」）。
-        if (action.damage.ignoreWeaknessResistance !== undefined && typeof action.damage.ignoreWeaknessResistance !== "boolean") {
-          addError(errors, `${p}.damage.ignoreWeaknessResistance`, "damage-ignore-wr", "damage.ignoreWeaknessResistance は真偽値でなければならない");
+        // 片方だけ（いわとばし）と、相手のバトルポケモンにかかっている効果（グレートシザー）は 2026-12-16 追加。
+        for (const key of ["ignoreWeaknessResistance", "ignoreWeakness", "ignoreResistance", "ignoreEffectsOnDefender"]) {
+          if (action.damage[key] !== undefined && typeof action.damage[key] !== "boolean") {
+            addError(errors, `${p}.damage.${key}`, "damage-ignore-wr", `damage.${key} は真偽値でなければならない`);
+          }
         }
       }
     }

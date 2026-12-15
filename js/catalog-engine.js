@@ -518,10 +518,13 @@ window.catalogAttackInfo=function(atk){
   info.dealsDamage=!!((atk&&atk.dmg)||(atk&&atk.formula)||info.programDamage);
   return info;
 };
-/* ワザの付帯情報（弱点・抵抗力を計算しない／失敗条件） */
+/* ワザの付帯情報（弱点・抵抗力・相手のバトルポケモンにかかっている効果を計算しない／失敗条件） */
 window.catalogAttackMeta=function(atk){
   var a=atk&&atk.__actionId&&CAT_ACTION_BY_ID[atk.__actionId];
-  return {ignoreWR:!!(a&&a.damage&&a.damage.ignoreWeaknessResistance), failsUnless:(a&&a.attackFailsUnless)||null};
+  var d=(a&&a.damage)||{}, w=!!(d.ignoreWeaknessResistance||d.ignoreWeakness), r=!!(d.ignoreWeaknessResistance||d.ignoreResistance);
+  /* ignoreEffects: 「相手のバトルポケモンにかかっている効果を計算しない」。ワザのダメージを受けない効果
+     （置換・予防）を飛ばす。ワザの追加効果への予防と、弱点を変えるフェアリーゾーンは飛ばさない（後者は裁定未確認の仮実装） */
+  return {ignoreWR:w&&r, ignoreWeakness:w, ignoreResistance:r, ignoreEffects:!!d.ignoreEffectsOnDefender, failsUnless:(a&&a.attackFailsUnless)||null};
 };
 window.catalogAttackFails=function(state, attackerKey, atk){
   var meta=window.catalogAttackMeta(atk);
@@ -905,7 +908,7 @@ var __origCalcAttackDamage=calcAttackDamage;
 window.calcAttackDamage=function(attackerSide, defSide, atk){
   if(typeof S!=='undefined'&&S&&defSide&&defSide.active){
     var defKey=defSide===S.you?'you':(defSide===S.cpu?'cpu':null);
-    if(defKey&&window.catalogAttackPrevented(defSide.active, oppKeyOf(defKey), 'damage', attackerSide&&attackerSide.active)){
+    if(defKey&&!window.catalogAttackMeta(atk).ignoreEffects&&window.catalogAttackPrevented(defSide.active, oppKeyOf(defKey), 'damage', attackerSide&&attackerSide.active)){
       return {dmg:0, mult:1, notes:[''+defSide.active.name+' はワザのダメージを受けない（置換／予防効果）']};
     }
   }
@@ -2086,7 +2089,8 @@ targets3.forEach(function(p){
 if(attackEffectPrevented(ctx, p, 'damage')){ clog(''+p.name+' はワザのダメージを受けない（置換／予防効果）'); return; }
 var loc=locatePoke(p), d=amount;
 if(loc&&loc.zone==='bench'&&pk(p.name).terastal){ clog(''+p.name+' はテラスタルのため、ベンチではワザのダメージを受けない'); return; }
-if(loc&&loc.zone==='active'&&loc.sideKey!==ctx.actorKey&&ctx.sourcePoke){
+/* ignoreWeaknessResistance: このダメージは弱点・抵抗力を計算しない（オイルマシンガン） */
+if(!step.ignoreWeaknessResistance&&loc&&loc.zone==='active'&&loc.sideKey!==ctx.actorKey&&ctx.sourcePoke){
 var wi=weakInfo(loc.sideKey, p, energyTypeOfPoke(ctx.sourcePoke));
 if(wi.weak)d*=RULE_PARAMS.weakMult;
 if(wi.resist)d=Math.max(0, d-RULE_PARAMS.resistValue);
@@ -2608,7 +2612,8 @@ return __origFinishKO(context);
 /* 指定した対象ポケモンが受けるダメージ量。バトル場は弱点・抵抗力を適用し、
    ベンチは適用しない（公式テキストの括弧書き）。式（damage.formula）は両経路で評価する */
 function damageAgainstTarget(actorKey, atk, targetPoke, zone){
-if(window.attackShieldActive&&window.attackShieldActive(targetPoke, actorKey))return 0; /* 置換／予防効果: ワザのダメージを受けない */
+var meta=window.catalogAttackMeta(atk);
+if(!(zone==='active'&&meta.ignoreEffects)&&window.attackShieldActive&&window.attackShieldActive(targetPoke, actorKey))return 0; /* 置換／予防効果: ワザのダメージを受けない */
 if(zone==='bench'&&pk(targetPoke.name).terastal)return 0; /* テラスタル: ベンチにいるかぎりワザのダメージを受けない */
 var attSide=sideOfKey(S,actorKey), defSide=sideOfKey(S,oppKeyOf(actorKey));
 var dmg=atk.dmg;
@@ -2618,10 +2623,9 @@ dmg=window.evalCatalogDamageFormula(atk.formula, atk.dmg, attSide, defSide, atk)
 if(window.catalogAttackFails(S, actorKey, atk))return 0;
 if(zone!=='active')return dmg;
 dmg+=window.catalogDamageBonus(S, actorKey, attSide.active, 'active');
-if(window.catalogAttackMeta(atk).ignoreWR)return dmg;
 var wr=window.catalogWeakResist(S, attSide.active, targetPoke, actorKey);
-if(wr.weak&&dmg>0)dmg*=RULE_PARAMS.weakMult;
-if(wr.resist&&dmg>0)dmg=Math.max(0,dmg-RULE_PARAMS.resistValue);
+if(wr.weak&&!meta.ignoreWeakness&&dmg>0)dmg*=RULE_PARAMS.weakMult;
+if(wr.resist&&!meta.ignoreResistance&&dmg>0)dmg=Math.max(0,dmg-RULE_PARAMS.resistValue);
 return dmg;
 }
 /* CPU（人間が操作しない側）の対象選択方針（beforeDamage の chooseTarget 共通）:
