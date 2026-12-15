@@ -394,13 +394,25 @@ test("保留出しの印は、相手の入れ替え効果（ボスの指令）�
 test("G-L09: 実際の対戦のきぜつで、方針どおりに繰り上がる", () => {
   const L09 = pol("l09-retreat-zero-hold", "basicbox-v3", "dragapult-fire-v1").resolved;
   const PRE = pol("promote-front-scored", "basicbox-v3", "dragapult-fire-v1").resolved;
-  const r0 = playMatch({ loaded, seed: 3400, matchId: "p0", decks: { you: DRAPA, cpu: BOX }, lookahead: { you: false, cpu: false }, keepLog: true, policies: { you: null, cpu: PRE } });
-  const r1 = playMatch({ loaded, seed: 3400, matchId: "p1", decks: { you: DRAPA, cpu: BOX }, lookahead: { you: false, cpu: false }, keepLog: true, policies: { you: null, cpu: L09 } });
   const promos = (r) => r.log.filter((l) => /^相手 ベンチから .* をバトル場に出した/.test(l));
-  assert.ok(promos(r0).length >= 1, "前提: 繰り上げが起きる");
-  assert.ok(r1.status === "ok");
-  // 規則ありでは、繰り上げたポケモンがにげるコスト0のもの（ベンチにいれば）になる。ログが違う＝判断が変わった
-  assert.notEqual(r0.logHash, r1.logHash);
+  // 1つのシードに頼ると、エンジンの別の修正で展開が変わっただけで前提が崩れる（2026-12-16 フェアリーゾーンの修正で
+  // シード3400の繰り上げが起きなくなった）。複数のシードで、繰り上げが起きた試合のどれかで判断が変わることを見る
+  let withPromo = 0, changed = 0;
+  for (let seed = 3400; seed < 3420; seed++) {
+    const play = (policy) => playMatch({ loaded, seed, matchId: "p" + seed, decks: { you: DRAPA, cpu: BOX }, lookahead: { you: false, cpu: false }, keepLog: true, policies: { you: null, cpu: policy } });
+    const r0 = play(PRE), r1 = play(L09);
+    assert.equal(r0.status, "ok", "seed " + seed);
+    assert.equal(r1.status, "ok", "seed " + seed);
+    if (!promos(r0).length) {
+      assert.equal(r0.logHash, r1.logHash, "繰り上げが無ければ、規則の有無でログは変わらない: seed " + seed);
+      continue;
+    }
+    withPromo++;
+    // 規則ありでは、にげるコスト0のポケモンがベンチにいればそれを出す。ログが違う＝判断が変わった
+    if (r0.logHash !== r1.logHash) changed++;
+  }
+  assert.ok(withPromo >= 1, "前提: 繰り上げが起きる");
+  assert.ok(changed >= 1, "規則で繰り上げの判断が変わる試合がある");
 });
 
 test("先攻・後攻（chooseFirst）: コインに勝った側が方針で後攻を選ぶ", () => {

@@ -469,11 +469,23 @@ window.catalogAttackFails=function(state, attackerKey, atk){
   var meta=window.catalogAttackMeta(atk);
   return !!(meta.failsUnless&&!evalDeclaration(state, attackerKey, meta.failsUnless, null));
 };
-/* 弱点・抵抗力（攻撃側の実効タイプで判定）。戻り値 {weak, resist} */
-window.catalogWeakResist=function(state, attacker, defender, atkTypeOverride){
+/* フェアリーゾーン（リーリエのピッピex）: ピッピex の「相手の場のドラゴンポケモン全員」の弱点が超になる。
+   attackerKey 側の場に（特性がなくなっていない）ピッピex がいて、defender が相手側のドラゴンなら 'psychic'、
+   それ以外は null（印刷された弱点のまま）。ベンチのピッピex でも働く */
+window.catalogWeaknessOverrideType=function(state, attackerKey, defender){
+  state=state||S; if(!state||!attackerKey||!defender)return null;
+  if(pokeTypesIn(state, defender).indexOf('dragon')<0)return null;
+  return sidePokesArr(sideOfKey(state, attackerKey)).some(function(p){
+    return p.name==='リーリエのピッピex'&&!abilityNegatedIn(state, p);
+  })?'psychic':null;
+};
+/* 弱点・抵抗力（攻撃側の実効タイプで判定）。attackerKey を渡すと、防御側の弱点を変える効果
+   （フェアリーゾーン）も反映する。抵抗力は変わらない。戻り値 {weak, resist, weaknessOverride} */
+window.catalogWeakResist=function(state, attacker, defender, attackerKey){
   var od=pk(defender.name);
-  var ts=atkTypeOverride?[atkTypeOverride]:pokeTypesIn(state||S, attacker);
-  return {weak:!!(od.weak&&ts.indexOf(od.weak)>=0), resist:!!(od.resist&&ts.indexOf(od.resist)>=0)};
+  var ts=pokeTypesIn(state||S, attacker);
+  var ov=window.catalogWeaknessOverrideType(state, attackerKey, defender), weakType=ov||od.weak;
+  return {weaknessOverride:ov, weak:!!(weakType&&ts.indexOf(weakType)>=0), resist:!!(od.resist&&ts.indexOf(od.resist)>=0)};
 };
 window.catalogBenchLimit=function(state, sideKey){
   var limit=RULE_PARAMS.benchMax;
@@ -482,13 +494,6 @@ window.catalogBenchLimit=function(state, sideKey){
     if(sidePokesArr(side).some(function(p){return !!pk(p.name).terastal}))limit=8;
   }
   return limit;
-};
-window.catalogWeaknessOverrideType=function(defSideKey, attackerPoke){
-  if(!attackerPoke)return null;
-  if(pk(attackerPoke.name).type!=='dragon')return null;
-  var defSide=sideOfKey(S, defSideKey);
-  if(hasInField(defSide,'リーリエのピッピex'))return 'psychic'; /* フェアリーゾーン */
-  return null;
 };
 
 /* ================= 特殊状態（どく等）の基盤 =================
@@ -2179,7 +2184,7 @@ clog(''+sideLabel(loc.sideKey)+' のバトル場が '+(prev?prev.name:'（なし
 }
 function weakInfo(defKey, defPoke, atkType){
 var od=pk(defPoke.name);
-return {weak:od.weak===atkType, resist:od.resist===atkType};
+return {weak:(window.catalogWeaknessOverrideType(S, oppKeyOf(defKey), defPoke)||od.weak)===atkType, resist:od.resist===atkType};
 }
 function energyTypeOfPoke(p){ return pk(p.name).type;}
 
@@ -2554,8 +2559,7 @@ if(window.catalogAttackFails(S, actorKey, atk))return 0;
 if(zone!=='active')return dmg;
 dmg+=window.catalogDamageBonus(S, actorKey, attSide.active, 'active');
 if(window.catalogAttackMeta(atk).ignoreWR)return dmg;
-var ov=window.catalogWeaknessOverrideType?window.catalogWeaknessOverrideType(oppKeyOf(actorKey), attSide.active):null;
-var wr=window.catalogWeakResist(S, attSide.active, targetPoke, ov);
+var wr=window.catalogWeakResist(S, attSide.active, targetPoke, actorKey);
 if(wr.weak&&dmg>0)dmg*=RULE_PARAMS.weakMult;
 if(wr.resist&&dmg>0)dmg=Math.max(0,dmg-RULE_PARAMS.resistValue);
 return dmg;
