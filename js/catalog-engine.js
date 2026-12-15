@@ -1095,7 +1095,7 @@ window.legalMoves=function(state, playerKey){
          &&!evalDeclaration(state, playerKey, tAct.declaration, m.cardName)){
         m.legal=false;
         m.reason=tAct.declaration.kind==='pokemonKoedOnOpponentPrevTurn'
-          ?'前の相手の番に、自分の'+(tAct.declaration.filter?'対象の':'')+'ポケモンがきぜつしていないため使えません'
+          ?'前の相手の番に、自分の'+(tAct.declaration.filter&&tAct.declaration.filter.nameIncludes?'「'+tAct.declaration.filter.nameIncludes+'ポケモン」':'ポケモン')+'がきぜつしていないため使えません'
           :(m.cardName==='ミツルの思いやり'?'自分の場にメガシンカexがいないため使えません'
           :'使用条件を満たしていません（使用条件）');
       }
@@ -2334,7 +2334,7 @@ var minP=t2.min!=null?t2.min:need;
 /* accumulate: くり返して選んだポケモンを、重なりも残して1つのリストに集める（オイルマシンガン） */
 var acc=step.accumulate?(ctx.vars[step.bind]||(ctx.vars[step.bind]=[])):null;
 return requestSelection(ctx,{label:step.label||('ポケモンを選ぶ（'+ctx.actionName+(acc?'・'+(acc.length+1)+'回目':'')+'）'), min:Math.min(minP,cands.length), max:need,
-candidates:cands.map(function(r){ var o=resolvePokeRef(r); return{value:r, label:(r.sideKey===ctx.actorKey?'自分':'相手')+'の '+r.name+'（HP残り'+(o?o.hp-o.dmg:'?')+'）'+(acc&&acc.indexOf(o)>=0?'［'+acc.filter(function(q){ return q===o; }).length+'回選択済み］':'')};}),
+candidates:cands.map(function(r){ var o=resolvePokeRef(r); return{value:r, label:(acc&&acc.indexOf(o)>=0?'［'+acc.filter(function(q){ return q===o; }).length+'回選択済み］':'')+(r.sideKey===ctx.actorKey?'自分':'相手')+'の '+r.name+'（HP残り'+(o?o.hp-o.dmg:'?')+'）'};}),
 auto:ctx.chooseTargetAuto?function(cc){return ctx.chooseTargetAuto(cc)}:function(cc){return cpuChoosePokemonAuto(ctx, step, cc, need)},
 onPick:function(sel){ var got=sel.map(resolvePokeRef).filter(Boolean); if(acc)got.forEach(function(p){ acc.push(p); }); else if(step.bind)ctx.vars[step.bind]=got;}})?CAT_SUSPEND:null;
 }
