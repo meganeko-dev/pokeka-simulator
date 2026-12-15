@@ -42,7 +42,7 @@ test("追加6種が存在し、出典とレギュレーションマークを持�
   assert.equal(r.ok, true, JSON.stringify(r.errors, null, 1));
 });
 
-test("AST宣言8件・継続宣言1件・placeholder1件の内訳が正しい", () => {
+test("AST宣言9件・継続宣言1件の内訳が正しい", () => {
   for (const id of ["piplup#a1", "piplup#a2", "prinplup#a1", "prinplup#a2",
     "stevens-beldum#a1", "stevens-metang#a1",
     "stevens-metagross-ex#a1", "stevens-metagross-ex#a2"]) {
@@ -53,12 +53,10 @@ test("AST宣言8件・継続宣言1件・placeholder1件の内訳が正しい", 
   assert.equal(stance.effectProgram, null);
   assert.equal(stance.continuousEffects[0].kind, "replacement");
   assert.equal(stance.continuousEffects[0].replaces.event, "attackEffect");
-  // アイアンフェザーはダメージ軽減の語彙が無く placeholder。
+  // アイアンフェザーは第2弾 2b で宣言。
   const feather = act("empoleon-ex#a2");
-  assert.equal(feather.effectProgram, null);
+  assert.equal(feather.effectProgram.steps[0].effect.modify.value.amount, 60);
   assert.equal(feather.damage.base, 210);
-  assert.ok(feather.sourceNote.includes("未実装（placeholder）"));
-  assert.ok(feather.sourceNote.includes("拡張案"));
   // エクスブートは超・鋼それぞれ最大1枚サーチ＋付ける形。
   const xboot = act("stevens-metagross-ex#a1");
   assert.equal(xboot.usageLimit.max, 1);

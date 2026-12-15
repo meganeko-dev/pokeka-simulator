@@ -1874,10 +1874,16 @@ window.catalogEstSteps=function(view, actorKey, atk, attacker, target, targetZon
   var steps=act&&act.effectProgram&&act.effectProgram.steps;
   if(!steps||!target||programSupportBefore(steps).length)return out;
   var flat=[], choose={}, onActive={};
-  (function walk(ss){ (ss||[]).forEach(function(st){ flat.push(st); walk(st.steps); }); })(steps);
+  (function walk(ss){ (ss||[]).forEach(function(st){
+    flat.push(st);
+    /* 盤面の条件（まっちゃスピン「ばけがくれが6枚以上」）は、満たすときだけ中の手順を数える */
+    var known=st.op==='if'&&st.when&&st.when.kind==='countAtLeast';
+    if(!known||evalDeclaration(view, actorKey, st.when, null, {source:attacker}))walk(st.steps);
+  }); })(steps);
   flat.forEach(function(st){
     if(st.op==='chooseCards'&&st.bindCount)choose[st.bindCount]=st;
-    if((st.op==='chooseTarget'||st.op==='choosePokemon')&&st.bind&&st.target&&st.target.owner==='opponent'&&st.target.zone==='active')onActive['$'+st.bind]=true;
+    if((st.op==='chooseTarget'||st.op==='choosePokemon')&&st.bind&&st.target&&st.target.owner==='opponent'
+      &&(st.target.zone==='active'||(st.target.zone==='field'&&(st.target.selection==='auto'||st.target.max>1))))onActive['$'+st.bind]=true;
     if(st.op==='forEach'&&onActive[st.items])onActive['$'+st.bind]=true;
   });
   var side=sideOfKey(view, actorKey), remain=cpuPokeRemain(target);
@@ -2077,6 +2083,9 @@ function cpuChoosePokemonAuto(ctx, step, cands, need){
         if(remain<=0)return -999;
         if(ref.zone==='bench'&&pk(p.name).terastal)return -999;
       }
+      /* 今のダメカンの数に応じてダメカンをのせるワザ（たましいエンド）: きぜつさせられる → のせる数の多い順 */
+      var dc=cpuRemainingSteps(ctx).filter(function(st){ return st.op==='placeDamageCounters'&&st.count&&st.count.kind==='perCount'&&st.count.of&&st.count.of.on==='target'; })[0];
+      if(dc){ var dn=10*countVal(dc.count, ctx, p); return (dn>=remain?1000+prize*100:0)+dn; }
       var s=prize*100-remain+p.energies.length*12;
       if(remain<=120)s+=500;
       if(remain<=60)s+=300;
@@ -2088,7 +2097,7 @@ function cpuChoosePokemonAuto(ctx, step, cands, need){
     }
     var def=cpuAttackDeficit(p);
     if(t.zone==='bench'){
-      if(ctx.actionName==='ガラスのラッパ'){
+      if(ctx.actionName==='ガラスのラッパ'||ctx.actionName==='エキサイトターボ'){
         return def.deficit>0?def.deficit*60+remain/3:-100;
       }
       /* 入れ替え先: 今すぐワザが使えて、残りHPの多い個体 */
@@ -2098,7 +2107,7 @@ function cpuChoosePokemonAuto(ctx, step, cands, need){
     return (ref.zone==='active'?100:0)+(def.deficit>0?def.deficit*55:10)+remain/4+prize*15;
   }
   var ordered=cpuSortByScore(ctx, refs, scoreRef);
-  if(ctx.actionName==='ガラスのラッパ'){
+  if(ctx.actionName==='ガラスのラッパ'||ctx.actionName==='エキサイトターボ'){
     ordered=ordered.filter(function(ref){ var p=resolvePokeRef(ref); return p&&cpuAttackDeficit(p).deficit>0; });
   }
   return ordered.slice(0, need);
@@ -2362,9 +2371,9 @@ clog(''+oldNameMC+' は山札の '+cardMC.name+' と入れ替わった（状態�
 return null;
 }
 case 'placeDamageCounters':{
-var counters=step.value!=null?step.value:countVal(step.count, ctx);
 (resolveBound(ctx, step.toPokemon)).map(resolvePokeRef).filter(Boolean).forEach(function(p){
 if(attackEffectPrevented(ctx, p)){ clog(''+p.name+' はワザの効果を受けないため、ダメカンはのらない（置換／予防効果）'); return; }
+var counters=step.value!=null?step.value:countVal(step.count, ctx, p); /* のせる相手ごとに数える（たましいエンド） */
 p.dmg+=counters*10;
 clog(''+p.name+' にダメカン '+counters+' 個');
 });
@@ -2580,7 +2589,8 @@ var CAT_TRAINER_PROGRAMS=['ボスの指令','リーリエの決心','暗号マ�
 'クラッシュハンマー','メイのはげまし','ともだちてちょう','シークレットボックス',
 'ファイトゴング','パワープロテイン','ギリー','ミツルの思いやり','ツールスクラッパー',
 /* 第2弾 2a */ 'ぼうけんのランタン','マツバの確信','おいしいおむすび','ポケギア3.0','サーファー','むしとりセット','ロトりぼう',
-'ロケット団のアテナ','ハッサク','探検家の先導'];
+'ロケット団のアテナ','ハッサク','探検家の先導',
+/* 第2弾 2b */ 'からておうの稽古','コルニの本気','ジャンボアイス','ロケット団のアポロ'];
 /* HPが0になっているポケモン（最大HPの修正を反映した後） */
 function koReadyPokes(){
 window.catalogRefreshMaxHp(S);
@@ -2660,7 +2670,8 @@ return __origApplyTrainer(name, whoKey);
 };
 /* ================= 特性のカタログ接続 ================= */
 var CAT_ABILITY_PROGRAMS=['ていさつしれい','にげあしドロー','アドレナブレイン','さかてにとる','たぎるとうし','ルナサイクル',
-/* 第2弾 2a */ 'こんじきのほのお','メタルメーカー','きゃくよせ']; /* コライドンexはMC版で特性なし（2026-12-12是正） */
+/* 第2弾 2a */ 'こんじきのほのお','メタルメーカー','きゃくよせ',
+/* 第2弾 2b */ 'ドンドンだいこ','エキサイトターボ']; /* コライドンexはMC版で特性なし（2026-12-12是正） */
 function watchtowerNegates(p){
 /* 名前は互換のため残す。実体はスタジアムの「特性がなくなる」継続効果の一般判定 */
 return abilityNegatedIn(S, p);
@@ -2681,7 +2692,9 @@ return {has:true, ok:false, why:'この番はすでに別の「'+ab.name+'」を
 if(ab.declaration&&!evalDeclaration(state,playerKey,ab.declaration,null)){
 return {has:true, ok:false, why:ab.declaration.kind==='pokemonKoedOnOpponentPrevTurn'
 ?'前の相手の番に、自分のポケモンがきぜつしていないため使えません'
-:(ab.name==='ルナサイクル'?'自分の場にソルロックがいて、手札に基本闘エネルギーがあるときだけ使えます'
+:(ab.name==='ドンドンだいこ'?'バトルポケモンが特性「おまつりおんど」を持っているときだけ使えます'
+:ab.name==='エキサイトターボ'?'自分の場に炎タイプの「メガシンカex」がいて、ベンチに炎ポケモン、手札に基本炎エネルギーがあるときだけ使えます'
+:ab.name==='ルナサイクル'?'自分の場にソルロックがいて、手札に基本闘エネルギーがあるときだけ使えます'
 :'使用条件を満たしていません（宣言要件）')};
 }
 if(ab.name==='たぎるとうし'){
@@ -2691,7 +2704,7 @@ if(!(tsd.trash||[]).some(function(c){return c.kind==='energy'&&/^基本.*エネ�
 }
 /* 「バトル場にいるなら」: 宣言の zoneIs は常に真を返すので、ここで場所を実際に調べる */
 if(ab.name==='きゃくよせ'&&sideOfKey(state,playerKey).active!==p)return {has:true, ok:false, why:'このポケモンがバトル場にいるときだけ使えます'};
-if((ab.name==='きゃくよせ'||ab.name==='メタルメーカー')&&!sideOfKey(state,playerKey).deck.length)return {has:true, ok:false, why:'自分の山札がありません'};
+if((ab.name==='きゃくよせ'||ab.name==='メタルメーカー'||ab.name==='ドンドンだいこ')&&!sideOfKey(state,playerKey).deck.length)return {has:true, ok:false, why:'自分の山札がありません'};
 if(ab.name==='こんじきのほのお'){
 var hsd=sideOfKey(state,playerKey);
 if(!hsd.hand.some(function(c){return c&&c.name==='基本炎エネルギー'})||!hsd.bench.some(function(x){return x.name.indexOf('ヒビキの')>=0}))
@@ -2717,7 +2730,7 @@ if(!ab||CAT_ABILITY_PROGRAMS.indexOf(ab.name)<0||watchtowerNegates(p))return fal
 var st=abilityMoveState(S,playerKey,p,zone);
 if(!st.ok){ if(playerKey==='you')toast(st.why); return true; }
 pushUndo();
-p.abilityUsed=true;
+if(ab.usageLimit)p.abilityUsed=true; /* usageLimit が null の特性は、番に何回でも使える（エキサイトターボ） */
 if(ab.usageLimit&&ab.usageLimit.scope==='abilityName'){
 if(!side.__abilityNameUsed)side.__abilityNameUsed={};
 side.__abilityNameUsed[ab.name]=side.ownTurns;

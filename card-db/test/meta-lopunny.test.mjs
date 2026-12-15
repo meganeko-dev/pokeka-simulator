@@ -88,10 +88,9 @@ test("AST宣言4件（はしゃぐ／キック／はねとばす／ちょくげ�
   assert.equal(snipe.effectProgram.steps[0].target.owner, "opponent");
 });
 
-test("placeholder2件（しっぷうづき／パニッシュニードル）は effectProgram null で未実装・拡張案を明記する", () => {
+test("しっぷうづきは未実装（拡張案を明記）、パニッシュニードルは第2弾 2b で宣言", () => {
   const rows = [
     ["mega-lopunny-ex#a1", 60, ["colorless"]],
-    ["cacturne#a2", 10, ["grass"]],
   ];
   for (const [id, base, types] of rows) {
     const a = act(id);
@@ -103,6 +102,11 @@ test("placeholder2件（しっぷうづき／パニッシュニードル）は e
     assert.equal(a.damage.formula, null, id);
     assert.deepEqual(a.costs[0].energy.types, types, id);
   }
+  const needle = act("cacturne#a2");
+  assert.equal(needle.damage.base, 10);
+  assert.equal(needle.damage.formula.per, 50);
+  assert.deepEqual(needle.damage.formula.count.filter, { hasAbility: true });
+  assert.deepEqual(needle.costs[0].energy.types, ["grass"]);
   // スパイクホッパーは第1弾で宣言。
   const hopper = act("mega-lopunny-ex#a2");
   assert.equal(hopper.damage.base, 160);

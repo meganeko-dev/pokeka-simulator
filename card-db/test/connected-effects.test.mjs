@@ -37,7 +37,9 @@ const CONTINUOUS_CONNECTED = ["latias-ex#a1", "lillies-clefairy-ex#a1", "pecharu
   "area-zero-underdepths#a1", "team-rockets-watchtower#a1", "legendary-lava-cave-left#a1", "legendary-lava-cave-right#a1",
   "bubble-water-energy#a1", "palafin-ex#a2", "lillies-pearl#a1", "jamming-tower#a1", "carbink#a1", "hero-cape#a1",
   "gravity-mountain#a1", "cynthias-power-weight#a1", "kyurem#a1", "bloodmoon-ursaluna-ex#a1", "nighttime-mine#a1",
-  "cynthias-roserade#a1", "victini#a1"];
+  "cynthias-roserade#a1", "victini#a1",
+  // 第2弾 2b のどうぐ（extension-2b-actions.test.mjs で確かめている）
+  "brave-bangle#a1", "maximum-belt#a1", "binding-mochi#a1", "special-vest#a1"];
 
 const defOf = (a) => SEED.definitions.find((d) => d.definitionId === a.definitionId);
 const hasProgram = (a) => !!(a && a.effectProgram && (a.effectProgram.steps || []).length);

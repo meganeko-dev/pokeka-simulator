@@ -70,7 +70,7 @@ test("カジッチュはSV8a版（草・しるをとばす20）のみ登録さ�
   assert.ok(ap.regulationMarksNote.includes("SV5a-077"));
 });
 
-test("サルノリ／バチンキー: ドンドンだいこは未実装、ワザは草コスト", () => {
+test("サルノリ／バチンキー: ドンドンだいこはバトルポケモンの「おまつりおんど」が条件（第2弾 2b）、ワザは草コスト", () => {
   const gr = def("grookey");
   assert.equal(gr.hp, 70);
   assert.equal(gr.retreatCost, 1);
@@ -81,8 +81,7 @@ test("サルノリ／バチンキー: ドンドンだいこは未実装、ワザ
   assert.equal(th.hp, 100);
   assert.equal(th.evolvesFrom, "サルノリ");
   assert.equal(th.retreatCost, 2);
-  assert.equal(act("thwackey#a1").effectProgram, null);
-  assert.ok(act("thwackey#a1").sourceNote.includes("未実装"));
+  assert.deepEqual(act("thwackey#a1").declaration.target.filter, { hasAbility: "おまつりおんど" });
   assert.equal(act("thwackey#a2").damage.base, 50);
 });
 

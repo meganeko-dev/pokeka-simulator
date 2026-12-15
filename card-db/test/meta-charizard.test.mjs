@@ -140,15 +140,12 @@ test("AST宣言7件（ひだね／ひをはく／インフェルノX／プロー
   assert.ok(firebreather.sourceNote.includes("CAT_TRAINER_PROGRAMS"));
 });
 
-test("placeholder1件（エキサイトターボ）は effectProgram null で未実装・拡張案を明記する", () => {
+test("エキサイトターボ: 何回でも使え、炎のメガシンカexがいることを条件にする（第2弾 2b で宣言）", () => {
   const a = act("oricorio-ex#a1");
   assert.equal(a.kind, "ability");
   assert.equal(a.name, "エキサイトターボ");
-  assert.equal(a.effectProgram, null);
   assert.equal(a.usageLimit, null);
-  assert.ok(a.sourceNote.includes("未実装（placeholder）"));
-  assert.ok(a.sourceNote.includes("拡張案"));
-  assert.ok(a.sourceNote.includes("isMegaEvolutionEx"));
+  assert.deepEqual(a.declaration.items[0].target.filter, { isMegaEvolutionEx: true, types: ["fire"] });
 });
 
 test("代表リスト60枚・ACE SPEC1枚で、カード名がすべて定義に解決する", () => {

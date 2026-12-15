@@ -26246,8 +26246,7 @@
        "selectionRequirement": "mandatoryIfCandidates",
        "skipIfNoCandidates": true,
        "filter": {
-        "nameIncludes": "メガ",
-        "isPokemonEx": true
+        "isMegaEvolutionEx": true
        }
       }
      },
@@ -26281,7 +26280,7 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。「メガシンカex」は名前が「メガ」で始まるポケモンex（メガガルーラex・メガルカリオex）で判定する。HPをすべて回復は heal の count.kind any（すべて）。自分の場にメガシンカexがいなければ効果が無いため、使用条件（宣言要件）とした。",
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2b で、「メガシンカex」の判定を名前から isMegaEvolutionEx に替えた（メガヤンマexはメガシンカexではないのに使えていた）。以下は直す前の記録: 2026-12-12 環境上位デッキ（メガルカリオex）対応で追加。「メガシンカex」は名前が「メガ」で始まるポケモンex（メガガルーラex・メガルカリオex）で判定する。HPをすべて回復は heal の count.kind any（すべて）。自分の場にメガシンカexがいなければ効果が無いため、使用条件（宣言要件）とした。",
    "declaration": {
     "kind": "exists",
     "target": {
@@ -26289,8 +26288,7 @@
      "zone": "field",
      "selection": "auto",
      "filter": {
-      "nameIncludes": "メガ",
-      "isPokemonEx": true
+      "isMegaEvolutionEx": true
      }
     }
    }
@@ -26935,10 +26933,29 @@
     "base": 150,
     "formula": null
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "addModifier",
+      "effect": {
+       "kind": "modifier",
+       "appliesTo": "$self",
+       "modify": {
+        "field": "damageTaken",
+        "operation": "reduce",
+        "value": {
+         "amount": 30
+        }
+       },
+       "duration": "untilEndOfOpponentTurn"
+      }
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "additionalEffectStatus": "confirmed-official-placeholder",
-   "sourceNote": "2026-12-13 メガルカリオZex純メタング型対応で追加。ダメージ軽減は未実装（placeholder）。受けるダメージへの修正（damageTaken 相当）の語彙が seed・エンジンに無い。基本ダメージ150のみ記録。"
+   "additionalEffectStatus": "confirmed-official-ast-created",
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2b（docs/engine-extension-2-design-2026-12-16.md）で宣言した: addModifier（次の相手の番、自分に damageTaken reduce 30）。計算の順番（基本と式→加算→弱点→抵抗力→軽減）は公式未確認の仮実装。以下は宣言前の記録: 2026-12-13 メガルカリオZex純メタング型対応で追加。ダメージ軽減は未実装（placeholder）。受けるダメージへの修正（damageTaken 相当）の語彙が seed・エンジンに無い。基本ダメージ150のみ記録。"
   },
   {
    "id": "shaymin#a1",
@@ -27095,9 +27112,37 @@
     "window": "immediate"
    },
    "usageLimit": null,
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "addModifier",
+      "effect": {
+       "kind": "modifier",
+       "appliesTo": {
+        "owner": "self",
+        "selection": "auto",
+        "zone": "field"
+       },
+       "modify": {
+        "field": "damage",
+        "operation": "add",
+        "value": {
+         "amount": 40,
+         "target": "opponentActive",
+         "defenderFilter": {
+          "isPokemonEx": true
+         }
+        }
+       },
+       "damageStage": "attackerPreWeakness",
+       "duration": "untilEndOfTurn"
+      }
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 メガルカリオZex純メタング型対応で追加。未実装（placeholder）。パワープロテイン型の damage 修正は攻撃側タイプ条件のみで、対象がポケモンexの場合だけという条件を表せない（非exにも+40されてしまう）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2b（docs/engine-extension-2-design-2026-12-16.md）で宣言した: addModifier（この番だけの damage add 40、defenderFilter isPokemonEx: true）。計算の順番（基本と式→加算→弱点→抵抗力→軽減）は公式未確認の仮実装。以下は宣言前の記録: 2026-12-13 メガルカリオZex純メタング型対応で追加。未実装（placeholder）。パワープロテイン型の damage 修正は攻撃側タイプ条件のみで、対象がポケモンexの場合だけという条件を表せない（非exにも+40されてしまう）。"
   },
   {
    "id": "korrinas-seriousness#a1",
@@ -27113,9 +27158,41 @@
     "window": "immediate"
    },
    "usageLimit": null,
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "addModifier",
+      "effect": {
+       "kind": "modifier",
+       "appliesTo": {
+        "owner": "self",
+        "selection": "auto",
+        "zone": "field",
+        "filter": {
+         "isMegaEvolutionEx": true
+        }
+       },
+       "modify": {
+        "field": "damage",
+        "operation": "add",
+        "value": {
+         "amount": 20,
+         "target": "opponentActive",
+         "count": {
+          "kind": "prizesTaken",
+          "side": "opponent"
+         }
+        }
+       },
+       "damageStage": "attackerPreWeakness",
+       "duration": "untilEndOfTurn"
+      }
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 メガルカリオZex純メタング型対応で追加。未実装（placeholder）。damage 修正の amount が固定値のみで「相手がとったサイド枚数×20」を表せず、攻撃側フィルタもタイプ条件しかエンジンが評価しない（メガシンカex限定にできない）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2b（docs/engine-extension-2-design-2026-12-16.md）で宣言した: addModifier（この番だけの damage add、自分のメガシンカexだけ、相手がとったサイドの数×20）。計算の順番（基本と式→加算→弱点→抵抗力→軽減）は公式未確認の仮実装。以下は宣言前の記録: 2026-12-13 メガルカリオZex純メタング型対応で追加。未実装（placeholder）。damage 修正の amount が固定値のみで「相手がとったサイド枚数×20」を表せず、攻撃側フィルタもタイプ条件しかエンジンが評価しない（メガシンカex限定にできない）。"
   },
   {
    "id": "fight-arena#a1",
@@ -27332,7 +27409,24 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 イワパレス対応で追加。未実装（placeholder）。置換効果の attackerFilter に「特性を持つ」（hasAbility相当）のフィルタキーが無く、無条件の attackDamage 置換にすると特性なしポケモンからのダメージまで無効化してしまうため宣言していない。フィルタ語彙への hasAbility 追加と、特性がなくなっている状態（ロケット団の監視塔等）の評価が必要。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2b（docs/engine-extension-2-design-2026-12-16.md）で宣言した: 継続効果（replacement、attackDamage、attackerFilter hasAbility: true。イワパレスと同じ形）。攻撃するポケモンの特性がなくなっている間は、特性を持たないものとして扱う（仮実装。裁定は未確認）。以下は宣言前の記録: 2026-12-13 イワパレス対応で追加。未実装（placeholder）。置換効果の attackerFilter に「特性を持つ」（hasAbility相当）のフィルタキーが無く、無条件の attackDamage 置換にすると特性なしポケモンからのダメージまで無効化してしまうため宣言していない。フィルタ語彙への hasAbility 追加と、特性がなくなっている状態（ロケット団の監視塔等）の評価が必要。",
+   "continuousEffects": [
+    {
+     "kind": "replacement",
+     "appliesTo": "$self",
+     "replaces": {
+      "event": "attackDamage",
+      "attackerFilter": {
+       "hasAbility": true
+      },
+      "handlerProgram": {
+       "schemaVersion": 1,
+       "steps": []
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
   },
   {
    "id": "ogerpon-cornerstone-mask-ex#a2",
@@ -27388,9 +27482,53 @@
     "window": "immediate"
    },
    "usageLimit": null,
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "choosePokemon",
+      "bind": "targets",
+      "target": {
+       "min": 1,
+       "max": 1,
+       "owner": "self",
+       "selection": "auto",
+       "selectionRequirement": "mandatoryIfCandidates",
+       "skipIfNoCandidates": true,
+       "zone": "active"
+      }
+     },
+     {
+      "op": "forEach",
+      "items": "$targets",
+      "bind": "t",
+      "steps": [
+       {
+        "op": "heal",
+        "toPokemon": "$t",
+        "count": {
+         "kind": "fixed",
+         "value": 8
+        }
+       }
+      ]
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 イワパレス対応で追加。未実装（placeholder）。heal 自体は書けるが、「エネルギーが3個以上ついている」という使用条件／対象フィルタが validator のフィルタ語彙に無い（エンジンのポケモンフィルタには minAttachedEnergy があるが宣言側で使えない）。条件なしで宣言すると条件を満たさない場面でも回復できてしまう。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2b（docs/engine-extension-2-design-2026-12-16.md）で宣言した: バトルポケモンのダメカンを8個取り除く。使用条件は、エネルギーが3個以上（ついているカードの枚数で数える。2個ぶんになる特殊エネルギーは第3弾）と、ダメカンがのっていること（後者は仮実装。文面には無い）。以下は宣言前の記録: 2026-12-13 イワパレス対応で追加。未実装（placeholder）。heal 自体は書けるが、「エネルギーが3個以上ついている」という使用条件／対象フィルタが validator のフィルタ語彙に無い（エンジンのポケモンフィルタには minAttachedEnergy があるが宣言側で使えない）。条件なしで宣言すると条件を満たさない場面でも回復できてしまう。",
+   "declaration": {
+    "kind": "exists",
+    "target": {
+     "owner": "self",
+     "selection": "auto",
+     "zone": "active",
+     "filter": {
+      "minAttachedEnergy": 3,
+      "hasDamage": true
+     }
+    }
+   }
   },
   {
    "id": "tasty-rice-ball#a1",
@@ -29954,9 +30092,47 @@
     "period": "turn",
     "scope": "sourceInstance"
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "searchDeck",
+      "bind": "found",
+      "count": {
+       "kind": "fixed",
+       "value": 1
+      },
+      "selectionRequirement": "mandatoryIfCandidates",
+      "skipIfNoCandidates": false
+     },
+     {
+      "op": "revealCards",
+      "cards": "$found"
+     },
+     {
+      "op": "moveCards",
+      "cards": "$found",
+      "to": "hand"
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "self"
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 おまつりおんど対応で追加。未実装（placeholder）。searchDeck（任意1枚）自体は書けるが、使用条件「自分のバトルポケモンが特性『おまつりおんど』を持っている」を表すフィルタ（hasAbility）が無く、条件なし宣言は公式文面より広くなるため宣言しない。拡張案: ポケモンフィルタに hasAbility（特性名）を追加し、declaration の exists（self/active）に付ける。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2b（docs/engine-extension-2-design-2026-12-16.md）で宣言した: 使用条件は自分のバトルポケモンが特性「おまつりおんど」を持つこと（exists＋hasAbility）。山札から好きなカードを1枚、見せて手札に加え、山札を切る。以下は宣言前の記録: 2026-12-13 おまつりおんど対応で追加。未実装（placeholder）。searchDeck（任意1枚）自体は書けるが、使用条件「自分のバトルポケモンが特性『おまつりおんど』を持っている」を表すフィルタ（hasAbility）が無く、条件なし宣言は公式文面より広くなるため宣言しない。拡張案: ポケモンフィルタに hasAbility（特性名）を追加し、declaration の exists（self/active）に付ける。",
+   "declaration": {
+    "kind": "exists",
+    "target": {
+     "owner": "self",
+     "selection": "auto",
+     "zone": "active",
+     "filter": {
+      "hasAbility": "おまつりおんど"
+     }
+    }
+   }
   },
   {
    "id": "thwackey#a2",
@@ -30186,7 +30362,29 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 おまつりおんど対応で追加。未実装（placeholder）。どうぐの継続ダメージ修正（$host / field: damage）はエンジンが収集しておらず（$host は maxHp・retreatCost・prizesTakenOnKnockOut・specialConditions のみ）、「相手バトル場のポケモンexへのダメージだけ+30」という対象条件と「ルールを持つポケモンをのぞく」付着先条件もダメージ修正の語彙に無い（からておうの稽古と同じ理由）。拡張案: 継続 modifier に targetFilter（相手バトルポケモン）と hostFilter を追加し、catalogDamageBonus でどうぐ由来分も集計する。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2b（docs/engine-extension-2-design-2026-12-16.md）で宣言した: 継続効果（$host、damage add 30、hostFilter isRuleBox: false、defenderFilter isPokemonEx: true）。計算の順番（基本と式→加算→弱点→抵抗力→軽減）は公式未確認の仮実装。以下は宣言前の記録: 2026-12-13 おまつりおんど対応で追加。未実装（placeholder）。どうぐの継続ダメージ修正（$host / field: damage）はエンジンが収集しておらず（$host は maxHp・retreatCost・prizesTakenOnKnockOut・specialConditions のみ）、「相手バトル場のポケモンexへのダメージだけ+30」という対象条件と「ルールを持つポケモンをのぞく」付着先条件もダメージ修正の語彙に無い（からておうの稽古と同じ理由）。拡張案: 継続 modifier に targetFilter（相手バトルポケモン）と hostFilter を追加し、catalogDamageBonus でどうぐ由来分も集計する。",
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": "$host",
+     "modify": {
+      "field": "damage",
+      "operation": "add",
+      "value": {
+       "amount": 30,
+       "target": "opponentActive",
+       "hostFilter": {
+        "isRuleBox": false
+       },
+       "defenderFilter": {
+        "isPokemonEx": true
+       }
+      }
+     },
+     "damageStage": "attackerPreWeakness",
+     "duration": "whileSourceInPlay"
+    }
+   ]
   },
   {
    "id": "gladions-final-battle#a1",
@@ -30470,7 +30668,26 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 イルカマンex対応で追加。未実装（placeholder）。どうぐの継続ダメージ修正はエンジンが収集しておらず、「相手バトル場のポケモンexへのダメージだけ+50」という対象条件もダメージ修正の語彙に無い（ブレイブバングル／からておうの稽古と同じ理由）。拡張案: 継続 modifier に targetFilter（相手バトルポケモンex）を追加し、catalogDamageBonus でどうぐ由来分も集計する。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2b（docs/engine-extension-2-design-2026-12-16.md）で宣言した: 継続効果（$host、damage add 50、defenderFilter isPokemonEx: true）。計算の順番（基本と式→加算→弱点→抵抗力→軽減）は公式未確認の仮実装。以下は宣言前の記録: 2026-12-13 イルカマンex対応で追加。未実装（placeholder）。どうぐの継続ダメージ修正はエンジンが収集しておらず、「相手バトル場のポケモンexへのダメージだけ+50」という対象条件もダメージ修正の語彙に無い（ブレイブバングル／からておうの稽古と同じ理由）。拡張案: 継続 modifier に targetFilter（相手バトルポケモンex）を追加し、catalogDamageBonus でどうぐ由来分も集計する。",
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": "$host",
+     "modify": {
+      "field": "damage",
+      "operation": "add",
+      "value": {
+       "amount": 50,
+       "target": "opponentActive",
+       "defenderFilter": {
+        "isPokemonEx": true
+       }
+      }
+     },
+     "damageStage": "attackerPreWeakness",
+     "duration": "whileSourceInPlay"
+    }
+   ]
   },
   {
    "id": "maxis-passion#a1",
@@ -31491,7 +31708,26 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 Nのゾロアークex対応で追加。未実装（placeholder）。公式カードDB 45932 で文面確認。どうぐの継続ダメージ修正はエンジンが収集しておらず（$host は maxHp・retreatCost・prizesTakenOnKnockOut・specialConditions のみ）、「どくのポケモンが使うワザだけ+40」という付着先の状態条件もダメージ修正の語彙に無い（ブレイブバングル／マキシマムベルトと同じ理由）。拡張案: 継続 modifier に hostFilter（hasCondition: poisoned）と targetFilter（相手バトルポケモン）を追加し、catalogDamageBonus でどうぐ由来分も集計する。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2b（docs/engine-extension-2-design-2026-12-16.md）で宣言した: 継続効果（$host、damage add 40、hostFilter hasCondition: poisoned）。計算の順番（基本と式→加算→弱点→抵抗力→軽減）は公式未確認の仮実装。以下は宣言前の記録: 2026-12-13 Nのゾロアークex対応で追加。未実装（placeholder）。公式カードDB 45932 で文面確認。どうぐの継続ダメージ修正はエンジンが収集しておらず（$host は maxHp・retreatCost・prizesTakenOnKnockOut・specialConditions のみ）、「どくのポケモンが使うワザだけ+40」という付着先の状態条件もダメージ修正の語彙に無い（ブレイブバングル／マキシマムベルトと同じ理由）。拡張案: 継続 modifier に hostFilter（hasCondition: poisoned）と targetFilter（相手バトルポケモン）を追加し、catalogDamageBonus でどうぐ由来分も集計する。",
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": "$host",
+     "modify": {
+      "field": "damage",
+      "operation": "add",
+      "value": {
+       "amount": 40,
+       "target": "opponentActive",
+       "hostFilter": {
+        "hasCondition": "poisoned"
+       }
+      }
+     },
+     "damageStage": "attackerPreWeakness",
+     "duration": "whileSourceInPlay"
+    }
+   ]
   },
   {
    "id": "special-vest#a1",
@@ -31508,7 +31744,27 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 Nのゾロアークex対応で追加。未実装（placeholder）。公式カードDB 50403 で文面確認。どうぐの継続ダメージ軽減はエンジンが収集しておらず、「メガシンカexから受けるダメージだけ-60」という攻撃側条件と「メガシンカexをのぞく」付着先条件もダメージ修正の語彙に無い（seed にメガシンカexを表す filter も無い）。拡張案: 定義に isMegaEvolutionEx 相当のフラグと filter を追加し、継続 modifier に attackerFilter / hostFilter を持たせてダメージ計算で集計する。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2b（docs/engine-extension-2-design-2026-12-16.md）で宣言した: 継続効果（$host、damageTaken reduce 60、hostFilter isMegaEvolutionEx: false、attackerFilter isMegaEvolutionEx: true）。計算の順番（基本と式→加算→弱点→抵抗力→軽減）は公式未確認の仮実装。「相手のバトルポケモンにかかっている効果を計算しない」ワザがこの軽減を無視する点も仮実装。以下は宣言前の記録: 2026-12-13 Nのゾロアークex対応で追加。未実装（placeholder）。公式カードDB 50403 で文面確認。どうぐの継続ダメージ軽減はエンジンが収集しておらず、「メガシンカexから受けるダメージだけ-60」という攻撃側条件と「メガシンカexをのぞく」付着先条件もダメージ修正の語彙に無い（seed にメガシンカexを表す filter も無い）。拡張案: 定義に isMegaEvolutionEx 相当のフラグと filter を追加し、継続 modifier に attackerFilter / hostFilter を持たせてダメージ計算で集計する。",
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": "$host",
+     "modify": {
+      "field": "damageTaken",
+      "operation": "reduce",
+      "value": {
+       "amount": 60,
+       "hostFilter": {
+        "isMegaEvolutionEx": false
+       },
+       "attackerFilter": {
+        "isMegaEvolutionEx": true
+       }
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
   },
   {
    "id": "ns-castle#a1",
@@ -32631,10 +32887,29 @@
     "base": 200,
     "formula": null
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "addModifier",
+      "effect": {
+       "kind": "modifier",
+       "appliesTo": "$self",
+       "modify": {
+        "field": "damageTaken",
+        "operation": "reduce",
+        "value": {
+         "amount": 30
+        }
+       },
+       "duration": "untilEndOfOpponentTurn"
+      }
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "additionalEffectStatus": "confirmed-official-placeholder",
-   "sourceNote": "2026-12-14 旧メガルカリオex（闘）対応で追加。未実装（placeholder）。公式カードDB 49679 で文面・200ダメージを確認、闘闘闘はTCGdex M3-046で補完。受けるダメージへの修正（damageTaken 相当）の語彙が seed・エンジンに無いため、基本ダメージ200のみ記録（ゲノセクトex「プロテクトチャージ」と同じ理由）。拡張案: addModifier の modify.field に damageTaken（operation: add / value: -30、duration: untilEndOfOpponentTurn、appliesTo: $self）を追加し、エンジンのダメージ計算で参照する。"
+   "additionalEffectStatus": "confirmed-official-ast-created",
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2b（docs/engine-extension-2-design-2026-12-16.md）で宣言した: addModifier（次の相手の番、自分に damageTaken reduce 30）。計算の順番（基本と式→加算→弱点→抵抗力→軽減）は公式未確認の仮実装。以下は宣言前の記録: 2026-12-14 旧メガルカリオex（闘）対応で追加。未実装（placeholder）。公式カードDB 49679 で文面・200ダメージを確認、闘闘闘はTCGdex M3-046で補完。受けるダメージへの修正（damageTaken 相当）の語彙が seed・エンジンに無いため、基本ダメージ200のみ記録（ゲノセクトex「プロテクトチャージ」と同じ理由）。拡張案: addModifier の modify.field に damageTaken（operation: add / value: -30、duration: untilEndOfOpponentTurn、appliesTo: $self）を追加し、エンジンのダメージ計算で参照する。"
   },
   {
    "id": "mega-zygarde-ex#a2",
@@ -35636,9 +35911,60 @@
     "window": "immediate"
    },
    "usageLimit": null,
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "moveCards",
+      "cards": {
+       "owner": "self",
+       "zone": "hand",
+       "selection": "auto"
+      },
+      "to": "deck"
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "self"
+     },
+     {
+      "op": "moveCards",
+      "cards": {
+       "owner": "opponent",
+       "zone": "hand",
+       "selection": "auto"
+      },
+      "to": "deck"
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "opponent"
+     },
+     {
+      "op": "draw",
+      "owner": "opponent",
+      "count": {
+       "kind": "fixed",
+       "value": 3
+      }
+     },
+     {
+      "op": "draw",
+      "count": {
+       "kind": "fixed",
+       "value": 5
+      }
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 ロケット団のドンカラス対応で追加。未実装（placeholder）。公式カードDB 47485 で文面を確認。手札を戻して自分5枚・相手3枚引く部分はジャッジマン／アンフェアスタンプの形で書けるが、使用条件が「ロケット団のポケモンがきぜつ」であり、宣言要件 pokemonKoedOnOpponentPrevTurn には名前フィルタが無いため、宣言するとロケット団でないポケモンのきぜつでも使えてしまう（過大）。拡張案: pokemonKoedOnOpponentPrevTurn に filter（nameIncludes 等）を追加し、KOフラグにきぜつしたポケモンの名前を保持する。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2b（docs/engine-extension-2-design-2026-12-16.md）で宣言した: 使用条件は pokemonKoedOnOpponentPrevTurn の filter（きぜつしたポケモンの名前に「ロケット団の」）。引く部分はアンフェアスタンプと同じ形で、相手3枚、自分5枚。以下は宣言前の記録: 2026-12-14 ロケット団のドンカラス対応で追加。未実装（placeholder）。公式カードDB 47485 で文面を確認。手札を戻して自分5枚・相手3枚引く部分はジャッジマン／アンフェアスタンプの形で書けるが、使用条件が「ロケット団のポケモンがきぜつ」であり、宣言要件 pokemonKoedOnOpponentPrevTurn には名前フィルタが無いため、宣言するとロケット団でないポケモンのきぜつでも使えてしまう（過大）。拡張案: pokemonKoedOnOpponentPrevTurn に filter（nameIncludes 等）を追加し、KOフラグにきぜつしたポケモンの名前を保持する。",
+   "declaration": {
+    "kind": "pokemonKoedOnOpponentPrevTurn",
+    "filter": {
+     "nameIncludes": "ロケット団の"
+    }
+   }
   },
   {
    "id": "team-rockets-lance#a1",
@@ -37376,11 +37702,26 @@
    ],
    "damage": {
     "base": 10,
-    "formula": null
+    "formula": {
+     "op": "addPerCount",
+     "per": 50,
+     "count": {
+      "kind": "pokemonInZone",
+      "side": "opponent",
+      "zone": "field",
+      "filter": {
+       "hasAbility": true
+      }
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 メガミミロップex対応で追加。未実装（placeholder）。公式カードDB 50343で文面を確認、草1個はTCGdex M6-005で補完。基本ダメージ10のみ記録。「相手の場の特性を持つポケモンの数×50」を数える count 種別が無い（pokemonInZoneに特性有無フィルタが無く、hasAbilityフィルタ自体も未導入。おまつりおんど「ドンドンだいこ」と同じ理由）。拡張案: フィルタに hasAbility を追加し、addPerCountのcount（pokemonInZone・side opponent・zone field）にfilterを付けられるようにする。現状は10ダメージのみ（過小）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2b（docs/engine-extension-2-design-2026-12-16.md）で宣言した: damage.formula の pokemonInZone（相手の場の、特性を持つポケモン）×50。特性がなくなっているポケモンは数えない（仮実装。裁定は未確認）。以下は宣言前の記録: 2026-12-14 メガミミロップex対応で追加。未実装（placeholder）。公式カードDB 50343で文面を確認、草1個はTCGdex M6-005で補完。基本ダメージ10のみ記録。「相手の場の特性を持つポケモンの数×50」を数える count 種別が無い（pokemonInZoneに特性有無フィルタが無く、hasAbilityフィルタ自体も未導入。おまつりおんど「ドンドンだいこ」と同じ理由）。拡張案: フィルタに hasAbility を追加し、addPerCountのcount（pokemonInZone・side opponent・zone field）にfilterを付けられるようにする。現状は10ダメージのみ（過小）。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   },
   {
    "id": "poltchageist#a1",
@@ -37533,9 +37874,54 @@
     "base": 0,
     "formula": null
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "if",
+      "when": {
+       "kind": "countAtLeast",
+       "target": {
+        "owner": "self",
+        "selection": "auto",
+        "zone": "discard",
+        "filter": {
+         "hasAbility": "ばけがくれ"
+        }
+       },
+       "value": 6
+      },
+      "steps": [
+       {
+        "op": "chooseTarget",
+        "bind": "targets",
+        "target": {
+         "owner": "opponent",
+         "selection": "auto",
+         "selectionRequirement": "mandatoryIfCandidates",
+         "skipIfNoCandidates": true,
+         "zone": "field"
+        }
+       },
+       {
+        "op": "forEach",
+        "items": "$targets",
+        "bind": "target",
+        "steps": [
+         {
+          "op": "placeDamageCounters",
+          "toPokemon": "$target",
+          "value": 4
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 ばけがくれ（ジュペッタ）対応で追加。未実装（placeholder）。公式カードDB 50225で文面を確認、無1個はTCGdex M5-006で補完。自分のトラッシュにある特性「ばけがくれ」を持つポケモンの枚数を数える条件語彙が無い（フィルタに hasAbility／特性名指定が無く、countAtLeast はゾーン件数にフィルタを付けられない。名前4種の or フィルタによる近似は、同名で特性を持たない別文面版を数えてしまうため採用しない）。拡張案: フィルタに hasAbility（特性名指定可）を追加し、countAtLeast の target（owner self・zone discard）に filter を付けられるようにしてエンジンで評価する。条件を外して無条件に宣言すると過大になるため宣言しない。現状は使っても何も起きない（過小）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2b（docs/engine-extension-2-design-2026-12-16.md）で宣言した: if（トラッシュの、特性「ばけがくれ」を持つポケモンが6枚以上。印刷された特性で数える）で、相手の場の全員にダメカンを4個ずつのせる。以下は宣言前の記録: 2026-12-14 ばけがくれ（ジュペッタ）対応で追加。未実装（placeholder）。公式カードDB 50225で文面を確認、無1個はTCGdex M5-006で補完。自分のトラッシュにある特性「ばけがくれ」を持つポケモンの枚数を数える条件語彙が無い（フィルタに hasAbility／特性名指定が無く、countAtLeast はゾーン件数にフィルタを付けられない。名前4種の or フィルタによる近似は、同名で特性を持たない別文面版を数えてしまうため採用しない）。拡張案: フィルタに hasAbility（特性名指定可）を追加し、countAtLeast の target（owner self・zone discard）に filter を付けられるようにしてエンジンで評価する。条件を外して無条件に宣言すると過大になるため宣言しない。現状は使っても何も起きない（過小）。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   },
   {
    "id": "shuppet#a1",
@@ -37723,9 +38109,63 @@
     "base": 0,
     "formula": null
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "if",
+      "when": {
+       "kind": "countAtLeast",
+       "target": {
+        "owner": "self",
+        "selection": "auto",
+        "zone": "discard",
+        "filter": {
+         "hasAbility": "ばけがくれ"
+        }
+       },
+       "value": 13
+      },
+      "steps": [
+       {
+        "op": "choosePokemon",
+        "bind": "targets",
+        "target": {
+         "min": 2,
+         "max": 2,
+         "owner": "opponent",
+         "selection": "byActor",
+         "selectionRequirement": "mandatoryIfCandidates",
+         "skipIfNoCandidates": true,
+         "zone": "field"
+        }
+       },
+       {
+        "op": "forEach",
+        "items": "$targets",
+        "bind": "target",
+        "steps": [
+         {
+          "op": "placeDamageCounters",
+          "toPokemon": "$target",
+          "count": {
+           "kind": "perCount",
+           "per": 3,
+           "of": {
+            "kind": "damageCounters",
+            "on": "target"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 ばけがくれ（ジュペッタ）対応で追加。未実装（placeholder）。公式カードDB 50252で文面を確認、超1個はTCGdex M5-033で補完。自分のトラッシュにある特性「ばけがくれ」を持つポケモンの枚数を数える条件語彙が無い（フィルタに hasAbility／特性名指定が無く、countAtLeast はゾーン件数にフィルタを付けられない。名前4種の or フィルタによる近似は、同名で特性を持たない別文面版を数えてしまうため採用しない）。拡張案: フィルタに hasAbility（特性名指定可）を追加し、countAtLeast の target（owner self・zone discard）に filter を付けられるようにしてエンジンで評価する。加えて「のっているダメカンの数が4倍になるようにのせる」（現在の3倍分を追加する）ダメカン倍化の op も無い。拡張案: placeDamageCounters に倍化指定（例: multiplyExisting: 4）を追加する。現状は使っても何も起きない（過小）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2b（docs/engine-extension-2-design-2026-12-16.md）で宣言した: if（トラッシュの「ばけがくれ」13枚以上）で相手のポケモンを2匹選び、今のダメカンの3倍をのせる（合計4倍）。相手のポケモンが1匹なら1匹だけ選ぶ（仮実装）。以下は宣言前の記録: 2026-12-14 ばけがくれ（ジュペッタ）対応で追加。未実装（placeholder）。公式カードDB 50252で文面を確認、超1個はTCGdex M5-033で補完。自分のトラッシュにある特性「ばけがくれ」を持つポケモンの枚数を数える条件語彙が無い（フィルタに hasAbility／特性名指定が無く、countAtLeast はゾーン件数にフィルタを付けられない。名前4種の or フィルタによる近似は、同名で特性を持たない別文面版を数えてしまうため採用しない）。拡張案: フィルタに hasAbility（特性名指定可）を追加し、countAtLeast の target（owner self・zone discard）に filter を付けられるようにしてエンジンで評価する。加えて「のっているダメカンの数が4倍になるようにのせる」（現在の3倍分を追加する）ダメカン倍化の op も無い。拡張案: placeDamageCounters に倍化指定（例: multiplyExisting: 4）を追加する。現状は使っても何も起きない（過小）。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   },
   {
    "id": "dhelmise#a1",
@@ -37753,11 +38193,30 @@
    ],
    "damage": {
     "base": 30,
-    "formula": null
+    "formula": {
+     "op": "addIfCondition",
+     "amount": 140,
+     "condition": {
+      "kind": "countAtLeast",
+      "target": {
+       "owner": "self",
+       "selection": "auto",
+       "zone": "discard",
+       "filter": {
+        "hasAbility": "ばけがくれ"
+       }
+      },
+      "value": 4
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 ばけがくれ（ジュペッタ）対応で追加。未実装（placeholder）。公式カードDB 50256で文面を確認、超1個はTCGdex M5-037で補完。基本ダメージ30のみ記録。自分のトラッシュにある特性「ばけがくれ」を持つポケモンの枚数を数える条件語彙が無い（フィルタに hasAbility／特性名指定が無く、countAtLeast はゾーン件数にフィルタを付けられない。名前4種の or フィルタによる近似は、同名で特性を持たない別文面版を数えてしまうため採用しない）。拡張案: フィルタに hasAbility（特性名指定可）を追加し、countAtLeast の target（owner self・zone discard）に filter を付けられるようにしてエンジンで評価する。addIfCondition の condition に上記（countAtLeast＋hasAbilityフィルタ）が書けるようになれば宣言できる。現状は条件成立時も30ダメージのみ（過小）。デッキの主火力（170）のため影響は大きい。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2b（docs/engine-extension-2-design-2026-12-16.md）で宣言した: damage.formula の addIfCondition（トラッシュの「ばけがくれ」4枚以上で+140）。以下は宣言前の記録: 2026-12-14 ばけがくれ（ジュペッタ）対応で追加。未実装（placeholder）。公式カードDB 50256で文面を確認、超1個はTCGdex M5-037で補完。基本ダメージ30のみ記録。自分のトラッシュにある特性「ばけがくれ」を持つポケモンの枚数を数える条件語彙が無い（フィルタに hasAbility／特性名指定が無く、countAtLeast はゾーン件数にフィルタを付けられない。名前4種の or フィルタによる近似は、同名で特性を持たない別文面版を数えてしまうため採用しない）。拡張案: フィルタに hasAbility（特性名指定可）を追加し、countAtLeast の target（owner self・zone discard）に filter を付けられるようにしてエンジンで評価する。addIfCondition の condition に上記（countAtLeast＋hasAbilityフィルタ）が書けるようになれば宣言できる。現状は条件成立時も30ダメージのみ（過小）。デッキの主火力（170）のため影響は大きい。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   },
   {
    "id": "brilliant-blender#a1",
@@ -38181,9 +38640,117 @@
     "type": "activated"
    },
    "usageLimit": null,
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseCards",
+      "bind": "energy",
+      "from": {
+       "owner": "self",
+       "zone": "hand"
+      },
+      "filter": {
+       "category": "energy",
+       "subCategory": "基本エネルギー",
+       "types": [
+        "fire"
+       ]
+      },
+      "count": {
+       "kind": "fixed",
+       "value": 1
+      },
+      "selectionRequirement": "mandatoryIfCandidates",
+      "skipIfNoCandidates": true
+     },
+     {
+      "op": "forEach",
+      "items": "$energy",
+      "bind": "e",
+      "steps": [
+       {
+        "op": "choosePokemon",
+        "bind": "targets",
+        "target": {
+         "min": 1,
+         "max": 1,
+         "owner": "self",
+         "selection": "byActor",
+         "selectionRequirement": "mandatoryIfCandidates",
+         "skipIfNoCandidates": true,
+         "zone": "bench",
+         "filter": {
+          "types": [
+           "fire"
+          ]
+         }
+        }
+       },
+       {
+        "op": "forEach",
+        "items": "$targets",
+        "bind": "target",
+        "steps": [
+         {
+          "op": "attachEnergy",
+          "cards": [
+           "$e"
+          ],
+          "toPokemon": "$target"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 メガリザードンXex／メガリザードンYex対応で追加。未実装（placeholder）。公式カードDB 48517で文面を確認（炎アイコンは公式抽出で欠落し二次情報で補完）。手札の基本炎エネルギーをベンチの炎ポケモンにつける部分は既存語彙（chooseCards hand＋choosePokemon bench types: [fire]＋attachEnergy）で書けるが、宣言条件「自分の場に炎タイプのメガシンカexがいる」を表す filter が無い（isPokemonEx＋types: [fire] ではオドリドリex自身が該当して常時成立してしまう）。名前列挙（メガリザードンXex／Yex）での近似は将来の炎メガシンカex追加で静かに誤るため採用しなかった。拡張案: filter に isMegaEvolutionEx（定義側にメガシンカexフラグ追加、または prizeValue 3＋isPokemonEx の複合判定）を追加し、declaration exists（owner: self、zone: field、filter: {types: [fire], isMegaEvolutionEx: true}）で宣言する。あわせて特性実行ホワイトリスト（CAT_ABILITY_PROGRAMS）登録と、ターン何回でも使える特性の接続（現行エンジンは特性をターン1回として扱う）が必要。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2b（docs/engine-extension-2-design-2026-12-16.md）で宣言した: usageLimit は null（何回でも使える）。使用条件は、自分の場に炎のメガシンカexがいること（isMegaEvolutionEx＋types）。効果が無い使い方を防ぐため、ベンチの炎ポケモンと手札の基本炎エネルギーも条件にした。以下は宣言前の記録: 2026-12-14 メガリザードンXex／メガリザードンYex対応で追加。未実装（placeholder）。公式カードDB 48517で文面を確認（炎アイコンは公式抽出で欠落し二次情報で補完）。手札の基本炎エネルギーをベンチの炎ポケモンにつける部分は既存語彙（chooseCards hand＋choosePokemon bench types: [fire]＋attachEnergy）で書けるが、宣言条件「自分の場に炎タイプのメガシンカexがいる」を表す filter が無い（isPokemonEx＋types: [fire] ではオドリドリex自身が該当して常時成立してしまう）。名前列挙（メガリザードンXex／Yex）での近似は将来の炎メガシンカex追加で静かに誤るため採用しなかった。拡張案: filter に isMegaEvolutionEx（定義側にメガシンカexフラグ追加、または prizeValue 3＋isPokemonEx の複合判定）を追加し、declaration exists（owner: self、zone: field、filter: {types: [fire], isMegaEvolutionEx: true}）で宣言する。あわせて特性実行ホワイトリスト（CAT_ABILITY_PROGRAMS）登録と、ターン何回でも使える特性の接続（現行エンジンは特性をターン1回として扱う）が必要。",
+   "declaration": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "exists",
+      "target": {
+       "owner": "self",
+       "selection": "auto",
+       "zone": "field",
+       "filter": {
+        "isMegaEvolutionEx": true,
+        "types": [
+         "fire"
+        ]
+       }
+      }
+     },
+     {
+      "kind": "exists",
+      "target": {
+       "owner": "self",
+       "selection": "auto",
+       "zone": "bench",
+       "filter": {
+        "types": [
+         "fire"
+        ]
+       }
+      }
+     },
+     {
+      "kind": "hasCardInZone",
+      "owner": "self",
+      "zone": "hand",
+      "filter": {
+       "category": "energy",
+       "subCategory": "基本エネルギー",
+       "types": [
+        "fire"
+       ]
+      }
+     }
+    ]
+   }
   },
   {
    "id": "oricorio-ex#a2",
@@ -42151,10 +42718,29 @@
     "base": 210,
     "formula": null
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "addModifier",
+      "effect": {
+       "kind": "modifier",
+       "appliesTo": "$self",
+       "modify": {
+        "field": "damageTaken",
+        "operation": "reduce",
+        "value": {
+         "amount": 60
+        }
+       },
+       "duration": "untilEndOfOpponentTurn"
+      }
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-16 ダイゴのメタグロスex対応で追加。詳細は docs/card-collection-steven-metagross-2026-12-16.md。 未実装（placeholder）。公式カードDB 48398で文面を確認。受けるワザのダメージ軽減（damageTaken相当）の語彙がseed・エンジンに無い（ゲノセクトex「プロテクトチャージ」と同じ課題）。基本ダメージ210のみ記録し、軽減は再現されない（過小）。拡張案: addModifierにdamageTaken軽減（amount・duration: untilEndOfOpponentNextTurn・appliesTo: $self）を追加し、ダメージ計算で集約する。",
-   "additionalEffectStatus": "confirmed-official-placeholder"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2b（docs/engine-extension-2-design-2026-12-16.md）で宣言した: addModifier（次の相手の番、自分に damageTaken reduce 60）。計算の順番（基本と式→加算→弱点→抵抗力→軽減）は公式未確認の仮実装。以下は宣言前の記録: 2026-12-16 ダイゴのメタグロスex対応で追加。詳細は docs/card-collection-steven-metagross-2026-12-16.md。 未実装（placeholder）。公式カードDB 48398で文面を確認。受けるワザのダメージ軽減（damageTaken相当）の語彙がseed・エンジンに無い（ゲノセクトex「プロテクトチャージ」と同じ課題）。基本ダメージ210のみ記録し、軽減は再現されない（過小）。拡張案: addModifierにdamageTaken軽減（amount・duration: untilEndOfOpponentNextTurn・appliesTo: $self）を追加し、ダメージ計算で集約する。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   },
   {
    "id": "stevens-beldum#a1",
