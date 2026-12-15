@@ -1033,7 +1033,7 @@ function programSupport(steps){
 function countVal(c){
   if(!c)return 0;
   if(c.kind==='fixed'||c.kind==='upTo')return c.value||0;
-  if(c.kind==='any')return Infinity;
+  if(c.kind==='any'||c.kind==='all')return Infinity; /* all は候補の全量（選ぶ余地が無い）、any は0枚以上を好きなだけ */
   return 0;
 }
 function basicEnergyCardName(type){
@@ -1447,13 +1447,13 @@ if(p.tool)out.push({__tool:true, name:p.tool.name, fromPoke:p});
 if(typeof fromSpec.attachedTo==='string'&&fromSpec.attachedTo.charAt(0)==='$'){
 /* 束縛済みのポケモン（例：ミツルの思いやりの回復したポケモン）についているもの */
 resolveBound(ctx, fromSpec.attachedTo).map(resolvePokeRef).filter(Boolean).forEach(addPoke);
-if(fromSpec.filter)out=out.filter(function(it){ return it.__energy?(fromSpec.filter.category==='energy'||!fromSpec.filter.category):(fromSpec.filter.category!=='energy'); });
 }else if(fromSpec.attachedTo==='source'||fromSpec.attachedTo){
 if(ctx.sourcePoke)addPoke(ctx.sourcePoke);
 }else{
 sidePokesArr(side).forEach(addPoke);
 }
-return out;
+/* 付着先の指定によらず、filter に合うものだけ（「ついているエネルギー」でどうぐまで動かさない） */
+return fromSpec.filter?out.filter(function(it){ return cardMatchesFilter(itemAsCard(it), fromSpec.filter); }):out;
 }
 function zoneItems(ctx, zoneSpec){
 var ownerKey=zoneSpec.owner==='opponent'?oppKeyOf(ctx.actorKey):ctx.actorKey;
@@ -1996,7 +1996,9 @@ Object.keys(discardLabels).forEach(function(k){ clog(sideLabel(k)+' '+discardLab
 return null;
 }
 case 'chooseCards':{
-var pool2=zoneItems(ctx, step.from).filter(function(it){ return it.__energy?cardMatchesFilter(itemAsCard(it), step.filter):cardMatchesFilter(it, step.filter);});
+var pool2=zoneItems(ctx, step.from).filter(function(it){ return cardMatchesFilter(itemAsCard(it), step.filter);});
+/* 「すべて」: 候補の全量を強制する。選ぶ余地が無いので、選択の画面は出さない */
+if(step.count&&step.count.kind==='all'){ if(step.bind)ctx.vars[step.bind]=pool2; if(step.bindCount)ctx.vars[step.bindCount]=pool2.length; return null; }
 var maxC=countVal(step.count)===Infinity?pool2.length:Math.min(countVal(step.count), pool2.length);
 if(!pool2.length||maxC<=0){ if(step.bind)ctx.vars[step.bind]=[]; if(step.bindCount)ctx.vars[step.bindCount]=0; return null;}
 var minC=step.selectionRequirement==='optional'||step.count.kind==='upTo'||step.count.kind==='any'?0:Math.min(countVal(step.count), pool2.length);
