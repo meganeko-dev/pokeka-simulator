@@ -1043,7 +1043,8 @@ function basicEnergyCardName(type){
   });
   return found||('基本'+(TCHAR[type]||'')+'エネルギー');
 }
-function normSub(sub){ return sub==='basic'?'基本エネルギー':sub; }
+/* サブカテゴリの表記ゆれをそろえる。「ポケモンのどうぐ」と「どうぐ」は同じ分類（seed に両方の書き方がある） */
+function normSub(sub){ return sub==='basic'?'基本エネルギー':sub==='ポケモンのどうぐ'?'どうぐ':sub; }
 /* 2つのフィルタ照合が扱うキー。知らないキーは黙って無視せず、キーごとに1回だけ警告する
    （照合されない条件は「一致」と同じに働くため。card-db/test/cpu-policy-filter-keys.test.mjs で種データと照合する） */
 var CAT_CARD_FILTER_KEYS=['category','name','nameIncludes','subCategory','types','isPokemonEx','isTerastal','isBasicPokemon','hpAtMost','and','or','not'];
@@ -1451,6 +1452,7 @@ resolveBound(ctx, fromSpec.attachedTo).map(resolvePokeRef).filter(Boolean).forEa
 if(ctx.sourcePoke)addPoke(ctx.sourcePoke);
 }else{
 sidePokesArr(side).forEach(addPoke);
+if(fromSpec.owner==='both')sidePokesArr(sideOfKey(S, oppKeyOf(ownerKey))).forEach(addPoke); /* おたがいの場 */
 }
 /* 付着先の指定によらず、filter に合うものだけ（「ついているエネルギー」でどうぐまで動かさない） */
 return fromSpec.filter?out.filter(function(it){ return cardMatchesFilter(itemAsCard(it), fromSpec.filter); }):out;
@@ -1732,6 +1734,13 @@ function cpuChooseCardsAuto(ctx, step, cands, maxC){
   var items=cands.map(function(c){return c.value});
   var from=step.from||{}, optional=step.selectionRequirement==='optional';
   var side=actorSideOf(ctx);
+  if(from.zone==='attached'&&from.owner==='both'&&items.some(function(it){return it.__tool})){
+    /* ツールスクラッパー: 相手のどうぐだけを選ぶ。外すときぜつする → バトル場 → サイドの多いポケモンの順 */
+    return cpuSortByScore(ctx, items.filter(function(it){ return it.__tool&&ownerKeyOfItem(ctx, it)!==ctx.actorKey; }), function(it){
+      var p=it.fromPoke, loc=locatePoke(p), bare=Object.assign({}, p, {tool:null});
+      return (p.dmg>=maxHpOf(S, bare)?1000:0)+(loc&&loc.zone==='active'?100:0)+prizeValueOf(p.name)*10;
+    }).slice(0, maxC);
+  }
   if(from.zone==='attached'&&from.owner!=='opponent'){
     var ordered=cpuSortByScore(ctx, items, function(it){return cpuAttachedEnergyGiveScore(ctx, it)});
     if(optional&&step.count&&step.count.kind==='any'){
@@ -2004,7 +2013,7 @@ if(!pool2.length||maxC<=0){ if(step.bind)ctx.vars[step.bind]=[]; if(step.bindCou
 var minC=step.selectionRequirement==='optional'||step.count.kind==='upTo'||step.count.kind==='any'?0:Math.min(countVal(step.count), pool2.length);
 var selSpecC=catSelectionSpec(ctx, step, step.label||('カードを選ぶ（'+ctx.actionName+'）'), maxC);
 return requestSelection(ctx,{label:selSpecC.label, ordered:selSpecC.ordered, min:minC, max:maxC,
-candidates:pool2.map(function(it){return{value:it, label:itemLabel(it)}}),
+candidates:pool2.map(function(it){return{value:it, label:(step.from&&step.from.owner==='both'?sideLabel(ownerKeyOfItem(ctx, it))+'の ':'')+itemLabel(it)}}),
 /* 自動選択（CPU）: 案Bの方針で選ぶ（cpuChooseCardsAuto）。
    資源を移す任意選択は上限まで、付着エネルギーの消費・移動は必要分だけ */
 auto:function(cands){ return cpuChooseCardsAuto(ctx, step, cands, maxC)},
@@ -2261,7 +2270,22 @@ var CAT_TRAINER_PROGRAMS=['ボスの指令','リーリエの決心','暗号マ�
 'なかよしポフィン','ポケモンいれかえ','大漁ネット','トウコ','ジャッジマン','カウンターキャッチャー',
 'アカマツ','エネルギーつけかえ','夜のタンカ','ガラスのラッパ','スペシャルレッドカード','ハイダイ',
 'クラッシュハンマー','メイのはげまし','ともだちてちょう','シークレットボックス',
-'ファイトゴング','パワープロテイン','ギリー','ミツルの思いやり'];
+'ファイトゴング','パワープロテイン','ギリー','ミツルの思いやり','ツールスクラッパー'];
+/* HPが0になっているポケモン（最大HPの修正を反映した後） */
+function koReadyPokes(){
+window.catalogRefreshMaxHp(S);
+return sidePokesArr(S.you).concat(sidePokesArr(S.cpu)).filter(function(p){ return p.dmg>=p.hp; });
+}
+/* トレーナーズの効果を実行する。この効果で新しくHPが0になったポケモンがいれば（ヒーローマントを外して
+   最大HPが下がった等）、その場できぜつの処理をする。番は終わらない */
+function runTrainerProgram(act, name, whoKey, prog){
+var before=koReadyPokes();
+runCatalogProgram({actorKey:whoKey, actionId:act.id, actionName:name, targetOwnerKey:whoKey}, prog, function(){
+if(!S.over&&!S.pending&&koReadyPokes().some(function(p){ return before.indexOf(p)<0; }))resolveKOCheckpoint('trainerEffect');
+renderAll();
+if(typeof updateStuck==='function')updateStuck();
+});
+}
 /* 宣言時コスト（costs: discardCards from hand）の手札枚数。コストを持たない行動は 0 */
 function trainerHandCostCount(name){
 var def=CAT_DEF_BY_NAME[name], act=def&&trainerActionOf(def);
@@ -2274,10 +2298,7 @@ function runTrainerProgramAfterCost(name, whoKey){
 var def=CAT_DEF_BY_NAME[name], act=def&&trainerActionOf(def);
 var prog=act&&act.effectProgram&&act.effectProgram.steps;
 if(!prog||!prog.length)return;
-runCatalogProgram({actorKey:whoKey, actionId:act.id, actionName:name, targetOwnerKey:whoKey}, prog, function(){
-renderAll();
-if(typeof updateStuck==='function')updateStuck();
-});
+runTrainerProgram(act, name, whoKey, prog);
 }
 /* コストの支払い（人間側は completePending の costDiscard/catalogCost から呼ばれる） */
 window.catalogPayHandCostAndRun=function(name, whoKey, handIdxs){
@@ -2311,10 +2332,7 @@ var def=CAT_DEF_BY_NAME[name];
 var act=def&&trainerActionOf(def);
 var prog=act&&act.effectProgram&&act.effectProgram.steps;
 if(prog&&prog.length&&!programSupport(prog).length){
-runCatalogProgram({actorKey:whoKey, actionId:act.id, actionName:name, targetOwnerKey:whoKey}, prog, function(){
-renderAll();
-if(typeof updateStuck==='function')updateStuck();
-});
+runTrainerProgram(act, name, whoKey, prog);
 return;
 }
 }
@@ -2857,6 +2875,15 @@ function declarationZoneCount(state, playerKey, target, selfCardName){
   if(target.filter)return pool.filter(function(p){ return pokeMatchesFilter(p, target.filter, state); }).length;
   return pool.length;
 }
+/* 場のポケモンについているカード（エネルギーとどうぐ） */
+function attachedCardsOf(sd){
+  var out=[];
+  sidePokesArr(sd).forEach(function(p){
+    normalizeAttachedEnergies(p).forEach(function(e){ out.push({name:attachedEnergyName(e), kind:'energy'}); });
+    if(p.tool)out.push({name:p.tool.name, kind:'trainer'});
+  });
+  return out;
+}
 /* opts.source: 条件の発生源のポケモン（攻撃するポケモン、継続効果の持ち主）。who:"source" が見る。
    opts.atk: 使うワザ（overAttackCost が、そのコストと比べる）。
    opts.attacking: ワザの条件として調べる。自分のバトルポケモン＝攻撃するポケモン（発生源）とみなす
@@ -2933,13 +2960,14 @@ function evalDeclaration(state, playerKey, d, selfCardName, opts){
       return typeof koedOnOpponentPrevTurn==='function'&&koedOnOpponentPrevTurn(state, koOwnerKey, d.cause);
     }
     case 'hasCardInZone':{
-      /* owner 側の zone（hand / discard / deck / field）にフィルタに合うカードがあるか。field はスタジアムを含む */
+      /* owner 側の zone（hand / discard / deck / field / attached）にフィルタに合うカードがあるか。field はスタジアムを含む。
+         attached は場のポケモンについているエネルギーとどうぐ */
       var hk=d.owner==='opponent'?oppKeyOf(playerKey):(d.owner==='both'?null:playerKey);
       var keys=hk?[hk]:['you','cpu'];
       if(d.zone==='field'&&d.filter&&normSub(d.filter.subCategory||'')==='スタジアム')return !!state.stadium;
       return keys.some(function(k){
         var sd=sideOfKey(state,k); if(!sd)return false;
-        var pool=d.zone==='hand'?sd.hand:d.zone==='discard'?sd.trash:d.zone==='deck'?sd.deck:sidePokesArr(sd).map(function(p){return {name:p.name,kind:'pokemon'}});
+        var pool=d.zone==='hand'?sd.hand:d.zone==='discard'?sd.trash:d.zone==='deck'?sd.deck:d.zone==='attached'?attachedCardsOf(sd):sidePokesArr(sd).map(function(p){return {name:p.name,kind:'pokemon'}});
         return (pool||[]).some(function(c){ return c&&c.name&&cardMatchesFilter(c, d.filter); });
       });
     }

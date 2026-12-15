@@ -4559,6 +4559,7 @@ function cpuItemScore(view,playerKey,name,legal){
     var rcLegal=legal.some(function(m){return m.type==='playTrainer'&&m.cardName==='ふしぎなアメ'&&m.legal});
     return rcLegal?90:-1;
   }
+  case 'ツールスクラッパー': return cpuFieldOf(view[cpuOppKey(playerKey)]).some(function(x){return x.p.tool})?45:-1; /* 相手のどうぐを外す。自分のどうぐだけのときは使わない */
   case 'ファイトゴング': return deck>=4?(benchSpace>0?62:45):-1;
   case 'パワープロテイン': {
     /* この番に闘ポケモンでワザを使えるときだけ（攻撃前に使う） */
