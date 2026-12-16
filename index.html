@@ -4733,6 +4733,33 @@ function cpuStadiumScore(view,playerKey,name){
   default: return 40;
  }
 }
+/* スタジアムが付与する行動（runProgram）を、CPUがこの段で使うか。数字はどれも仮の値（測る対象）。
+   early: 山札から増やす・回復する（特性と同じ段。スタジアムを出しかえる前に使う）
+   late: 手札をトラッシュして引く（手貼りとサポートのあと、ワザの前）
+   end: 番が終わる（ワザを使えないときだけ）
+   夜のアカデミーは使わない: いらないカードを山札の上にもどすと、次の番に引くのがそのカードになる */
+var CPU_JUNK_SCORE=30;
+function cpuGrantedProgram(c,when){
+ var view=c.view,playerKey=c.playerKey,side=c.side,deck=side.deck.length;
+ function score(card){ return cpuHandCardUseScore(view,playerKey,card); }
+ return c.ofType('useGrantedAction').filter(function(m){
+   if(m.action!=='runProgram')return false;
+   switch(m.stadiumName){
+    case 'スパイクタウンジム': case 'ロケット団のファクトリー': return when==='early'&&deck>=4;
+    case 'ファイトアリーナ': return when==='early';
+    case 'プリズムタワー':
+      /* サポートは次の番に使えるので、いらないカードに数えない */
+      return when==='late'&&deck>=4&&side.hand.filter(function(h){return cardKind(h)!=='supporter'&&score(h)<=CPU_JUNK_SCORE}).length>=2;
+    case 'ミステリーガーデン': {
+      /* トラッシュする1枚より多く引けるとき。1枚だけ引けるときは、いらないエネルギーがあれば使う */
+      var n=cpuFieldOf(side).filter(function(x){return pk(x.p.name).type==='psychic'}).length-(side.hand.length-1);
+      return when==='late'&&deck>=n+3&&(n>=2||(n===1&&side.hand.some(function(h){return h.kind==='energy'&&score(h)<=CPU_JUNK_SCORE})));
+    }
+    case 'ミアレシティ': return when==='end'&&deck>=4&&side.bench.length<=3;
+   }
+   return false;
+ })[0]||null;
+}
 function cpuMoveSig(m){
  return [m.type,m.handIndex,m.cardName,m.zone,m.idx,m.attackIndex,m.targetZone,m.targetIdx,m.action].join('|');
 }
@@ -4780,6 +4807,8 @@ var CPU_PHASES={
  },
  /* 2. 起動型特性（使う条件と順は方針の abilityMinDeck / noctowlHandMax / abilityOrder） */
  ability:function(c){
+   var stadiumUse=cpuGrantedProgram(c,'early');
+   if(stadiumUse)return stadiumUse;
    var view=c.view,legal=c.legal,playerKey=c.playerKey,side=c.side,pol=c.pol;
    var abilities=c.ofType('useAbility').filter(function(mm){
      var deck=side.deck.length;
@@ -4894,6 +4923,8 @@ var CPU_PHASES={
  },
  /* 7b. スタジアム付与アクション（なみのりビーチ等） */
  grantedAction:function(c){
+   var lateUse=cpuGrantedProgram(c,'late');
+   if(lateUse)return lateUse;
    var view=c.view,legal=c.legal,playerKey=c.playerKey,side=c.side;
    var granted=c.ofType('useGrantedAction').filter(function(m){return m.action==='switchActiveWithBench'});
    if(!(granted.length&&side.active))return null;
@@ -4925,7 +4956,7 @@ var CPU_PHASES={
  /* 8. ワザ（コライドンexはMC版で特性なし。旧ディノクライ前提の後段処理は撤去） */
  attack:function(c){
    var atkOpts=cpuAttackOptions(c.view,c.playerKey,c.legal);
-   return atkOpts.length?atkOpts[0].move:null;
+   return atkOpts.length?atkOpts[0].move:cpuGrantedProgram(c,'end');
  }
 };
 /* 段の役割での分割: role が null なら全部。wantRole（'search' / 'draw'）を指定した段は、その役割のカードだけ、

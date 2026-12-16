@@ -64,11 +64,12 @@ test("ダンバル／メタグロス／ゲノセクトex／シェイミの基本
   assert.equal(act("shaymin#a1").continuousEffects[0].appliesTo.zone, "bench");
 });
 
-test("トレーナーズ: ラムダはAST宣言済み、他は未実装placeholderとして記録", () => {
+test("トレーナーズ: ラムダとファイトアリーナはAST宣言済み、他は未実装placeholderとして記録", () => {
   assert.equal(act("team-rockets-lambda#a1").effectProgram.steps[0].op, "searchDeck");
-  for (const id of ["brocks-scouting#a1", "fight-arena#a1"]) {
+  for (const id of ["brocks-scouting#a1"]) {
     assert.equal(act(id).effectProgram, null, id);
   }
+  assert.equal(act("fight-arena#a1").continuousEffects[0].modify.value.action, "runProgram"); // 第2弾 2c で宣言
   assert.equal(def("fight-arena").subCategory, "スタジアム");
 });
 
