@@ -79,9 +79,10 @@ test("「個」で選ぶ効果（人の操作）: 足りない選び方なら、
   const b = game([{ n: "ゲッコウガex", e: ["water", "water", "ネオアッパーエネルギー"] }], undefined, { auto: { you: false } });
   b.attack("ぶんしんれんだ");
   assert.match(b.S.pending.catalogLabel, /あと2個ぶん/);
-  assert.ok(Array.from(b.S.pending.candidates).some((c) => c.label.includes("ネオアッパーエネルギー（2個ぶん）")));
+  assert.ok(Array.from(b.S.pending.candidates).some((c) => c.label === "【2個ぶん】ゲッコウガexについている ネオアッパーエネルギー"));
   answer(b, WATER);
   assert.match(b.S.pending.catalogLabel, /あと1個ぶん/);
+  assert.equal(b.S.pending.candidates.length, 2); // もう選んだ1枚は出ない
   answer(b, WATER);
   assert.deepEqual(energies(b.S.you.active), ["ネオアッパーエネルギー"]);
 });
@@ -143,6 +144,10 @@ test("イグニッションエネルギー: つけた側の番の終わりだけ
   const c = game(["メガスターミーex", "メガスターミーex"], undefined, { hand: { you: [N] } });
   assert.ok(c.score(N, c.S.you.active) > 0);
   assert.equal(c.score(N, c.S.you.bench[0], "bench"), false);
+  // もう弱いワザが使えても、より強いワザに届くならつける。強いワザも使えるなら、つけない
+  const up = (n, e) => { const g = game([{ n, e }], undefined, { hand: { you: [N] } }); return g.score(N, g.S.you.active); };
+  assert.ok(up("メガスターミーex", ["water"]) > 0);
+  assert.equal(up("メガスターミーex", ["water", "water", "water"]), false);
   const basic = game(["メガガルーラex"], undefined, { hand: { you: [N] } });
   assert.equal(basic.score(N, basic.S.you.active), false);
 });

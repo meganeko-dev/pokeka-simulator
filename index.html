@@ -690,7 +690,7 @@
   .selcard .cardface{border:2.5px solid #d6d3c8;box-shadow:0 3px 9px rgba(20,40,25,.12)}
   .selcard.sel .cardface{outline:3.5px solid #f97316;outline-offset:1px;border-color:#f97316}
   .selcard.dis .cardface{opacity:.45}
-  .selcard .selcap{height:20px;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+  .selcard .selcap{height:20px;flex:none;display:flex;align-items:center;justify-content:safe center;font-size:11px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
   .selcard.sel .selcap{color:#ea580c}
   .seltabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
   .seltabs .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -3647,12 +3647,16 @@ function logTextVisible(){ return formatLogLines(visibleLogLines()); }
 function enHTML(list){return list.map(function(e){var t=attachedEnergyType(e);return '<span class="en '+t+'" title="'+esc(attachedEnergyName(e))+'">'+TCHAR[t]+'</span>'}).join('')}
 /* ついているエネルギー：カード画像右下の色丸（文字なし。種類は色、詳細は拡大モーダル） */
 function enDotsHTML(list){return '<span class="en-dots">'+list.map(function(e){var t=attachedEnergyType(e);return '<span class="en-dot '+t+'" title="'+esc(attachedEnergyName(e))+'"></span>'}).join('')+'</span>'}
+/* つける先を選んでいるとき、そのポケモンが候補か（つけられないポケモンには青枠を出さない） */
+function isAttachTarget(zone,idx){
+ return !S.pending||S.pending.kind!=='targetPokemon'||S.pending.candidates.some(function(c){return c.zone===zone&&(zone==='active'||c.idx===+idx)});
+}
 function pokeHTML(p,bench,sideKey,zone,idx){
  if(!p)return '<div class="slot-empty">'+(zone==='active'?'バトル場':'ベンチ')+'<br>空き</div>';
  var d=pk(p.name);
  var cls='poke '+(bench?'benchc ':'');
  var attrs=' data-side="'+sideKey+'" data-card-name="'+escAttr(p.name)+'" data-zone="'+zone+'" data-idx="'+idx+'"';
- if(attachMode&&sideKey==='you'){cls+=' targetable'; attrs+=' data-attach="1"';}
+ if(attachMode&&sideKey==='you'){if(isAttachTarget(zone,idx))cls+=' targetable'; attrs+=' data-attach="1"';}
  else if(S&&isSetupPlacing()){
    if(sideKey===placingKey()){cls+=' clickable'; attrs+=' data-unplace="1"';}
  }
@@ -4056,6 +4060,7 @@ function doAction(act){
 function attachTo(el){
  /* 対象選択は pendingSelection（targetPokemon）の解決として Move 化する。対象は位置（zone+idx）で解決する */
  var zone=el.getAttribute('data-zone'); var idx=parseInt(el.getAttribute('data-idx'),10);
+ if(!isAttachTarget(zone,idx)){toast('このポケモンにはつけられません');return}
  var r=applyMove(S,{type:'resolvePending',player:'you',selection:{zone:zone,idx:idx}});
  if(!r.ok)toast(r.reason);
 }

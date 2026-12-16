@@ -1855,7 +1855,8 @@ if(item.__stadium)return {name:item.name, kind:'trainer'};
 return item;
 }
 function itemLabel(item){
-if(item.__energy)return (item.fromPoke?item.fromPoke.name+'についている ':'')+(item.name||attachedEnergyName(item.energyRecord||item.type))+(item.fromPoke&&itemUnits(item)>1?'（'+itemUnits(item)+'個ぶん）':'');
+/* 「2個ぶん」は、幅の狭い選択欄でも切れないように先頭に出す */
+if(item.__energy)return (item.fromPoke&&itemUnits(item)>1?'【'+itemUnits(item)+'個ぶん】':'')+(item.fromPoke?item.fromPoke.name+'についている ':'')+(item.name||attachedEnergyName(item.energyRecord||item.type));
 if(item.__tool)return (item.fromPoke?item.fromPoke.name+'についている ':'')+item.name;
 return item.name;
 }
@@ -2347,14 +2348,20 @@ window.cpuAttachGain=function(p, type, n){
 };
 /* 特殊エネルギーを手貼りするときの点数。基本エネルギーは null（今までの点数を使う）、つけてはいけないときは false。
    1枚で何個ぶん不足が減るかで見る。w は方針の attachWeights（先読みは可否だけを見るので渡さない）。加点は仮の値（測る対象）
-   - イグニッション: この番にバトル場のワザを使えるようになるときだけ（番の終わりにトラッシュするため）
+   - イグニッション: この番に、バトル場のワザ（今使えるものより強いワザ）を使えるようになるときだけ（番の終わりにトラッシュするため）
    - リッチ: 山札8枚以上のときだけ */
 window.cpuSpecialAttach=function(view, key, name, p, zone, w){
   var def=specialEnergyDef(name); if(!def)return null;
   if(!p||!window.catalogCanAttachEnergy(name, p))return false;
   var side=sideOfKey(view, key), rec=makeAttachedEnergy({name:name, kind:'energy'}), own=p.energies;
-  var before=cpuDeficit(p, view, key); p.energies=own.concat([rec]); var after=cpuDeficit(p, view, key); p.energies=own;
-  if(energyTriggers(name, 'turn_end').length&&!(zone==='active'&&before.deficit>0&&after.deficit===0&&view.attackBanFor!==key))return false;
+  var temporary=energyTriggers(name, 'turn_end').length>0;
+  var best=function(){ /* この番に使えるワザの、いちばん大きい見積もり（使えなければ-1） */
+    if(!temporary||zone!=='active'||view.attackBanFor===key)return -1;
+    var os=cpuAttackOptions(view, key, legalMoves(view, key)); return os.length?os[0].est:-1;
+  };
+  var before=cpuDeficit(p, view, key), estB=best(); p.energies=own.concat([rec]);
+  var after=cpuDeficit(p, view, key), estA=best(); p.energies=own;
+  if(temporary&&!(estA>estB))return false;
   w=w||{missingType:100, missingColorless:45, deficitOne:55, deficitMore:25};
   var bonus=0, bad=false;
   energyTriggers(name, 'on_attach').forEach(function(a){
@@ -2366,6 +2373,7 @@ window.cpuSpecialAttach=function(view, key, name, p, zone, w){
     });
   });
   if(bad)return false;
+  if(temporary&&before.deficit===after.deficit)return bonus+w.missingColorless+w.deficitOne; /* もう1つの強いワザに届く */
   var gain=before.deficit-after.deficit, typed=function(d){ return d.missing.filter(function(t){return t!=='colorless'}).length; };
   return bonus+(gain>0?(typed(after)<typed(before)?w.missingType:w.missingColorless)+(after.deficit===0?w.deficitOne:w.deficitMore)+(gain-1)*w.deficitMore:0);
 };
@@ -2586,7 +2594,8 @@ Object.keys(discardLabels).forEach(function(k){ clog(sideLabel(k)+' '+discardLab
 return null;
 }
 case 'chooseCards':{
-var pool2=zoneItems(ctx, step.from).filter(function(it){ return (step.__got||[]).indexOf(it)<0&&attachedItemMatches(it, step.filter);});
+var pool2=zoneItems(ctx, step.from).filter(function(it){ return attachedItemMatches(it, step.filter)
+&&!(step.__got||[]).some(function(g){ return g.fromPoke===it.fromPoke&&g.energyIndex===it.energyIndex; });}); /* __got: 続けて選ぶとき、もう選んだもの（候補は毎回作り直すので位置で見分ける） */
 /* 「すべて」: 候補の全量を強制する。選ぶ余地が無いので、選択の画面は出さない */
 if(step.count&&step.count.kind==='all'){ if(step.bind)ctx.vars[step.bind]=pool2; if(step.bindCount)ctx.vars[step.bindCount]=pool2.length; return null; }
 var maxC=countVal(step.count, ctx)===Infinity?pool2.length:Math.min(countVal(step.count, ctx), pool2.length);
