@@ -28355,7 +28355,7 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 フーディン対応で追加。進化時誘発（on_evolve）＋draw 2 で宣言。任意使用（使わない選択）の表現とエンジンの on_evolve 接続は未確認。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3c（docs/engine-extension-3-design-2026-12-16.md）でエンジンにつないだ: 手札から進化させたとき、使うかどうかを選べる。ふしぎなアメで進化したときも使える（仮実装、公式の裁定は未確認）。以下は接続前の記録: 2026-12-13 フーディン対応で追加。進化時誘発（on_evolve）＋draw 2 で宣言。任意使用（使わない選択）の表現とエンジンの on_evolve 接続は未確認。"
   },
   {
    "id": "kadabra#a2",
@@ -28420,7 +28420,7 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 フーディン対応で追加。進化時誘発（on_evolve）＋draw 3 で宣言。任意使用の表現とエンジンの on_evolve 接続は未確認。ユンゲラーと同名特性だが誘発は各進化時。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3c（docs/engine-extension-3-design-2026-12-16.md）でエンジンにつないだ: 手札から進化させたとき、使うかどうかを選べる。ふしぎなアメで進化したときも使える（仮実装、公式の裁定は未確認）。以下は接続前の記録: 2026-12-13 フーディン対応で追加。進化時誘発（on_evolve）＋draw 3 で宣言。任意使用の表現とエンジンの on_evolve 接続は未確認。ユンゲラーと同名特性だが誘発は各進化時。"
   },
   {
    "id": "alakazam#a2",
@@ -29703,10 +29703,28 @@
     "base": 0,
     "formula": null
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "knockOut",
+      "target": {
+       "min": 1,
+       "max": 1,
+       "owner": "opponent",
+       "selection": "auto",
+       "zone": "active"
+      }
+     },
+     {
+      "op": "knockOut",
+      "toPokemon": "$self"
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "additionalEffectStatus": "confirmed-official-unimplemented",
-   "sourceNote": "2026-12-13 ヤドキング対応で追加。未実装（placeholder）。おたがいのバトルポケモンをきぜつさせる op（knockOut 相当）が語彙に無い。damage.base は表記なしのため0。拡張案: op knockOut（target指定、サイド取得・きぜつ時誘発は通常のきぜつ処理へ接続）。"
+   "additionalEffectStatus": "confirmed-official-ast-created",
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3c（docs/engine-extension-3-design-2026-12-16.md）で宣言した: knockOut。「ワザの効果を受けない」相手はきぜつしないが、自分はきぜつする（仮実装、公式の裁定は未確認）。以下は宣言前の記録: 2026-12-13 ヤドキング対応で追加。未実装（placeholder）。おたがいのバトルポケモンをきぜつさせる op（knockOut 相当）が語彙に無い。damage.base は表記なしのため0。拡張案: op knockOut（target指定、サイド取得・きぜつ時誘発は通常のきぜつ処理へ接続）。"
   },
   {
    "id": "prime-catcher#a1",
@@ -32995,9 +33013,42 @@
     "period": "turn",
     "scope": "sourceInstance"
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "choosePokemon",
+      "bind": "target",
+      "target": {
+       "min": 1,
+       "max": 1,
+       "owner": "opponent",
+       "selection": "byActor",
+       "selectionRequirement": "mandatoryIfCandidates",
+       "skipIfNoCandidates": true,
+       "zone": "field"
+      }
+     },
+     {
+      "op": "forEach",
+      "items": "$target",
+      "bind": "t",
+      "steps": [
+       {
+        "op": "placeDamageCounters",
+        "toPokemon": "$t",
+        "value": 5
+       }
+      ]
+     },
+     {
+      "op": "knockOut",
+      "toPokemon": "$self"
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 フーディン／ヨノワール対応で追加。未実装（placeholder）。公式カードDB 49025（MC-309）で文面確認。ダメカン5個の配置自体は placeDamageCounters で書けるが、「このポケモンをきぜつさせる」op（knockOut 相当）が語彙に無い（コノヨザル「みちづれファイト」と同じ理由）。自爆なしでダメカンだけ置く宣言は公式文面と異なるため宣言しない。拡張案: knockOut op（対象 $self、サイド取得・バトル場繰り出し処理込み）を追加し、choosePokemon（相手の場）→placeDamageCounters 5→knockOut $self の順で宣言する。特性「しめりけ」（コダック）との相互作用もその際に扱う。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3c（docs/engine-extension-3-design-2026-12-16.md）で宣言した: knockOut $self。相手のきぜつと自分のきぜつは、効果が終わった後に同時に処理する（仮実装、公式の裁定は未確認）。コダック「しめりけ」とバトルコロシアムは未実装なので、まだ影響しない。以下は宣言前の記録: 2026-12-13 フーディン／ヨノワール対応で追加。未実装（placeholder）。公式カードDB 49025（MC-309）で文面確認。ダメカン5個の配置自体は placeDamageCounters で書けるが、「このポケモンをきぜつさせる」op（knockOut 相当）が語彙に無い（コノヨザル「みちづれファイト」と同じ理由）。自爆なしでダメカンだけ置く宣言は公式文面と異なるため宣言しない。拡張案: knockOut op（対象 $self、サイド取得・バトル場繰り出し処理込み）を追加し、choosePokemon（相手の場）→placeDamageCounters 5→knockOut $self の順で宣言する。特性「しめりけ」（コダック）との相互作用もその際に扱う。"
   },
   {
    "id": "dusclops#a2",
@@ -33053,9 +33104,42 @@
     "period": "turn",
     "scope": "sourceInstance"
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "choosePokemon",
+      "bind": "target",
+      "target": {
+       "min": 1,
+       "max": 1,
+       "owner": "opponent",
+       "selection": "byActor",
+       "selectionRequirement": "mandatoryIfCandidates",
+       "skipIfNoCandidates": true,
+       "zone": "field"
+      }
+     },
+     {
+      "op": "forEach",
+      "items": "$target",
+      "bind": "t",
+      "steps": [
+       {
+        "op": "placeDamageCounters",
+        "toPokemon": "$t",
+        "value": 13
+       }
+      ]
+     },
+     {
+      "op": "knockOut",
+      "toPokemon": "$self"
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 フーディン／ヨノワール対応で追加。未実装（placeholder）。公式カードDB 45895（SV6a-020、代表はMC-310で同一文面）で文面確認。ダメカン13個の配置自体は placeDamageCounters で書けるが、「このポケモンをきぜつさせる」op（knockOut 相当）が語彙に無い（サマヨール「カースドボム」と同じ理由）。自爆なしでダメカンだけ置く宣言は公式文面と異なるため宣言しない。拡張案: knockOut op（対象 $self、サイド取得・バトル場繰り出し処理込み）を追加し、choosePokemon（相手の場）→placeDamageCounters 13→knockOut $self の順で宣言する。バトルコロシアム下ではベンチ対象にのせられなくてもきぜつする公式Q&Aの処理順序もその際に扱う。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3c（docs/engine-extension-3-design-2026-12-16.md）で宣言した: knockOut $self。相手のきぜつと自分のきぜつは、効果が終わった後に同時に処理する（仮実装、公式の裁定は未確認）。コダック「しめりけ」とバトルコロシアムは未実装なので、まだ影響しない。以下は宣言前の記録: 2026-12-13 フーディン／ヨノワール対応で追加。未実装（placeholder）。公式カードDB 45895（SV6a-020、代表はMC-310で同一文面）で文面確認。ダメカン13個の配置自体は placeDamageCounters で書けるが、「このポケモンをきぜつさせる」op（knockOut 相当）が語彙に無い（サマヨール「カースドボム」と同じ理由）。自爆なしでダメカンだけ置く宣言は公式文面と異なるため宣言しない。拡張案: knockOut op（対象 $self、サイド取得・バトル場繰り出し処理込み）を追加し、choosePokemon（相手の場）→placeDamageCounters 13→knockOut $self の順で宣言する。バトルコロシアム下ではベンチ対象にのせられなくてもきぜつする公式Q&Aの処理順序もその際に扱う。"
   },
   {
    "id": "dusknoir#a2",
@@ -33292,7 +33376,7 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 旧メガルカリオex（闘）対応で追加。公式カードDB 50779 で文面確認。進化時誘発（on_evolve）＋chooseTarget（相手ベンチ）→switchActive でAST宣言（ボスの指令型）。任意使用（使わない選択）の表現とエンジンの on_evolve 接続は未確認（ユンゲラー「サイコドロー」と同じ留保）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3c（docs/engine-extension-3-design-2026-12-16.md）でエンジンにつないだ: 手札から進化させたとき、使うかどうかを選べる。ふしぎなアメで進化したときも使える（仮実装、公式の裁定は未確認）。以下は接続前の記録: 2026-12-14 旧メガルカリオex（闘）対応で追加。公式カードDB 50779 で文面確認。進化時誘発（on_evolve）＋chooseTarget（相手ベンチ）→switchActive でAST宣言（ボスの指令型）。任意使用（使わない選択）の表現とエンジンの on_evolve 接続は未確認（ユンゲラー「サイコドロー」と同じ留保）。"
   },
   {
    "id": "hariyama#a2",
@@ -37087,7 +37171,7 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 ブリジュラスex対応で追加。公式カードDB 46334 で文面を確認（鋼アイコンは公式本文抽出で欠落、TCGdex SV7a-037由来の二次情報で補完）。進化時誘発（on_evolve）＋「鋼ポケモン1匹選択→トラッシュの基本鋼エネルギー1枚選択→付着」を2回繰り返す形でAST宣言し、2枚を同じポケモンにも別々のポケモンにもつけられる分配を表した。任意使用（使わない／1枚で止める選択）は対象選択を0匹にすることで表す。エンジンの on_evolve 接続は未確認（ユンゲラー「サイコドロー」と同じ留保）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3c（docs/engine-extension-3-design-2026-12-16.md）でエンジンにつないだ: 手札から進化させたとき、使うかどうかを選べる。ふしぎなアメで進化したときも使える（仮実装、公式の裁定は未確認）。以下は接続前の記録: 2026-12-14 ブリジュラスex対応で追加。公式カードDB 46334 で文面を確認（鋼アイコンは公式本文抽出で欠落、TCGdex SV7a-037由来の二次情報で補完）。進化時誘発（on_evolve）＋「鋼ポケモン1匹選択→トラッシュの基本鋼エネルギー1枚選択→付着」を2回繰り返す形でAST宣言し、2枚を同じポケモンにも別々のポケモンにもつけられる分配を表した。任意使用（使わない／1枚で止める選択）は対象選択を0匹にすることで表す。エンジンの on_evolve 接続は未確認（ユンゲラー「サイコドロー」と同じ留保）。"
   },
   {
    "id": "archaludon-ex#a2",
@@ -37718,9 +37802,36 @@
     "base": 0,
     "formula": null
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "if",
+      "when": {
+       "kind": "countEquals",
+       "count": {
+        "kind": "damageCounters",
+        "on": "defender"
+       },
+       "value": 6
+      },
+      "steps": [
+       {
+        "op": "knockOut",
+        "target": {
+         "min": 1,
+         "max": 1,
+         "owner": "opponent",
+         "selection": "auto",
+         "zone": "active"
+        }
+       }
+      ]
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 ストリンダーバレット対応で追加。未実装（placeholder）。公式カードDB 47771で文面を確認（ダメカン7個ではきぜつしない旨も公式Q&Aで確認）、悪無はTCGdex M1L-038で補完。きぜつさせる op（knockOut）がAST語彙に無く、「ダメカンがちょうど6個」という条件も ConditionExpr で表せないため未実装とした。拡張案: knockOut op と、対象のダメカン数の等値条件（damageCountersEquals）を追加する（ヨノワール「カースドボム」の自傷きぜつと共通の knockOut が必要）。現状は使っても何も起きない（過小）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3c（docs/engine-extension-3-design-2026-12-16.md）で宣言した: countEquals（ちょうど6個）と knockOut。「ワザの効果を受けない」相手はきぜつしない（仮実装、公式の裁定は未確認）。以下は宣言前の記録: 2026-12-14 ストリンダーバレット対応で追加。未実装（placeholder）。公式カードDB 47771で文面を確認（ダメカン7個ではきぜつしない旨も公式Q&Aで確認）、悪無はTCGdex M1L-038で補完。きぜつさせる op（knockOut）がAST語彙に無く、「ダメカンがちょうど6個」という条件も ConditionExpr で表せないため未実装とした。拡張案: knockOut op と、対象のダメカン数の等値条件（damageCountersEquals）を追加する（ヨノワール「カースドボム」の自傷きぜつと共通の knockOut が必要）。現状は使っても何も起きない（過小）。"
   },
   {
    "id": "mega-absol-ex#a2",
@@ -42579,7 +42690,7 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-16 マリィのオーロンゲex対応で追加。公式カードDB 47259で文面を確認（基本悪エネルギーの［悪］アイコンは公式本文抽出で欠落し二次情報複数件で補完）。進化時誘発（on_evolve）＋「マリィのポケモン1匹選択（nameIncludes）→searchDeck基本悪エネルギー1枚→attachEnergy」を5回繰り返す形でAST宣言し、5枚を同じポケモンにも別々のポケモンにもつけられる分配と、対象選択を0匹にして途中で止める任意性を表した。エンジンの on_evolve 接続と特性ホワイトリスト登録は未確認（ブリジュラスex「ごうきんビルド」と同じ留保）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3c（docs/engine-extension-3-design-2026-12-16.md）でエンジンにつないだ: 手札から進化させたとき、使うかどうかを選べる。ふしぎなアメで進化したときも使える（仮実装、公式の裁定は未確認）。以下は接続前の記録: 2026-12-16 マリィのオーロンゲex対応で追加。公式カードDB 47259で文面を確認（基本悪エネルギーの［悪］アイコンは公式本文抽出で欠落し二次情報複数件で補完）。進化時誘発（on_evolve）＋「マリィのポケモン1匹選択（nameIncludes）→searchDeck基本悪エネルギー1枚→attachEnergy」を5回繰り返す形でAST宣言し、5枚を同じポケモンにも別々のポケモンにもつけられる分配と、対象選択を0匹にして途中で止める任意性を表した。エンジンの on_evolve 接続と特性ホワイトリスト登録は未確認（ブリジュラスex「ごうきんビルド」と同じ留保）。"
   },
   {
    "id": "marnies-grimmsnarl-ex#a2",

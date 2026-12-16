@@ -106,13 +106,9 @@ test("AST宣言7件（なかまをよぶ／やんちゃげり／バッドアッ�
   assert.deepEqual(claw.effectProgram.steps[0].from, { owner: "opponent", zone: "hand" });
 });
 
-test("placeholder1件は effectProgram null で未実装・拡張案を明記する", () => {
-  for (const id of ["mega-absol-ex#a1"]) {
-    const a = act(id);
-    assert.equal(a.effectProgram, null, id);
-    assert.ok(a.sourceNote.includes("未実装（placeholder）"), id);
-    assert.ok(a.sourceNote.includes("拡張案"), id);
-  }
+test("デスピリオドは「ちょうど6個」の条件つきのきぜつ（第3弾 3c で宣言）。ほかのワザのコストと使用条件", () => {
+  const [cond] = act("mega-absol-ex#a1").effectProgram.steps;
+  assert.deepEqual([cond.when.kind, cond.when.value, cond.steps[0].op], ["countEquals", 6, "knockOut"]);
   // ねくびをかくは0、まくしなぐるは基本50（可変部は第2弾 2a で宣言）。
   assert.equal(act("team-rockets-sneasel#a2").damage.base, 0);
   assert.deepEqual(act("team-rockets-sneasel#a2").costs[0].energy.types, ["darkness", "darkness"]);

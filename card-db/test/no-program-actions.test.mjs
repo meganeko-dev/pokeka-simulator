@@ -66,7 +66,7 @@ test("全行動が効果プログラムか継続効果宣言のどちらかを�
       // 2026-12-13 フーディン対応（理由と拡張案は docs/card-collection-alakazam-2026-12-13.md）
       "abra#a1", 
       // 2026-12-13 ヤドキング対応（理由と拡張案は docs/card-collection-slowking-2026-12-13.md）
-      "slowking#a1", "mew-ex#a1", "annihilape#a2",
+      "slowking#a1", "mew-ex#a1", 
       
       // 2026-12-13 おまつりおんど対応（理由と拡張案は docs/card-collection-festival-lead-2026-12-13.md）
       "goldeen#a1", "goldeen#a2", "seaking#a1", "dipplin#a1",
@@ -77,7 +77,7 @@ test("全行動が効果プログラムか継続効果宣言のどちらかを�
       "ns-zoroark-ex#a2",
       // 2026-12-13 メガレックウザex対応（理由と拡張案は docs/card-collection-mega-rayquaza-2026-12-13.md）
       // 2026-12-13 フーディン／ヨノワール対応（理由と拡張案は docs/card-collection-alakazam-dusknoir-2026-12-13.md）
-      "dusclops#a1", "dusknoir#a1", 
+      
       // 2026-12-14 旧メガルカリオex（闘）対応（理由と拡張案は docs/card-collection-mega-lucario-2026-12-14.md）
       "mega-zygarde-ex#a2", "salvatore#a1",
       
@@ -98,7 +98,7 @@ test("全行動が効果プログラムか継続効果宣言のどちらかを�
       // 2026-12-14 ブリジュラスex対応（理由と拡張案は docs/card-collection-archaludon-2026-12-14.md）
       "fan-rotom#a1",
       // 2026-12-14 ストリンダーバレット対応（理由と拡張案は docs/card-collection-toxtricity-2026-12-14.md）
-      "mega-absol-ex#a1",
+      
       // 2026-12-14 メガサーナイトex対応（理由と拡張案は docs/card-collection-gardevoir-2026-12-14.md）
       // 2026-12-14 メガミミロップex対応（理由と拡張案は docs/card-collection-lopunny-2026-12-14.md）
       "mega-lopunny-ex#a1",

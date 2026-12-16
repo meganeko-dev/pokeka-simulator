@@ -3455,14 +3455,16 @@ function takePrizesAtPositions(takerKey,positions){
    3か所から呼ばれ、次の legalMoves 生成前に、たまった KO をまとめて処理する。
    処理順：きぜつしたポケモンをトラッシュ → サイド取得（min(prizeValue, 残りサイド)）→ 入れ替え → 勝敗判定。 */
 /* きぜつの原因。ワザのあとの判定で「ワザのダメージ」とみなすのは、ワザを受けた側だけ
-   （ワザを使った側のきぜつは、スパイクエネルギーや反動によるもの） */
-function attackKoCause(context,koSideKey){
+   （ワザを使った側のきぜつは、スパイクエネルギーや反動によるもの）。HPが残っているのに「きぜつさせる」効果で
+   きぜつしたとき（みちづれファイト、デスピリオド）も、ワザのダメージではない */
+function attackKoCause(context,koSideKey,poke){
+ if(poke&&poke.knockedOut&&poke.dmg<poke.hp)return null;
  return (context==='playerAttack'&&koSideKey==='cpu')||(context==='cpuAttack'&&koSideKey==='you')?'attackDamage':null;
 }
 function resolveKOCheckpoint(context){
  if(!S||S.over)return true;
  if(window.catalogRefreshMaxHp)window.catalogRefreshMaxHp(S); /* 最大HPの修正（ヒーローマント・グラビティーマウンテン）を反映してから判定 */
- ['you','cpu'].forEach(function(k){ var sd=sideOf(k); if(sd.active&&sd.active.dmg>=sd.active.hp&&!S.koQueue.some(function(q){return q.sideKey===k}))S.koQueue.push({sideKey:k,context:context,fromCheckup:context==='pokemonCheck',cause:attackKoCause(context,k)}); });
+ ['you','cpu'].forEach(function(k){ var sd=sideOf(k); if(sd.active&&window.catalogIsKnockedOut(sd.active)&&!S.koQueue.some(function(q){return q.sideKey===k}))S.koQueue.push({sideKey:k,context:context,fromCheckup:context==='pokemonCheck',cause:attackKoCause(context,k,sd.active)}); });
  /* バトル場が空いている側（しっぽをまく等で、バトルポケモンが手札・山札にもどった）: きぜつではないので
     トラッシュもサイドも無く、繰り上げだけをきぜつと同じ流れ（人は選択、自動側は方針の promote.attackKO）で行う。
     ベンチもいなければ、finishKOProcessing の勝敗判定で「場に出せない」負けになる（修正依頼 2026-12-15 第1節） */
@@ -4409,6 +4411,9 @@ function cpuPrevented(view,playerKey,atk,attacker,target,targetZone){
    RNGは消費しない。弱点・抵抗力はバトル場対象のときだけ適用） */
 function cpuEstDamage(view,playerKey,atk,attacker,target,targetZone,ignorePrevented){
  var side=view[playerKey], opp=view[cpuOppKey(playerKey)];
+ /* きぜつさせるワザは、きぜつさせられるなら残りHPと同じダメージとみなす */
+ var koA=targetZone==='active'&&window.cpuKnockOutAttack?window.cpuKnockOutAttack(view,playerKey,atk,attacker,target):null;
+ if(koA)return koA.hits&&!koA.bad?cpuRemain(target):0;
  var dmg=atk.dmg||0, f=atk.formula;
  /* 選んでトラッシュする枚数や、のせるダメカンの数など、ワザの手順から決まる分 */
  var steps=window.catalogEstSteps?window.catalogEstSteps(view,playerKey,atk,attacker,target,targetZone):{vars:{},dmg:0,counters:0};
@@ -4455,6 +4460,9 @@ function cpuAttackOptions(view,playerKey,legal){
    /* 「このワザは失敗」が確定しているワザ（ルナトーンのいないコスモビーム等）は候補にしない。
       候補が無ければ、にげる／いれかえの判断や番の終了に回る */
    var a0=pk(side.active.name).attacks[m.attackIndex];
+   /* 自分もきぜつするワザ（みちづれファイト）は、値打ちがあるときだけ */
+   var ko0=window.cpuKnockOutAttack?window.cpuKnockOutAttack(view,playerKey,a0,side.active,opp.active):null;
+   if(ko0&&ko0.bad)return false;
    return !(window.catalogAttackFails&&window.catalogAttackFails(view,playerKey,a0));
  }).map(function(m){
    var atk=pk(side.active.name).attacks[m.attackIndex];
@@ -4904,6 +4912,7 @@ var CPU_PHASES={
      if(mm.cardName==='ゲノセクトex'&&!cpuOwnUnseen(view,playerKey,function(n){return pk(n).type==='metal'&&!isBasicPokemon(n)}))return false;
      if(mm.cardName==='メガルカリオZex'&&!cpuOwnUnseenCard(view,playerKey,function(n){return !PK[n]&&cardKind({name:n,kind:/エネルギー$/.test(n)?'energy':'trainer'})==='supporter'}))return false;
      if(mm.cardName==='ダイゴのメタグロスex'&&!cpuOwnUnseenCard(view,playerKey,function(n){return n==='基本超エネルギー'||n==='基本鋼エネルギー'}))return false;
+     if((mm.cardName==='サマヨール'||mm.cardName==='ヨノワール')&&!window.cpuCursedBombTarget(view,playerKey,mm.zone==='active'?side.active:side.bench[mm.idx]))return false;
      var minDeck=pol.abilityMinDeck[mm.cardName];
      return minDeck!=null?deck>=minDeck:true;
    });
