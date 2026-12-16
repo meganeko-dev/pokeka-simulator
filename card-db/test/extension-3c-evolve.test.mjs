@@ -63,7 +63,7 @@ test("マリィのオーロンゲex: 山札の基本悪を5枚まで。やめて
   const mk = (n) => { const b = board(["マリィのベロバー", "マリィのギモー"], FOE, { hand: { you: ["マリィのオーロンゲex"] }, deck: { you: [...Array(n).fill(D), ...Array(10).fill(G)] } }); evolve(b, "マリィのオーロンゲex"); pick(b, "使う"); return b; };
   let b = mk(7); for (let i = 0; i < 5; i++) pick(b, i % 2 ? "ベロバー" : "オーロンゲex");
   assert.equal(b.S.pending, null); assert.equal(en(b.S.you.bench[0]).length, 3); assert.equal(en(b.S.you.active).length, 2); assert.equal(b.S.you.deck.length, 12);
-  b = mk(7); pick(b, "オーロンゲex"); pick(b); assert.equal(b.S.pending, null); assert.equal(b.S.you.deck.length, 16);
+  b = mk(7); assert.ok(b.S.pending.catalogLabel.includes("1枚目")); pick(b, "オーロンゲex"); assert.ok(b.S.pending.catalogLabel.includes("2枚目")); pick(b); assert.equal(b.S.pending, null); assert.equal(b.S.you.deck.length, 16);
   assert.notEqual(Array.from(b.S.you.deck, (c) => c.name).join(), [...Array(6).fill(D), ...Array(10).fill(G)].join()); // 切れている
   b = mk(2); pick(b, "オーロンゲex"); pick(b, "オーロンゲex"); assert.equal(b.S.pending, null); assert.equal(en(b.S.you.bench[0]).length, 2);
 });

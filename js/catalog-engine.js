@@ -2712,7 +2712,9 @@ var need=Math.min(t2.max||1, cands.length);
 var minP=t2.min!=null?t2.min:need;
 /* accumulate: くり返して選んだポケモンを、重なりも残して1つのリストに集める（オイルマシンガン） */
 var acc=step.accumulate?(ctx.vars[step.bind]||(ctx.vars[step.bind]=[])):null;
-return requestSelection(ctx,{label:step.label||('ポケモンを選ぶ（'+ctx.actionName+(acc?'・'+(acc.length+1)+'回目':'')+'）'), min:Math.min(minP,cands.length), max:need,
+/* 1枚ずつくり返す効果では、何枚目かと、途中でやめられることを見出しに出す */
+var share=ctx.onEvolve&&t2.min===0?'エネルギーをつけるポケモンを選ぶ（'+ctx.actionName+'・'+(ctx.shareNo=(ctx.shareNo||0)+1)+'枚目。選ばずに決定すると終わり）':null;
+return requestSelection(ctx,{label:share||step.label||('ポケモンを選ぶ（'+ctx.actionName+(acc?'・'+(acc.length+1)+'回目':'')+'）'), min:Math.min(minP,cands.length), max:need,
 candidates:cands.map(function(r){ var o=resolvePokeRef(r); return{value:r, label:(acc&&acc.indexOf(o)>=0?'［'+acc.filter(function(q){ return q===o; }).length+'回選択済み］':'')+(r.sideKey===ctx.actorKey?'自分':'相手')+'の '+r.name+'（HP残り'+(o?o.hp-o.dmg:'?')+'）'};}),
 auto:ctx.chooseTargetAuto?function(cc){return ctx.chooseTargetAuto(cc)}:function(cc){return cpuChoosePokemonAuto(ctx, step, cc, need)},
 onPick:function(sel){ if(ctx.onEvolve&&t2.min===0&&!sel.length)endSharing(ctx); var got=sel.map(resolvePokeRef).filter(Boolean); if(acc)got.forEach(function(p){ acc.push(p); }); else if(step.bind)ctx.vars[step.bind]=got;}})?CAT_SUSPEND:null;
