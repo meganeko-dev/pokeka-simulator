@@ -4449,6 +4449,7 @@ function cpuPrevented(view,playerKey,atk,attacker,target,targetZone){
    RNGは消費しない。弱点・抵抗力はバトル場対象のときだけ適用） */
 function cpuEstDamage(view,playerKey,atk,attacker,target,targetZone,ignorePrevented){
  var side=view[playerKey], opp=view[cpuOppKey(playerKey)];
+ if(window.catalogAttackBan&&window.catalogAttackBan(view,playerKey,attacker))return 0; /* ワザを使えない（パワーセーバーなど） */
  /* きぜつさせるワザは、きぜつさせられるなら残りHPと同じダメージとみなす */
  var koA=targetZone==='active'&&window.cpuKnockOutAttack?window.cpuKnockOutAttack(view,playerKey,atk,attacker,target):null;
  if(koA)return koA.hits&&!koA.bad?cpuRemain(target):0;

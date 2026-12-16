@@ -1014,6 +1014,11 @@ function validateStep(step, path, context, errors) {
         }
       }
     }
+    // attachedZone: 付着カードの選択を、ベンチポケモンについているものに限る（例: イレイザーボール）。
+    if (isPlainObject(step.from) && step.from.attachedZone !== undefined
+      && (step.op !== "chooseCards" || step.from.attachedZone !== "bench" || step.from.zone !== "attached" || step.from.owner !== "self" || step.from.attachedTo !== undefined)) {
+      addError(errors, `${path}.from.attachedZone`, "choose-cards-attached-zone", "from.attachedZone は、chooseCards で自分のついているカードを選ぶときの \"bench\" だけを許可する（attachedTo とは併用できない）");
+    }
     if (step.op === "chooseCards" && isPlainObject(step.count)) {
       if (step.count.kind === "upTo" && requirement !== undefined && requirement !== "optional") {
         addError(errors, `${path}.selectionRequirement`, "choose-cards-requirement", "count が upTo の chooseCards は optional でなければならない");

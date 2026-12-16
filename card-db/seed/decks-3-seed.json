@@ -41754,8 +41754,34 @@
    },
    "usageLimit": null,
    "effectProgram": null,
+   "continuousEffects": [
+    {
+     "kind": "prohibition",
+     "appliesTo": "$self",
+     "condition": {
+      "kind": "not",
+      "item": {
+       "kind": "countAtLeast",
+       "target": {
+        "owner": "self",
+        "selection": "auto",
+        "zone": "field",
+        "filter": {
+         "nameIncludes": "ロケット団の"
+        }
+       },
+       "value": 4
+      }
+     },
+     "modify": {
+      "field": "attackUsage",
+      "operation": "prohibit"
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ],
    "effectStatus": "draft",
-   "sourceNote": "2026-12-15 ロケット団のミュウツーex対応で追加。未実装（placeholder）。公式カードDB 48585で文面を確認。条件自体は countAtLeast（target: 自分の場・filter nameIncludes「ロケット団の」・value 4）で書け、エンジンの declarationZoneCount もフィルタ付き件数を評価できるが、宣言要件の評価はトレーナーズ／特性のみでワザの使用可否には接続されておらず、継続効果 prohibition にもワザ使用禁止の field が無い（ロケット団のヤミカラス「いちゃもん」と同じ課題）。拡張案: ワザ行動の declaration を legalMoves で評価するか、prohibition に field: attackUse と条件（not(countAtLeast…))を追加してエンジンで接続する。現状は条件を満たさなくてもワザが使えてしまう（過大）。デッキの中心制約のため影響は大きい。"
+   "sourceNote": "2026-12-17 監査の修正（F11）で宣言した: 継続効果 prohibition / attackUsage（メガゴルーグex「きどうせいげん」と同じ形）。自分の場の「ロケット団のポケモン」が4匹以上（このポケモン自身を含む）でなければ、ワザを使えない。特性がなくなっているときは、この制限も働かない。以下は宣言前の記録: 2026-12-15 ロケット団のミュウツーex対応で追加。未実装（placeholder）。公式カードDB 48585で文面を確認。条件自体は countAtLeast（target: 自分の場・filter nameIncludes「ロケット団の」・value 4）で書け、エンジンの declarationZoneCount もフィルタ付き件数を評価できるが、宣言要件の評価はトレーナーズ／特性のみでワザの使用可否には接続されておらず、継続効果 prohibition にもワザ使用禁止の field が無い（ロケット団のヤミカラス「いちゃもん」と同じ課題）。拡張案: ワザ行動の declaration を legalMoves で評価するか、prohibition に field: attackUse と条件（not(countAtLeast…))を追加してエンジンで接続する。現状は条件を満たさなくてもワザが使えてしまう（過大）。デッキの中心制約のため影響は大きい。"
   },
   {
    "id": "team-rockets-mewtwo-ex#a2",
@@ -41785,12 +41811,49 @@
    ],
    "damage": {
     "base": 160,
-    "formula": null
+    "formula": {
+     "op": "addPerCount",
+     "per": 60,
+     "count": {
+      "kind": "variable",
+      "ref": "trashedCount"
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseCards",
+      "label": "イレイザーボール：ベンチポケモンからトラッシュするエネルギーを選ぶ（0枚でもよい）",
+      "bind": "trashed",
+      "bindCount": "trashedCount",
+      "from": {
+       "owner": "self",
+       "zone": "attached",
+       "attachedZone": "bench"
+      },
+      "filter": {
+       "category": "energy"
+      },
+      "count": {
+       "kind": "upTo",
+       "value": 2
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": true,
+      "phase": "beforeDamage"
+     },
+     {
+      "op": "discard",
+      "cards": "$trashed",
+      "phase": "beforeDamage"
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-15 ロケット団のミュウツーex対応で追加。未実装（placeholder）。追加効果のみ未実装。公式カードDB 48585で文面・160＋を確認、超超無コストはTCGdex M2a-063で補完。chooseCards（attached・upTo 2・bindCount）→discard→damage perBoundVariable の形自体はタケルライコex「きょくらいごう」にあるが、付着カードの対象を「自分のベンチポケモンについているもの」に限る指定が無い（attachedTo は source／束縛ポケモンのみ）ため、宣言するとバトル場のミュウツーex自身のエネルギーもトラッシュできて過大になる。拡張案: chooseCards.from に attachedZone（bench 等、付着先ポケモンのゾーン指定）を追加し、attachedItems で付着先を絞る。現状は基本ダメージ160のみ（過小）。デッキの主火力（最大280）のため影響は大きい。",
-   "additionalEffectStatus": "confirmed-official-placeholder"
+   "sourceNote": "2026-12-17 監査の修正（F12）で宣言した: ダメージの前に、自分のベンチポケモンについているエネルギーを0〜2枚選んでトラッシュし（from.attachedZone: bench）、枚数×60をダメージ式の variable で足す（160／220／280）。数えるのはカードの枚数で、2個ぶんのエネルギーも1枚。以下は宣言前の記録: 2026-12-15 ロケット団のミュウツーex対応で追加。未実装（placeholder）。追加効果のみ未実装。公式カードDB 48585で文面・160＋を確認、超超無コストはTCGdex M2a-063で補完。chooseCards（attached・upTo 2・bindCount）→discard→damage perBoundVariable の形自体はタケルライコex「きょくらいごう」にあるが、付着カードの対象を「自分のベンチポケモンについているもの」に限る指定が無い（attachedTo は source／束縛ポケモンのみ）ため、宣言するとバトル場のミュウツーex自身のエネルギーもトラッシュできて過大になる。拡張案: chooseCards.from に attachedZone（bench 等、付着先ポケモンのゾーン指定）を追加し、attachedItems で付着先を絞る。現状は基本ダメージ160のみ（過小）。デッキの主火力（最大280）のため影響は大きい。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   }
 ,
   {
@@ -42947,7 +43010,7 @@
   "usageLimit": null,
   "effectProgram": null,
   "effectStatus": "draft",
-  "sourceNote": "2026-12-16 ブルンゲルex対応で追加。公式カードDB 50371で文面を確認。継続効果（prohibition / attackUsage / prohibit、appliesTo: $self、condition: not(countAtLeast 手札10枚））で宣言した。ただしエンジンが特性由来の continuousEffects の attackUsage 禁止を収集・評価するかは未確認で、現状実行されない可能性がある。拡張案: ワザ使用可否判定で場のポケモンの特性由来 continuousEffects（condition評価込み）を収集する。デッキの中心機構のため影響は大きい。",
+  "sourceNote": "2026-12-17 監査の修正（F11）で、attackUsage の禁止をワザの使用条件と打点見積もりに接続した。この特性も働くようになった。以下は接続前の記録: 2026-12-16 ブルンゲルex対応で追加。公式カードDB 50371で文面を確認。継続効果（prohibition / attackUsage / prohibit、appliesTo: $self、condition: not(countAtLeast 手札10枚））で宣言した。ただしエンジンが特性由来の continuousEffects の attackUsage 禁止を収集・評価するかは未確認で、現状実行されない可能性がある。拡張案: ワザ使用可否判定で場のポケモンの特性由来 continuousEffects（condition評価込み）を収集する。デッキの中心機構のため影響は大きい。",
   "continuousEffects": [
    {
     "kind": "prohibition",

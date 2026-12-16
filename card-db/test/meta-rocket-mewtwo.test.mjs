@@ -82,15 +82,14 @@ test("AST宣言2件（とっしん反動／チャージアップ）", () => {
   assert.equal(attach.toPokemon, "$self");
 });
 
-test("placeholder3件は effectProgram null で未実装・拡張案を明記する", () => {
-  for (const id of ["team-rockets-mimikyu#a1",
-                    "team-rockets-mewtwo-ex#a1", "team-rockets-mewtwo-ex#a2"]) {
+test("placeholder1件は effectProgram null で未実装・拡張案を明記する", () => {
+  for (const id of ["team-rockets-mimikyu#a1"]) {
     const a = act(id);
     assert.equal(a.effectProgram, null, id);
     assert.ok(a.sourceNote.includes("未実装（placeholder）"), id);
     assert.ok(a.sourceNote.includes("拡張案"), id);
   }
-  // ロケットラッシュ（第2弾 2a で宣言）とほうせきごっこは基本0、イレイザーボールは基本160のみ記録（追加分は未実装で過小）。
+  // ロケットラッシュ（第2弾 2a で宣言）とほうせきごっこは基本0、イレイザーボールは基本160（追加分は2026-12-17の監査の修正で宣言。動きは card-audit-fixes.test.mjs）。
   assert.equal(act("team-rockets-spidops#a2").damage.base, 0);
   assert.deepEqual(act("team-rockets-spidops#a2").costs[0].energy,
     { count: 2, types: ["grass", "colorless"] });

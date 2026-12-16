@@ -23,7 +23,6 @@ const ACTIVATED = ["ns-zoroark-ex#a1",
 const CONTINUOUS = [
   "ns-castle#a1", "charmander#a1", "mega-chandelure-ex#a1", // にげるコスト
   "battle-colosseum#a1", "patrat#a1", // ダメカンの配置・のせ替えの禁止
-  "mega-golurk-ex#a1", // ワザの禁止
   "jellicent-ex#a1", // グッズ・どうぐの禁止
   "iron-thorns-ex#a1", "flutter-mane#a1", // ポケモンが相手の特性をなくす
   "festival-grounds#a1", // スタジアムが特殊状態を防ぐ
@@ -40,7 +39,9 @@ const CONTINUOUS_CONNECTED = ["latias-ex#a1", "lillies-clefairy-ex#a1", "pecharu
   // 第2弾 2c のスタジアム（extension-2c-stadiums.test.mjs で確かめている）
   "prism-tower#a1", "night-academy#a1", "spikemuth-gym#a1", "fight-arena#a1", "mystery-garden#a1", "lumiose-city#a1", "team-rockets-factory#a1",
   // 第3弾 3b の特殊エネルギー（extension-3b-energy.test.mjs で確かめている）
-  "grow-grass-energy#a1", "team-rockets-energy#a2", "legacy-energy#a2"];
+  "grow-grass-energy#a1", "team-rockets-energy#a2", "legacy-energy#a2",
+  // ワザを使える条件（card-audit-fixes.test.mjs で確かめている）
+  "team-rockets-mewtwo-ex#a1", "mega-golurk-ex#a1"];
 
 const defOf = (a) => SEED.definitions.find((d) => d.definitionId === a.definitionId);
 const hasProgram = (a) => !!(a && a.effectProgram && (a.effectProgram.steps || []).length);

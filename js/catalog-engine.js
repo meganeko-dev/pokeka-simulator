@@ -573,6 +573,20 @@ window.catalogAttackCost=function(state, sideKey, poke, atk){
   });
   return cost;
 };
+/* このポケモンは今ワザを使えないか（継続効果 attackUsage の prohibit。パワーセーバー、きどうせいげん）。
+   使えないときは、その特性の名前を返す。特性がなくなっていれば制限も無い */
+window.catalogAttackBan=function(state, sideKey, poke){
+  state=state||S;
+  var def=poke&&CAT_DEF_BY_NAME[poke.name]; if(!state||!def||!sideKey)return null;
+  var act=defActions(def).filter(function(a){
+    return (a.continuousEffects||[]).some(function(e){
+      var m=e.modify||{};
+      return e.kind==='prohibition'&&e.appliesTo==='$self'&&m.field==='attackUsage'&&m.operation==='prohibit'
+        &&(!e.condition||evalDeclaration(state, sideKey, e.condition, null, {source:poke}));
+    })&&!(a.kind==='ability'&&abilityNegatedIn(state, poke));
+  })[0];
+  return act?act.name:null;
+};
 /* 対戦中の盤面 S の場のポケモンについての実効コスト（持ち主は場から特定する） */
 function effectiveCostInPlay(p, atk){
   var loc=locatePoke(p);
@@ -1268,6 +1282,11 @@ window.legalMoves=function(state, playerKey){
     if(m.type==='playBasic'&&!m.legal&&side.active&&side.bench.length>=RULE_PARAMS.benchMax&&isTurnOf(state,playerKey)){
       if(side.bench.length<window.catalogBenchLimit(state,playerKey)){ m.legal=true; m.reason=''; }
     }
+    var banA=m.type==='attack'&&m.legal&&side.active?window.catalogAttackBan(state, playerKey, side.active):null;
+    if(banA){
+      m.legal=false;
+      m.reason='特性「'+banA+'」の条件を満たしていないため、ワザが使えません';
+    }
     if(m.type==='attack'&&m.legal&&side.active&&side.active.atkBanned){
       m.legal=false;
       m.reason='ワザの効果で、このポケモンはこの番ワザを使えません（次の自分の番にワザ不可）';
@@ -1806,6 +1825,8 @@ if(typeof fromSpec.attachedTo==='string'&&fromSpec.attachedTo.charAt(0)==='$'){
 resolveBound(ctx, fromSpec.attachedTo).map(resolvePokeRef).filter(Boolean).forEach(addPoke);
 }else if(fromSpec.attachedTo==='source'||fromSpec.attachedTo){
 if(ctx.sourcePoke)addPoke(ctx.sourcePoke);
+}else if(fromSpec.attachedZone==='bench'){ /* ベンチポケモンについているものだけ（イレイザーボール） */
+side.bench.forEach(addPoke);
 }else{
 sidePokesArr(side).forEach(addPoke);
 if(fromSpec.owner==='both')sidePokesArr(sideOfKey(S, oppKeyOf(ownerKey))).forEach(addPoke); /* おたがいの場 */
@@ -2090,7 +2111,7 @@ window.catalogEstSteps=function(view, actorKey, atk, attacker, target, targetZon
     var st=choose[ref]; if(!st||!per)return 0;
     var from=st.from||{}, pool=[];
     if(from.owner&&from.owner!=='self')return 0;
-    if(from.zone==='attached')(from.attachedTo==='source'?[attacker]:sidePokesArr(side)).forEach(function(p){ pool=pool.concat(normalizeAttachedEnergies(p)); });
+    if(from.zone==='attached')(from.attachedTo==='source'?[attacker]:from.attachedZone==='bench'?side.bench:sidePokesArr(side)).forEach(function(p){ pool=pool.concat(normalizeAttachedEnergies(p)); });
     else if(from.zone==='hand')pool=side.hand;
     var avail=pool.filter(function(c){ return c&&c.name&&cardMatchesFilter({name:c.name, kind:c.kind||kindOfName(c.name)}, st.filter); }).length;
     if(from.zone==='attached'&&st.count.kind==='fixed'&&from.attachedTo==='source')avail=energyCountOf(view, attacker, st.filter&&st.filter.types);
@@ -2172,6 +2193,10 @@ function cpuChooseCardsAuto(ctx, step, cands, maxC){
   }
   if(from.zone==='attached'&&from.owner!=='opponent'){
     var ordered=cpuSortByScore(ctx, items, function(it){return cpuAttachedEnergyGiveScore(ctx, it)});
+    /* 選んだ枚数がダメージ式に入る「N枚まで」のワザ（イレイザーボール）: きぜつに足りる枚数だけ */
+    var aAct=CAT_ACTION_BY_ID[ctx.actionId], aForm=aAct&&aAct.kind==='attack'&&aAct.damage&&aAct.damage.formula;
+    if(step.count&&step.count.kind==='upTo'&&step.bindCount&&aForm&&aForm.count&&aForm.count.kind==='variable'&&aForm.count.ref===step.bindCount)
+      return ordered.slice(0, cpuEnergyDiscardCountForDamage(ctx, step, maxC));
     if(optional&&step.count&&step.count.kind==='any'){
       var act=CAT_ACTION_BY_ID[ctx.actionId];
       if(act&&act.kind==='attack'){
