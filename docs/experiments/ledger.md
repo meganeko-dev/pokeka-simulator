@@ -1121,6 +1121,38 @@
    - 区間が0を含まず、今の既定が不利: P3-01R4は後攻を選ぶ既定にするか、ほかは既定から外すかを決める。
    - P3-02R3とP3-03R3の向きが分かれたら、片方だけで決めず、デッキごとに分けるかも含めて決める。
 
+**結果**（2026-12-17、Claude Code が要約から転記した数字。既定の扱いは muse とユーザー）
+
+差は、どれも処置 − 対照（ポイント）。
+
+| 実験 | 勝率を見る側 | 対照 → 処置 | 差と95%信頼区間 | v1での値 | 事前の目安 |
+|---|---|---|---|---|---|
+| P3-01R4 先攻・後攻 | Basic Box | 36.90% → 34.05% | −2.85［−4.66, −1.04］ | −1.85［−3.75, +0.05］ | 既定（先攻）が有利。既定のままにする |
+| P3-02R3 保留出し | Basic Box | 37.45% → 38.35% | +0.90［+0.37, +1.43］ | +0.70［+0.21, +1.19］ | 既定が有利。既定のままにする |
+| P3-03R3 保留出し | ドラパルト | 60.70% → 63.35% | +2.65［+1.63, +3.67］ | +1.52［+0.68, +2.37］ | 既定が有利。既定のままにする |
+| P3-06AR3 ピッピ先行 | Basic Box | 34.93% → 36.95% | +2.03［+1.09, +2.96］ | +1.58［+0.63, +2.52］ | 既定が有利。既定のままにする |
+
+- **4つとも区間が0を含まず、今の既定が有利。** 向きはv1での結果と同じ。
+- v1での値とは、デッキのほかにシードも違う。v1との大きさの差を、デッキの違いの効果とは読まない。
+- **結果を読む前の確認は、すべて問題なし。** 4つとも方針以外の条件は同じ。失敗・引き分けは8本すべてで0件。
+- P3-01R4
+  - Basic Boxがコインに勝った1,000試合では、先攻38.6% → 後攻32.9%。
+  - ドラパルトがコインに勝った試合のログは、1,000/1,000一致した。
+  - Basic Boxの担当側別（you／cpu）は、37.1%／36.7% → 35.5%／32.6%。
+- P3-02R3
+  - 繰り上げの判断が違った試合は1,126/4,000（28.2%）。ログが違った1,128試合の理由は、すべて実際の繰り上げ。
+  - Basic Boxの先攻／後攻は39.7%／35.3% → 40.7%／36.0%。担当側別は38.2%／36.7% → 39.2%／37.6%。
+- P3-03R3（ドラパルトの値。要約のBasic Boxの値から計算）
+  - 繰り上げの判断が違った試合は2,379/4,000（59.5%）。ログが違った2,380試合の理由は、実際の繰り上げ2,379、先読みの中の判断だけ1。
+  - ドラパルトの先攻／後攻は63.3%／58.1% → 66.0%／60.8%。担当側別は60.9%／60.6% → 62.9%／63.9%。
+- P3-06AR3
+  - どれかの判断が違った試合は1,841/4,000（46.0%）。ログが違った1,739試合の内訳は、手貼り1,250、繰り上げ488、先読みの中の判断だけ1。説明できない試合は0。
+  - Basic Boxの先攻／後攻は37.5%／32.4% → 39.2%／34.7%。担当側別は35.3%／34.6% → 37.2%／36.7%。
+  - 最初の攻撃者がリーリエのピッピexだった試合は、323 → 604。
+- 適用範囲は、CPU実装どうしの Basic Box 対ドラパルトv2。
+- 要約ファイル: `docs/experiments/p3-01r4-ver-summary.json`、`p3-02r3-ver-summary.json`、`p3-03r3-ver-summary.json`、`p3-06ar3-ver-summary.json`（勝率はBasic Boxのもの）。
+- 台帳の行の日付はCLIが付けるUTCの日付なので、日本時間の2026-12-17朝の実行が2026-12-16になっている。
+
 | 実験ID | 日付 | 目的 | シード範囲 | デッキA | デッキB | 方針A/B | 先読みA/B | 試合数 | エンジンのコミット | 未コミットの変更 | カタログのハッシュ | カード中身のハッシュ | 結果の置き場所 | 結論として採用 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | p3-01-cand-ctrl | 2026-12-13 | P3-01 候補選び 対照（基本箱=既定） | 60000〜60499 | basicbox-v3 | dragapult-fire-v1 | baseline@6debd782/baseline@6debd782 | on/on | 1000 | 574155d | なし | 20fa6871cb40 | 中身ハッシュ不明 | selfplay-results/p3-01-cand-ctrl | 採用（既定維持の根拠。適用範囲はCPU実装どうしの基本箱対ドラパルト。2026-12-13 ユーザー決定、`docs/p3-01-review-2026-12-13.md`） |
@@ -1182,3 +1214,11 @@
 | p3-03r2-ver-treat | 2026-12-16 | P3-03R2 検証 処置（両側=既定、保留出しあり、正式な基準） | 513000〜513999 | basicbox-v3 | dragapult-fire-v1 | baseline@e1a0911f/baseline@e1a0911f | on/on | 4000 | bb6b29e | なし | d5834f7f51c0 | 3444098e89b9 | selfplay-results/p3-03r2-ver-treat | 採用（今の既定を保つ根拠。適用範囲はCPU実装どうしのBasic Box対ドラパルト。2026-12-17 ユーザー決定、`docs/p3-remeasure-result-review-2026-12-17.md`） |
 | p3-06ar2-ver-ctrl | 2026-12-16 | P3-06AR2 検証 対照（Basic Box=ピッピ先行なし、正式な基準） | 514000〜514999 | basicbox-v3 | dragapult-fire-v1 | no-attacker-priority@d62875c7/baseline@e1a0911f | on/on | 4000 | bb6b29e | なし | d5834f7f51c0 | 3444098e89b9 | selfplay-results/p3-06ar2-ver-ctrl | 採用（今の既定を保つ根拠。適用範囲はCPU実装どうしのBasic Box対ドラパルト。2026-12-17 ユーザー決定、`docs/p3-remeasure-result-review-2026-12-17.md`） |
 | p3-06ar2-ver-treat | 2026-12-16 | P3-06AR2 検証 処置（両側=既定、ピッピ先行あり、正式な基準） | 514000〜514999 | basicbox-v3 | dragapult-fire-v1 | baseline@e1a0911f/baseline@e1a0911f | on/on | 4000 | bb6b29e | なし | d5834f7f51c0 | 3444098e89b9 | selfplay-results/p3-06ar2-ver-treat | 採用（今の既定を保つ根拠。適用範囲はCPU実装どうしのBasic Box対ドラパルト。2026-12-17 ユーザー決定、`docs/p3-remeasure-result-review-2026-12-17.md`） |
+| p3-01r4-ver-ctrl | 2026-12-16 | P3-01R4 検証 対照（両側=既定、ドラパルトv2） | 515000〜515999 | basicbox-v3 | dragapult-fire-v2 | baseline@e4174055/baseline@e4174055 | on/on | 2000 | 78e8c1b | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/p3-01r4-ver-ctrl | 未 |
+| p3-01r4-ver-treat | 2026-12-16 | P3-01R4 検証 処置（Basic Box=コインに勝ったら後攻、ドラパルトv2） | 515000〜515999 | basicbox-v3 | dragapult-fire-v2 | choose-second-hold@6f4ad1e0/baseline@e4174055 | on/on | 2000 | 78e8c1b | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/p3-01r4-ver-treat | 未 |
+| p3-02r3-ver-ctrl | 2026-12-16 | P3-02R3 検証 対照（Basic Box=保留出しなし、ドラパルトv2） | 516000〜516999 | basicbox-v3 | dragapult-fire-v2 | promote-front-scored@c52ee97a/baseline@e4174055 | on/on | 4000 | 78e8c1b | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/p3-02r3-ver-ctrl | 未 |
+| p3-02r3-ver-treat | 2026-12-16 | P3-02R3 検証 処置（両側=既定、保留出しあり、ドラパルトv2） | 516000〜516999 | basicbox-v3 | dragapult-fire-v2 | baseline@e4174055/baseline@e4174055 | on/on | 4000 | 78e8c1b | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/p3-02r3-ver-treat | 未 |
+| p3-03r3-ver-ctrl | 2026-12-16 | P3-03R3 検証 対照（ドラパルト=保留出しなし、ドラパルトv2） | 517000〜517999 | basicbox-v3 | dragapult-fire-v2 | baseline@e4174055/promote-front-scored@c52ee97a | on/on | 4000 | 78e8c1b | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/p3-03r3-ver-ctrl | 未 |
+| p3-03r3-ver-treat | 2026-12-16 | P3-03R3 検証 処置（両側=既定、保留出しあり、ドラパルトv2） | 517000〜517999 | basicbox-v3 | dragapult-fire-v2 | baseline@e4174055/baseline@e4174055 | on/on | 4000 | 78e8c1b | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/p3-03r3-ver-treat | 未 |
+| p3-06ar3-ver-ctrl | 2026-12-16 | P3-06AR3 検証 対照（Basic Box=ピッピ先行なし、ドラパルトv2） | 518000〜518999 | basicbox-v3 | dragapult-fire-v2 | no-attacker-priority@132751fc/baseline@e4174055 | on/on | 4000 | 78e8c1b | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/p3-06ar3-ver-ctrl | 未 |
+| p3-06ar3-ver-treat | 2026-12-16 | P3-06AR3 検証 処置（両側=既定、ピッピ先行あり、ドラパルトv2） | 518000〜518999 | basicbox-v3 | dragapult-fire-v2 | baseline@e4174055/baseline@e4174055 | on/on | 4000 | 78e8c1b | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/p3-06ar3-ver-treat | 未 |
