@@ -75,9 +75,25 @@ test("ミステリーガーデン: エネルギーを1枚トラッシュし、�
   assert.equal(b.use().ok, true);
   assert.deepEqual(names(b.S.you.trash), [GRASS]);
   assert.equal(b.S.you.hand.length, 3);
-  const many = at("ミステリーガーデン", { hand: { you: [GRASS, GRASS, GRASS, GRASS, GRASS] } }, psychics);
-  assert.equal(many.use().ok, true);
-  assert.equal(many.S.you.hand.length, 4); // すでに多ければ引かない
+  // トラッシュした後に1枚以上引ける場合だけ使える（超3匹なら、手札3枚までは使えて、4枚からは使えない）
+  const hand = (n, field = psychics) => at("ミステリーガーデン", { hand: { you: Array(n).fill(GRASS) } }, field);
+  const three = hand(3);
+  assert.equal(three.use().ok, true);
+  assert.equal(three.S.you.hand.length, 3);
+  assert.equal(hand(4).legal().legal, false);
+  const refused = hand(5);
+  assert.equal(refused.use().ok, false);
+  assert.equal(refused.S.you.hand.length, 5);
+  assert.equal(refused.S.you.trash.length, 0);
+  // 超6匹: 手札6枚は使えて、7枚は使えない
+  const six = Array(6).fill("ラルトス");
+  const ok6 = hand(6, six);
+  assert.equal(ok6.use().ok, true);
+  assert.equal(ok6.S.you.hand.length, 6);
+  assert.equal(hand(7, six).legal().legal, false);
+  // 超ポケモンがいない、山札がない
+  assert.equal(hand(1, ["マクノシタ"]).legal().legal, false);
+  assert.equal(at("ミステリーガーデン", { hand: { you: [GRASS] }, deck: { you: [] } }, psychics).legal().legal, false);
   assert.equal(at("ミステリーガーデン", { hand: { you: ["ドロンチ"] } }, psychics).legal().legal, false);
 });
 
@@ -163,7 +179,7 @@ test("CPU: 自分のデッキに探すポケモンが残っていなければ、
 
 test("人が手札を選ぶ画面の見出しに、選んだカードの行き先が出る", () => {
   for (const [stadium, words] of [["プリズムタワー", "トラッシュする手札"], ["夜のアカデミー", "山札の上にもどす手札"], ["ミステリーガーデン", "トラッシュするエネルギー"]]) {
-    const b = at(stadium, { auto: {}, hand: { you: [GRASS, PSY, GRASS] } });
+    const b = at(stadium, { auto: {}, hand: { you: [GRASS, PSY, GRASS] } }, ["ラルトス", "ラルトス", "ラルトス"]);
     assert.equal(b.use("you", {}).ok, true);
     assert.ok(b.S.pending.catalogLabel.includes(words), b.S.pending.catalogLabel);
   }

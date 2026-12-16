@@ -43426,7 +43426,7 @@
   "usageLimit": null,
   "effectProgram": null,
   "effectStatus": "draft",
-  "sourceNote": "2026-12-16 エンジン拡張 第2弾 2c（docs/engine-extension-2-design-2026-12-16.md）で宣言した: 継続効果 grantedAction の runProgram。手札のエネルギーを1枚トラッシュし、手札が自分の場の超ポケモンの数になるまで引く（draw の until に場から数える count を書けるようにした）。山札が0枚のときは使えないものとした（仮実装）。手札がすでにその数以上で1枚も引けないときも、トラッシュだけはできる（仮実装。裁定は未確認）。以下は宣言前の記録: 2026-12-16 ブルンゲルex対応で追加。未実装（placeholder）。公式カードDB 48709で文面を確認（［超］アイコンは公式本文抽出で欠落し二次情報複数件で補完）。スタジアムの grantedAction（自分の番ごとに1回、手札のエネルギー1枚トラッシュ→場の超ポケモンの数まで引く）をエンジンが表せないうえ、「手札がN枚になるように引く」drawUntil 相当の count 種別も無い（スパイクタウンジム／サーファーと同じ課題）。拡張案: grantedAction に discard→draw 系アクションを追加し、draw count kind untilHandSize（値に場のタイプ別ポケモン数を参照）を接続する。現状はドローが起きない（過小）。手札を10枚以上に保つ中心機構のため影響は大きい。",
+  "sourceNote": "2026-12-17 監査の修正（F07）: エネルギーを1枚トラッシュした後に1枚以上引ける場合（自分の場の超ポケモンの数が、トラッシュする前の手札の枚数以上）だけ使えるように、使う条件に countCompare を足した。 2026-12-16 エンジン拡張 第2弾 2c（docs/engine-extension-2-design-2026-12-16.md）で宣言した: 継続効果 grantedAction の runProgram。手札のエネルギーを1枚トラッシュし、手札が自分の場の超ポケモンの数になるまで引く（draw の until に場から数える count を書けるようにした）。山札が0枚のときは使えないものとした（仮実装）。手札がすでにその数以上で1枚も引けないときも、トラッシュだけはできる（仮実装。裁定は未確認）。以下は宣言前の記録: 2026-12-16 ブルンゲルex対応で追加。未実装（placeholder）。公式カードDB 48709で文面を確認（［超］アイコンは公式本文抽出で欠落し二次情報複数件で補完）。スタジアムの grantedAction（自分の番ごとに1回、手札のエネルギー1枚トラッシュ→場の超ポケモンの数まで引く）をエンジンが表せないうえ、「手札がN枚になるように引く」drawUntil 相当の count 種別も無い（スパイクタウンジム／サーファーと同じ課題）。拡張案: grantedAction に discard→draw 系アクションを追加し、draw count kind untilHandSize（値に場のタイプ別ポケモン数を参照）を接続する。現状はドローが起きない（過小）。手札を10枚以上に保つ中心機構のため影響は大きい。",
   "continuousEffects": [
    {
     "kind": "modifier",
@@ -43459,6 +43459,25 @@
           "zone": "deck"
          },
          "value": 1
+        },
+        {
+         "kind": "countCompare",
+         "left": {
+          "owner": "self",
+          "selection": "auto",
+          "zone": "field",
+          "filter": {
+           "types": [
+            "psychic"
+           ]
+          }
+         },
+         "comparison": "gte",
+         "right": {
+          "owner": "self",
+          "selection": "auto",
+          "zone": "hand"
+         }
         }
        ]
       },
