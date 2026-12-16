@@ -1015,5 +1015,5 @@ test("レギュレーションマーク: 基本エネルギー以外の全定義
   assert.deepEqual(byName["ドラパルトex"], ["H"]);
   assert.deepEqual(byName["カウンターキャッチャー"], ["G"]);
   assert.ok(byName["ハイパーボール"].includes("I"));
-  assert.deepEqual(byName["カプ・コケコex"], []);
+  assert.deepEqual(byName["カプ・コケコex"], ["H"]); // 2026-12-17 二次情報2件で補完
 });

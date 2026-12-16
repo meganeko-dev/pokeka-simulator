@@ -785,8 +785,10 @@
      ]
     }
    ],
-   "regulationMarks": [],
-   "regulationMarksNote": "2026-12-12 TCGdex（ja）で収録版 SVM-046 のレギュレーションマークを取得。マーク未確認: TCGdex に記載がなく、公式カード検索の詳細ページにもマークの表記がない。同名の SV3a 収録版（G）はHP・ワザが異なる別カードのため流用しない。"
+   "regulationMarks": [
+    "H"
+   ],
+   "regulationMarksNote": "2026-12-17 二次情報2件（ポケモンWiki、pokeca-factory）で収録版 SVM 046/175 のレギュレーションマークHを確認。TCGdexにSVM収録版はなく、公式詳細ページ（46500）のテキストにもマーク表記がないため二次情報由来。同名の SV3a 収録版（G）はHP・ワザが異なる別カード。"
   },
   {
    "definitionId": "iron-leaves-ex",

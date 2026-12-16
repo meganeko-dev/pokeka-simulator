@@ -2507,7 +2507,10 @@ function renderEditor(){
 function renderSearch(q){
   /* 一覧（検索文字列が空）でも内蔵カードデータの全件を表示する（件数上限で切らない）。
      画像は cardFaceHTML 側で loading="lazy" のため、全件描画でも画面外の画像は読み込まれない */
-  var res=CATALOG.filter(function(c){return !q||c.name.indexOf(q)>=0});
+  /* 一旦スタンダードレギュレーションのみ対応（2026-12-17 ユーザー決定）:
+     現行マーク（H・I・J）を持たないカードはデッキ構築の一覧に出さない。
+     定義自体は残るため、既存デッキに入っている分の対戦・編集はそのままできる */
+  var res=CATALOG.filter(function(c){return standardLegality(c.name).status==='legal'&&(!q||c.name.indexOf(q)>=0)});
   document.getElementById('searchRes').innerHTML=res.length?'<div class="deckgrid3">'+res.map(function(c){
     var cur=editing.counts[c.name]||0;
     /* 検索結果もカード画像＋枚数のみ（カード名は画像と長押し拡大で確認する） */
