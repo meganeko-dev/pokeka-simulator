@@ -140,3 +140,20 @@ test("ワザの「N枚まで」と、手札から選ぶ特性は、0枚でもよ
   assert.equal(bad({ count: { kind: "upTo", value: 2 }, selectionRequirement: "optional" }), false);
   assert.equal(bad({ count: { kind: "fixed", value: 2 }, selectionRequirement: "mandatoryIfCandidates" }), true);
 });
+
+test("スグリ: +30は、ポケモンexとポケモンVに働き、ほかのポケモンには働かない（ポケモンVは仮の定義）", () => {
+  const plus = (foe, asV) => {
+    const b = board([{ n: "メガドリュウズex", e: ["metal", "metal"] }, "ドロンチ"], [foe, "ドロンチ"], { hand: { you: ["スグリ"] } });
+    // 収録カードにポケモンVは無いので、この対戦の中だけ、ドロンチを「ポケモンV」の定義にする
+    if (asV) Object.assign(b.win.CATALOG_DEF_BY_NAME[foe], { isPokemonV: true, isPokemonEx: false });
+    const name = "ほりくずす", before = b.dmg(name);
+    b.win.applyTrainer("スグリ", "you");
+    const up = Array.from(b.S.pending.candidates).find((c) => c.label.includes("＋30"));
+    b.win.completePending([up.value]); b.drain();
+    assert.ok(b.log().some((l) => l.includes("ポケモンex・V")));
+    return b.dmg(name) - before;
+  };
+  assert.equal(plus(G), 30);
+  assert.equal(plus("ドロンチ"), 0);
+  assert.equal(plus("ドロンチ", true), 30);
+});

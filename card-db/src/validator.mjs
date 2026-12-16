@@ -105,6 +105,7 @@ const FILTER_KEYS = new Set([
   "types",
   "stage",
   "isPokemonEx",
+  "isPokemonV", // 2026-12-17 追加。カード定義の isPokemonV: true（例: スグリ「ポケモンex・V」）
   "isBasicPokemon",
   "isTerastal",
   "hasCondition",
@@ -304,7 +305,7 @@ export function validateFilterExpr(filter, path = "filter") {
   ) {
     addError(errors, `${path}.types`, "filter-types", "filter.types は文字列の配列でなければならない");
   }
-  for (const key of ["isPokemonEx", "isBasicPokemon", "isTerastal", "hasDamage", "notSelf", "excludeSourceCard", "isMegaEvolutionEx", "isRuleBox"]) {
+  for (const key of ["isPokemonEx", "isPokemonV", "isBasicPokemon", "isTerastal", "hasDamage", "notSelf", "excludeSourceCard", "isMegaEvolutionEx", "isRuleBox"]) {
     if (filter[key] !== undefined && typeof filter[key] !== "boolean") {
       addError(errors, `${path}.${key}`, "filter-boolean", `filter.${key} は真偽値でなければならない`);
     }

@@ -745,7 +745,7 @@ function registerDamageModifier(ctx, e){
   if(!S.__damageMods)S.__damageMods=[];
   S.__damageMods.push({ownerKey:ctx.actorKey, ownAtSet:side.ownTurns, filter:at.filter||null, value:v, source:ctx.actionName});
   var who=at.filter&&at.filter.types?'自分の'+at.filter.types.join('・')+'タイプの':at.filter&&at.filter.isMegaEvolutionEx?'自分の「メガシンカex」の':'自分の';
-  clog('この番、'+who+'ポケモンのワザの、相手のバトル'+(v.defenderFilter&&v.defenderFilter.isPokemonEx?'場の「ポケモンex」':'ポケモン')+'へのダメージは +'+modAmount(S, ctx.actorKey, v));
+  clog('この番、'+who+'ポケモンのワザの、相手のバトル'+(v.defenderFilter&&v.defenderFilter.isPokemonEx?'場の「ポケモンex」':v.defenderFilter&&JSON.stringify(v.defenderFilter).indexOf('isPokemonV')>=0?'場の「ポケモンex・V」':'ポケモン')+'へのダメージは +'+modAmount(S, ctx.actorKey, v));
 }
 /* 「次の相手の番、このポケモンが受けるワザのダメージは−30」（ガイアウェーブなど） */
 function registerDamageReduction(ctx, e){
@@ -1396,8 +1396,8 @@ function basicEnergyCardName(type){
 function normSub(sub){ return sub==='basic'?'基本エネルギー':sub==='ポケモンのどうぐ'?'どうぐ':sub; }
 /* 2つのフィルタ照合が扱うキー。知らないキーは黙って無視せず、キーごとに1回だけ警告する
    （照合されない条件は「一致」と同じに働くため。card-db/test/cpu-policy-filter-keys.test.mjs で種データと照合する） */
-var CAT_CARD_FILTER_KEYS=['category','name','nameIncludes','subCategory','types','isPokemonEx','isTerastal','isBasicPokemon','hpAtMost','hasAbility','isMegaEvolutionEx','isRuleBox','and','or','not'];
-var CAT_POKE_FILTER_KEYS=['category','isTerastal','hasDamage','nameIncludes','name','isPokemonEx','and','or','types','isBasicPokemon','hpAtMost','minAttachedEnergy','stage','hasAbility','isMegaEvolutionEx','isRuleBox','hasCondition','not'];
+var CAT_CARD_FILTER_KEYS=['category','name','nameIncludes','subCategory','types','isPokemonEx','isPokemonV','isTerastal','isBasicPokemon','hpAtMost','hasAbility','isMegaEvolutionEx','isRuleBox','and','or','not'];
+var CAT_POKE_FILTER_KEYS=['category','isTerastal','hasDamage','nameIncludes','name','isPokemonEx','isPokemonV','and','or','types','isBasicPokemon','hpAtMost','minAttachedEnergy','stage','hasAbility','isMegaEvolutionEx','isRuleBox','hasCondition','not'];
 window.CAT_FILTER_KEYS={card:CAT_CARD_FILTER_KEYS.slice(), poke:CAT_POKE_FILTER_KEYS.slice()};
 var catFilterWarned={};
 function catWarnFilterKey(kind, key){
@@ -1408,13 +1408,13 @@ function catWarnFilterKey(kind, key){
 /* 定義だけで決まるフィルタ。
    hasAbility: 真偽値（特性を持つか）か、特性の名前（その特性を持つか）。印刷された特性で見る
    isMegaEvolutionEx: メガシンカex（サイド3枚のポケモンex。収録カードに例外は無い）
-   isRuleBox: ルールを持つポケモン（ポケモンexか、サイドを2枚以上とられるポケモン） */
+   isRuleBox: ルールを持つポケモン（ポケモンex、ポケモンVか、サイドを2枚以上とられるポケモン） */
 function defHasAbility(def, v){
   var abs=def?defActions(def).filter(function(a){ return a.kind==='ability'; }):[];
   return typeof v==='string'?abs.some(function(a){ return a.name===v; }):(abs.length>0)===v;
 }
 function defIsMegaEx(def){ return !!(def&&def.isPokemonEx&&def.prizeValue===3); }
-function defIsRuleBox(def){ return !!(def&&def.category==='pokemon'&&(def.isPokemonEx||def.prizeValue>1)); }
+function defIsRuleBox(def){ return !!(def&&def.category==='pokemon'&&(def.isPokemonEx||def.isPokemonV||def.prizeValue>1)); }
 function cardMatchesFilter(card, filter){
   if(!filter)return true;
   var def=CAT_DEF_BY_NAME[card.name];
@@ -1432,6 +1432,7 @@ function cardMatchesFilter(card, filter){
       if(!v.map(catType).some(function(t){return ts.indexOf(t)>=0}))return false;
     }
     else if(key==='isPokemonEx'){ if(!!(def&&def.isPokemonEx)!==v)return false; }
+    else if(key==='isPokemonV'){ if(!!(def&&def.isPokemonV)!==v)return false; }
     else if(key==='isTerastal'){ var tt=!!(def&&def.isTerastal); if(!tt){ var pke=(typeof pk==='function')?pk(card.name):null; tt=!!(pke&&pke.terastal); } if(tt!==v)return false; }
     else if(key==='isBasicPokemon'){ if(isBasicPokemon(card.name)!==v)return false; }
     else if(key==='hpAtMost'){ /* 印刷されたHPの上限（なかよしポフィン「HPが70以下」）。ポケモン以外は一致しない */
@@ -1463,6 +1464,7 @@ function pokeMatchesFilterImpl(p, filter, effectiveTypes, state){
     else if(key==='nameIncludes'){ if(p.name.indexOf(v)<0)return false; }
     else if(key==='name'){ if(p.name!==v)return false; }
     else if(key==='isPokemonEx'){ if(!!(def&&def.isPokemonEx)!==v)return false; }
+    else if(key==='isPokemonV'){ if(!!(def&&def.isPokemonV)!==v)return false; }
     else if(key==='and'){ if(!v.every(function(f){return pokeMatchesFilterImpl(p,f,effectiveTypes,state)}))return false; }
     else if(key==='or'){ if(!v.some(function(f){return pokeMatchesFilterImpl(p,f,effectiveTypes,state)}))return false; }
     else if(key==='types'){ var ts=effectiveTypes?pokeTypesIn(state||S,p):(def?def.types.map(catType):[pk(p.name).type]); if(!v.map(catType).some(function(t){return ts.indexOf(t)>=0}))return false; }

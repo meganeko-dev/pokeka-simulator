@@ -4698,10 +4698,10 @@ function cpuBoostScore(view,playerKey,legal,filter,value){
  if(!after||after.est<=before.est)return -1;
  return after.ko?92:30;
 }
-/* スグリ（入れ替え／この番ポケモンexへ+30）: どちらを選ぶかと点数。どちらも役に立たなければ null。
+/* スグリ（入れ替え／この番ポケモンex・Vへ+30）: どちらを選ぶかと点数。どちらも役に立たなければ null。
    入れ替えは、バトル場がワザを使えず、ベンチにワザを使えるポケモンがいるときだけ。点数は仮の値（測る対象） */
 function cpuKieranPlan(view,playerKey,legal){
- var boost=cpuBoostScore(view,playerKey,legal,null,{amount:30,target:'opponentActive',defenderFilter:{isPokemonEx:true}});
+ var boost=cpuBoostScore(view,playerKey,legal,null,{amount:30,target:'opponentActive',defenderFilter:{or:[{isPokemonEx:true},{isPokemonV:true}]}});
  var swap=(!cpuAttackOptions(view,playerKey,legal).length&&view[playerKey].bench.some(function(p){return cpuDeficit(p,view,playerKey).deficit===0}))?60:-1;
  if(boost<=0&&swap<=0)return null;
  return boost>=swap?{option:'boost',score:boost}:{option:'switch',score:swap};

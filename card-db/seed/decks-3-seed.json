@@ -34798,7 +34798,14 @@
             "amount": 30,
             "target": "opponentActive",
             "defenderFilter": {
-             "isPokemonEx": true
+             "or": [
+              {
+               "isPokemonEx": true
+              },
+              {
+               "isPokemonV": true
+              }
+             ]
             }
            }
           },
@@ -34812,7 +34819,7 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3a（docs/engine-extension-3-design-2026-12-16.md）で宣言した: chooseOption（入れ替え／+30）と branch。ベンチがいなければ入れ替えは選べない。+30は addModifier（defenderFilter isPokemonEx）。「ポケモンV」はこのアプリのカードに無いため条件に入れていない。計算の順番は公式未確認の仮実装。以下は宣言前の記録: 2026-12-14 メガドリュウズex／メタング対応で追加。未実装（placeholder）。公式カードDB 49429 で文面を確認した。2つの効果から1つを選ぶ選択（chooseOption相当）がエンジンの対応opに無く、片方だけ宣言すると公式文面と異なるため宣言しなかった（タケシのスカウトの選択分岐と同じ課題）。入れ替え自体はポケモンいれかえと同じ形、ダメージ+30は addModifier の damage 継続効果で表せる見込みだが、対象条件（相手バトル場のポケモンex・V）と「この番」の期限の評価は未確認。拡張案: chooseOption op（選択肢ごとに steps）を追加し、エンジンで選択待ちとして解決する。現状は使っても何も起きない（過小）。"
+   "sourceNote": "2026-12-17 監査の修正（F08）: 「ポケモンex・V」のとおり、ポケモンVも+30の対象に入れた（カード定義の isPokemonV。収録カードにポケモンVはまだ無いので、テスト用の仮の定義で確かめた）。 2026-12-16 エンジン拡張 第3弾 3a（docs/engine-extension-3-design-2026-12-16.md）で宣言した: chooseOption（入れ替え／+30）と branch。ベンチがいなければ入れ替えは選べない。+30は addModifier（defenderFilter isPokemonEx）。「ポケモンV」はこのアプリのカードに無いため条件に入れていない。計算の順番は公式未確認の仮実装。以下は宣言前の記録: 2026-12-14 メガドリュウズex／メタング対応で追加。未実装（placeholder）。公式カードDB 49429 で文面を確認した。2つの効果から1つを選ぶ選択（chooseOption相当）がエンジンの対応opに無く、片方だけ宣言すると公式文面と異なるため宣言しなかった（タケシのスカウトの選択分岐と同じ課題）。入れ替え自体はポケモンいれかえと同じ形、ダメージ+30は addModifier の damage 継続効果で表せる見込みだが、対象条件（相手バトル場のポケモンex・V）と「この番」の期限の評価は未確認。拡張案: chooseOption op（選択肢ごとに steps）を追加し、エンジンで選択待ちとして解決する。現状は使っても何も起きない（過小）。"
   },
   {
    "id": "bulbasaur#a1",
