@@ -29,7 +29,6 @@ const CONTINUOUS = [
   "jellicent-ex#a1", // グッズ・どうぐの禁止
   "iron-thorns-ex#a1", "flutter-mane#a1", // ポケモンが相手の特性をなくす
   "festival-grounds#a1", // スタジアムが特殊状態を防ぐ
-  "grow-grass-energy#a1", // 特殊エネルギーの最大HP
 ];
 // 宣言を読む処理があることを確かめた継続効果。この一覧は手で分類する（働きをまとめて調べる方法が無いため）。
 // 新しい宣言は、どちらかの一覧に入れるまで失敗する
@@ -41,7 +40,9 @@ const CONTINUOUS_CONNECTED = ["latias-ex#a1", "lillies-clefairy-ex#a1", "pecharu
   // 第2弾 2b のどうぐ（extension-2b-actions.test.mjs で確かめている）
   "brave-bangle#a1", "maximum-belt#a1", "binding-mochi#a1", "special-vest#a1",
   // 第2弾 2c のスタジアム（extension-2c-stadiums.test.mjs で確かめている）
-  "prism-tower#a1", "night-academy#a1", "spikemuth-gym#a1", "fight-arena#a1", "mystery-garden#a1", "lumiose-city#a1", "team-rockets-factory#a1"];
+  "prism-tower#a1", "night-academy#a1", "spikemuth-gym#a1", "fight-arena#a1", "mystery-garden#a1", "lumiose-city#a1", "team-rockets-factory#a1",
+  // 第3弾 3b の特殊エネルギー（extension-3b-energy.test.mjs で確かめている）
+  "grow-grass-energy#a1", "team-rockets-energy#a2", "legacy-energy#a2"];
 
 const defOf = (a) => SEED.definitions.find((d) => d.definitionId === a.definitionId);
 const hasProgram = (a) => !!(a && a.effectProgram && (a.effectProgram.steps || []).length);
@@ -85,7 +86,9 @@ test("場に出したとき・進化したとき・ベンチにもどったと�
 test("常時働く効果: ワザのダメージや効果を受けない宣言は、実際に働く", () => {
   for (const a of SEED.actions) {
     if (!(a.continuousEffects || []).some((e) => e.kind === "replacement")) continue;
-    const d = defOf(a), me = d.category === "energy" ? { n: "メガガルーラex", e: [d.name] } : d.name;
+    // 「闘ポケモンは」のように、つけているポケモンの条件があるときは、合うポケモンにつける
+    const hf = a.continuousEffects.find((e) => e.kind === "replacement").replaces.hostFilter;
+    const d = defOf(a), me = d.category === "energy" ? { n: hf?.types?.[0] === "fighting" ? "メガルカリオex" : "メガガルーラex", e: [d.name] } : d.name;
     const prevents = [board([me, "ドロンチ"], ["メガガルーラex"]), board(["ドロンチ", me], ["メガガルーラex"])]
       .some((b) => ["damage", "effect"].some((k) => [b.S.you.active, b.S.you.bench[0]].some((p) => b.win.catalogAttackPrevented(p, "cpu", k, b.S.cpu.active))));
     assert.ok(prevents, a.id);
@@ -93,7 +96,7 @@ test("常時働く効果: ワザのダメージや効果を受けない宣言は
 });
 
 test("常時働く効果: ほかの宣言は、確かめた一覧か、つながっていない一覧のどちらか1つにある", () => {
-  // energyProvision（何エネルギーとして数えるか）は除く。2個ぶん・全タイプの扱いは第3弾
+  // energyProvision（何エネルギーとして数えるか）は除く（extension-3b-energy.test.mjs で確かめている）
   const rest = SEED.actions.filter((a) => (a.continuousEffects || []).some((e) => e.kind !== "replacement" && e.modify?.field !== "energyProvision")).map((a) => a.id);
   assert.deepEqual(rest.sort(), [...CONTINUOUS, ...CONTINUOUS_CONNECTED].sort());
 });

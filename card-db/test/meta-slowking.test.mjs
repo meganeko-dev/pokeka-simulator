@@ -101,13 +101,13 @@ test("プライムキャッチャーはACE SPECで両者入れ替え、サーフ
   assert.equal(act("night-academy#a1").continuousEffects[0].modify.value.action, "runProgram"); // 第2弾 2c で宣言
 });
 
-test("ブーメランエネルギーは無色供給、つけなおし効果は未実装", () => {
+test("ブーメランエネルギーは無色供給、つけなおし効果は第3弾 3b で宣言", () => {
   const bo = def("boomerang-energy");
   assert.equal(bo.category, "energy");
   assert.equal(bo.subCategory, "特殊エネルギー");
   assert.deepEqual(act("boomerang-energy#a1").continuousEffects[0].modify.value.types, ["colorless"]);
-  assert.equal(act("boomerang-energy#a2").effectProgram, null);
-  assert.ok(act("boomerang-energy#a2").sourceNote.includes("未実装"));
+  assert.equal(act("boomerang-energy#a2").trigger.type, "on_discarded_by_attack");
+  assert.deepEqual(act("boomerang-energy#a2").effectProgram.steps, [{ op: "attachEnergy", cards: "$thisCard", toPokemon: "$self" }]);
 });
 
 test("slowking-v1 デッキJSONは60枚で全カード名がseedで解決できる", () => {

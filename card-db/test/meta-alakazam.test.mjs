@@ -95,17 +95,15 @@ test("トレーナーズ6種はAST宣言または継続宣言を持つ", () => {
   assert.equal(colosseum.continuousEffects[0].appliesTo.zone, "bench");
 });
 
-test("特殊エネルギー: テレパスは超供給、リッチはACE SPECで無色供給、付けたとき効果は未実装", () => {
+test("特殊エネルギー: テレパスは超供給、リッチはACE SPECで無色供給、付けたとき効果は第3弾 3b で宣言", () => {
   const tele = act("telepath-psychic-energy#a1");
   assert.deepEqual(tele.continuousEffects[0].modify.value.types, ["psychic"]);
-  assert.equal(act("telepath-psychic-energy#a2").effectProgram, null);
-  assert.ok(act("telepath-psychic-energy#a2").sourceNote.includes("未実装"));
+  assert.deepEqual(act("telepath-psychic-energy#a2").trigger, { type: "on_attach", window: "immediate", hostFilter: { types: ["psychic"] } });
   const rich = def("rich-energy");
   assert.equal(rich.isAceSpec, true);
   assert.equal(rich.deckLimit, 1);
   assert.deepEqual(act("rich-energy#a1").continuousEffects[0].modify.value.types, ["colorless"]);
-  assert.equal(act("rich-energy#a2").effectProgram, null);
-  assert.ok(act("rich-energy#a2").sourceNote.includes("未実装"));
+  assert.deepEqual(act("rich-energy#a2").effectProgram.steps, [{ op: "draw", count: { kind: "fixed", value: 4 } }]);
   for (const id of ["telepath-psychic-energy", "rich-energy"]) {
     assert.equal(def(id).subCategory, "特殊エネルギー", id);
   }

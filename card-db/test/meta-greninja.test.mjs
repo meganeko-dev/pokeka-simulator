@@ -118,9 +118,8 @@ test("AST宣言9件（もってくる／よびよせのじゅつ／しのびの�
       value: { types: ["colorless"], count: 1 } });
 });
 
-test("placeholder3件は effectProgram null で未実装・拡張案を明記する", () => {
-  for (const id of ["grand-tree#a1",
-                    "ignition-energy#a2", "ignition-energy#a3"]) {
+test("placeholder1件は effectProgram null で未実装・拡張案を明記する", () => {
+  for (const id of ["grand-tree#a1"]) {
     const a = act(id);
     assert.equal(a.effectProgram, null, id);
     assert.ok(a.sourceNote.includes("未実装（placeholder）"), id);
@@ -131,7 +130,10 @@ test("placeholder3件は effectProgram null で未実装・拡張案を明記す
   assert.equal(act("mega-froslass-ex#a1").damage.formula.per, 50);
   assert.ok(act("mega-froslass-ex#a1").officialText.includes("相手の手札の枚数×50"));
   assert.ok(act("grand-tree#a1").officialText.includes("1進化ポケモン"));
+  // イグニッションエネルギーは第3弾 3b で宣言。
+  assert.deepEqual(act("ignition-energy#a2").continuousEffects[0].modify.value, { types: ["colorless"], count: 3, hostFilter: { isBasicPokemon: false } });
   assert.equal(act("ignition-energy#a3").trigger.type, "turn_end");
+  assert.deepEqual(act("ignition-energy#a3").effectProgram.steps, [{ op: "discard", cards: "$thisCard" }]);
 });
 
 test("代表リスト60枚・ACE SPEC1枚・全カード名がseedで引ける", () => {

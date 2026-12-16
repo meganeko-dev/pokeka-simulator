@@ -28152,12 +28152,22 @@
    "officialTextStatus": "verified-official",
    "trigger": {
     "type": "on_damaged",
-    "window": "afterAttackEffectsBeforeKnockOutCheck"
+    "window": "afterAttackEffectsBeforeKnockOutCheck",
+    "hostZone": "active"
    },
    "usageLimit": null,
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "placeDamageCounters",
+      "toPokemon": "$attacker",
+      "value": 2
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 イワパレス対応で追加。未実装（placeholder）。validator には on_damaged トリガーがあるが、エンジンに被ダメージ時の誘発解決が無く、付着先がバトル場である条件と「ワザを使ったポケモン」の参照も表せない。きぜつした場合も発動する点に注意。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3b（docs/engine-extension-3-design-2026-12-16.md）で宣言した: on_damaged。バトル場でワザのダメージを受けたとき、きぜつの判定の前にのせる。きぜつするときも働く。ダメージが0のときは働かない。2枚ついていれば2枚とも働く（仮実装。公式の裁定は未確認）。以下は宣言前の記録: 2026-12-13 イワパレス対応で追加。未実装（placeholder）。validator には on_damaged トリガーがあるが、エンジンに被ダメージ時の誘発解決が無く、付着先がバトル場である条件と「ワザを使ったポケモン」の参照も表せない。きぜつした場合も発動する点に注意。"
   },
   {
    "id": "mist-energy#a1",
@@ -28220,7 +28230,7 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 イワパレス対応で追加。energyProvision（草1個）と maxHp +20（appliesTo: $host）で宣言。ただし「草ポケモンであること」の条件は未表現で、エンジンの maxHpOf はどうぐとスタジアム経由のみ読み、特殊エネルギー経由は未接続のため現状は実行されない（公式Q&Aで2枚付着時は+40を確認）。",
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3b（docs/engine-extension-3-design-2026-12-16.md）で「草ポケモンなら」の条件（hostFilter）を足し、エンジンにつないだ: ゲートA（docs/engine-extension-3-gatea-review-2026-12-16.md）で承認された、既存の宣言の変更。以下は接続前の記録: 2026-12-13 イワパレス対応で追加。energyProvision（草1個）と maxHp +20（appliesTo: $host）で宣言。ただし「草ポケモンであること」の条件は未表現で、エンジンの maxHpOf はどうぐとスタジアム経由のみ読み、特殊エネルギー経由は未接続のため現状は実行されない（公式Q&Aで2枚付着時は+40を確認）。",
    "continuousEffects": [
     {
      "kind": "modifier",
@@ -28244,7 +28254,12 @@
       "field": "maxHp",
       "operation": "add",
       "value": {
-       "amount": 20
+       "amount": 20,
+       "hostFilter": {
+        "types": [
+         "grass"
+        ]
+       }
       }
      },
      "duration": "whileSourceInPlay"
@@ -29066,12 +29081,49 @@
    "officialText": "このカードを手札から超ポケモンにつけたとき、自分の山札から超タイプのたねポケモンを2枚まで選び、ベンチに出す。そして山札を切る。",
    "officialTextStatus": "verified-official",
    "trigger": {
-    "type": "continuous"
+    "type": "on_attach",
+    "window": "immediate",
+    "hostFilter": {
+     "types": [
+      "psychic"
+     ]
+    }
    },
    "usageLimit": null,
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "searchDeck",
+      "bind": "found",
+      "count": {
+       "kind": "upTo",
+       "value": 2
+      },
+      "filter": {
+       "category": "pokemon",
+       "isBasicPokemon": true,
+       "types": [
+        "psychic"
+       ]
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": false,
+      "limitToBenchSpace": true
+     },
+     {
+      "op": "moveCards",
+      "cards": "$found",
+      "to": "bench"
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "self"
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 フーディン対応で追加。未実装（placeholder）。「手札からつけたとき」の誘発トリガー（on_attach 相当）が語彙に無いため、trigger は仮に continuous とし実行されない。拡張時は付け先が超ポケモンの場合のみ・ベンチ上限・山札を切る処理が必要。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3b（docs/engine-extension-3-design-2026-12-16.md）で宣言した: on_attach（手貼りのときだけ。つけたポケモンが超ポケモンのとき）。以下は宣言前の記録: 2026-12-13 フーディン対応で追加。未実装（placeholder）。「手札からつけたとき」の誘発トリガー（on_attach 相当）が語彙に無いため、trigger は仮に continuous とし実行されない。拡張時は付け先が超ポケモンの場合のみ・ベンチ上限・山札を切る処理が必要。"
   },
   {
    "id": "rich-energy#a1",
@@ -29117,12 +29169,24 @@
    "officialText": "このカードを手札からポケモンにつけたとき、自分の山札を4枚引く。",
    "officialTextStatus": "verified-official",
    "trigger": {
-    "type": "continuous"
+    "type": "on_attach",
+    "window": "immediate"
    },
    "usageLimit": null,
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "draw",
+      "count": {
+       "kind": "fixed",
+       "value": 4
+      }
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 フーディン対応で追加。未実装（placeholder）。「手札からつけたとき」の誘発トリガー（on_attach 相当）が語彙に無いため、trigger は仮に continuous とし実行されない。トラッシュ等から付けた場合は引けない（公式Q&A）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3b（docs/engine-extension-3-design-2026-12-16.md）で宣言した: on_attach（手貼りのときだけ）。以下は宣言前の記録: 2026-12-13 フーディン対応で追加。未実装（placeholder）。「手札からつけたとき」の誘発トリガー（on_attach 相当）が語彙に無いため、trigger は仮に continuous とし実行されない。トラッシュ等から付けた場合は引けない（公式Q&A）。"
   },
   {
    "id": "slowpoke#a1",
@@ -29892,12 +29956,22 @@
    "officialText": "このカードをつけているポケモンが使うワザの効果で、このカードがトラッシュされたなら、ワザのダメージや効果のあとに、もとのポケモンにつけなおす。",
    "officialTextStatus": "verified-official",
    "trigger": {
-    "type": "continuous"
+    "type": "on_discarded_by_attack",
+    "window": "afterAttack"
    },
    "usageLimit": null,
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "attachEnergy",
+      "cards": "$thisCard",
+      "toPokemon": "$self"
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 ヤドキング対応で追加。未実装（placeholder）。ワザ効果でトラッシュされたエネルギーをワザ解決後につけなおす誘発（on_discard_by_attack 相当）が語彙に無い。trigger は仮に continuous とし実行されない。拡張案: trigger on_energy_discarded_by_attack（window: afterAttack、subject: このカード、付け先は元のポケモン）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3b（docs/engine-extension-3-design-2026-12-16.md）で宣言した: on_discarded_by_attack。きぜつとサイドの処理のあと、番が終わる前につけなおす。もとのポケモンが場にいなければつけなおさない（仮実装。公式の裁定は未確認）。以下は宣言前の記録: 2026-12-13 ヤドキング対応で追加。未実装（placeholder）。ワザ効果でトラッシュされたエネルギーをワザ解決後につけなおす誘発（on_discard_by_attack 相当）が語彙に無い。trigger は仮に continuous とし実行されない。拡張案: trigger on_energy_discarded_by_attack（window: afterAttack、subject: このカード、付け先は元のポケモン）。"
   },
   {
    "id": "pawmi#a1",
@@ -33086,7 +33160,27 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 フーディン／ヨノワール対応で追加。未実装（placeholder）。energyProvision の countsAs は固定の types / count しか持たず、付け先（$host）が2進化ポケモンの場合に限り全タイプ2個ぶんへ切り替える条件付き供給を表せない。継続効果の condition は場のポケモンの存在判定（exists）であり $host 自身の stage を参照できない。拡張案: energyProvision value に hostStage 条件付きの代替供給（types: all / count: 2）を追加するか、condition に hostFilter を追加する。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3b（docs/engine-extension-3-design-2026-12-16.md）で宣言した: energyProvision に hostFilter（2進化）。合えばこの値が #a1 の無色1個に替わる。「エネルギーを2個トラッシュ」はこのカード1枚で払える（仮実装。公式の裁定は未確認）。以下は宣言前の記録: 2026-12-13 フーディン／ヨノワール対応で追加。未実装（placeholder）。energyProvision の countsAs は固定の types / count しか持たず、付け先（$host）が2進化ポケモンの場合に限り全タイプ2個ぶんへ切り替える条件付き供給を表せない。継続効果の condition は場のポケモンの存在判定（exists）であり $host 自身の stage を参照できない。拡張案: energyProvision value に hostStage 条件付きの代替供給（types: all / count: 2）を追加するか、condition に hostFilter を追加する。",
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": "$host",
+     "modify": {
+      "field": "energyProvision",
+      "operation": "countsAs",
+      "value": {
+       "types": [
+        "any"
+       ],
+       "count": 2,
+       "hostFilter": {
+        "stage": "stage2"
+       }
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
   },
   {
    "id": "makuhita#a1",
@@ -33404,7 +33498,26 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 旧メガルカリオex（闘）対応で追加。未実装（placeholder）。ミストエネルギーの継続置換効果（replacement / attackEffect / appliesTo: $host）は付け先を問わず働く形で、「闘ポケモンについている場合に限る」条件を表せない。継続効果の condition は場のポケモンの存在判定（exists）であり $host 自身のタイプを参照できない（ネオアッパーエネルギーの2進化条件と同じ不足）。無条件で宣言すると闘以外につけた場合に過大になるため宣言しない。拡張案: 継続効果の condition に hostFilter（types 等）を追加し、置換レジストリ側で $host のタイプを判定する。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3b（docs/engine-extension-3-design-2026-12-16.md）で宣言した: ミストエネルギーと同じ宣言に、hostFilter（闘ポケモン）を足した。以下は宣言前の記録: 2026-12-14 旧メガルカリオex（闘）対応で追加。未実装（placeholder）。ミストエネルギーの継続置換効果（replacement / attackEffect / appliesTo: $host）は付け先を問わず働く形で、「闘ポケモンについている場合に限る」条件を表せない。継続効果の condition は場のポケモンの存在判定（exists）であり $host 自身のタイプを参照できない（ネオアッパーエネルギーの2進化条件と同じ不足）。無条件で宣言すると闘以外につけた場合に過大になるため宣言しない。拡張案: 継続効果の condition に hostFilter（types 等）を追加し、置換レジストリ側で $host のタイプを判定する。",
+   "continuousEffects": [
+    {
+     "kind": "replacement",
+     "appliesTo": "$host",
+     "replaces": {
+      "event": "attackEffect",
+      "hostFilter": {
+       "types": [
+        "fighting"
+       ]
+      },
+      "handlerProgram": {
+       "schemaVersion": 1,
+       "steps": []
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
   },
   {
    "id": "cynthias-gible#a1",
@@ -34989,7 +35102,26 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 メガフシギバナex／メガメガニウムex対応で追加。未実装（placeholder）。公式カードDB 47801 で文面を確認（［草］アイコンは公式本文抽出で欠落、TCGdex M1S-005で補完）。継続効果の energyProvision（countsAs）は付着先ポケモン（$host）単位の宣言しか無く、「自分のポケモン全員についている基本草エネルギーを2個ぶんに数える」形（エネルギー側の倍化・重ならない条件）を表せない。宣言すると誤実行されるため未実装とした。拡張案: 継続効果に energyProvisionMultiplier（appliesTo: 自分の場、対象エネルギー filter 基本草エネルギー、倍率2、nonStacking）を追加し、コスト支払い判定と付着エネルギー数のカウント（ジャイアントブーケ等）で評価する。現状は基本草エネルギーが1個ぶんのまま（過小）。このデッキの加速の核のため影響は大きい。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3b（docs/engine-extension-3-design-2026-12-16.md）で宣言した: energyProvision multiply。何匹いても2個ぶんのまま。特性がなくなっている間は1個ぶん。「エネルギーを2個トラッシュ」は2個ぶんの1枚で払える（仮実装。公式の裁定は未確認）。以下は宣言前の記録: 2026-12-14 メガフシギバナex／メガメガニウムex対応で追加。未実装（placeholder）。公式カードDB 47801 で文面を確認（［草］アイコンは公式本文抽出で欠落、TCGdex M1S-005で補完）。継続効果の energyProvision（countsAs）は付着先ポケモン（$host）単位の宣言しか無く、「自分のポケモン全員についている基本草エネルギーを2個ぶんに数える」形（エネルギー側の倍化・重ならない条件）を表せない。宣言すると誤実行されるため未実装とした。拡張案: 継続効果に energyProvisionMultiplier（appliesTo: 自分の場、対象エネルギー filter 基本草エネルギー、倍率2、nonStacking）を追加し、コスト支払い判定と付着エネルギー数のカウント（ジャイアントブーケ等）で評価する。現状は基本草エネルギーが1個ぶんのまま（過小）。このデッキの加速の核のため影響は大きい。",
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": {
+      "owner": "self",
+      "selection": "auto",
+      "zone": "field"
+     },
+     "modify": {
+      "field": "energyProvision",
+      "operation": "multiply",
+      "value": {
+       "energyName": "基本草エネルギー",
+       "factor": 2
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
   },
   {
    "id": "meganium#a2",
@@ -35821,7 +35953,27 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 ゲッコウガex／メガユキメノコex対応で追加。未実装（placeholder）。公式カードDB 47708 で文面を確認（無色アイコンは二次情報）。energyProvision の継続効果に「ついているポケモンが進化ポケモンなら」という $host の段階条件が無く、無条件に3個ぶんと宣言すると誤実行される。拡張案: 継続効果に condition（$host の stage が stage1/stage2、または isBasicPokemon: false）を追加し、エンジンのエネルギー供給計算で解決する。現状は進化ポケモンにつけても1個ぶん（過小）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3b（docs/engine-extension-3-design-2026-12-16.md）で宣言した: energyProvision に hostFilter（進化ポケモン）。合えばこの値が #a1 の無色1個に替わる。「エネルギーを2個（3個）トラッシュ」はこのカード1枚で払える（仮実装。公式の裁定は未確認）。以下は宣言前の記録: 2026-12-14 ゲッコウガex／メガユキメノコex対応で追加。未実装（placeholder）。公式カードDB 47708 で文面を確認（無色アイコンは二次情報）。energyProvision の継続効果に「ついているポケモンが進化ポケモンなら」という $host の段階条件が無く、無条件に3個ぶんと宣言すると誤実行される。拡張案: 継続効果に condition（$host の stage が stage1/stage2、または isBasicPokemon: false）を追加し、エンジンのエネルギー供給計算で解決する。現状は進化ポケモンにつけても1個ぶん（過小）。",
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": "$host",
+     "modify": {
+      "field": "energyProvision",
+      "operation": "countsAs",
+      "value": {
+       "types": [
+        "colorless"
+       ],
+       "count": 3,
+       "hostFilter": {
+        "isBasicPokemon": false
+       }
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
   },
   {
    "id": "ignition-energy#a3",
@@ -35837,9 +35989,17 @@
     "window": "phaseWindow"
    },
    "usageLimit": null,
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "discard",
+      "cards": "$thisCard"
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 ゲッコウガex／メガユキメノコex対応で追加。未実装（placeholder）。公式カードDB 47708 で文面を確認。trigger turn_end は語彙にあるが、発動源である特殊エネルギー自身（$self カード）をトラッシュする対象指定と、番の終わりの誘発解決がエンジンに接続されていない。拡張案: turn_end 誘発で $self（ついているカード自身）を discard できるようにし、勝敗判定・ポケモンチェックとの順序を定義する。現状は番が終わってもトラッシュされない（過大）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3b（docs/engine-extension-3-design-2026-12-16.md）で宣言した: turn_end。つけている側の番の終わりに、ポケモンチェックの前にトラッシュする（仮実装。公式の裁定は未確認）。以下は宣言前の記録: 2026-12-14 ゲッコウガex／メガユキメノコex対応で追加。未実装（placeholder）。公式カードDB 47708 で文面を確認。trigger turn_end は語彙にあるが、発動源である特殊エネルギー自身（$self カード）をトラッシュする対象指定と、番の終わりの誘発解決がエンジンに接続されていない。拡張案: turn_end 誘発で $self（ついているカード自身）を discard できるようにし、勝敗判定・ポケモンチェックとの順序を定義する。現状は番が終わってもトラッシュされない（過大）。"
   },
   {
    "id": "team-rockets-murkrow#a1",
@@ -36671,7 +36831,7 @@
     }
    ],
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 ロケット団のドンカラス対応で追加。公式カードDB 47491 で文面を確認（超・悪アイコンはTCGdex SV10-098由来の二次情報）。超・悪2個ぶんは energyProvision countsAs types [psychic, darkness] count 2 の継続効果で宣言した。付着先制限（#a2）は未実装。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3b（docs/engine-extension-3-design-2026-12-16.md）でエンジンが2個ぶんとして数えるようにした: 超2個、悪2個、超と悪1個ずつの、どれとしても払える。「エネルギーを2個トラッシュ」はこのカード1枚で払え、「2枚」と書かれた効果は枚数で数える（仮実装。公式の裁定は未確認）。以下はそれまでの記録: 2026-12-14 ロケット団のドンカラス対応で追加。公式カードDB 47491 で文面を確認（超・悪アイコンはTCGdex SV10-098由来の二次情報）。超・悪2個ぶんは energyProvision countsAs types [psychic, darkness] count 2 の継続効果で宣言した。付着先制限（#a2）は未実装。"
   },
   {
    "id": "team-rockets-energy#a2",
@@ -36688,7 +36848,23 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 ロケット団のドンカラス対応で追加。未実装（placeholder）。公式カードDB 47491 で文面を確認。特殊エネルギーの付着先制限（名前に「ロケット団の」を含むポケモンのみ）と、条件を満たさない付着のトラッシュを表す語彙が無く、現状はどのポケモンにもつけられる（過大）。拡張案: 定義に attachRestriction（filter）を追加し、エネルギー付着候補の絞り込みと場の状態変化時のトラッシュ判定をエンジンで解決する。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3b（docs/engine-extension-3-design-2026-12-16.md）で宣言した: energyAttachment restrict。手貼りの候補からはずし、効果でほかのポケモンについたら、その場でトラッシュする。以下は宣言前の記録: 2026-12-14 ロケット団のドンカラス対応で追加。未実装（placeholder）。公式カードDB 47491 で文面を確認。特殊エネルギーの付着先制限（名前に「ロケット団の」を含むポケモンのみ）と、条件を満たさない付着のトラッシュを表す語彙が無く、現状はどのポケモンにもつけられる（過大）。拡張案: 定義に attachRestriction（filter）を追加し、エネルギー付着候補の絞り込みと場の状態変化時のトラッシュ判定をエンジンで解決する。",
+   "continuousEffects": [
+    {
+     "kind": "prohibition",
+     "appliesTo": "$host",
+     "modify": {
+      "field": "energyAttachment",
+      "operation": "restrict",
+      "value": {
+       "allowedHost": {
+        "nameIncludes": "ロケット団の"
+       }
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
   },
   {
    "id": "duraludon#a1",
@@ -41217,7 +41393,7 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-15 メガシャンデラex対応で追加。公式カードDB 49457で文面を確認。energyProvision（全タイプ1個、types: any）で宣言。サイドを1枚少なくする効果は #a2 に分離し未実装。ACE SPEC（isAceSpec / deckLimit 1）。",
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3b（docs/engine-extension-3-design-2026-12-16.md）でエンジンがすべてのタイプとして数えるようにした: それまでは無色1個として働いていた。以下はそれまでの記録: 2026-12-15 メガシャンデラex対応で追加。公式カードDB 49457で文面を確認。energyProvision（全タイプ1個、types: any）で宣言。サイドを1枚少なくする効果は #a2 に分離し未実装。ACE SPEC（isAceSpec / deckLimit 1）。",
    "continuousEffects": [
     {
      "kind": "modifier",
@@ -41251,7 +41427,23 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-15 メガシャンデラex対応で追加。未実装（placeholder）。公式カードDB 49457で文面を確認。prizesTakenOnKnockOut（$host、add -1）の継続修正自体は語彙にあるが、(a) ワザのダメージできぜつした場合のみ、(b) 対戦中1回だけ、という条件を表せないため、宣言すると常時・何度でもサイドが減る誤実行になる。拡張案: 継続効果に発動条件（attackDamageKnockOut）と対戦中回数制限（oncePerGame、所有者単位）を追加する。現状はサイドが減らない（過小）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3b（docs/engine-extension-3-design-2026-12-16.md）で宣言した: prizesTakenOnKnockOut に oncePerGame。相手のワザのダメージできぜつしたときだけ。使った記録はプレイヤーごとに持つ。以下は宣言前の記録: 2026-12-15 メガシャンデラex対応で追加。未実装（placeholder）。公式カードDB 49457で文面を確認。prizesTakenOnKnockOut（$host、add -1）の継続修正自体は語彙にあるが、(a) ワザのダメージできぜつした場合のみ、(b) 対戦中1回だけ、という条件を表せないため、宣言すると常時・何度でもサイドが減る誤実行になる。拡張案: 継続効果に発動条件（attackDamageKnockOut）と対戦中回数制限（oncePerGame、所有者単位）を追加する。現状はサイドが減らない（過小）。",
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": "$host",
+     "modify": {
+      "field": "prizesTakenOnKnockOut",
+      "operation": "add",
+      "value": {
+       "amount": -1,
+       "cause": "attackDamage",
+       "oncePerGame": true
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
   },
   {
    "id": "team-rockets-tarountula#a1",
@@ -41954,7 +42146,27 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-16 メガヤンマex対応で追加。未実装（placeholder）。公式カードDB 49455で文面を確認。energyProvision の継続効果に「ついているポケモンがたねポケモンなら」という $host の段階条件が無く、無条件に全タイプ（types: any）と宣言すると進化ポケモンにつけても全タイプになって誤実行される（イグニッションエネルギー #a2 と同じ課題）。拡張案: 継続効果に condition（$host の isBasicPokemon / stage）を追加し、エンジンのエネルギー供給計算で解決する。現状はたねポケモンにつけても無色1個ぶんのみ（過小）。デッキのたねアタッカー（オーガポンex・パルデア ケンタロス等）の色供給が再現されないため影響は大きい。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3b（docs/engine-extension-3-design-2026-12-16.md）で宣言した: energyProvision に hostFilter（たねポケモン）。進化したら無色1個にもどる。以下は宣言前の記録: 2026-12-16 メガヤンマex対応で追加。未実装（placeholder）。公式カードDB 49455で文面を確認。energyProvision の継続効果に「ついているポケモンがたねポケモンなら」という $host の段階条件が無く、無条件に全タイプ（types: any）と宣言すると進化ポケモンにつけても全タイプになって誤実行される（イグニッションエネルギー #a2 と同じ課題）。拡張案: 継続効果に condition（$host の isBasicPokemon / stage）を追加し、エンジンのエネルギー供給計算で解決する。現状はたねポケモンにつけても無色1個ぶんのみ（過小）。デッキのたねアタッカー（オーガポンex・パルデア ケンタロス等）の色供給が再現されないため影響は大きい。",
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": "$host",
+     "modify": {
+      "field": "energyProvision",
+      "operation": "countsAs",
+      "value": {
+       "types": [
+        "any"
+       ],
+       "count": 1,
+       "hostFilter": {
+        "isBasicPokemon": true
+       }
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
   },
   {
    "id": "marnies-impidimp#a1",

@@ -690,7 +690,7 @@
   .selcard .cardface{border:2.5px solid #d6d3c8;box-shadow:0 3px 9px rgba(20,40,25,.12)}
   .selcard.sel .cardface{outline:3.5px solid #f97316;outline-offset:1px;border-color:#f97316}
   .selcard.dis .cardface{opacity:.45}
-  .selcard .selcap{height:20px;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+  .selcard .selcap{height:20px;flex:none;display:flex;align-items:center;justify-content:safe center;font-size:11px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
   .selcard.sel .selcap{color:#ea580c}
   .seltabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
   .seltabs .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -2165,7 +2165,8 @@ function kindOfName(n){
   n=normalizeCardName(n);
   if(PK[n])return 'pokemon';
   if(isBasicEnergyName(n))return 'energy';
-  return 'trainer';
+  var def=window.CATALOG_DEF_BY_NAME&&window.CATALOG_DEF_BY_NAME[n]; /* 特殊エネルギー */
+  return def&&def.category==='energy'?'energy':'trainer';
 }
 function toCounts(expanded){
   var m={},order=[];
@@ -2174,7 +2175,9 @@ function toCounts(expanded){
 }
 function expandCounts(counts){
   var out=[];
-  (counts||[]).forEach(function(c){ var n=normalizeCardName(c.name); for(var i=0;i<c.count;i++)out.push({name:n,kind:c.kind||kindOfName(n)}); });
+  (counts||[]).forEach(function(c){ var n=normalizeCardName(c.name); /* 特殊エネルギーを trainer として保存したデッキもあるため、エネルギーは名前から決める */
+    var kind=kindOfName(n)==='energy'?'energy':(c.kind||kindOfName(n));
+    for(var i=0;i<c.count;i++)out.push({name:n,kind:kind}); });
   return out;
 }
 function buildCatalog(){
@@ -3058,6 +3061,7 @@ function projectSideForViewer(side,viewerKey,sideKey,state){
    attachedTurn: side.attachedTurn, supporterUsed: side.supporterUsed, stadiumUsed: side.stadiumUsed, ownTurns: side.ownTurns,
    koNames: side.koNames?clone(side.koNames):undefined,
    supportersPlayed: side.supportersPlayed?clone(side.supportersPlayed):undefined,
+   usedOncePerGame: side.usedOncePerGame?clone(side.usedOncePerGame):undefined, /* 対戦中1回の効果を使ったか（レガシーエネルギー） */
    /* 「ワザのダメージで」きぜつした記録。無いと、CPUが「ひひいろのキバ」の+120を見積もれない */
    koByAttackDamageDuringOpponentTurnAtOwnTurns: side.koByAttackDamageDuringOpponentTurnAtOwnTurns,
    koDuringOpponentTurnAtOwnTurns: side.koDuringOpponentTurnAtOwnTurns /* きぜつは公開情報。両サイド分を渡す */
@@ -3223,9 +3227,13 @@ function execAutoMove(move){
    return;
  }
  if(move.type==='attachEnergy'){
-   pushUndo(); var en=c.hand.splice(move.handIndex,1)[0]; if(!en)return;
    var tgt2=(move.target&&move.target.zone==='bench')?c.bench[move.target.idx]:c.active;
-   if(tgt2){tgt2.energies.push(makeAttachedEnergy(en));c.attachedTurn=true;addLog(sideKey,who+' '+en.name+' を '+tgt2.name+' につけた')}
+   if(tgt2&&c.hand[move.handIndex]&&!window.catalogCanAttachEnergy(c.hand[move.handIndex].name,tgt2))return;
+   pushUndo(); var en=c.hand.splice(move.handIndex,1)[0]; if(!en)return;
+   if(tgt2){
+     var enRec=makeAttachedEnergy(en); tgt2.energies.push(enRec);c.attachedTurn=true;addLog(sideKey,who+' '+en.name+' を '+tgt2.name+' につけた');
+     window.catalogOnAttach(sideKey,tgt2,enRec);
+   }
    return;
  }
  if(move.type==='playTrainer'){
@@ -3263,7 +3271,7 @@ function execAutoMove(move){
    pushUndo();
    var incoming=c.bench.splice(bi,1)[0], old=c.active;
    var rcost=window.catalogRetreatCost?window.catalogRetreatCost(S,sideKey,old):0;
-   for(var ri=0;ri<rcost&&old.energies.length;ri++){ var paid=old.energies.pop(); c.trash.push({name:attachedEnergyName(paid),kind:'energy'}); }
+   payRetreatCost(old,c,rcost);
    if(rcost)addLog(sideKey,who+' にげるコストとして '+old.name+' のエネルギーを '+rcost+' 個トラッシュ（にげるコスト）');
    if(window.cpuClearHeldPromotion)window.cpuClearHeldPromotion(old);
    c.active=incoming; c.bench.push(old); S.turnActions.retreated=true;
@@ -3278,7 +3286,7 @@ function startAttachSelection(handIndex){
  var c=S.you.hand[handIndex]; if(!c)return;
  selHand=handIndex; attachMode=true;
  setPending({kind:'targetPokemon',purpose:'attachEnergy',responder:'you',handIndex:handIndex,min:1,max:1,
-   candidates:allPokesOf(S.you).map(function(x){return {value:x.zone+':'+x.idx,label:x.p.name+'（'+(x.zone==='active'?'バトル場':'ベンチ')+'）',zone:x.zone,idx:x.idx}})});
+   candidates:allPokesOf(S.you).filter(function(x){return window.catalogCanAttachEnergy(c.name,x.p)}).map(function(x){return {value:x.zone+':'+x.idx,label:x.p.name+'（'+(x.zone==='active'?'バトル場':'ベンチ')+'）',zone:x.zone,idx:x.idx}})});
  renderAll();
 }
 function completePending(selection){
@@ -3288,12 +3296,12 @@ function completePending(selection){
    if(!sel){clearPending();attachMode=false;renderAll();return}
    var c=S.you.hand[p.handIndex];
    var tgt=sel.zone==='active'?S.you.active:S.you.bench[sel.idx];
-   if(!c||c.kind!=='energy'||!tgt){clearPending();attachMode=false;selHand=-1;renderAll();return}
+   if(!c||c.kind!=='energy'||!tgt||!window.catalogCanAttachEnergy(c.name,tgt)){clearPending();attachMode=false;selHand=-1;renderAll();return}
    pushUndo();
-   S.you.hand.splice(p.handIndex,1); tgt.energies.push(makeAttachedEnergy(c)); S.you.attachedTurn=true;
-   addLog('you','自分 '+c.name+' を '+tgt.name+'（'+(sel.zone==='active'?'バトル場':'ベンチ')+'）につけた（現在 '+tgt.energies.length+' 個）');
+   S.you.hand.splice(p.handIndex,1); var rec=makeAttachedEnergy(c); tgt.energies.push(rec); S.you.attachedTurn=true;
+   addLog('you','自分 '+c.name+' を '+tgt.name+'（'+(sel.zone==='active'?'バトル場':'ベンチ')+'）につけた（現在 '+window.catalogEnergyUnits(S,tgt).length+' 個）');
    toast(c.name+' を '+tgt.name+' につけました');
-   clearPending(); attachMode=false; selHand=-1; renderAll(); updateStuck(); return;
+   clearPending(); attachMode=false; selHand=-1; window.catalogOnAttach('you',tgt,rec); renderAll(); updateStuck(); return;
  }
  if(p.kind==='extraDraw'){ var n=(Array.isArray(selection)?selection[0]:selection)||0; clearPending(); chooseCpuExtra(n); return; }
  if(p.kind==='acknowledge'){ clearPending(); finishCpuMulligan(); return; }
@@ -3446,10 +3454,15 @@ function takePrizesAtPositions(takerKey,positions){
    解決の途中ではきぜつさせない。ワザ解決後／ポケモンチェック後／その他の効果でHPが0になった時点の
    3か所から呼ばれ、次の legalMoves 生成前に、たまった KO をまとめて処理する。
    処理順：きぜつしたポケモンをトラッシュ → サイド取得（min(prizeValue, 残りサイド)）→ 入れ替え → 勝敗判定。 */
+/* きぜつの原因。ワザのあとの判定で「ワザのダメージ」とみなすのは、ワザを受けた側だけ
+   （ワザを使った側のきぜつは、スパイクエネルギーや反動によるもの） */
+function attackKoCause(context,koSideKey){
+ return (context==='playerAttack'&&koSideKey==='cpu')||(context==='cpuAttack'&&koSideKey==='you')?'attackDamage':null;
+}
 function resolveKOCheckpoint(context){
  if(!S||S.over)return true;
  if(window.catalogRefreshMaxHp)window.catalogRefreshMaxHp(S); /* 最大HPの修正（ヒーローマント・グラビティーマウンテン）を反映してから判定 */
- ['you','cpu'].forEach(function(k){ var sd=sideOf(k); if(sd.active&&sd.active.dmg>=sd.active.hp&&!S.koQueue.some(function(q){return q.sideKey===k}))S.koQueue.push({sideKey:k,context:context,fromCheckup:context==='pokemonCheck',cause:(context==='playerAttack'||context==='cpuAttack')?'attackDamage':null}); });
+ ['you','cpu'].forEach(function(k){ var sd=sideOf(k); if(sd.active&&sd.active.dmg>=sd.active.hp&&!S.koQueue.some(function(q){return q.sideKey===k}))S.koQueue.push({sideKey:k,context:context,fromCheckup:context==='pokemonCheck',cause:attackKoCause(context,k)}); });
  /* バトル場が空いている側（しっぽをまく等で、バトルポケモンが手札・山札にもどった）: きぜつではないので
     トラッシュもサイドも無く、繰り上げだけをきぜつと同じ流れ（人は選択、自動側は方針の promote.attackKO）で行う。
     ベンチもいなければ、finishKOProcessing の勝敗判定で「場に出せない」負けになる（修正依頼 2026-12-15 第1節） */
@@ -3465,7 +3478,7 @@ function processKOQueue(context){
       未処理なのに active が無い場合だけキューから落とす */
    if(!item.discarded&&!ko){ S.koQueue.shift(); continue; }
    if(!item.discarded){
-     item.discarded=true; item.koName=ko.name; item.prizeCount=Math.min(window.catalogPrizesForKO?window.catalogPrizesForKO(ko,item.cause):prizeValueOf(ko.name),taker.prizes.length);
+     item.discarded=true; item.koName=ko.name; item.prizeCount=Math.min(window.catalogPrizesForKO?window.catalogPrizesForKO(ko,item.cause,item.sideKey):prizeValueOf(ko.name),taker.prizes.length);
      koSide.trash.push({name:ko.name,kind:'pokemon'});
      pokeUnderCards(ko).forEach(function(uc){ koSide.trash.push(uc); });
      ko.energies.forEach(function(e){ koSide.trash.push({name:attachedEnergyName(e),kind:'energy'}); });
@@ -3634,12 +3647,16 @@ function logTextVisible(){ return formatLogLines(visibleLogLines()); }
 function enHTML(list){return list.map(function(e){var t=attachedEnergyType(e);return '<span class="en '+t+'" title="'+esc(attachedEnergyName(e))+'">'+TCHAR[t]+'</span>'}).join('')}
 /* ついているエネルギー：カード画像右下の色丸（文字なし。種類は色、詳細は拡大モーダル） */
 function enDotsHTML(list){return '<span class="en-dots">'+list.map(function(e){var t=attachedEnergyType(e);return '<span class="en-dot '+t+'" title="'+esc(attachedEnergyName(e))+'"></span>'}).join('')+'</span>'}
+/* つける先を選んでいるとき、そのポケモンが候補か（つけられないポケモンには青枠を出さない） */
+function isAttachTarget(zone,idx){
+ return !S.pending||S.pending.kind!=='targetPokemon'||S.pending.candidates.some(function(c){return c.zone===zone&&(zone==='active'||c.idx===+idx)});
+}
 function pokeHTML(p,bench,sideKey,zone,idx){
  if(!p)return '<div class="slot-empty">'+(zone==='active'?'バトル場':'ベンチ')+'<br>空き</div>';
  var d=pk(p.name);
  var cls='poke '+(bench?'benchc ':'');
  var attrs=' data-side="'+sideKey+'" data-card-name="'+escAttr(p.name)+'" data-zone="'+zone+'" data-idx="'+idx+'"';
- if(attachMode&&sideKey==='you'){cls+=' targetable'; attrs+=' data-attach="1"';}
+ if(attachMode&&sideKey==='you'){if(isAttachTarget(zone,idx))cls+=' targetable'; attrs+=' data-attach="1"';}
  else if(S&&isSetupPlacing()){
    if(sideKey===placingKey()){cls+=' clickable'; attrs+=' data-unplace="1"';}
  }
@@ -3665,7 +3682,7 @@ function pokeHTML(p,bench,sideKey,zone,idx){
   +(p.evo&&p.evo.length?'<span class="stbadge" title="重なっている進化元カード">進化元：'+p.evo.map(esc).join(' → ')+'</span>':'')
   /* 特性使用済みバッジは出さない（緑枠が無いことで分かるため。v30） */
   +'</div>';
- return '<div class="'+cls+'"'+attrs+'><div class="cardwrap">'+cardFaceHTML(p.name)+(p.energies.length?enDotsHTML(p.energies):'')+'</div>'+state+'</div>';
+ return '<div class="'+cls+'"'+attrs+'><div class="cardwrap">'+cardFaceHTML(p.name)+(p.energies.length?enDotsHTML(window.catalogEnergyDots(p)):'')+'</div>'+state+'</div>';
 }
 function benchHTML(side,sideKey){
  var h=''; var slots=Math.max(5,side.bench.length); for(var i=0;i<slots;i++){ if(side.bench[i])h+=pokeHTML(side.bench[i],true,sideKey,'bench',i); else h+='<div class="slot-empty">ベンチ<br>空き</div>'; }
@@ -3930,7 +3947,7 @@ function startRetreat(){
    var t=y.bench.splice(v,1)[0]; var old=y.active;
    /* 段階C接続: カタログのにげるコスト（継続効果適用後）分のエネルギーをトラッシュする */
    var rcost=window.catalogRetreatCost?window.catalogRetreatCost(S,'you',old):0;
-   for(var ri=0;ri<rcost&&old.energies.length;ri++){ var paidEnergy=old.energies.pop(); y.trash.push({name:attachedEnergyName(paidEnergy),kind:'energy'}); }
+   payRetreatCost(old,y,rcost);
    if(rcost)addLog('you','自分 にげるコストとして '+old.name+' のエネルギーを '+rcost+' 個トラッシュ（にげるコスト）');
    if(window.cpuClearHeldPromotion)window.cpuClearHeldPromotion(old);
    y.active=t; y.bench.push(old); boardSel=null; S.turnActions.retreated=true;
@@ -4043,6 +4060,7 @@ function doAction(act){
 function attachTo(el){
  /* 対象選択は pendingSelection（targetPokemon）の解決として Move 化する。対象は位置（zone+idx）で解決する */
  var zone=el.getAttribute('data-zone'); var idx=parseInt(el.getAttribute('data-idx'),10);
+ if(!isAttachTarget(zone,idx)){toast('このポケモンにはつけられません');return}
  var r=applyMove(S,{type:'resolvePending',player:'you',selection:{zone:zone,idx:idx}});
  if(!r.ok)toast(r.reason);
 }
@@ -4195,17 +4213,18 @@ function applyTrainer(name,whoKey){
 function attackCostOf(state,sideKey,p,atk){
  return window.catalogAttackCost?window.catalogAttackCost(state,sideKey,p,atk):(atk.cost||[]);
 }
+/* にげるコストの支払い。2個ぶんのエネルギーは1枚で2個ぶん払える（選ぶカードは catalogRetreatPayment） */
+function payRetreatCost(p,side,cost){
+ if(cost>0)window.catalogRetreatPayment(S,p,cost).forEach(function(rec){
+   p.energies.splice(p.energies.indexOf(rec),1); side.trash.push({name:attachedEnergyName(rec),kind:'energy'});
+ });
+}
 function energySufficient(p,atk,state,sideKey){
- var pool=p.energies.map(attachedEnergyType);
- /* 無色コストが先にタイプ指定分を食わないよう、タイプ指定を先に支払う */
- var costs=attackCostOf(state,sideKey,p,atk).slice().sort(function(x,y){return (x==='colorless'?1:0)-(y==='colorless'?1:0)});
- for(var i=0;i<costs.length;i++){
-   var need=costs[i]; var ix=-1;
-   if(need==='colorless'){ ix=pool.length?0:-1; }
-   else { ix=pool.indexOf(need); if(ix<0) return false; }
-   if(ix<0)return false; pool.splice(ix,1);
- }
- return true;
+ return !energyMissing(p,atk,state,sideKey).length;
+}
+/* ワザ atk を使うのに足りないエネルギーのタイプの一覧（js/catalog-engine.js の energyUnits／catalogEnergyMissing） */
+function energyMissing(p,atk,state,sideKey){
+ return window.catalogEnergyMissing(window.catalogEnergyUnits(state,p),attackCostOf(state,sideKey,p,atk));
 }
 function calcAttackDamage(attackerSide,defSide,atk){
  var d=pk(attackerSide.active.name); var dmg=atk.dmg; var notes=[];
@@ -4252,6 +4271,7 @@ function execAttack(atkIdx){
  var res=calcAttackDamage(y,o,atk);
  o.active.dmg+=res.dmg;
  addLog('attack','自分 '+y.active.name+' のワザ「'+atk.n+'」→ 相手 '+o.active.name+' に '+res.dmg+' ダメージ'+(res.notes.length?'（'+res.notes.join('／')+'）':''));
+ if(window.catalogOnDamaged)window.catalogOnDamaged(o.active,res.dmg,y.active);
  if(window.catalogOnAttackResolved)window.catalogOnAttackResolved('you',atk);
  S.turnActions.attacked=true;
  /* きぜつはワザ解決の途中では処理しない。解決後のチェックポイントでまとめて処理し、
@@ -4266,6 +4286,7 @@ function execCpuAttack(atkIdx){
  var res=calcAttackDamage(c,y,atk);
  y.active.dmg+=res.dmg;
  addLog('attack','相手 '+c.active.name+' のワザ「'+atk.n+'」→ 自分 '+y.active.name+' に '+res.dmg+' ダメージ'+(res.notes.length?'（'+res.notes.join('／')+'）':''));
+ if(window.catalogOnDamaged)window.catalogOnDamaged(y.active,res.dmg,c.active);
  if(window.catalogOnAttackResolved)window.catalogOnAttackResolved('cpu',atk);
  resolveKOCheckpoint('cpuAttack');
 }
@@ -4326,11 +4347,7 @@ function cpuFieldOf(side){ var out=[]; if(side.active)out.push({p:side.active,zo
 function cpuDeficit(p,state,sideKey){
  var d=pk(p.name), best=null;
  (d.attacks||[]).forEach(function(a){
-   var pool=p.energies.map(attachedEnergyType), missing=[];
-   attackCostOf(state,sideKey,p,a).slice().sort(function(x,y){return (x==='colorless'?1:0)-(y==='colorless'?1:0)}).forEach(function(need){
-     var ix=need==='colorless'?(pool.length?0:-1):pool.indexOf(need);
-     if(ix<0)missing.push(need); else pool.splice(ix,1);
-   });
+   var missing=energyMissing(p,a,state,sideKey);
    var cand={attack:a,missing:missing,deficit:missing.length};
    if(!best||cand.deficit<best.deficit||(cand.deficit===best.deficit&&(a.dmg||0)>(best.attack.dmg||0)))best=cand;
  });
@@ -4945,10 +4962,15 @@ var CPU_PHASES={
      var t=energyType(card.name);
      cpuFieldOf(side).forEach(function(x){
        var def=cpuDeficit(x.p,c.view,playerKey), sc=0;
-       if(def.missing.indexOf(t)>=0)sc+=w.missingType;
-       else if(def.missing.indexOf('colorless')>=0)sc+=w.missingColorless;
-       if(def.deficit===1)sc+=w.deficitOne;
-       else if(def.deficit>1)sc+=w.deficitMore;
+       var spe=window.cpuSpecialAttach(c.view,playerKey,card.name,x.p,x.zone,w); /* 特殊エネルギーの点数。基本エネルギーは null */
+       if(spe===false)return; /* つけられない、または今はつけない */
+       if(spe!=null)sc+=spe;
+       else{
+         if(def.missing.indexOf(t)>=0)sc+=w.missingType;
+         else if(def.missing.indexOf('colorless')>=0)sc+=w.missingColorless;
+         if(def.deficit===1)sc+=w.deficitOne;
+         else if(def.deficit>1)sc+=w.deficitMore;
+       }
        if(x.zone==='active')sc+=w.active;
        if(def.deficit===0)sc+=x.zone==='active'?w.readyActive:w.readyBench;
        sc+=prizeValueOf(x.p.name)*w.prizeValue;

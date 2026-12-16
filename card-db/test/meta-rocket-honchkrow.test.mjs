@@ -117,15 +117,15 @@ test("AST宣言7件（たぶらかす／ぶちかます／レジストヴェー�
       value: { types: ["psychic", "darkness"], count: 2 } });
 });
 
-test("placeholder3件は effectProgram null で未実装・拡張案を明記する", () => {
+test("placeholder2件は effectProgram null で未実装・拡張案を明記する", () => {
   for (const id of ["team-rockets-murkrow#a2",
-                    "team-rockets-porygon#a1",
-                    "team-rockets-energy#a2"]) {
+                    "team-rockets-porygon#a1"]) {
     const a = act(id);
     assert.equal(a.effectProgram, null, id);
     assert.ok(a.sourceNote.includes("未実装（placeholder）"), id);
     assert.ok(a.sourceNote.includes("拡張案"), id);
   }
+  assert.deepEqual(act("team-rockets-energy#a2").continuousEffects[0].modify.value, { allowedHost: { nameIncludes: "ロケット団の" } }); // 第3弾 3b で宣言
   assert.equal(act("team-rockets-factory#a1").continuousEffects[0].modify.value.action, "runProgram"); // 第2弾 2c で宣言
   // 可変ダメージは基本0。ダークフロストの+60は第1弾で宣言。
   assert.equal(act("team-rockets-honchkrow#a1").damage.base, 0);
