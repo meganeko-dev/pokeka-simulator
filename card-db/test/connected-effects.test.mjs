@@ -84,7 +84,7 @@ test("場に出したとき・進化したとき・ベンチにもどったと�
 test("進化したときの特性: 手札から進化させると、使うかどうかを聞く", () => {
   for (const a of SEED.actions.filter((x) => x.kind === "ability" && x.trigger?.type === "on_evolve" && hasProgram(x))) {
     const d = defOf(a), b = board(["メガガルーラex", d.evolvesFrom], ["メガガルーラex", "ドロンチ"], { hand: { you: [d.name] }, trash: { you: ["基本鋼エネルギー"] } });
-    assert.ok(b.win.applyMove(b.S, { type: "evolve", player: "you", handIndex: 0, targetZone: "bench", targetIdx: 0 }).ok, a.id);
+    assert.ok(b.win.applyMove(b.S, { type: "evolve", player: "you", handIndex: 0 }).ok, a.id);
     b.drain();
     assert.ok(b.S.pending?.catalogLabel?.includes("「" + a.name + "」の効果を使いますか"), a.id + ": " + JSON.stringify(b.S.pending));
   }

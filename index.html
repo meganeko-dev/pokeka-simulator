@@ -3161,8 +3161,14 @@ function legalMoves(state,playerKey){
  push({type:'endTurn',player:playerKey,legal:myTurn,reason:turnReason});
  return moves;
 }
+/* 手札の進化カードを重ねられるポケモン（{p, zone, idx} の一覧） */
+function evolveTargets(side,cardName){
+ var from=pk(cardName).evolvesFrom;
+ return allPokesOf(side).filter(function(x){return x.p.name===from&&canEvolveNow(x.p,side)});
+}
+function sameSpot(x,t){ return x.zone===t.zone&&(x.zone==='active'||x.idx===t.idx); }
 function findLegalMove(state,move){
- return legalMoves(state,move.player).find(function(m){
+ var found=legalMoves(state,move.player).find(function(m){
    if(m.type!==move.type)return false;
    if(move.type==='resolvePending')return true;
    if(move.handIndex!=null&&m.handIndex!==move.handIndex)return false;
@@ -3172,6 +3178,13 @@ function findLegalMove(state,move){
    if(move.type==='useGrantedAction'&&(m.targetIdx!==move.targetIdx||m.action!==move.action))return false;
    return true;
  });
+ /* 進化: target を指定したときは、そのポケモンが進化できるかまで確かめる */
+ if(found&&found.legal&&move.type==='evolve'&&move.target){
+   var side=sideOfKey(state,move.player);
+   if(!evolveTargets(side,found.cardName).some(function(x){return sameSpot(x,move.target)}))
+     return Object.assign({},found,{legal:false,reason:'このポケモンは '+found.cardName+' に進化できません（場に出た番は進化できません）'});
+ }
+ return found;
 }
 /* ---------- applyMove：検証してから状態を進める唯一の入口 ---------- */
 function applyMove(state,move){
@@ -3191,7 +3204,7 @@ function executeMove(move,legal){
  if(move.player==='cpu'||move.auto){ execAutoMove(move); return; }
  selHand=move.handIndex;
  if(move.type==='playBasic')doAction('playBasic');
- else if(move.type==='evolve')doAction('evolve');
+ else if(move.type==='evolve')doAction('evolve',move.target);
  else if(move.type==='attachEnergy')startAttachSelection(move.handIndex);
  else if(move.type==='playTrainer'){ var c=S.you.hand[move.handIndex]; doAction(c&&cardKind(c)==='stadium'?'stadium':'trainer'); }
  else if(move.type==='useAbility'){ boardSel={zone:move.zone,idx:move.idx}; useAbility(); }
@@ -3216,7 +3229,8 @@ function execAutoMove(move){
  }
  if(move.type==='evolve'){
    pushUndo(); var card2=c.hand.splice(move.handIndex,1)[0]; if(!card2)return; var d=pk(card2.name);
-   var tgts=allPokesOf(c).filter(function(x){return x.p.name===d.evolvesFrom&&canEvolveNow(x.p,c)});
+   var tgts=evolveTargets(c,card2.name);
+   if(move.target)tgts=tgts.filter(function(x){return sameSpot(x,move.target)});
    tgts.sort(function(a,b){
      var sa=(a.zone==='active'?100:0)+a.p.energies.length*20+a.p.dmg/5;
      var sb=(b.zone==='active'?100:0)+b.p.energies.length*20+b.p.dmg/5;
@@ -3289,8 +3303,22 @@ function startAttachSelection(handIndex){
    candidates:allPokesOf(S.you).filter(function(x){return window.catalogCanAttachEnergy(c.name,x.p)}).map(function(x){return {value:x.zone+':'+x.idx,label:x.p.name+'（'+(x.zone==='active'?'バトル場':'ベンチ')+'）',zone:x.zone,idx:x.idx}})});
  renderAll();
 }
+/* 進化元が2匹以上いるとき: 進化させるポケモンを、盤面のタップで選ぶ */
+function startEvolveSelection(handIndex,targets){
+ selHand=handIndex; attachMode=true;
+ setPending({kind:'targetPokemon',purpose:'evolve',responder:'you',handIndex:handIndex,min:1,max:1,
+   candidates:targets.map(function(x){return {value:x.zone+':'+x.idx,label:x.p.name+'（'+(x.zone==='active'?'バトル場':'ベンチ')+'）',zone:x.zone,idx:x.idx}})});
+ renderAll();
+}
 function completePending(selection){
  var p=S.pending; if(!p)return;
+ if(p.kind==='targetPokemon'&&p.purpose==='evolve'){
+   var es=Array.isArray(selection)?selection[0]:selection;
+   clearPending(); attachMode=false; selHand=-1;
+   var em=es&&es.zone?{type:'evolve',player:'you',handIndex:p.handIndex,target:{zone:es.zone,idx:es.idx}}:null, el=em&&findLegalMove(S,em);
+   if(el&&el.legal)executeMove(em,el); else if(el)toast(el.reason);
+   renderAll(); return;
+ }
  if(p.kind==='targetPokemon'&&p.purpose==='attachEnergy'){
    var sel=(selection&&selection.zone)?selection:(Array.isArray(selection)&&selection[0]&&typeof selection[0]==='object'?selection[0]:null);
    if(!sel){clearPending();attachMode=false;renderAll();return}
@@ -3824,7 +3852,7 @@ function renderActionBar(){
  if(!hint||!txt)return;
  if(!attachMode||!S||!S.setupComplete||selHand<0||!S.you.hand[selHand]){hint.classList.add('hidden');return}
  var c=S.you.hand[selHand];
- txt.textContent=c.name+'：つける先のポケモンをタップ（青枠）';
+ txt.textContent=c.name+(S.pending&&S.pending.purpose==='evolve'?'：進化させるポケモンをタップ（青枠）':'：つける先のポケモンをタップ（青枠）');
  hint.classList.remove('hidden');
  /* NOTE: no arbitrary trash button — discarding happens only via card effects. */
 }
@@ -3901,7 +3929,8 @@ function renderCmdSheet(){
  var lm=legalMoves(S,'you');
  var evoIdx=S.you.hand.findIndex(function(c){return c.kind==='pokemon'&&pk(c.name).evolvesFrom===p.name});
  if(evoIdx>=0){
-   var evm=lm.find(function(m){return m.type==='evolve'&&m.handIndex===evoIdx});
+   /* メニューを開いたポケモンが進化する */
+   var evm=findLegalMove(S,{type:'evolve',player:'you',handIndex:evoIdx,target:{zone:zone,idx:boardSel.idx}});
    h+='<div class="cmdsec">進化（手札）</div>'+cmdRowHTML({title:S.you.hand[evoIdx].name+' に進化する',desc:'手札の進化カードを使います',ok:!!(evm&&evm.legal),reason:evm?evm.reason:'',act:'evolveSheet',idx:evoIdx});
  }
  if(zone==='active'){
@@ -3934,7 +3963,7 @@ function renderCmdSheet(){
  box.querySelectorAll('[data-cmd]').forEach(function(b){ b.addEventListener('click',function(){
    var act=b.getAttribute('data-cmd'); var r=null;
    if(act==='ability'){ r=applyMove(S,{type:'useAbility',player:'you',zone:boardSel.zone,idx:boardSel.idx}); closeCmdSheet(); }
-   else if(act==='evolveSheet'){ var ei2=parseInt(b.getAttribute('data-i'),10); closeCmdSheet(); r=applyMove(S,{type:'evolve',player:'you',handIndex:ei2}); }
+   else if(act==='evolveSheet'){ var ei2=parseInt(b.getAttribute('data-i'),10); var et2={zone:boardSel.zone,idx:boardSel.idx}; closeCmdSheet(); r=applyMove(S,{type:'evolve',player:'you',handIndex:ei2,target:et2}); }
    else if(act==='attack'){ var ai=parseInt(b.getAttribute('data-i'),10); closeCmdSheet(); r=applyMove(S,{type:'attack',player:'you',attackIndex:ai}); }
    else if(act==='retreat'){ closeCmdSheet(); r=applyMove(S,{type:'retreat',player:'you'}); }
    if(r&&!r.ok)toast(r.reason);
@@ -4015,7 +4044,7 @@ function maybeShowTurnBanner(){
  lastPhaseShown=S.phase; showTurnBanner();
 }
 /* ================= ACTIONS ================= */
-function doAction(act){
+function doAction(act,target){
  var y=S.you; var c=y.hand[selHand]; if(!c)return;
  if(act==='cancelAttach'){attachMode=false;renderAll();return}
  if(act==='playBasic'){
@@ -4028,8 +4057,10 @@ function doAction(act){
    selHand=-1;renderAll();updateStuck();return;
  }
  if(act==='evolve'){
-   var d=pk(c.name); var all=[{p:y.active,where:'active'}].concat(y.bench.map(function(p,i){return {p:p,where:'bench'+i}}));
-   var tgt=all.find(function(x){return x.p&&x.p.name===d.evolvesFrom&&canEvolveNow(x.p,y)});
+   var d=pk(c.name), all=allPokesOf(y), evs=evolveTargets(y,c.name);
+   if(target)evs=evs.filter(function(x){return sameSpot(x,target)});
+   if(evs.length>1){ startEvolveSelection(selHand,evs); return; }
+   var tgt=evs[0];
    if(!tgt){
      var anyTgt=all.some(function(x){return x.p&&x.p.name===d.evolvesFrom});
      toast(anyTgt?'出したばかりなので進化できません（場に出た番は進化できません）':'進化元（'+d.evolvesFrom+'）が場にいません');return}
@@ -4062,7 +4093,7 @@ function doAction(act){
 function attachTo(el){
  /* 対象選択は pendingSelection（targetPokemon）の解決として Move 化する。対象は位置（zone+idx）で解決する */
  var zone=el.getAttribute('data-zone'); var idx=parseInt(el.getAttribute('data-idx'),10);
- if(!isAttachTarget(zone,idx)){toast('このポケモンにはつけられません');return}
+ if(!isAttachTarget(zone,idx)){toast(S.pending.purpose==='evolve'?'このポケモンは進化できません':'このポケモンにはつけられません');return}
  var r=applyMove(S,{type:'resolvePending',player:'you',selection:{zone:zone,idx:idx}});
  if(!r.ok)toast(r.reason);
 }
