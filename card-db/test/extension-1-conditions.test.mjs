@@ -97,3 +97,11 @@ test("CPU がベンチのポケモンのワザを見積もるとき、「この�
   assert.equal(est([{ n: "ドロンチ", dmg: 50 }, "メガサメハダーex"]), 120);
   assert.equal(est(["ドロンチ", { n: "メガサメハダーex", dmg: 50 }]), 270);
 });
+
+test("ひひいろのキバ: CPUの見積もりにも、前の相手の番にワザのダメージできぜつした記録が届く", () => {
+  const both = (f) => { const b = board(["コライドンex"], ["ドラパルトex"]); Object.assign(b.S.you, f); return [b.est("ひひいろのキバ"), b.dmg("ひひいろのキバ")]; };
+  assert.deepEqual(both({}), [50, 50]);
+  assert.deepEqual(both({ koDuringOpponentTurnAtOwnTurns: 2 }), [50, 50], "特性などのきぜつでは増えない");
+  assert.deepEqual(both({ koDuringOpponentTurnAtOwnTurns: 2, koByAttackDamageDuringOpponentTurnAtOwnTurns: 2 }), [170, 170]);
+  assert.deepEqual(both({ koByAttackDamageDuringOpponentTurnAtOwnTurns: 1 }), [50, 50], "もっと前の番の記録");
+});
