@@ -4577,12 +4577,23 @@ function cpuChainTarget(view,playerKey,legal){
  });
  return best;
 }
+/* 自分にのっているダメカンで強くなるワザのために、残しておきたいダメカン（ダメージの値）。
+   「のっているなら」の形（ハングリージョー）は1個、「数×」の形（パワーレイジ、レイジングハンマー）は全部 */
+function cpuOwnDamageToKeep(p){
+ return (pk(p.name).attacks||[]).reduce(function(m,a){
+   var f=a.formula||{}, t=f.condition&&f.condition.target, c=f.count;
+   if(c&&c.kind==='damageCounters'&&c.on==='source')return Infinity;
+   return (f.op==='addIfCondition'&&t&&t.owner==='self'&&t.zone==='active'&&t.filter&&t.filter.hasDamage)?Math.max(m,10):m;
+ },0);
+}
+/* アドレナブレインで動かしてよいダメカン（ダメージの値） */
+function cpuMovableDamage(p){ return Math.max(0,(p.dmg||0)-cpuOwnDamageToKeep(p)); }
 /* バッドアッパー（ストリンダー）で、エネルギーとダメカン2個をのせる相手の点数。0以下なら使わない。
    エネルギーが足りないワザがあるか、自分のダメカンで強くなるワザ（ハングリージョー）を持ち、まだダメカンがないポケモンへ。点数は仮の値（測る対象） */
 function cpuBadUpperScore(p,view,playerKey){
  if(!p||pk(p.name).type!=='dark'||cpuRemain(p)<=20)return -1;
  var atks=pk(p.name).attacks||[], short=atks.filter(function(a){return !energySufficient(p,a,view,playerKey)}).length;
- var rage=!p.dmg&&atks.some(function(a){ var t=a.formula&&a.formula.condition&&a.formula.condition.target; return !!(t&&t.owner==='self'&&t.filter&&t.filter.hasDamage); });
+ var rage=!p.dmg&&cpuOwnDamageToKeep(p)>0;
  if(!short&&!rage)return -1;
  return (short===atks.length?200:short?120:0)+(rage?100:0)+atks.reduce(function(m,a){return Math.max(m,Math.min(150,a.dmg||0))},0)/2+cpuRemain(p)/10;
 }
@@ -4772,6 +4783,7 @@ var CPU_PHASES={
      }
      /* エキサイトターボは何回でも使える。ワザのエネルギーが足りない炎ポケモンがベンチにいる間だけ使う */
      if(mm.cardName==='オドリドリex'&&!side.bench.some(function(p){return pk(p.name).type==='fire'&&cpuDeficit(p,view,playerKey).deficit>0}))return false;
+     if(mm.cardName==='マシマシラ'&&!cpuFieldOf(side).some(function(x){return cpuMovableDamage(x.p)>0}))return false;
      if(mm.cardName==='モモワロウex'&&!cpuChainTarget(view,playerKey,legal))return false;
      if(mm.cardName==='ストリンダー'&&!side.bench.some(function(p){return cpuBadUpperScore(p,view,playerKey)>0}))return false;
      var minDeck=pol.abilityMinDeck[mm.cardName];

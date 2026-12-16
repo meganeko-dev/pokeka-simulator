@@ -2094,7 +2094,9 @@ function cpuChoosePokemonAuto(ctx, step, cands, need){
     }
     if(t.filter&&t.filter.hasDamage){
       /* アドレナブレインの移し元: ダメカンの多い個体から取る */
-      return p.dmg*2+(ref.zone==='bench'?20:0)-prize*10;
+      /* 自分のダメカンで強くなるワザ（ハングリージョー等）を持つポケモンの、必要な分は数えない */
+      var movable=window.cpuMovableDamage(p);
+      return movable>0?movable*2+(ref.zone==='bench'?20:0)-prize*10:-999;
     }
     var def=cpuAttackDeficit(p);
     if(t.zone==='bench'){
@@ -2432,7 +2434,7 @@ var maxN3=step.max!=null?step.max:1, minN3=step.min!=null?step.min:0;
 if(!humanOperates(ctx.actorKey)){
 var nAuto=maxN3;
 var srcArr=ctx.vars.sourcePokemon, dstArr=ctx.vars.destPokemon;
-if(Array.isArray(srcArr)&&srcArr.length&&srcArr[0])nAuto=Math.min(nAuto, Math.floor(srcArr[0].dmg/10));
+if(Array.isArray(srcArr)&&srcArr.length&&srcArr[0])nAuto=Math.min(nAuto, Math.floor(window.cpuMovableDamage(srcArr[0])/10));
 if(Array.isArray(dstArr)&&dstArr.length&&dstArr[0])nAuto=Math.min(nAuto, Math.ceil(cpuPokeRemain(dstArr[0])/10));
 ctx.vars[step.bind]=Math.max(minN3, nAuto); return null;}
 var cands3=[]; for(var nv=minN3;nv<=maxN3;nv++)cands3.push({value:nv, label:String(nv)});
