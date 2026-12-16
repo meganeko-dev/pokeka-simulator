@@ -43,6 +43,19 @@
 
   var client = window.supabase.createClient(cfg.url, cfg.anonKey);
   var session = null;
+  var authRevision = 0;
+  var verifyAccess = null;
+  if (queryParams.verify === '1' && typeof createVerifyAccess === 'function') {
+    verifyAccess = createVerifyAccess(client,
+      function () { return !passwordRecovery && session && session.user && session.user.id; },
+      function () { window.dispatchEvent(new CustomEvent('verify-access')); });
+    window.POKEKA_VERIFY_ACCESS = verifyAccess.view;
+  }
+  function setSession(value) {
+    authRevision++;
+    session = value;
+    if (verifyAccess) verifyAccess.changed(passwordRecovery);
+  }
   var lastSyncMsg = '';
   var loginNotice = '';       // TOPの状態欄に添える一時的なお知らせ
   var loginOpen = false;
@@ -280,10 +293,12 @@
     if (!c.email || !c.password) { setAuthMsg('メールアドレスとパスワードを入力してください。'); return; }
     setBusy(true);
     setAuthMsg('ログイン中…');
+    var revision = authRevision;
     client.auth.signInWithPassword(c).then(function (res) {
       setBusy(false);
       if (res.error) { setAuthMsg('ログイン失敗：' + res.error.message); return; }
-      session = res.data.session;
+      if (revision === authRevision) setSession(res.data.session);
+      else if (!session || session.user.id !== res.data.session.user.id) return;
       onLoggedIn('ログインしました。');
     }, function (err) {
       setBusy(false);
@@ -295,6 +310,7 @@
     if (!c.email || !c.password) { setAuthMsg('メールアドレスとパスワードを入力してください。'); return; }
     setBusy(true);
     setAuthMsg('登録中…');
+    var revision = authRevision;
     client.auth.signUp({
       email: c.email,
       password: c.password,
@@ -303,7 +319,8 @@
       setBusy(false);
       if (res.error) { setAuthMsg('登録失敗：' + res.error.message); return; }
       if (res.data.session) {
-        session = res.data.session;
+        if (revision === authRevision) setSession(res.data.session);
+        else if (!session || session.user.id !== res.data.session.user.id) return;
         onLoggedIn('登録してログインしました。');
       } else {
         setAuthMsg('確認メールを送信しました。メール内のリンクを開いてからログインしてください。');
@@ -378,8 +395,9 @@
     });
   });
   function doLogout() {
+    if (verifyAccess) setSession(null);
     client.auth.signOut().then(function () {
-      session = null;
+      setSession(null);
       lastSyncMsg = '';
       deckSyncMsg = '';
       deckSyncedUserId = null;
@@ -387,7 +405,7 @@
       renderAuth();
       setAuthMsg('ログアウトしました。');
     }, function () {
-      session = null;
+      setSession(null);
       lastSyncMsg = '';
       deckSyncMsg = '';
       deckSyncedUserId = null;
@@ -399,32 +417,36 @@
   document.getElementById('cloudLogoutBtn').addEventListener('click', doLogout);
   topLogoutBtn.addEventListener('click', doLogout);
 
+  var initialRevision = authRevision;
   client.auth.getSession().then(function (res) {
-    session = (res.data && res.data.session) || null;
+    if (initialRevision !== authRevision) return;
+    setSession(!res.error && res.data && res.data.session || null);
     if (isOAuthReturn && session && session.user && !passwordRecovery) {
       loginNotice = 'ログインしました。';
       cleanAuthUrl();
     }
     renderAuth();
     maybeSyncDecks();
+  }, function () {
+    if (initialRevision === authRevision) setSession(null);
   });
   client.auth.onAuthStateChange(function (event, s) {
     if (event === 'PASSWORD_RECOVERY') {
       passwordRecovery = true;
-      session = s || session;
+      setSession(s || session);
       renderAuth();
       setAuthMsg('パスワードの再設定中です。新しいパスワードを設定してください。');
       openLoginScreen();
       return;
     }
-    session = s || null;
-    if (event === 'SIGNED_IN' && isOAuthReturn && !passwordRecovery) {
+    setSession(s || null);
+    if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session && isOAuthReturn && !passwordRecovery) {
       loginNotice = 'ログインしました。';
       cleanAuthUrl();
     }
     if (event === 'SIGNED_OUT') { deckSyncMsg = ''; deckSyncedUserId = null; }
     renderAuth();
-    if (event === 'SIGNED_IN') maybeSyncDecks();
+    if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') maybeSyncDecks();
   });
 
   /* 認証リダイレクトのエラー・再設定・メール確認で戻ってきた場合の初期表示 */
@@ -783,6 +805,7 @@
     };
   }
   function uploadRecord(rec) {
+    if (rec.verify || rec.matchPhase === 'verify') return;
     if (!session || !session.user) return;
     var logText = rec.fullText || rec.log || '';
     if (!logText) return;
