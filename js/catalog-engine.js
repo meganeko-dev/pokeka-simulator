@@ -2769,6 +2769,8 @@ case 'placeDamageCounters':{
 (resolveBound(ctx, step.toPokemon)).map(resolvePokeRef).filter(Boolean).forEach(function(p){
 if(attackEffectPrevented(ctx, p)){ clog(''+p.name+' はワザの効果を受けないため、ダメカンはのらない（置換／予防効果）'); return; }
 var counters=step.value!=null?step.value:countVal(step.count, ctx, p); /* のせる相手ごとに数える（たましいエンド） */
+/* HPを0にしたのがダメカンなら、きぜつの原因は「ワザのダメージ」ではない（attackKoCause が読む） */
+if(p.dmg<p.hp&&p.dmg+counters*10>=p.hp)p.koByCounters=true;
 p.dmg+=counters*10;
 clog(''+p.name+' にダメカン '+counters+' 個');
 });
@@ -2815,7 +2817,7 @@ case 'heal':{
 var cnt=countVal(step.count, ctx);
 (resolveBound(ctx, step.toPokemon)).map(resolvePokeRef).filter(Boolean).forEach(function(p){
 if(step.count&&step.count.kind==='any'){ clog(''+p.name+' のHPをすべて回復した（ダメカン '+(p.dmg/10)+' 個）'); p.dmg=0; return; }
-p.dmg=Math.max(0, p.dmg-cnt*10);
+p.dmg=Math.max(0, p.dmg-cnt*10); if(p.dmg<p.hp)p.koByCounters=false;
 clog(''+p.name+' のダメカン '+cnt+' 個を取り除いた');
 });
 return null;
