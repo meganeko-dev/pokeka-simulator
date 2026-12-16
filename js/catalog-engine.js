@@ -1150,7 +1150,9 @@ var SUPPORTED_OPS=['draw','searchDeck','revealCards','moveCards','shuffleDeck','
   'chooseCards','attachEnergy','choosePokemon','chooseTarget','switchActive',
   'placeDamageCounters','damage','heal','chooseNumber','coinFlip','if','forEach',
   'repeat','optional','addModifier','lookAtDeck','moveEnergy',
-  'applyCondition','removeCondition','swapWithDeckCard'];
+  'applyCondition','removeCondition','swapWithDeckCard','chooseOption','branch','discardDeckTop'];
+/* branch の各分岐の手順 */
+function branchCases(st){ return st.op==='branch'&&st.cases?Object.keys(st.cases).map(function(k){ return st.cases[k]; }):[]; }
 /* 手順の中の、知らない数え方（count・times・amount・pick.count） */
 function unsupportedCounts(steps){
   var bad=[];
@@ -1158,7 +1160,7 @@ function unsupportedCounts(steps){
     [st.count, st.until, st.times, st.pick&&st.pick.count, st.amount&&st.amount.kind==='perCount'?st.amount:null].forEach(function(c){
       if(c&&typeof c==='object'&&!countSupported(c))bad.push('count:'+c.kind);
     });
-    walk(st.steps); walk(st.elseSteps);
+    walk(st.steps); walk(st.elseSteps); branchCases(st).forEach(walk);
   }); })(steps);
   return bad;
 }
@@ -1172,6 +1174,7 @@ function programSupport(steps){
       else if(st.op==='placeDamageCounters'&&st.toPokemon==='$eventTarget')bad.push('placeDamageCounters:$eventTarget');
       if(Array.isArray(st.steps))walk(st.steps);
       if(Array.isArray(st.elseSteps))walk(st.elseSteps);
+      branchCases(st).forEach(walk);
     });
   })(steps);
   return bad;
@@ -2068,6 +2071,18 @@ function cpuSearchAuto(ctx, step, cands, maxN){
   }
   if(limit<=0)return [];
   var items=cands.map(function(c){return c.value});
+  if(ctx.actionName==='ロケット団のレシーバー'||ctx.actionName==='ハドウシーカー'){
+    /* サポートを探す効果: この番まだ使えるなら、今いちばん使いたいサポート。使えないときは下の有用度の順 */
+    if(!side.supporterUsed){
+      var sView=projectView(S, ctx.actorKey), sLegal=legalMoves(S, ctx.actorKey);
+      return cpuSortByScore(ctx, items, function(it){ return cpuSupporterScore(sView, ctx.actorKey, it.name, sLegal)*1000+cpuCardUseScore(ctx, it); }).slice(0, limit);
+    }
+  }
+  if(ctx.actionName==='プレシャスキャリー'){
+    /* 同じ名前は、場と合わせて2匹まで（ベンチを使わないたねで埋めない） */
+    var pcN={}; sidePokesArr(side).forEach(function(p){ pcN[p.name]=(pcN[p.name]||0)+1; });
+    items=cpuSortByScore(ctx, items, function(it){return cpuCardUseScore(ctx, it)}).filter(function(it){ return (pcN[it.name]=(pcN[it.name]||0)+1)<=2; });
+  }
   var ordered=cpuSortByScore(ctx, items, function(it){return cpuCardUseScore(ctx, it)});
   /* G-L08 例A・B（方針 prizeCheck.use が真のときだけ項が付く。山札の枚数はサーチで見えている） */
   if(window.cpuPrizeOrder){
@@ -2114,6 +2129,12 @@ function cpuChoosePokemonAuto(ctx, step, cands, need){
       var movable=window.cpuMovableDamage(p);
       return movable>0?movable*2+(ref.zone==='bench'?20:0)-prize*10:-999;
     }
+    if(ctx.actionName==='エクスブート'||ctx.actionName==='ジプソ'){
+      var xT='metal', xN=1;
+      if(ctx.actionName==='ジプソ')xN=Math.min(2, side.trash.filter(function(c){return c.name==='基本鋼エネルギー'}).length);
+      else{ var xE=ctx.vars[step.bind.replace('receivers_','e_')]; if(xE&&xE.name)xT=energyType(xE.name); }
+      return window.cpuAttachGain(p, xT, xN)*10+(ref.zone==='active'?50:0)+remain/10;
+    }
     var def=cpuAttackDeficit(p);
     if(t.zone==='bench'){
       if(ctx.actionName==='しはいのくさり'&&chain)return ref.idx===chain.idx?1000:0;
@@ -2132,6 +2153,37 @@ function cpuChoosePokemonAuto(ctx, step, cands, need){
     ordered=ordered.filter(function(ref){ var p=resolvePokeRef(ref); return p&&cpuAttackDeficit(p).deficit>0; });
   }
   return ordered.slice(0, need);
+}
+/* ポケモン p に type のエネルギーを n 枚つける値打ち。どれかのワザの不足が減るときだけ正になる。
+   使えるようになるワザは高く、ダメージの大きいワザほど高い。数字は仮の値（測る対象） */
+window.cpuAttachGain=function(p, type, n){
+  function missing(a, extra){
+    var pool=normalizeAttachedEnergies(p).map(function(e){return e.type}); for(var i=0;i<extra;i++)pool.push(type);
+    return effectiveCostInPlay(p, a).slice().sort(function(x,y){return (x==='colorless'?1:0)-(y==='colorless'?1:0)}).filter(function(need){
+      var ix=need==='colorless'?(pool.length?0:-1):pool.indexOf(need); if(ix<0)return true; pool.splice(ix,1); return false;
+    }).length;
+  }
+  return (pk(p.name).attacks||[]).reduce(function(best,a){
+    var b=missing(a,0), f=missing(a,n); if(f>=b)return best;
+    return Math.max(best, (f===0?60:20)+(b-f)*10+Math.min(300,a.dmg||0)/10);
+  },0);
+};
+/* 2つの効果から1つを選ぶときの、CPUの選び方。どれも仮の決め方（測る対象） */
+function cpuChooseOptionAuto(ctx, step, ids){
+  if(ids.length===1)return ids[0];
+  if(ctx.actionName==='スグリ'){
+    var kp=window.cpuKieranPlan(projectView(S, ctx.actorKey), ctx.actorKey, legalMoves(S, ctx.actorKey));
+    return kp&&ids.indexOf(kp.option)>=0?kp.option:ids[0];
+  }
+  if(ctx.actionName==='タケシのスカウト'){
+    /* 場が2匹以上いて、場のポケモンから進化でき、まだ手札に無い進化ポケモンが山札にあれば進化ポケモン。なければたね。
+       山札から選ぶ効果の途中なので、自分の山札を見てよい */
+    var bsSide=actorSideOf(ctx), bsField=sidePokesArr(bsSide);
+    var evo=bsSide.deck.some(function(c){ var d=c.kind==='pokemon'&&pk(c.name); return d&&d.evolvesFrom&&bsField.some(function(p){return p.name===d.evolvesFrom})&&!bsSide.hand.some(function(h){return h.name===c.name}); });
+    var basic=bsSide.deck.some(function(c){ return c.kind==='pokemon'&&isBasicPokemon(c.name); });
+    return (evo&&(bsField.length>=2||!basic))||!basic?'evolution':'basic';
+  }
+  return ids[0];
 }
 /* 「のぞむなら」の辞退判定: 付着エネルギーを消費してベンチに固定ダメージを
    与える形（げきりゅうポンプ）は、ベンチKOが見える場合のみ実行する。
@@ -2459,6 +2511,33 @@ candidates:cands3,
 auto:function(cc){return [cc[cc.length-1].value]},
 onPick:function(sel){ ctx.vars[step.bind]=sel[0];}})?CAT_SUSPEND:null;
 }
+case 'chooseOption':{
+/* 「2つの効果から1つを選ぶ」（スグリ、タケシのスカウト）。選んだIDを bind し、続く branch が読む。
+   requires の条件を満たさない選択肢は選べない。選べるものが1つも無ければ、何も起きない */
+var optsOk=step.options.filter(function(id){ return !(step.requires&&step.requires[id])||evalDeclaration(S, ctx.actorKey, step.requires[id], null, {source:ctx.sourcePoke||null}); });
+if(!optsOk.length){ ctx.vars[step.bind]=null; return null; }
+return requestSelection(ctx,{label:'使う効果を選ぶ（'+ctx.actionName+'）', min:1, max:1, exact:true,
+candidates:step.options.map(function(id){ return {value:id, label:(step.labels&&step.labels[id])||id, disabled:optsOk.indexOf(id)<0}; }),
+auto:function(){ return [cpuChooseOptionAuto(ctx, step, optsOk)]; },
+onPick:function(sel){
+var id=optsOk.indexOf(sel[0])>=0?sel[0]:optsOk[0];
+ctx.vars[step.bind]=id;
+clog(sideLabel(ctx.actorKey)+' '+ctx.actionName+'：「'+((step.labels&&step.labels[id])||id)+'」を選んだ');
+}})?CAT_SUSPEND:null;
+}
+case 'branch':{
+var caseSteps=(step.cases||{})[ctx.vars[String(step.on).slice(1)]];
+if(caseSteps&&caseSteps.length)ctx.stack.push({steps:caseSteps, i:0, kind:'seq'});
+return null;
+}
+case 'discardDeckTop':{
+/* 山札を上から count 枚トラッシュする（ほりくずす）。足りなければ、あるだけ。山札が0枚になっても、その場では負けない */
+var dtKey=step.owner==='opponent'?oppKeyOf(ctx.actorKey):ctx.actorKey, dtSide=sideOfKey(S, dtKey);
+var dtCards=[]; for(var dti=countVal(step.count, ctx);dti>0&&dtSide.deck.length;dti--)dtCards.push(dtSide.deck.pop());
+dtCards.forEach(function(cd){ dtSide.trash.push(cd); });
+if(dtCards.length)clog(sideLabel(dtKey)+' 山札の上から '+dtCards.map(function(cd){return cd.name}).join('・')+' をトラッシュした');
+return null;
+}
 case 'coinFlip':{
 var times=countVal(step.count, ctx)||1, heads=0, flips=[];
 for(var ci=0;ci<times;ci++){ var h=rng()<0.5; flips.push(h?'オモテ':'ウラ'); if(h)heads++;}
@@ -2612,7 +2691,8 @@ var CAT_TRAINER_PROGRAMS=['ボスの指令','リーリエの決心','暗号マ�
 /* 第2弾 2a */ 'ぼうけんのランタン','マツバの確信','おいしいおむすび','ポケギア3.0','サーファー','むしとりセット','ロトりぼう',
 'ロケット団のアテナ','ハッサク','探検家の先導',
 /* 第2弾 2b */ 'からておうの稽古','コルニの本気','ジャンボアイス','ロケット団のアポロ',
-/* メガサメハダーex */ 'ロケット団のラムダ'];
+/* メガサメハダーex */ 'ロケット団のラムダ',
+/* 第3弾 3a */ 'ロケット団のレシーバー','エネルギーリサイクル','プレシャスキャリー','ジプソ','タケシのスカウト','スグリ'];
 /* HPが0になっているポケモン（最大HPの修正を反映した後） */
 function koReadyPokes(){
 window.catalogRefreshMaxHp(S);
@@ -2694,7 +2774,8 @@ return __origApplyTrainer(name, whoKey);
 var CAT_ABILITY_PROGRAMS=['ていさつしれい','にげあしドロー','アドレナブレイン','さかてにとる','たぎるとうし','ルナサイクル',
 /* 第2弾 2a */ 'こんじきのほのお','メタルメーカー','きゃくよせ',
 /* 第2弾 2b */ 'ドンドンだいこ','エキサイトターボ',
-/* メガサメハダーex */ 'しはいのくさり','バッドアッパー']; /* コライドンexはMC版で特性なし（2026-12-12是正） */
+/* メガサメハダーex */ 'しはいのくさり','バッドアッパー',
+/* 第3弾 3a */ 'メタルシグナル','ハドウシーカー','エクスブート']; /* コライドンexはMC版で特性なし（2026-12-12是正） */
 function watchtowerNegates(p){
 /* 名前は互換のため残す。実体はスタジアムの「特性がなくなる」継続効果の一般判定 */
 return abilityNegatedIn(S, p);
@@ -2712,7 +2793,9 @@ var abilitySide=sideOfKey(state,playerKey);
 if(ab.usageLimit&&ab.usageLimit.scope==='abilityName'&&abilitySide&&abilitySide.__abilityNameUsed&&abilitySide.__abilityNameUsed[ab.name]===abilitySide.ownTurns){
 return {has:true, ok:false, why:'この番はすでに別の「'+ab.name+'」を使ったため使えません'};
 }
-if(ab.declaration&&!evalDeclaration(state,playerKey,ab.declaration,null)){
+if(ab.declaration&&!evalDeclaration(state,playerKey,ab.declaration,null,{self:p})){
+var needZone=[ab.declaration].concat(ab.declaration.items||[]).filter(function(c){return c.kind==='zoneIs'})[0];
+if(needZone&&!evalDeclaration(state,playerKey,needZone,null,{self:p}))return {has:true, ok:false, why:'このポケモンが'+(needZone.zone==='active'?'バトル場':'ベンチ')+'にいるときだけ使えます'};
 return {has:true, ok:false, why:ab.declaration.kind==='pokemonKoedOnOpponentPrevTurn'
 ?'前の相手の番に、自分のポケモンがきぜつしていないため使えません'
 :(ab.name==='ドンドンだいこ'?'バトルポケモンが特性「おまつりおんど」を持っているときだけ使えます'
@@ -2726,8 +2809,6 @@ if(ab.name==='たぎるとうし'){
 var tsd=sideOfKey(state,playerKey);
 if(!(tsd.trash||[]).some(function(c){return c.kind==='energy'&&/^基本.*エネルギー$/.test(c.name)}))return {has:true, ok:false, why:'自分のトラッシュに基本エネルギーがありません'};
 }
-/* 「バトル場にいるなら」: 宣言の zoneIs は常に真を返すので、ここで場所を実際に調べる */
-if(ab.name==='きゃくよせ'&&sideOfKey(state,playerKey).active!==p)return {has:true, ok:false, why:'このポケモンがバトル場にいるときだけ使えます'};
 if((ab.name==='きゃくよせ'||ab.name==='メタルメーカー'||ab.name==='ドンドンだいこ'||ab.name==='バッドアッパー')&&!sideOfKey(state,playerKey).deck.length)return {has:true, ok:false, why:'自分の山札がありません'};
 if(ab.name==='こんじきのほのお'){
 var hsd=sideOfKey(state,playerKey);
@@ -2879,6 +2960,7 @@ if(SUPPORTED_OPS.indexOf(st.op)<0)bad.push(st.op);
 else if(st.op==='addModifier'&&st.effect&&st.effect.kind==='replacement'&&!replacementSupported(st.effect))bad.push('addModifier:replacement');
 else if(st.op==='placeDamageCounters'&&st.toPokemon==='$eventTarget')bad.push('placeDamageCounters:$eventTarget');
 if(Array.isArray(st.steps))walk(st.steps);
+branchCases(st).forEach(walk);
 });
 })(steps);
 return bad;
@@ -3320,9 +3402,11 @@ function evalDeclaration(state, playerKey, d, selfCardName, opts){
       return countAE>=(d.atLeast||1);
     }
     case 'zoneIs':{
-      /* 発生源ポケモンのゾーン条件。legalMoves 経由では発生源を特定できないため、
-         ここでは満たすものとして扱い、実際のゾーン判定は特性側の処理に委ねる */
-      return true;
+      /* 発生源ポケモンのいる場所（「このポケモンがバトル場にいるなら」）。発生源は、特性の使用可否の判定が opts.self で渡す。
+         渡されないとき（発生源を特定できない経路）は満たすものとして扱う */
+      var zsP=opts&&opts.self, zsSide=sideOfKey(state, playerKey);
+      if(!zsP||!zsSide||d.who!=='source')return true;
+      return d.zone==='active'?zsSide.active===zsP:d.zone==='bench'?zsSide.bench.indexOf(zsP)>=0:true;
     }
     case 'pokemonKoedOnOpponentPrevTurn':{
       /* 前の相手の番に owner 側（省略時は自分）のポケモンがきぜつしたか。

@@ -58,7 +58,7 @@ test("全行動が効果プログラムか継続効果宣言のどちらかを�
     // 2026-12-13 メガルカリオZex対応: 現行AST語彙・エンジンで表せない効果は
     // 無理に空プログラム化せず、未実装として明示する（理由と拡張案は
     // docs/card-collection-mega-lucario-z-2026-12-13.md）。一覧外の未作成は許さない。
-    const UNIMPLEMENTED = [ "brocks-scouting#a1",
+    const UNIMPLEMENTED = [ 
       // 2026-12-13 イワパレス対応（理由と拡張案は docs/card-collection-crustle-2026-12-13.md）
       "dwebble#a1",
       "xerosics-machinations#a1",
@@ -85,7 +85,7 @@ test("全行動が効果プログラムか継続効果宣言のどちらかを�
       "forest-of-vitality#a1",
       // 2026-12-14 メタグロス／ゲノセクトex対応（理由と拡張案は docs/card-collection-metagross-2026-12-14.md）
       // 2026-12-14 メガドリュウズex／メタング対応（理由と拡張案は docs/card-collection-mega-excadrill-2026-12-14.md）
-      "mega-excadrill-ex#a1", "kieran#a1",
+      
       // 2026-12-14 メガフシギバナex／メガメガニウムex対応（理由と拡張案は docs/card-collection-mega-venusaur-2026-12-14.md）
       "meganium#a1",
       // 2026-12-14 ゲッコウガex／メガユキメノコex対応（理由と拡張案は docs/card-collection-greninja-2026-12-14.md）

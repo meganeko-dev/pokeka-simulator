@@ -4573,6 +4573,14 @@ function cpuSupporterScore(view,playerKey,name,legal){
   }
   case 'ロケット団のラムダ': return deck>=4?40:-1; /* トレーナーズ1枚。仮の値（測る対象） */
   case 'ハッサク': return deck>=8?75:-1; /* 8枚から3枚。使用条件（きぜつ）は合法手の側で見る */
+  /* 第3弾 3a。点数はどれも仮の値（測る対象。docs/engine-extension-3a-report-2026-12-16.md） */
+  case 'ジプソ': { /* トラッシュの基本鋼2枚までを鋼ポケモン1匹につける */
+    var gpN=Math.min(2,side.trash.filter(function(c){return c.name==='基本鋼エネルギー'}).length);
+    var gpGain=!gpN?0:cpuFieldOf(side).reduce(function(m,x){return pk(x.p.name).type==='metal'?Math.max(m,window.cpuAttachGain(x.p,'metal',gpN)):m},0);
+    return gpGain>=60?82:gpGain>0?55:-1; /* ワザが使えるようになるなら高く */
+  }
+  case 'タケシのスカウト': return deck>=6?65:-1;
+  case 'スグリ': { var kp=cpuKieranPlan(view,playerKey,legal); return kp?kp.score:-1; }
   case '探検家の先導': return deck>=14?45:-1; /* 2枚のために4枚をトラッシュするので、山札が多いときだけ */
   default: return 30;
  }
@@ -4626,6 +4634,15 @@ function cpuBoostScore(view,playerKey,legal,filter,value){
  if(!after||after.est<=before.est)return -1;
  return after.ko?92:30;
 }
+/* スグリ（入れ替え／この番ポケモンexへ+30）: どちらを選ぶかと点数。どちらも役に立たなければ null。
+   入れ替えは、バトル場がワザを使えず、ベンチにワザを使えるポケモンがいるときだけ。点数は仮の値（測る対象） */
+function cpuKieranPlan(view,playerKey,legal){
+ var boost=cpuBoostScore(view,playerKey,legal,null,{amount:30,target:'opponentActive',defenderFilter:{isPokemonEx:true}});
+ var swap=(!cpuAttackOptions(view,playerKey,legal).length&&view[playerKey].bench.some(function(p){return cpuDeficit(p,view,playerKey).deficit===0}))?60:-1;
+ if(boost<=0&&swap<=0)return null;
+ return boost>=swap?{option:'boost',score:boost}:{option:'switch',score:swap};
+}
+window.cpuKieranPlan=cpuKieranPlan;
 /* ダメージの加算・軽減のどうぐをつける相手の点数（仮の値。測る対象）。ほかのどうぐは sc のまま */
 function cpuDamageToolScore(view,playerKey,mm,target,sc){
  var foes=cpuFieldOf(view[cpuOppKey(playerKey)]), def=window.CATALOG_DEF_BY_NAME||{}, isEx=function(n){return !!(def[n]&&def[n].isPokemonEx)}, isMega=function(n){return isEx(n)&&prizeValueOf(n)===3};
@@ -4690,6 +4707,14 @@ function cpuItemScore(view,playerKey,name,legal){
   }
   case 'ジャンボアイス': return (side.active&&side.active.dmg>=80)?55:-1; /* 80回復。仮の点数（測る対象） */
   case 'ポケギア3.0': return deck>=8?(side.supporterUsed?25:64):-1;
+  /* 第3弾 3a。仮の点数（測る対象） */
+  case 'ロケット団のレシーバー': return (deck>=4&&cpuOwnUnseenCard(view,playerKey,function(n){return n.indexOf('ロケット団の')===0&&cardKind({name:n,kind:'trainer'})==='supporter'}))?(side.supporterUsed?25:66):-1;
+  case 'エネルギーリサイクル': { /* 山札が少ないときか、山札から基本エネルギーをつける特性があるとき */
+    var erN=side.trash.filter(function(c){return c.kind==='energy'&&/^基本/.test(c.name)}).length;
+    var erUse=cpuFieldOf(side).some(function(x){return x.p.name==='メタング'||x.p.name==='ダイゴのメタグロスex'});
+    return erN>=3&&(deck<=12||erUse)?(deck<=12?55:35):-1;
+  }
+  case 'プレシャスキャリー': return (benchSpace>=2&&deck>=8&&cpuOwnUnseen(view,playerKey,isBasicPokemon))?80:-1;
   case 'ロトりぼう': return deck>=8?(side.supporterUsed?25:50):-1;
   case 'むしとりセット': return deck>=8?62:-1;
   case 'ファイトゴング': return deck>=4?(benchSpace>0?62:45):-1;
@@ -4761,6 +4786,18 @@ function cpuOwnUnseen(view,playerKey,test){
  function see(name){ if(PK[name]&&test(name))n--; }
  side.hand.concat(side.trash).forEach(function(h){see(h.name)});
  cpuFieldOf(side).forEach(function(x){ see(x.p.name); (x.p.evo||[]).forEach(see); });
+ return n>0;
+}
+/* ポケモンに限らない版（サポート、基本エネルギーなど）。場についているカードとスタジアムも見えている分に入れる */
+function cpuOwnUnseenCard(view,playerKey,test){
+ var info=view.prizeInfo&&view.prizeInfo[playerKey], side=view[playerKey];
+ if(!info||!info.list)return true;
+ var n=0;
+ Object.keys(info.list).forEach(function(k){ if(test(k))n+=info.list[k]; });
+ function see(name){ if(name&&test(normalizeCardName(name)))n--; }
+ side.hand.concat(side.trash).forEach(function(h){see(h.name)});
+ cpuFieldOf(side).forEach(function(x){ see(x.p.name); (x.p.evo||[]).forEach(see); x.p.energies.forEach(function(e){see(attachedEnergyName(e))}); if(x.p.tool)see(x.p.tool.name); });
+ if(view.stadium&&view.stadiumOwner===playerKey)see(view.stadium);
  return n>0;
 }
 function cpuGrantedProgram(c,when){
@@ -4846,6 +4883,10 @@ var CPU_PHASES={
      if(mm.cardName==='マシマシラ'&&!cpuFieldOf(side).some(function(x){return cpuMovableDamage(x.p)>0}))return false;
      if(mm.cardName==='モモワロウex'&&!cpuChainTarget(view,playerKey,legal))return false;
      if(mm.cardName==='ストリンダー'&&!side.bench.some(function(p){return cpuBadUpperScore(p,view,playerKey)>0}))return false;
+     /* 第3弾 3a: 探すカードが、まだ見えていない所に残っているときだけ */
+     if(mm.cardName==='ゲノセクトex'&&!cpuOwnUnseen(view,playerKey,function(n){return pk(n).type==='metal'&&!isBasicPokemon(n)}))return false;
+     if(mm.cardName==='メガルカリオZex'&&!cpuOwnUnseenCard(view,playerKey,function(n){return !PK[n]&&cardKind({name:n,kind:/エネルギー$/.test(n)?'energy':'trainer'})==='supporter'}))return false;
+     if(mm.cardName==='ダイゴのメタグロスex'&&!cpuOwnUnseenCard(view,playerKey,function(n){return n==='基本超エネルギー'||n==='基本鋼エネルギー'}))return false;
      var minDeck=pol.abilityMinDeck[mm.cardName];
      return minDeck!=null?deck>=minDeck:true;
    });

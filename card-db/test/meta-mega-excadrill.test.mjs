@@ -105,20 +105,15 @@ test("AST宣言5件（なかまをよぶ／ツメをたてる／プレシャス�
   assert.deepEqual(recycler.effectProgram.steps[0].count, { kind: "upTo", value: 5 });
   assert.equal(recycler.effectProgram.steps[2].to, "deck");
 
-  // トレーナーズ実行ホワイトリスト未登録であることを明記する。
+  // 接続前の記録を残している（第3弾 3a で登録した）。
   for (const id of ["precious-trolley#a1", "team-rockets-transceiver#a1", "energy-recycler#a1"]) {
     assert.ok(act(id).sourceNote.includes("CAT_TRAINER_PROGRAMS"), id);
   }
 });
 
-test("placeholder2件は effectProgram null で未実装・拡張案を明記する", () => {
-  for (const id of ["mega-excadrill-ex#a1", "kieran#a1"]) {
-    const a = act(id);
-    assert.equal(a.effectProgram, null, id);
-    assert.ok(a.sourceNote.includes("未実装（placeholder）"), id);
-    assert.ok(a.sourceNote.includes("拡張案"), id);
-  }
-  // ほりくずすは基本ダメージ90のみ記録（山札破壊は未実装で過小）。
+test("ほりくずすとスグリは第3弾 3a で宣言済み。基本ダメージとコストは変わらない", () => {
+  assert.deepEqual(act("mega-excadrill-ex#a1").effectProgram.steps, [{ op: "discardDeckTop", owner: "opponent", count: { kind: "fixed", value: 2 } }]);
+  assert.deepEqual(act("kieran#a1").effectProgram.steps[0].options, ["switch", "boost"]);
   assert.equal(act("mega-excadrill-ex#a1").damage.base, 90);
   assert.deepEqual(act("mega-excadrill-ex#a1").costs,
     [{ kind: "energy", energy: { count: 2, types: ["metal", "metal"] } }]);

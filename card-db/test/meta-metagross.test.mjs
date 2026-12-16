@@ -96,7 +96,7 @@ test("AST宣言2件（ソニックリッパー／ジプソ）", () => {
   assert.deepEqual(philippe.effectProgram.steps[1].filter,
     { category: "energy", subCategory: "基本エネルギー", types: ["metal"] });
   assert.deepEqual(philippe.effectProgram.steps[1].count, { kind: "upTo", value: 2 });
-  // トレーナーズ実行ホワイトリスト未登録であることを明記する。
+  // 接続前の記録を残している（第3弾 3a で登録した）。
   assert.ok(philippe.sourceNote.includes("CAT_TRAINER_PROGRAMS"));
 });
 
