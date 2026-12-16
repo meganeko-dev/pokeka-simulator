@@ -19,8 +19,6 @@ const TRAINERS = ["ビワ", "ワンダーパッチ", "せいなるはい", "ヒ�
 const ACTIVATED = ["ns-zoroark-ex#a1",
   "cynthias-gabite#a1", "mega-venusaur-ex#a1", "hydrapple-ex#a1", "ethans-quilava#a1", "chandelure#a1",
   "team-rockets-spidops#a1"];
-// 進化したときの特性: 進化しても発動しない
-const ON_EVOLVE = ["kadabra#a1", "alakazam#a1", "hariyama#a1", "archaludon-ex#a1", "marnies-grimmsnarl-ex#a1"];
 // 常時働く効果: 宣言を読む処理が無い
 const CONTINUOUS = [
   "ns-castle#a1", "charmander#a1", "mega-chandelure-ex#a1", // にげるコスト
@@ -73,14 +71,23 @@ test("自分の番に使う特性: 使うための手が出る（出ないもの
   assert.deepEqual(found.sort(), ACTIVATED.slice().sort());
 });
 
-test("場に出したとき・進化したとき・ベンチにもどったときの特性: エンジンに接続がある（無いものは一覧どおり）", () => {
+test("場に出したとき・進化したとき・ベンチにもどったときの特性: エンジンに接続がある", () => {
   const found = [];
   for (const a of SEED.actions) {
     const t = a.trigger?.type;
-    if (a.kind !== "ability" || !hasProgram(a) || t === "activated" || t === "continuous") continue;
+    if (a.kind !== "ability" || !hasProgram(a) || t === "activated" || t === "continuous" || t === "on_evolve") continue;
     if (!ENGINE.includes(a.name) || !ENGINE.includes(`'${t}'`)) found.push(a.id);
   }
-  assert.deepEqual(found.sort(), ON_EVOLVE.slice().sort());
+  assert.deepEqual(found, []);
+});
+
+test("進化したときの特性: 手札から進化させると、使うかどうかを聞く", () => {
+  for (const a of SEED.actions.filter((x) => x.kind === "ability" && x.trigger?.type === "on_evolve" && hasProgram(x))) {
+    const d = defOf(a), b = board(["メガガルーラex", d.evolvesFrom], ["メガガルーラex", "ドロンチ"], { hand: { you: [d.name] }, trash: { you: ["基本鋼エネルギー"] } });
+    assert.ok(b.win.applyMove(b.S, { type: "evolve", player: "you", handIndex: 0, targetZone: "bench", targetIdx: 0 }).ok, a.id);
+    b.drain();
+    assert.ok(b.S.pending?.catalogLabel?.includes("「" + a.name + "」の効果を使いますか"), a.id + ": " + JSON.stringify(b.S.pending));
+  }
 });
 
 test("常時働く効果: ワザのダメージや効果を受けない宣言は、実際に働く", () => {

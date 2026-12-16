@@ -96,15 +96,14 @@ test("AST宣言4件（むかえにいく／つぶやく／おにび／かげし�
   assert.ok(neo.sourceNote.includes("過小"));
 });
 
-test("placeholder2件は effectProgram null で未実装・拡張案を明記する", () => {
-  for (const id of ["dusclops#a1", "dusknoir#a1"]) {
-    const a = act(id);
-    assert.equal(a.effectProgram, null, id);
-    assert.ok(a.sourceNote.includes("未実装（placeholder）"), id);
-    assert.ok(a.sourceNote.includes("拡張案"), id);
+test("カースドボム: ダメカンをのせてから、このポケモンをきぜつさせる（第3弾 3c で宣言）", () => {
+  for (const [id, n] of [["dusclops#a1", 5], ["dusknoir#a1", 13]]) {
+    const steps = act(id).effectProgram.steps;
+    assert.deepEqual(steps.map((s) => s.op), ["choosePokemon", "forEach", "knockOut"], id);
+    assert.equal(steps[1].steps[0].value, n, id);
+    assert.equal(steps[2].toPokemon, "$self", id);
   }
   assert.deepEqual(act("neo-upper-energy#a2").continuousEffects[0].modify.value, { types: ["any"], count: 2, hostFilter: { stage: "stage2" } }); // 第3弾 3b で宣言
-  // カースドボムは自爆 op が無いため、ダメカン配置だけの宣言はしない。
   assert.ok(act("dusknoir#a1").officialText.includes("ダメカンを13個"));
   assert.ok(act("dusclops#a1").officialText.includes("ダメカンを5個"));
   assert.deepEqual(act("dusknoir#a1").usageLimit,

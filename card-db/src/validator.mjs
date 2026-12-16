@@ -60,6 +60,8 @@ export const ALLOWED_OPS = new Set([
   "doAll",
   // 山札を上から count 枚トラッシュする（2026-12-16 第3弾 3a。例：ほりくずす）。
   "discardDeckTop",
+  // ポケモンをきぜつさせる（2026-12-16 第3弾 3c。例：カースドボム）。
+  "knockOut",
 ]);
 
 // 選択待ち（pendingSelection）を発生させ得る op。
@@ -127,6 +129,7 @@ const CONDITION_KINDS = new Set([
   "zoneIs",
   "exists",
   "countAtLeast",
+  "countEquals",
   "countCompare",
   "abilityUsedThisTurn",
   // 前の相手の番に、owner 側のポケモンがきぜつしたか（v1.2.11で追加。
@@ -462,6 +465,10 @@ export function validateConditionExpr(condition, path = "when") {
       if (condition.kind === "countAtLeast" && (!Number.isInteger(condition.value) || condition.value < 0)) {
         addError(errors, `${path}.value`, "condition-value", "countAtLeast.value は0以上の整数でなければならない");
       }
+      break;
+    case "countEquals": // 数えた値がちょうど value（第3弾 3c。例：デスピリオド）
+      errors.push(...validateCountSpec(condition.count, `${path}.count`).errors);
+      if (!Number.isInteger(condition.value) || condition.value < 0) addError(errors, `${path}.value`, "condition-value", "countEquals.value は0以上の整数でなければならない");
       break;
     case "benchSpaceAtLeast":
       if (!Number.isInteger(condition.value) || condition.value < 1) {
@@ -1136,6 +1143,11 @@ function validateStep(step, path, context, errors) {
         "chooseOption は selectionRequirement: \"mandatoryExact\", skipIfNoCandidates: false でなければならない",
       );
     }
+  }
+  if (step.op === "knockOut") {
+    const t = step.target;
+    if ((step.toPokemon === undefined) === (t === undefined)) addError(errors, path, "knock-out-target", "knockOut には toPokemon か target のどちらか1つが必須");
+    else if (t !== undefined && !(isPlainObject(t) && ["self", "opponent"].includes(t.owner) && t.zone === "active")) addError(errors, `${path}.target`, "knock-out-target", "knockOut.target はバトル場（zone: active）の指定でなければならない");
   }
   if (step.op === "discardDeckTop") {
     if (!["self", "opponent"].includes(step.owner)) addError(errors, `${path}.owner`, "discard-deck-top-owner", "discardDeckTop の owner は self か opponent でなければならない");

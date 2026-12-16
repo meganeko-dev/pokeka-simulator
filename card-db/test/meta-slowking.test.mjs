@@ -81,8 +81,7 @@ test("借りる対象: キュレムは竜・弱点抵抗なし、パーモット
   assert.equal(act("annihilape#a1").damage.base, 130);
   assert.equal(act("annihilape#a1").effectProgram.steps[0].condition, "confused");
   assert.equal(act("annihilape#a1").effectProgram.steps[0].target.owner, "self");
-  assert.equal(act("annihilape#a2").effectProgram, null);
-  assert.ok(act("annihilape#a2").sourceNote.includes("未実装"));
+  assert.deepEqual(act("annihilape#a2").effectProgram.steps.map((s) => s.op), ["knockOut", "knockOut"]); // 第3弾 3c で宣言
 });
 
 test("プライムキャッチャーはACE SPECで両者入れ替え、サーファーは入れ替えて5枚まで引く、夜のアカデミーは手札1枚を山札の上へ", () => {
