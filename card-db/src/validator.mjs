@@ -131,6 +131,8 @@ const CONDITION_KINDS = new Set([
   // 例：アンフェアスタンプの使用条件、きぜつでダメージが増えるワザ）。
   "pokemonKoedOnOpponentPrevTurn",
   "hasCardInZone",
+  // この番に、手札から filter に合うサポートを使ったか（2026-12-16 第2弾 2c。例：ロケット団のファクトリー）。
+  "supporterPlayedThisTurn",
   "attachedEnergy",
   "coinHeads",
   "variableAtLeast",
@@ -499,6 +501,9 @@ export function validateConditionExpr(condition, path = "when") {
       if (!Number.isInteger(condition.value) || condition.value < 0) {
         addError(errors, `${path}.value`, "condition-value", "prizesRemainingAtMost.value は0以上の整数でなければならない");
       }
+      break;
+    case "supporterPlayedThisTurn":
+      if (condition.filter !== undefined) errors.push(...validateFilterExpr(condition.filter, `${path}.filter`).errors);
       break;
     case "hasCardInZone":
       if (!TARGET_OWNERS.has(condition.owner)) {
@@ -904,7 +909,12 @@ function validateStep(step, path, context, errors) {
   // draw の until: 手札がその枚数になるように引く。count とどちらか一方だけを書く。
   if (step.until !== undefined) {
     if (step.op !== "draw") addError(errors, `${path}.until`, "draw-until", "until は draw だけに使える");
-    else if (!Number.isInteger(step.until) || step.until < 1) addError(errors, `${path}.until`, "draw-until", "draw の until は正の整数でなければならない");
+    else if (isPlainObject(step.until)) {
+      // 盤面から数える枚数（ミステリーガーデン「自分の場の超ポケモンの数と同じ枚数になるように」）
+      if (!BOARD_COUNT_KINDS.has(step.until.kind) || step.until.on !== undefined) addError(errors, `${path}.until`, "draw-until", "draw の until のオブジェクトは、場から数える count（on は使えない）でなければならない");
+      else errors.push(...validateCountSpec(step.until, `${path}.until`).errors);
+      if (step.count !== undefined) addError(errors, `${path}.until`, "draw-until", "draw の count と until は同時に使えない");
+    } else if (!Number.isInteger(step.until) || step.until < 1) addError(errors, `${path}.until`, "draw-until", "draw の until は正の整数でなければならない");
     else if (step.count !== undefined) addError(errors, `${path}.until`, "draw-until", "draw の count と until は同時に使えない");
   }
   if (["draw", "chooseCards", "searchDeck", "coinFlip"].includes(step.op) && step.count === undefined && !(step.op === "draw" && step.until !== undefined)) {
@@ -1345,6 +1355,25 @@ export function validateContinuousEffect(effect, path = "continuousEffect") {
         addError(errors, `${path}.modify.operation`, "continuous-effect-modify-operation", "modify.operation が必須");
       }
       // attackCost（2026-12-16 追加）: ワザを使うためのコストの修正。set / add / reduce だけを許す。
+      // grantedAction: スタジアムが両プレイヤーに付与する行動。runProgram（2026-12-16 第2弾 2c）は条件と手順を宣言する。
+      if (effect.modify.field === "grantedAction") {
+        const v = effect.modify.value;
+        const vp = `${path}.modify.value`;
+        if (!isPlainObject(v) || !["switchActiveWithBench", "runProgram"].includes(v.action)) {
+          addError(errors, vp, "granted-action-kind", "grantedAction の value.action は switchActiveWithBench / runProgram のいずれかでなければならない");
+        } else if (v.action === "runProgram") {
+          for (const key of Object.keys(v)) {
+            if (!["action", "declaration", "program", "endsTurn", "usageLimit"].includes(key)) addError(errors, `${vp}.${key}`, "granted-action-key", `runProgram の未知のキー: ${key}`);
+          }
+          if (v.declaration !== undefined) errors.push(...validateConditionExpr(v.declaration, `${vp}.declaration`).errors);
+          errors.push(...validateEffectProgram(v.program, `${vp}.program`).errors);
+          // スタジアムの効果には発生源のポケモンがいない
+          if (/"\$self"|"source"/.test(JSON.stringify(v.program ?? null))) addError(errors, `${vp}.program`, "granted-action-source", "runProgram の手順では $self / source を使えない");
+          if (typeof v.endsTurn !== "boolean") addError(errors, `${vp}.endsTurn`, "granted-action-ends-turn", "runProgram の endsTurn は真偽値でなければならない");
+          const u = v.usageLimit;
+          if (!isPlainObject(u) || u.max !== 1 || u.period !== "turn" || u.scope !== "player") addError(errors, `${vp}.usageLimit`, "granted-action-limit", "runProgram の usageLimit は {max: 1, period: turn, scope: player} でなければならない");
+        }
+      }
       if (effect.modify.field === "attackCost") {
         const op = effect.modify.operation;
         const v = effect.modify.value;

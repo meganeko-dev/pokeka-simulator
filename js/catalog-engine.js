@@ -1145,7 +1145,7 @@ var SUPPORTED_OPS=['draw','searchDeck','revealCards','moveCards','shuffleDeck','
 function unsupportedCounts(steps){
   var bad=[];
   (function walk(ss){ (ss||[]).forEach(function(st){
-    [st.count, st.times, st.pick&&st.pick.count, st.amount&&st.amount.kind==='perCount'?st.amount:null].forEach(function(c){
+    [st.count, st.until, st.times, st.pick&&st.pick.count, st.amount&&st.amount.kind==='perCount'?st.amount:null].forEach(function(c){
       if(c&&typeof c==='object'&&!countSupported(c))bad.push('count:'+c.kind);
     });
     walk(st.steps); walk(st.elseSteps);
@@ -1170,6 +1170,8 @@ function programSupport(steps){
 function countVal(c, ctx, target){
   return catalogCount(S, ctx?ctx.actorKey:'you', c, ctx?{source:ctx.sourcePoke, defender:ctx.targetPoke, vars:ctx.vars, target:target}:null);
 }
+/* draw の until は、枚数か、盤面から数える count（ミステリーガーデン） */
+function untilVal(step, ctx){ return typeof step.until==='object'?countVal(step.until, ctx):step.until; }
 function basicEnergyCardName(type){
   var found=null;
   SNAP.definitions.forEach(function(d){
@@ -2125,7 +2127,7 @@ function cpuDeclineOptional(ctx, step){
   var steps=step.steps||[];
   /* 引くだけの効果（スクリューダイブ）: 引いた後に山札が3枚以上残るときだけ使う */
   if(steps.length&&steps.every(function(st){ return st.op==='draw'&&st.owner!=='opponent'; })){
-    var dsd=actorSideOf(ctx), dn=steps.reduce(function(n,st){ return n+(st.until!=null?Math.max(0, st.until-dsd.hand.length):countVal(st.count, ctx)); },0);
+    var dsd=actorSideOf(ctx), dn=steps.reduce(function(n,st){ return n+(st.until!=null?Math.max(0, untilVal(st, ctx)-dsd.hand.length):countVal(st.count, ctx)); },0);
     return dsd.deck.length<dn+3;
   }
   /* 選んだ枚数でダメージが増えるワザ（メタリックハンマー）: トラッシュすればきぜつさせられるときだけ使う（打点見積もりと同じ判断） */
@@ -2162,7 +2164,7 @@ switch(step.op){
 case 'draw':{
 var key=step.owner==='opponent'?oppKeyOf(ctx.actorKey):ctx.actorKey;
 /* until: 手札がその枚数になるように引く（すでに多ければ引かない） */
-var n=step.until!=null?Math.max(0, step.until-sideOfKey(S,key).hand.length):countVal(step.count, ctx);
+var n=step.until!=null?Math.max(0, untilVal(step, ctx)-sideOfKey(S,key).hand.length):countVal(step.count, ctx);
 if(n>0)drawCards(sideOfKey(S,key), sideLabel(key), n, ctx.actionName+'');
 return null;
 }
@@ -3315,6 +3317,11 @@ function evalDeclaration(state, playerKey, d, selfCardName, opts){
       var koOwnerKey=d.owner==='opponent'?oppKeyOf(playerKey):playerKey;
       return typeof koedOnOpponentPrevTurn==='function'&&koedOnOpponentPrevTurn(state, koOwnerKey, d.cause, koNameTest(d.filter));
     }
+    case 'supporterPlayedThisTurn':{
+      /* この番に、手札から filter に合うサポートを使ったか（ロケット団のファクトリー）。記録は本体の noteSupporterPlayed */
+      var sps=sideOfKey(state, playerKey), spr=sps&&sps.supportersPlayed;
+      return !!spr&&spr.at===sps.ownTurns&&spr.list.some(function(n){ return cardMatchesFilter({name:n, kind:'trainer'}, d.filter); });
+    }
     case 'hasCardInZone':{
       /* owner 側の zone（hand / discard / deck / field / attached）にフィルタに合うカードがあるか。field はスタジアムを含む。
          attached は場のポケモンについているエネルギーとどうぐ */
@@ -3437,9 +3444,12 @@ window.selectHand=function(i){
    どうぐはポケモン個体の tool（{name}）として保持する。1匹に1枚までで、
    進化では同じ個体に残り、きぜつ・場を離れる際は持ち主のトラッシュへ行く。
    にげるコストは catalogRetreatCost が tool の継続効果（$host）を読む。
-   スタジアムの grantedAction は、場のスタジアム定義の継続効果から
-   switchActiveWithBench を一般的に取り出し、Move 種別 useGrantedAction
-   として両プレイヤーへ付与する。使用済みはプレイヤーごとに
+   スタジアムの grantedAction は、場のスタジアム定義の継続効果から取り出し、
+   Move 種別 useGrantedAction として両プレイヤーへ付与する。
+     switchActiveWithBench … バトルポケモンとベンチの入れ替え（ベンチごとに1つの手）
+     runProgram … 宣言した条件（declaration）と手順（program）。対象を選ばないので手は1つ（targetIdx は -1）。
+                  endsTurn なら、効果のあとに自分の番が終わる（何も選ばなくても終わる）
+   使用済みはプレイヤーごとに
    __grantedActionUsed（行動ID→持ち主の番数）で管理する。 */
 function toolDefinitionOf(cardOrName){
   var name=typeof cardOrName==='string'?cardOrName:(cardOrName&&cardOrName.name);
@@ -3469,7 +3479,8 @@ function grantedActionEntries(state){
     (act.continuousEffects||[]).forEach(function(eff){
       var mod=eff.modify||{};
       if(eff.kind==='modifier'&&mod.field==='grantedAction'&&mod.operation==='add'&&
-         mod.value&&mod.value.action==='switchActiveWithBench'){
+         mod.value&&(mod.value.action==='switchActiveWithBench'||
+           (mod.value.action==='runProgram'&&mod.value.program&&!programSupport(mod.value.program.steps).length))){
         out.push({def:def, act:act, effect:eff, value:mod.value});
       }
     });
@@ -3481,12 +3492,19 @@ function grantedActionState(state, playerKey, entry, targetIdx){
   if(!side)return {ok:false, why:'対象の盤面がありません'};
   if(!isTurnOf(state, playerKey))return {ok:false, why:'自分の番にのみ使えます'};
   if(!side.active)return {ok:false, why:'バトル場にポケモンがいません'};
+  if(entry.value.action==='runProgram'){
+    if(!evalDeclaration(state, playerKey, entry.value.declaration, null))return {ok:false, why:'スタジアムの効果を使う条件を満たしていません'};
+    return grantedActionLimitState(side, entry);
+  }
   var at=(entry.effect&&entry.effect.appliesTo)||{};
   if(!pokeMatchesFilter(side.active, at.filter))return {ok:false, why:'バトル場のポケモンが付与アクションの対象ではありません'};
   var target=side.bench[targetIdx];
   if(!target)return {ok:false, why:'入れ替えるベンチポケモンがいません'};
   var bt=(entry.value&&entry.value.benchTarget)||{};
   if(!pokeMatchesFilter(target, bt.filter))return {ok:false, why:'ベンチの対象ポケモンが付与アクションの条件を満たしません'};
+  return grantedActionLimitState(side, entry);
+}
+function grantedActionLimitState(side, entry){
   var limit=entry.value.usageLimit;
   if(limit){
     if(limit.period!=='turn'||limit.scope!=='player'||limit.max!==1)return {ok:false, why:'未対応の付与アクション使用制限です'};
@@ -3521,6 +3539,14 @@ window.legalMoves=function(state, playerKey){
     });
   }
   grantedActionEntries(state).forEach(function(entry){
+    if(entry.value.action==='runProgram'){
+      var rp=grantedActionState(state, playerKey, entry, -1);
+      var rpMove={type:'useGrantedAction', player:playerKey, action:'runProgram',
+        actionId:entry.act.id, stadiumName:entry.def.name, targetIdx:-1, legal:!!rp.ok, reason:rp.ok?'':rp.why};
+      if(entry.value.endsTurn)rpMove.__endTurnAfter=true; /* 自動側は cpuRunTurn と先読みがこの印で番を終える */
+      ms.push(rpMove);
+      return;
+    }
     if(!side.active){
       ms.push({type:'useGrantedAction', player:playerKey, action:entry.value.action,
         actionId:entry.act.id, stadiumName:entry.def.name, targetIdx:-1,
@@ -3555,15 +3581,33 @@ function execAttachTool(move){
   renderAll();
   if(typeof updateStuck==='function')updateStuck();
 }
+function markGrantedActionUsed(side, entry){
+  if(!side.__grantedActionUsed)side.__grantedActionUsed={};
+  side.__grantedActionUsed[entry.act.id]=side.ownTurns;
+}
+function execGrantedProgram(move, side, entry){
+  if(!grantedActionState(S, move.player, entry, -1).ok)return;
+  pushUndo();
+  markGrantedActionUsed(side, entry);
+  addLog(move.player, sideLabel(move.player)+' スタジアム「'+entry.def.name+'」の効果を使った（この番1回）');
+  runCatalogProgram({actorKey:move.player, actionId:entry.act.id, actionName:entry.def.name, targetOwnerKey:move.player}, entry.value.program.steps, function(){
+    window.catalogSettleKO();
+    if(entry.value.endsTurn)addLog(move.player, sideLabel(move.player)+' 「'+entry.def.name+'」の効果で番が終わる');
+    renderAll();
+    if(typeof updateStuck==='function')updateStuck();
+    /* 自動側の番は cpuRunTurn が終える（__endTurnAfter） */
+    if(entry.value.endsTurn&&!move.auto&&move.player==='you'&&!S.over)execEndTurn();
+  });
+}
 function execGrantedAction(move){
   var side=sideOfKey(S, move.player);
   var entry=grantedActionEntries(S).filter(function(e){return e.value.action===move.action})[0];
+  if(entry&&move.action==='runProgram'){ execGrantedProgram(move, side, entry); return; }
   var target=side&&side.bench[move.targetIdx];
   var st=entry&&target&&grantedActionState(S, move.player, entry, move.targetIdx);
   if(!entry||!target||!st||!st.ok)return;
   pushUndo();
-  if(!side.__grantedActionUsed)side.__grantedActionUsed={};
-  side.__grantedActionUsed[entry.act.id]=side.ownTurns;
+  markGrantedActionUsed(side, entry);
   var oldName=side.active?side.active.name:'';
   execSwitchActive({actorKey:move.player}, target);
   addLog(move.player,(move.player==='cpu'?'相手':'自分')+' スタジアム「'+entry.def.name+'」の付与アクション：'+oldName+' を '+target.name+' と入れ替えた（この番1回）');
@@ -3640,6 +3684,11 @@ window.selectHand=function(i){
   }
   return __prevSelectHandTB(i);
 };
+/* 公式テキストから、どのスタジアムにも書いてある共通の説明を除く */
+function grantedActionText(actionId){
+  var act=CAT_ACTION_BY_ID[actionId];
+  return String((act&&act.officialText)||'').split('スタジアムは、自分の番に1枚')[0];
+}
 /* バトル場ポケモンのコマンドシートに、付与アクションの行を追加する */
 var __origRenderCmdSheetTB=renderCmdSheet;
 window.renderCmdSheet=function(){
@@ -3656,7 +3705,10 @@ window.renderCmdSheet=function(){
     var h='<div class="cmdsec">スタジアムの付与アクション</div>';
     moves.forEach(function(m){
       var target=S.you.bench[m.targetIdx];
-      if(target)h+=cmdRowHTML({title:m.stadiumName+'：'+target.name+' と入れ替える',
+      if(m.action==='runProgram')h+=cmdRowHTML({title:m.stadiumName+'の効果を使う',
+        desc:grantedActionText(m.actionId)+(m.__endTurnAfter?'（使うと自分の番が終わります）':''),
+        ok:true, act:'grantedAction', idx:m.targetIdx});
+      else if(target)h+=cmdRowHTML({title:m.stadiumName+'：'+target.name+' と入れ替える',
         desc:'スタジアムの効果で、自分の番に1回だけ入れ替えます（にげるの使用回数とは別です）',
         ok:true, act:'grantedAction', idx:m.targetIdx});
     });

@@ -3006,6 +3006,11 @@ function koedOnOpponentPrevTurn(state,playerKey,cause,nameTest){
  if(!nameTest)return true;
  return !!side.koNames&&side.koNames.at===side.ownTurns-1&&side.koNames.list.some(function(k){return (!cause||k.cause===cause)&&nameTest(k.name)});
 }
+/* この番に手札から使ったサポートの名前（公開情報）。ロケット団のファクトリーの条件が読む */
+function noteSupporterPlayed(side,name){
+ if(!side.supportersPlayed||side.supportersPlayed.at!==side.ownTurns)side.supportersPlayed={at:side.ownTurns,list:[]};
+ side.supportersPlayed.list.push(name);
+}
 function humanOperates(key){
  /* 自己対戦（検証用）では S.autoSides で指定した側も自動操作にする。
     通常対戦では autoSides は未設定のため従来どおり */
@@ -3052,6 +3057,7 @@ function projectSideForViewer(side,viewerKey,sideKey,state){
    trash: clone(side.trash), /* トラッシュは公開情報 */
    attachedTurn: side.attachedTurn, supporterUsed: side.supporterUsed, stadiumUsed: side.stadiumUsed, ownTurns: side.ownTurns,
    koNames: side.koNames?clone(side.koNames):undefined,
+   supportersPlayed: side.supportersPlayed?clone(side.supportersPlayed):undefined,
    /* 「ワザのダメージで」きぜつした記録。無いと、CPUが「ひひいろのキバ」の+120を見積もれない */
    koByAttackDamageDuringOpponentTurnAtOwnTurns: side.koByAttackDamageDuringOpponentTurnAtOwnTurns,
    koDuringOpponentTurnAtOwnTurns: side.koDuringOpponentTurnAtOwnTurns /* きぜつは公開情報。両サイド分を渡す */
@@ -3225,7 +3231,7 @@ function execAutoMove(move){
  if(move.type==='playTrainer'){
    pushUndo(); var tc=c.hand.splice(move.handIndex,1)[0]; if(!tc)return; var k=cardKind(tc);
    if(k==='stadium'){ placeStadium(c,sideKey,tc); return; }
-   c.trash.push(tc); if(k==='supporter')c.supporterUsed=true;
+   c.trash.push(tc); if(k==='supporter'){c.supporterUsed=true;noteSupporterPlayed(c,tc.name)}
    addLog(sideKey,who+' '+tc.name+' を使った');
    __autoTrainerSide=sideKey;
    try{ applyTrainer(tc.name,sideKey); }finally{ __autoTrainerSide=null; }
@@ -4028,7 +4034,7 @@ function doAction(act){
    if(k==='supporter'&&S.attackBanFor==='you'){toast('先攻の最初の番はサポートを使えません');return}
    if(k==='supporter'&&y.supporterUsed){toast('サポートは1ターンに1枚まで');return}
    pushUndo();
-   y.hand.splice(selHand,1); y.trash.push(c); if(k==='supporter')y.supporterUsed=true;
+   y.hand.splice(selHand,1); y.trash.push(c); if(k==='supporter'){y.supporterUsed=true;noteSupporterPlayed(y,c.name)}
    addLog('you','自分 '+c.name+' を使った');
    applyTrainer(c.name,'you');
    selHand=-1;renderAll();updateStuck();return;
@@ -4889,7 +4895,7 @@ var CPU_PHASES={
  /* 7b. スタジアム付与アクション（なみのりビーチ等） */
  grantedAction:function(c){
    var view=c.view,legal=c.legal,playerKey=c.playerKey,side=c.side;
-   var granted=c.ofType('useGrantedAction');
+   var granted=c.ofType('useGrantedAction').filter(function(m){return m.action==='switchActiveWithBench'});
    if(!(granted.length&&side.active))return null;
    var sw=cpuSwitchDecision(view,playerKey,legal);
    var gBest=null,gScore=-1e9;
