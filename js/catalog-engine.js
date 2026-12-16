@@ -239,12 +239,46 @@ window.energyType=function(name){
 var CAT_COUNT_KINDS=['fixed','upTo','all','any','variable','perCount','prizesTaken','cardsInZone','pokemonInZone',
   'damageCounters','attachedEnergy','attachedEnergyOnActive','retreatCost'];
 window.CAT_COUNT_KINDS=CAT_COUNT_KINDS.slice();
-/* エネルギー1枚を何個と数えるか。今はどれも1個（2個ぶんの特殊エネルギーは第3弾の energyProvision で、ここだけを直す） */
-function energyUnits(){ return 1; }
-function energyCountOf(p, types){
-  var ts=types&&types.map(catType);
-  return (p?normalizeAttachedEnergies(p):[]).reduce(function(n,e){ return n+(!ts||ts.indexOf(e.type)>=0?energyUnits(e):0); },0);
+/* ---------- エネルギーの数え方と支払い（第3弾 3b） ----------
+   ワザの使用可否、CPUの不足の計算、ダメージ式と条件のエネルギーの数、にげるコストは、すべてここを通す。
+   energyUnits は、ポケモン p についているエネルギーを「1個ぶん」ごとに並べる。
+   要素は {types:[払えるタイプ], record:ついているカード}。state は実際の状態でもCPUの view でもよい。
+   トラッシュや付け替えは、今までどおりカード（record）の単位で行う */
+function energyUnits(state, p){
+  if(!p)return [];
+  return normalizeAttachedEnergies(p).map(function(rec){ return {types:[rec.type], record:rec}; });
 }
+window.catalogEnergyUnits=energyUnits;
+function unitHasType(u, ts){ return u.types.some(function(t){ return ts.indexOf(t)>=0; }); }
+function energyCountOf(state, p, types){
+  var us=energyUnits(state, p), ts=types&&types.map(catType);
+  return ts?us.filter(function(u){ return unitHasType(u, ts); }).length:us.length;
+}
+/* コスト costs を units で払うときの不足 {missing:[タイプ]}。
+   タイプ指定のコストを先に、組み合わせを探して割り当てる（先頭から取るだけだと、複数のタイプで払える
+   エネルギーを使い違えて、払えるのに払えないと判定することがある）。無色は残りの数で払う */
+window.catalogEnergyMissing=function(units, costs){
+  var typed=costs.filter(function(t){return t!=='colorless'}), missing=[], byUnit=units.map(function(){return -1});
+  function assign(ci, seen){
+    for(var i=0;i<units.length;i++){
+      if(seen[i]||units[i].types.indexOf(typed[ci])<0)continue;
+      seen[i]=true;
+      if(byUnit[i]<0||assign(byUnit[i], seen)){ byUnit[i]=ci; return true; }
+    }
+    return false;
+  }
+  typed.forEach(function(t,ci){ if(!assign(ci, {}))missing.push(t); });
+  var free=byUnit.filter(function(x){return x<0}).length;
+  for(var c=costs.length-typed.length-free;c>0;c--)missing.push('colorless');
+  return missing;
+};
+/* にげるコスト cost 個ぶんとしてトラッシュするカード。最後につけたカードから取り、無くても足りるカードは残す */
+window.catalogRetreatPayment=function(state, p, cost){
+  var us=energyUnits(state, p), n=function(rec){ return us.filter(function(u){return u.record===rec}).length; };
+  var picked=[], total=0, recs=normalizeAttachedEnergies(p);
+  for(var i=recs.length-1;i>=0&&total<cost;i--){ picked.push(recs[i]); total+=n(recs[i]); }
+  return picked.filter(function(rec){ if(total-n(rec)<cost)return true; total-=n(rec); return false; });
+};
 function countSides(state, actorKey, side){
   return (side==='both'?[actorKey,oppKeyOf(actorKey)]:[side==='opponent'?oppKeyOf(actorKey):actorKey])
     .map(function(k){ return sideOfKey(state, k); }).filter(Boolean);
@@ -278,8 +312,8 @@ function catalogCount(state, actorKey, spec, opts){
     }
     case 'pokemonInZone': return countPokes(state, actorKey, spec, opts).length;
     case 'damageCounters': return add(countPokes(state, actorKey, spec, opts), function(p){ return Math.floor((p.dmg||0)/10); });
-    case 'attachedEnergy': return add(countPokes(state, actorKey, spec, opts), function(p){ return energyCountOf(p, spec.types); });
-    case 'attachedEnergyOnActive': return add(countSides(state, actorKey, spec.side), function(sd){ return energyCountOf(sd.active); });
+    case 'attachedEnergy': return add(countPokes(state, actorKey, spec, opts), function(p){ return energyCountOf(state, p, spec.types); });
+    case 'attachedEnergyOnActive': return add(countSides(state, actorKey, spec.side), function(sd){ return energyCountOf(state, sd.active); });
     case 'retreatCost': return add(countPokes(state, actorKey, spec, opts), function(p){
       return window.catalogRetreatCost(state, spec.on==='source'?actorKey:oppKeyOf(actorKey), p); /* 変わった後の値（裁定は未確認の仮実装） */
     });
@@ -1059,7 +1093,7 @@ window.legalMoves=function(state, playerKey){
   ms.forEach(function(m){
     if(m.type==='retreat'&&side.active){
       var cost=window.catalogRetreatCost(state, playerKey, side.active);
-      if(side.active.energies.length<cost){
+      if(energyUnits(state, side.active).length<cost){
         m.legal=false;
         m.reason='にげるにはエネルギーが'+cost+'個必要です（にげるコスト'+(cost===(CAT_RETREAT[side.active.name]||0)?'':'・継続効果適用後')+'）';
       }else if(m.legal){ m.catalogRetreatCost=cost; }
@@ -1778,11 +1812,7 @@ function cpuPokeRemain(p){ return p?p.hp-p.dmg:0; }
 function cpuAttackDeficit(p){
   var d=pk(p.name), best=null;
   (d.attacks||[]).forEach(function(a){
-    var pool=normalizeAttachedEnergies(p).map(function(e){return e.type}), missing=[];
-    effectiveCostInPlay(p, a).forEach(function(need){
-      var ix=need==='colorless'?(pool.length?0:-1):pool.indexOf(need);
-      if(ix<0)missing.push(need); else pool.splice(ix,1);
-    });
+    var missing=window.catalogEnergyMissing(energyUnits(S, p), effectiveCostInPlay(p, a));
     var cand={attack:a, missing:missing, deficit:missing.length};
     if(!best||cand.deficit<best.deficit||(cand.deficit===best.deficit&&(a.dmg||0)>(best.attack.dmg||0)))best=cand;
   });
@@ -2158,10 +2188,8 @@ function cpuChoosePokemonAuto(ctx, step, cands, need){
    使えるようになるワザは高く、ダメージの大きいワザほど高い。数字は仮の値（測る対象） */
 window.cpuAttachGain=function(p, type, n){
   function missing(a, extra){
-    var pool=normalizeAttachedEnergies(p).map(function(e){return e.type}); for(var i=0;i<extra;i++)pool.push(type);
-    return effectiveCostInPlay(p, a).slice().sort(function(x,y){return (x==='colorless'?1:0)-(y==='colorless'?1:0)}).filter(function(need){
-      var ix=need==='colorless'?(pool.length?0:-1):pool.indexOf(need); if(ix<0)return true; pool.splice(ix,1); return false;
-    }).length;
+    var pool=energyUnits(S, p); for(var i=0;i<extra;i++)pool=pool.concat([{types:[type]}]);
+    return window.catalogEnergyMissing(pool, effectiveCostInPlay(p, a)).length;
   }
   return (pk(p.name).attacks||[]).reduce(function(best,a){
     var b=missing(a,0), f=missing(a,n); if(f>=b)return best;
@@ -3389,9 +3417,9 @@ function evalDeclaration(state, playerKey, d, selfCardName, opts){
       Object.keys(d.filter||{}).forEach(function(k){ if(k!=='types')(restAE||(restAE={}))[k]=d.filter[k]; });
       var countAE=0;
       (d.who==='source'?[srcAE]:sidePokesArr(sideAE)).forEach(function(p){
-        normalizeAttachedEnergies(p).forEach(function(e){
-          if(typesAE.length&&typesAE.indexOf(e.type)<0)return;
-          if(restAE&&!cardMatchesFilter({name:attachedEnergyName(e), kind:'energy'}, restAE))return;
+        energyUnits(state, p).forEach(function(u){
+          if(typesAE.length&&!unitHasType(u, typesAE))return;
+          if(restAE&&!cardMatchesFilter({name:attachedEnergyName(u.record), kind:'energy'}, restAE))return;
           countAE++;
         });
       });

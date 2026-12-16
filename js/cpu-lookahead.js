@@ -119,7 +119,7 @@
        自分のバトルポケモンがきぜつするなら、そのサイド分を減点する */
     var threat=0, opA=op.active;
     (pk(opA.name).attacks||[]).forEach(function(a){
-      var pool=(opA.energies||[]).length, need=attackCostOf(st, oppOf(me), opA, a).length;
+      var pool=window.catalogEnergyUnits(st, opA).length, need=attackCostOf(st, oppOf(me), opA, a).length;
       if(need>pool+1)return;
       var est=0;
       try{ est=cpuEstDamage(st, oppOf(me), a, opA, my.active, 'active'); }catch(e){ est=a.dmg||0; }
