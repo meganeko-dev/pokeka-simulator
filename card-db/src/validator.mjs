@@ -58,6 +58,8 @@ export const ALLOWED_OPS = new Set([
   "forEach",
   "branch",
   "doAll",
+  // 山札を上から count 枚トラッシュする（2026-12-16 第3弾 3a。例：ほりくずす）。
+  "discardDeckTop",
 ]);
 
 // 選択待ち（pendingSelection）を発生させ得る op。
@@ -1104,6 +1106,17 @@ function validateStep(step, path, context, errors) {
     ) {
       addError(errors, `${path}.options`, "choose-option-options", "chooseOption.options は重複のない空でない文字列配列でなければならない");
     }
+    // labels: 画面に出す文。requires: その選択肢を選べる条件（第3弾 3a）。どちらも options にあるIDだけを書ける。
+    for (const key of ["labels", "requires"]) {
+      if (step[key] === undefined) continue;
+      if (!isPlainObject(step[key]) || Object.keys(step[key]).some((id) => !(step.options || []).includes(id))) {
+        addError(errors, `${path}.${key}`, `choose-option-${key}`, `chooseOption.${key} は options にあるIDをキーとするオブジェクトでなければならない`);
+      } else if (key === "requires") {
+        for (const [id, cond] of Object.entries(step.requires)) errors.push(...validateConditionExpr(cond, `${path}.requires.${id}`).errors);
+      } else if (Object.values(step.labels).some((l) => typeof l !== "string" || l.length === 0)) {
+        addError(errors, `${path}.labels`, "choose-option-labels", "chooseOption.labels の値は空でない文字列でなければならない");
+      }
+    }
     if (step.selectionRequirement !== "mandatoryExact" || step.skipIfNoCandidates !== false) {
       addError(
         errors,
@@ -1112,6 +1125,10 @@ function validateStep(step, path, context, errors) {
         "chooseOption は selectionRequirement: \"mandatoryExact\", skipIfNoCandidates: false でなければならない",
       );
     }
+  }
+  if (step.op === "discardDeckTop") {
+    if (!["self", "opponent"].includes(step.owner)) addError(errors, `${path}.owner`, "discard-deck-top-owner", "discardDeckTop の owner は self か opponent でなければならない");
+    if (!isPlainObject(step.count) || step.count.kind !== "fixed") addError(errors, `${path}.count`, "discard-deck-top-count", "discardDeckTop には固定枚数（fixed）の count が必須");
   }
   if (step.op === "branch") {
     if (typeof step.on !== "string" || !/^\$[A-Za-z_][A-Za-z0-9_]*$/.test(step.on)) {

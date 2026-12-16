@@ -34,7 +34,7 @@ test("メガルカリオZex: 鋼・HP330・サイド3枚、ハドウシーカー
   assert.deepEqual(m.weakness, { type: "fire", modifier: "x2" });
   assert.deepEqual(m.resistance, { type: "grass", modifier: "-30" });
   const ability = act("mega-lucario-z-ex#a1");
-  assert.deepEqual(ability.declaration, { kind: "zoneIs", who: "source", zone: "active" });
+  assert.deepEqual(ability.declaration.items[0], { kind: "zoneIs", who: "source", zone: "active" }); // 第3弾 3a で山札1枚以上の条件も足した
   assert.equal(ability.effectProgram.steps[0].filter.subCategory, "サポート");
   const f = act("mega-lucario-z-ex#a2").damage.formula;
   assert.equal(f.op, "addIfCondition");
@@ -64,11 +64,9 @@ test("ダンバル／メタグロス／ゲノセクトex／シェイミの基本
   assert.equal(act("shaymin#a1").continuousEffects[0].appliesTo.zone, "bench");
 });
 
-test("トレーナーズ: ラムダとファイトアリーナはAST宣言済み、他は未実装placeholderとして記録", () => {
+test("トレーナーズ: ラムダ、タケシのスカウト、ファイトアリーナはAST宣言済み", () => {
   assert.equal(act("team-rockets-lambda#a1").effectProgram.steps[0].op, "searchDeck");
-  for (const id of ["brocks-scouting#a1"]) {
-    assert.equal(act(id).effectProgram, null, id);
-  }
+  assert.deepEqual(act("brocks-scouting#a1").effectProgram.steps.map((s) => s.op), ["chooseOption", "branch", "shuffleDeck"]); // 第3弾 3a で宣言
   assert.equal(act("fight-arena#a1").continuousEffects[0].modify.value.action, "runProgram"); // 第2弾 2c で宣言
   assert.equal(def("fight-arena").subCategory, "スタジアム");
 });

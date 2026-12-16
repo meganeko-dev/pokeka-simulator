@@ -26422,9 +26422,23 @@
     "scope": "sourceInstance"
    },
    "declaration": {
-    "kind": "zoneIs",
-    "who": "source",
-    "zone": "active"
+    "kind": "and",
+    "items": [
+     {
+      "kind": "zoneIs",
+      "who": "source",
+      "zone": "active"
+     },
+     {
+      "kind": "countAtLeast",
+      "target": {
+       "owner": "self",
+       "selection": "auto",
+       "zone": "deck"
+      },
+      "value": 1
+     }
+    ]
    },
    "effectProgram": {
     "schemaVersion": 1,
@@ -26459,7 +26473,7 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 メガルカリオZex純メタング型対応で追加。バトル場限定は宣言要件 zoneIs（メガガルーラex「おつかいダッシュ」と同じ形）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3a（docs/engine-extension-3-design-2026-12-16.md）でエンジンにつなぎ、使用条件を足した: バトル場にいることを、エンジンが実際に調べる。山札が0枚のときは使えないものとした（仮実装。公式の裁定は未確認）。以下は接続前の記録: 2026-12-13 メガルカリオZex純メタング型対応で追加。バトル場限定は宣言要件 zoneIs（メガガルーラex「おつかいダッシュ」と同じ形）。"
   },
   {
    "id": "mega-lucario-z-ex#a2",
@@ -26901,7 +26915,16 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 メガルカリオZex純メタング型対応で追加。進化ポケモンは isBasicPokemon: false で表す（エンジンのカードフィルタに stage が無いため）。公式ページ本文ではタイプアイコンが欠落するため [M] 表記はTCGdex・公式紹介文で補った。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3a（docs/engine-extension-3-design-2026-12-16.md）でエンジンにつなぎ、使用条件を足した: 山札が0枚のときは使えないものとした（仮実装。公式の裁定は未確認）。以下は接続前の記録: 2026-12-13 メガルカリオZex純メタング型対応で追加。進化ポケモンは isBasicPokemon: false で表す（エンジンのカードフィルタに stage が無いため）。公式ページ本文ではタイプアイコンが欠落するため [M] 表記はTCGdex・公式紹介文で補った。",
+   "declaration": {
+    "kind": "countAtLeast",
+    "target": {
+     "owner": "self",
+     "selection": "auto",
+     "zone": "deck"
+    },
+    "value": 1
+   }
   },
   {
    "id": "genesect-ex#a2",
@@ -27046,9 +27069,96 @@
     "window": "immediate"
    },
    "usageLimit": null,
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseOption",
+      "bind": "kind",
+      "options": [
+       "basic",
+       "evolution"
+      ],
+      "labels": {
+       "basic": "たねポケモンを2枚まで",
+       "evolution": "進化ポケモンを1枚"
+      },
+      "selectionRequirement": "mandatoryExact",
+      "skipIfNoCandidates": false
+     },
+     {
+      "op": "branch",
+      "on": "$kind",
+      "cases": {
+       "basic": [
+        {
+         "op": "searchDeck",
+         "bind": "basics",
+         "count": {
+          "kind": "upTo",
+          "value": 2
+         },
+         "filter": {
+          "category": "pokemon",
+          "isBasicPokemon": true
+         },
+         "selectionRequirement": "optional",
+         "skipIfNoCandidates": false
+        },
+        {
+         "op": "revealCards",
+         "cards": "$basics"
+        },
+        {
+         "op": "moveCards",
+         "cards": "$basics",
+         "to": "hand"
+        }
+       ],
+       "evolution": [
+        {
+         "op": "searchDeck",
+         "bind": "evolutions",
+         "count": {
+          "kind": "upTo",
+          "value": 1
+         },
+         "filter": {
+          "category": "pokemon",
+          "isBasicPokemon": false
+         },
+         "selectionRequirement": "optional",
+         "skipIfNoCandidates": false
+        },
+        {
+         "op": "revealCards",
+         "cards": "$evolutions"
+        },
+        {
+         "op": "moveCards",
+         "cards": "$evolutions",
+         "to": "hand"
+        }
+       ]
+      }
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "self"
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 メガルカリオZex純メタング型対応で追加。未実装（placeholder）。二者択一は validator の chooseOption/branch 語彙では書けるが、エンジン（catalog-engine.js）に chooseOption/branch の実行が無く、トレーナーズ実行ホワイトリスト（CAT_TRAINER_PROGRAMS）にも無いため、宣言しても実行されない。拡張案は照合メモ参照。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3a（docs/engine-extension-3-design-2026-12-16.md）で宣言した: chooseOption（たね／進化）と branch。山札が0枚のときは使えないものとした（仮実装。公式の裁定は未確認）。以下は宣言前の記録: 2026-12-13 メガルカリオZex純メタング型対応で追加。未実装（placeholder）。二者択一は validator の chooseOption/branch 語彙では書けるが、エンジン（catalog-engine.js）に chooseOption/branch の実行が無く、トレーナーズ実行ホワイトリスト（CAT_TRAINER_PROGRAMS）にも無いため、宣言しても実行されない。拡張案は照合メモ参照。",
+   "declaration": {
+    "kind": "countAtLeast",
+    "target": {
+     "owner": "self",
+     "selection": "auto",
+     "zone": "deck"
+    },
+    "value": 1
+   }
   },
   {
    "id": "team-rockets-lambda#a1",
@@ -33999,7 +34109,37 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 メタグロス／ゲノセクトex対応で追加。公式カードDB 50160 でサポート分類を確認、［鋼］アイコンは公式本文抽出で欠落するためTCGdex M4-076で補完（基本鋼エネルギー2枚までを自分の鋼ポケモン1匹に付ける）。メイのはげまし／ワンダーパッチと同じ形でAST宣言した。エンジンのトレーナーズ実行ホワイトリスト（CAT_TRAINER_PROGRAMS）に未登録のため、アプリ実行にはエンジン側の追加が別途必要。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3a（docs/engine-extension-3-design-2026-12-16.md）でエンジンにつなぎ、使用条件を足した: 場に鋼ポケモンがいないか、トラッシュに基本鋼エネルギーが無いときは使えないものとした（仮実装。公式の裁定は未確認）。以下は接続前の記録: 2026-12-14 メタグロス／ゲノセクトex対応で追加。公式カードDB 50160 でサポート分類を確認、［鋼］アイコンは公式本文抽出で欠落するためTCGdex M4-076で補完（基本鋼エネルギー2枚までを自分の鋼ポケモン1匹に付ける）。メイのはげまし／ワンダーパッチと同じ形でAST宣言した。エンジンのトレーナーズ実行ホワイトリスト（CAT_TRAINER_PROGRAMS）に未登録のため、アプリ実行にはエンジン側の追加が別途必要。",
+   "declaration": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "exists",
+      "target": {
+       "owner": "self",
+       "selection": "auto",
+       "zone": "field",
+       "filter": {
+        "types": [
+         "metal"
+        ]
+       }
+      }
+     },
+     {
+      "kind": "hasCardInZone",
+      "owner": "self",
+      "zone": "discard",
+      "filter": {
+       "category": "energy",
+       "subCategory": "基本エネルギー",
+       "types": [
+        "metal"
+       ]
+      }
+     }
+    ]
+   }
   },
   {
    "id": "drilbur#a1",
@@ -34129,10 +34269,22 @@
     "base": 90,
     "formula": null
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "discardDeckTop",
+      "owner": "opponent",
+      "count": {
+       "kind": "fixed",
+       "value": 2
+      }
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "additionalEffectStatus": "confirmed-official-placeholder",
-   "sourceNote": "2026-12-14 メガドリュウズex／メタング対応で追加。未実装（placeholder）。追加効果のみ未実装で、基本ダメージ90のみ記録。公式カードDB 50321 で文面・90ダメージを確認、鋼鋼はTCGdex M5-063で補完。相手の山札の上から2枚をトラッシュする効果は、ゾーン指定に「上からN枚」を表す語彙が無く（zone指定はゾーン全体を指す）、discard/moveCardsで宣言すると山札全体が対象になって誤実行される。拡張案: ゾーン指定に topCount（山札の上からN枚、配列末尾が上）を追加し、エンジンの zoneItems で末尾N枚に限定する。現状は山札破壊が起きない（過小）。"
+   "additionalEffectStatus": "confirmed-official-ast-created",
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3a（docs/engine-extension-3-design-2026-12-16.md）で宣言した: discardDeckTop（相手の山札を上から2枚）。山札が2枚より少なければ、あるだけトラッシュする。以下は宣言前の記録: 2026-12-14 メガドリュウズex／メタング対応で追加。未実装（placeholder）。追加効果のみ未実装で、基本ダメージ90のみ記録。公式カードDB 50321 で文面・90ダメージを確認、鋼鋼はTCGdex M5-063で補完。相手の山札の上から2枚をトラッシュする効果は、ゾーン指定に「上からN枚」を表す語彙が無く（zone指定はゾーン全体を指す）、discard/moveCardsで宣言すると山札全体が対象になって誤実行される。拡張案: ゾーン指定に topCount（山札の上からN枚、配列末尾が上）を追加し、エンジンの zoneItems で末尾N枚に限定する。現状は山札破壊が起きない（過小）。"
   },
   {
    "id": "mega-excadrill-ex#a2",
@@ -34223,7 +34375,26 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 メガドリュウズex／メタング対応で追加。公式カードDB 49374 で文面とACE SPEC（デッキに1枚まで）を確認した。なかよしポフィンと同じ形で、枚数は count any（好きなだけ）＋limitToBenchSpace でAST宣言した。エンジンのトレーナーズ実行ホワイトリスト（CAT_TRAINER_PROGRAMS）に未登録のため、アプリ実行にはエンジン側の追加が別途必要。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3a（docs/engine-extension-3-design-2026-12-16.md）でエンジンにつなぎ、使用条件を足した: ベンチに空きが無いとき、山札が0枚のときは使えないものとした（仮実装。公式の裁定は未確認）。以下は接続前の記録: 2026-12-14 メガドリュウズex／メタング対応で追加。公式カードDB 49374 で文面とACE SPEC（デッキに1枚まで）を確認した。なかよしポフィンと同じ形で、枚数は count any（好きなだけ）＋limitToBenchSpace でAST宣言した。エンジンのトレーナーズ実行ホワイトリスト（CAT_TRAINER_PROGRAMS）に未登録のため、アプリ実行にはエンジン側の追加が別途必要。",
+   "declaration": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "benchSpaceAtLeast",
+      "owner": "self",
+      "value": 1
+     },
+     {
+      "kind": "countAtLeast",
+      "target": {
+       "owner": "self",
+       "selection": "auto",
+       "zone": "deck"
+      },
+      "value": 1
+     }
+    ]
+   }
   },
   {
    "id": "team-rockets-transceiver#a1",
@@ -34273,7 +34444,16 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 メガドリュウズex／メタング対応で追加。公式カードDB 47483 で文面を確認した。シロナのガバイト「おうじゃのよびごえ」と同じ形（searchDeck＋nameIncludes）でAST宣言した。エンジンのトレーナーズ実行ホワイトリスト（CAT_TRAINER_PROGRAMS）に未登録のため、アプリ実行にはエンジン側の追加が別途必要。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3a（docs/engine-extension-3-design-2026-12-16.md）でエンジンにつなぎ、使用条件を足した: 山札が0枚のときは使えないものとした（仮実装。公式の裁定は未確認）。以下は接続前の記録: 2026-12-14 メガドリュウズex／メタング対応で追加。公式カードDB 47483 で文面を確認した。シロナのガバイト「おうじゃのよびごえ」と同じ形（searchDeck＋nameIncludes）でAST宣言した。エンジンのトレーナーズ実行ホワイトリスト（CAT_TRAINER_PROGRAMS）に未登録のため、アプリ実行にはエンジン側の追加が別途必要。",
+   "declaration": {
+    "kind": "countAtLeast",
+    "target": {
+     "owner": "self",
+     "selection": "auto",
+     "zone": "deck"
+    },
+    "value": 1
+   }
   },
   {
    "id": "energy-recycler#a1",
@@ -34326,7 +34506,16 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 メガドリュウズex／メタング対応で追加。公式カードDB 50068 で文面（5枚まで）を確認した。chooseCards（トラッシュの基本エネルギー upTo 5）→revealCards→moveCards deck→shuffleDeck でAST宣言した。エンジンのトレーナーズ実行ホワイトリスト（CAT_TRAINER_PROGRAMS）に未登録のため、アプリ実行にはエンジン側の追加が別途必要。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3a（docs/engine-extension-3-design-2026-12-16.md）でエンジンにつなぎ、使用条件を足した: トラッシュに基本エネルギーが無いときは使えないものとした（仮実装。公式の裁定は未確認）。以下は接続前の記録: 2026-12-14 メガドリュウズex／メタング対応で追加。公式カードDB 50068 で文面（5枚まで）を確認した。chooseCards（トラッシュの基本エネルギー upTo 5）→revealCards→moveCards deck→shuffleDeck でAST宣言した。エンジンのトレーナーズ実行ホワイトリスト（CAT_TRAINER_PROGRAMS）に未登録のため、アプリ実行にはエンジン側の追加が別途必要。",
+   "declaration": {
+    "kind": "hasCardInZone",
+    "owner": "self",
+    "zone": "discard",
+    "filter": {
+     "category": "energy",
+     "subCategory": "基本エネルギー"
+    }
+   }
   },
   {
    "id": "kieran#a1",
@@ -34342,9 +34531,89 @@
     "window": "immediate"
    },
    "usageLimit": null,
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseOption",
+      "bind": "effect",
+      "options": [
+       "switch",
+       "boost"
+      ],
+      "labels": {
+       "switch": "バトルポケモンを入れ替える",
+       "boost": "この番、相手のバトル場のポケモンex・Vへ＋30"
+      },
+      "selectionRequirement": "mandatoryExact",
+      "skipIfNoCandidates": false,
+      "requires": {
+       "switch": {
+        "kind": "countAtLeast",
+        "target": {
+         "owner": "self",
+         "selection": "auto",
+         "zone": "bench"
+        },
+        "value": 1
+       }
+      }
+     },
+     {
+      "op": "branch",
+      "on": "$effect",
+      "cases": {
+       "switch": [
+        {
+         "op": "chooseTarget",
+         "bind": "target",
+         "target": {
+          "min": 1,
+          "max": 1,
+          "owner": "self",
+          "selection": "byActor",
+          "selectionRequirement": "mandatoryIfCandidates",
+          "skipIfNoCandidates": true,
+          "zone": "bench"
+         }
+        },
+        {
+         "op": "switchActive",
+         "withPokemon": "$target"
+        }
+       ],
+       "boost": [
+        {
+         "op": "addModifier",
+         "effect": {
+          "kind": "modifier",
+          "appliesTo": {
+           "owner": "self",
+           "selection": "auto",
+           "zone": "field"
+          },
+          "modify": {
+           "field": "damage",
+           "operation": "add",
+           "value": {
+            "amount": 30,
+            "target": "opponentActive",
+            "defenderFilter": {
+             "isPokemonEx": true
+            }
+           }
+          },
+          "damageStage": "attackerPreWeakness",
+          "duration": "untilEndOfTurn"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 メガドリュウズex／メタング対応で追加。未実装（placeholder）。公式カードDB 49429 で文面を確認した。2つの効果から1つを選ぶ選択（chooseOption相当）がエンジンの対応opに無く、片方だけ宣言すると公式文面と異なるため宣言しなかった（タケシのスカウトの選択分岐と同じ課題）。入れ替え自体はポケモンいれかえと同じ形、ダメージ+30は addModifier の damage 継続効果で表せる見込みだが、対象条件（相手バトル場のポケモンex・V）と「この番」の期限の評価は未確認。拡張案: chooseOption op（選択肢ごとに steps）を追加し、エンジンで選択待ちとして解決する。現状は使っても何も起きない（過小）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3a（docs/engine-extension-3-design-2026-12-16.md）で宣言した: chooseOption（入れ替え／+30）と branch。ベンチがいなければ入れ替えは選べない。+30は addModifier（defenderFilter isPokemonEx）。「ポケモンV」はこのアプリのカードに無いため条件に入れていない。計算の順番は公式未確認の仮実装。以下は宣言前の記録: 2026-12-14 メガドリュウズex／メタング対応で追加。未実装（placeholder）。公式カードDB 49429 で文面を確認した。2つの効果から1つを選ぶ選択（chooseOption相当）がエンジンの対応opに無く、片方だけ宣言すると公式文面と異なるため宣言しなかった（タケシのスカウトの選択分岐と同じ課題）。入れ替え自体はポケモンいれかえと同じ形、ダメージ+30は addModifier の damage 継続効果で表せる見込みだが、対象条件（相手バトル場のポケモンex・V）と「この番」の期限の評価は未確認。拡張案: chooseOption op（選択肢ごとに steps）を追加し、エンジンで選択待ちとして解決する。現状は使っても何も起きない（過小）。"
   },
   {
    "id": "bulbasaur#a1",
@@ -43455,7 +43724,16 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-16 ダイゴのメタグロスex対応で追加。詳細は docs/card-collection-steven-metagross-2026-12-16.md。 公式カードDB 47278で文面を確認（［超］［鋼］アイコンは二次情報複数件で補完）。基本超／基本鋼エネルギーをそれぞれ最大1枚サーチし、超・鋼タイプの自分のポケモンへ付ける形でAST宣言した。特性ホワイトリスト登録と宣言可否はエンジン接続時に要確認。"
+   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3a（docs/engine-extension-3-design-2026-12-16.md）でエンジンにつなぎ、使用条件を足した: 山札が0枚のときは使えないものとした（仮実装。公式の裁定は未確認）。以下は接続前の記録: 2026-12-16 ダイゴのメタグロスex対応で追加。詳細は docs/card-collection-steven-metagross-2026-12-16.md。 公式カードDB 47278で文面を確認（［超］［鋼］アイコンは二次情報複数件で補完）。基本超／基本鋼エネルギーをそれぞれ最大1枚サーチし、超・鋼タイプの自分のポケモンへ付ける形でAST宣言した。特性ホワイトリスト登録と宣言可否はエンジン接続時に要確認。",
+   "declaration": {
+    "kind": "countAtLeast",
+    "target": {
+     "owner": "self",
+     "selection": "auto",
+     "zone": "deck"
+    },
+    "value": 1
+   }
   },
   {
    "id": "stevens-metagross-ex#a2",
