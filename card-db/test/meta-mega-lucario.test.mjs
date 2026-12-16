@@ -97,9 +97,8 @@ test("AST宣言4件（どつく／がちんこ／どすこいキャッチャー�
   assert.ok(rock.sourceNote.includes("過小"));
 });
 
-test("placeholder3件は effectProgram null で未実装・拡張案を明記する", () => {
-  for (const id of ["mega-zygarde-ex#a2", "salvatore#a1",
-                    "rocky-fighting-energy#a2"]) {
+test("placeholder2件は effectProgram null で未実装・拡張案を明記する", () => {
+  for (const id of ["mega-zygarde-ex#a2", "salvatore#a1"]) {
     const a = act(id);
     assert.equal(a.effectProgram, null, id);
     assert.ok(a.sourceNote.includes("未実装（placeholder）"), id);
@@ -115,7 +114,8 @@ test("placeholder3件は effectProgram null で未実装・拡張案を明記す
   assert.equal(act("mega-zygarde-ex#a2").damage.base, 0);
   // セイジは特性なし進化の検索＋即時進化。シアノとは別カード。
   assert.ok(act("salvatore#a1").officialText.includes("特性を持つポケモンをのぞく"));
-  // ロック闘の無効化は闘ポケモン限定のため無条件宣言しない。
+  // ロック闘の無効化は闘ポケモン限定（第3弾 3b で、条件 hostFilter を付けて宣言）。
+  assert.deepEqual(act("rocky-fighting-energy#a2").continuousEffects[0].replaces.hostFilter, { types: ["fighting"] });
   assert.ok(act("rocky-fighting-energy#a2").officialText.includes("闘ポケモン"));
 });
 

@@ -89,7 +89,7 @@ test("じゅばくのほのおとレガシーエネルギー供給は継続効�
   assert.deepEqual(provision.continuousEffects[0].modify.value, { types: ["any"], count: 1 });
 });
 
-test("ファントムメイズとマインドルーラー（第2弾 2a で宣言）、placeholder のレガシーエネルギーサイド減少", () => {
+test("ファントムメイズとマインドルーラー（第2弾 2a で宣言）、レガシーエネルギーのサイド減少（第3弾 3b で宣言）", () => {
   const maze = act("mega-chandelure-ex#a2");
   assert.equal(maze.damage.base, 130);
   assert.deepEqual(maze.damage.formula.count, { kind: "retreatCost", on: "defender" });
@@ -102,9 +102,7 @@ test("ファントムメイズとマインドルーラー（第2弾 2a で宣言
   assert.ok(ruler.sourceNote.includes("cardsInHand"));
   const legacy = act("legacy-energy#a2");
   assert.equal(legacy.effectProgram, null);
-  assert.equal(legacy.continuousEffects, undefined);
-  assert.ok(legacy.sourceNote.includes("placeholder"));
-  assert.ok(legacy.sourceNote.includes("oncePerGame"));
+  assert.deepEqual(legacy.continuousEffects[0].modify, { field: "prizesTakenOnKnockOut", operation: "add", value: { amount: -1, cause: "attackDamage", oncePerGame: true } });
 });
 
 test("代表リストは60枚で、全カード名がseedに解決し、ACE SPECは1枚", () => {

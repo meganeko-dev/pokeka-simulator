@@ -177,6 +177,9 @@ export const TRIGGER_WINDOWS = {
   on_prize_taken: new Set(["afterPrizeTaken"]),
   // バトル場からベンチにもどったとき（v1.2.8で追加。例: マイティチェンジ）。
   on_return_to_bench: new Set(["immediate"]),
+  // 特殊エネルギー（第3弾 3b）: 手札からつけたとき、つけているポケモンのワザの効果でトラッシュされたとき。
+  on_attach: new Set(["immediate"]),
+  on_discarded_by_attack: new Set(["afterAttack"]),
 };
 
 const MAX_NESTING_DEPTH = 5;
@@ -627,6 +630,14 @@ export function validateTrigger(trigger, path = "trigger") {
   }
   // イベント主体が発動源と異なる効果（スタジアムの誘発効果等）では、
   // subject に対象指定を付け、主体は $eventTarget として参照する（v1.2.5）。
+  // つけているポケモンの条件（「超ポケモンにつけたとき」）と場所（「バトル場で…受けたとき」）。
+  if (trigger.hostFilter !== undefined) {
+    if (trigger.type !== "on_attach") addError(errors, `${path}.hostFilter`, "trigger-host-filter", "trigger.hostFilter は on_attach だけに使える");
+    errors.push(...validateFilterExpr(trigger.hostFilter, `${path}.hostFilter`).errors);
+  }
+  if (trigger.hostZone !== undefined && (trigger.type !== "on_damaged" || !["active", "bench"].includes(trigger.hostZone))) {
+    addError(errors, `${path}.hostZone`, "trigger-host-zone", "trigger.hostZone は on_damaged だけに使い、active / bench のいずれかでなければならない");
+  }
   if (trigger.subject !== undefined) {
     errors.push(...validateTargetSpec(trigger.subject, `${path}.subject`).errors);
   }
@@ -1419,6 +1430,32 @@ export function validateContinuousEffect(effect, path = "continuousEffect") {
           }
         }
       }
+      // 特殊エネルギー（2026-12-16 第3弾 3b）。hostFilter は、つけているポケモンの条件。
+      if (["energyProvision", "energyAttachment", "maxHp", "prizesTakenOnKnockOut"].includes(effect.modify.field)) {
+        const { field, operation, value } = effect.modify;
+        const v = isPlainObject(value) ? value : {};
+        const bad = (key, message) => addError(errors, `${path}.modify.${key}`, "continuous-effect-energy", `${field}: ${message}`);
+        if (v.hostFilter !== undefined) {
+          if (effect.appliesTo !== "$host") bad("value.hostFilter", "hostFilter は appliesTo: $host のときだけ使える");
+          errors.push(...validateFilterExpr(v.hostFilter, `${path}.modify.value.hostFilter`).errors);
+        }
+        if (field === "energyProvision") {
+          if (operation === "countsAs") {
+            if (effect.appliesTo !== "$host") bad("operation", "countsAs は appliesTo: $host でなければならない");
+            if (!Array.isArray(v.types) || !v.types.length || v.types.some((t) => typeof t !== "string")) bad("value.types", "types（タイプ名の空でない配列）が必須");
+            if (!Number.isInteger(v.count) || v.count < 1) bad("value.count", "count は正の整数でなければならない");
+          } else if (operation === "multiply") {
+            if (typeof v.energyName !== "string" || !v.energyName) bad("value.energyName", "energyName（カード名）が必須");
+            if (!Number.isInteger(v.factor) || v.factor < 2) bad("value.factor", "factor は2以上の整数でなければならない");
+          } else bad("operation", "operation は countsAs / multiply のいずれかでなければならない");
+        }
+        if (field === "energyAttachment") {
+          if (operation !== "restrict" || effect.appliesTo !== "$host") bad("operation", "operation は restrict、appliesTo は $host でなければならない");
+          if (!isPlainObject(v.allowedHost)) bad("value.allowedHost", "allowedHost（つけられるポケモンの条件）が必須");
+          else errors.push(...validateFilterExpr(v.allowedHost, `${path}.modify.value.allowedHost`).errors);
+        }
+        if (v.oncePerGame !== undefined && (field !== "prizesTakenOnKnockOut" || v.oncePerGame !== true)) bad("value.oncePerGame", "oncePerGame は prizesTakenOnKnockOut だけに true で使える");
+      }
       // damage / damageTaken（2026-12-16 第2弾 2b）: ワザのダメージの加算と軽減。
       if (effect.modify.field === "damage" || effect.modify.field === "damageTaken") {
         const taken = effect.modify.field === "damageTaken";
@@ -1479,6 +1516,11 @@ export function validateContinuousEffect(effect, path = "continuousEffect") {
       if (effect.replaces.attackerFilter !== undefined) {
         // 攻撃してくるポケモンの絞り込み（例:「ポケモンex からワザのダメージを受けない」）
         errors.push(...validateFilterExpr(effect.replaces.attackerFilter, `${path}.replaces.attackerFilter`).errors);
+      }
+      if (effect.replaces.hostFilter !== undefined) {
+        // つけているポケモンの条件（「このカードをつけている闘ポケモンは」）
+        if (effect.appliesTo !== "$host") addError(errors, `${path}.replaces.hostFilter`, "continuous-effect-replaces-host", "replaces.hostFilter は appliesTo: $host のときだけ使える");
+        errors.push(...validateFilterExpr(effect.replaces.hostFilter, `${path}.replaces.hostFilter`).errors);
       }
       if (effect.replaces.handlerProgram !== undefined) {
         errors.push(...validateEffectProgram(effect.replaces.handlerProgram, `${path}.replaces.handlerProgram`).errors);
@@ -1567,6 +1609,9 @@ export function validateSeedExample(example, path = "example") {
     // trigger.subject がある行動では、イベント主体を $eventTarget として参照できる。
     const reservedBindings =
       isPlainObject(example.trigger) && example.trigger.subject !== undefined ? ["eventTarget"] : [];
+    // 特殊エネルギーのきっかけ: そのカード自身（$thisCard）と、ワザを使ったポケモン（$attacker）。
+    if (["turn_end", "on_discarded_by_attack"].includes(example.trigger?.type)) reservedBindings.push("thisCard");
+    if (example.trigger?.type === "on_damaged") reservedBindings.push("attacker");
     errors.push(...validateEffectProgram(example.effectProgram, `${path}.effectProgram`, { reservedBindings }).errors);
   }
   if (example.continuousEffects !== undefined && example.continuousEffects !== null) {

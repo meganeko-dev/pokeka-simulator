@@ -99,11 +99,11 @@ test("トレーナーズ: ビワ（とおいしいおむすび、ポケギア3.0
   assert.equal(festival.continuousEffects[0].appliesTo.owner, "both");
 });
 
-test("特殊エネルギー: 供給タイプと継続宣言、スパイクの反撃は未実装", () => {
+test("特殊エネルギー: 供給タイプと継続宣言、スパイクの反撃は第3弾 3b で宣言", () => {
   const spiky = act("spiky-energy#a1");
   assert.deepEqual(spiky.continuousEffects[0].modify.value.types, ["colorless"]);
   assert.equal(act("spiky-energy#a2").trigger.type, "on_damaged");
-  assert.equal(act("spiky-energy#a2").effectProgram, null);
+  assert.deepEqual(act("spiky-energy#a2").effectProgram.steps, [{ op: "placeDamageCounters", toPokemon: "$attacker", value: 2 }]);
   const mist = act("mist-energy#a1");
   assert.equal(mist.continuousEffects[1].kind, "replacement");
   assert.equal(mist.continuousEffects[1].replaces.event, "attackEffect");
@@ -111,7 +111,7 @@ test("特殊エネルギー: 供給タイプと継続宣言、スパイクの反
   const grow = act("grow-grass-energy#a1");
   assert.deepEqual(grow.continuousEffects[0].modify.value.types, ["grass"]);
   assert.equal(grow.continuousEffects[1].modify.field, "maxHp");
-  assert.equal(grow.continuousEffects[1].modify.value.amount, 20);
+  assert.deepEqual(grow.continuousEffects[1].modify.value, { amount: 20, hostFilter: { types: ["grass"] } }); // 条件は第3弾 3b で追加
   for (const id of ["spiky-energy", "mist-energy", "grow-grass-energy"]) {
     assert.equal(def(id).subCategory, "特殊エネルギー", id);
   }

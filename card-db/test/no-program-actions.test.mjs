@@ -62,12 +62,12 @@ test("全行動が効果プログラムか継続効果宣言のどちらかを�
       // 2026-12-13 イワパレス対応（理由と拡張案は docs/card-collection-crustle-2026-12-13.md）
       "dwebble#a1",
       "xerosics-machinations#a1",
-      "spiky-energy#a2",
+      
       // 2026-12-13 フーディン対応（理由と拡張案は docs/card-collection-alakazam-2026-12-13.md）
-      "abra#a1", "telepath-psychic-energy#a2", "rich-energy#a2",
+      "abra#a1", 
       // 2026-12-13 ヤドキング対応（理由と拡張案は docs/card-collection-slowking-2026-12-13.md）
       "slowking#a1", "mew-ex#a1", "annihilape#a2",
-      "boomerang-energy#a2",
+      
       // 2026-12-13 おまつりおんど対応（理由と拡張案は docs/card-collection-festival-lead-2026-12-13.md）
       "goldeen#a1", "goldeen#a2", "seaking#a1", "dipplin#a1",
       // 2026-12-13 イルカマンex対応（理由と拡張案は docs/card-collection-palafin-2026-12-13.md）
@@ -77,24 +77,24 @@ test("全行動が効果プログラムか継続効果宣言のどちらかを�
       "ns-zoroark-ex#a2",
       // 2026-12-13 メガレックウザex対応（理由と拡張案は docs/card-collection-mega-rayquaza-2026-12-13.md）
       // 2026-12-13 フーディン／ヨノワール対応（理由と拡張案は docs/card-collection-alakazam-dusknoir-2026-12-13.md）
-      "dusclops#a1", "dusknoir#a1", "neo-upper-energy#a2",
+      "dusclops#a1", "dusknoir#a1", 
       // 2026-12-14 旧メガルカリオex（闘）対応（理由と拡張案は docs/card-collection-mega-lucario-2026-12-14.md）
       "mega-zygarde-ex#a2", "salvatore#a1",
-      "rocky-fighting-energy#a2",
+      
       // 2026-12-14 シロナのガブリアスex対応（理由と拡張案は docs/card-collection-cynthia-garchomp-2026-12-14.md）
       "forest-of-vitality#a1",
       // 2026-12-14 メタグロス／ゲノセクトex対応（理由と拡張案は docs/card-collection-metagross-2026-12-14.md）
       // 2026-12-14 メガドリュウズex／メタング対応（理由と拡張案は docs/card-collection-mega-excadrill-2026-12-14.md）
       
       // 2026-12-14 メガフシギバナex／メガメガニウムex対応（理由と拡張案は docs/card-collection-mega-venusaur-2026-12-14.md）
-      "meganium#a1",
+      
       // 2026-12-14 ゲッコウガex／メガユキメノコex対応（理由と拡張案は docs/card-collection-greninja-2026-12-14.md）
       "grand-tree#a1",
-      "ignition-energy#a2", "ignition-energy#a3",
+      
       // 2026-12-14 ロケット団のドンカラス対応（理由と拡張案は docs/card-collection-rocket-honchkrow-2026-12-14.md）
       "team-rockets-murkrow#a2",
       "team-rockets-porygon#a1",
-      "team-rockets-energy#a2",
+      
       // 2026-12-14 ブリジュラスex対応（理由と拡張案は docs/card-collection-archaludon-2026-12-14.md）
       "fan-rotom#a1",
       // 2026-12-14 ストリンダーバレット対応（理由と拡張案は docs/card-collection-toxtricity-2026-12-14.md）
@@ -112,12 +112,12 @@ test("全行動が効果プログラムか継続効果宣言のどちらかを�
       // 2026-12-15 ヒビキのバクフーン対応（理由と拡張案は docs/card-collection-ethan-typhlosion-2026-12-15.md）
       "redeemable-ticket#a1",
       // 2026-12-15 メガシャンデラex対応（理由と拡張案は docs/card-collection-mega-chandelure-2026-12-15.md）
-      "legacy-energy#a2",
+      
       // 2026-12-15 ロケット団のミュウツーex対応（理由と拡張案は docs/card-collection-rocket-mewtwo-2026-12-15.md）
       "team-rockets-mimikyu#a1",
       "team-rockets-mewtwo-ex#a1", "team-rockets-mewtwo-ex#a2",
       // 2026-12-16 メガヤンマex対応（理由と拡張案は docs/card-collection-mega-yanmega-2026-12-16.md）
-      "mega-yanmega-ex#a1", "prism-energy#a2",
+      "mega-yanmega-ex#a1", 
       // 2026-12-16 マリィのオーロンゲex対応（理由と拡張案は docs/card-collection-marnie-grimmsnarl-2026-12-16.md）
       "froslass#a1",
       // 2026-12-16 ブルンゲルex対応（理由と拡張案は docs/card-collection-jellicent-2026-12-16.md）

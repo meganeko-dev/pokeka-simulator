@@ -196,6 +196,7 @@
       var targets=[]; if(side.active)targets.push({zone:'active', idx:0});
       side.bench.forEach(function(_, i){ targets.push({zone:'bench', idx:i}); });
       targets.forEach(function(t){
+        if(window.cpuSpecialAttach(view, me, card.name, t.zone==='active'?side.active:side.bench[t.idx], t.zone)===false)return; /* つけられない、または今はつけない特殊エネルギー */
         var c={type:'attachEnergy', player:me, handIndex:m.handIndex, cardName:m.cardName, target:t};
         if(!(c.handIndex===heur.handIndex&&heur.target&&heur.target.zone===t.zone&&heur.target.idx===t.idx))out.push(c);
       });
