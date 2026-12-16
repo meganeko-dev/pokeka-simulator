@@ -18,7 +18,8 @@ const game = (you, foe = ["メガガルーラex", "ドロンチ"], opts = {}) =>
     attack(n) { const m = win.legalMoves(S, "you").find((x) => x.type === "attack" && x.attackName === n); const r = win.applyMove(S, { type: "attack", player: "you", attackIndex: m.attackIndex }); b.drain(); return r; },
     attach(n, target = { zone: "active" }) { const i = S.you.hand.findIndex((c) => c.name === n); const r = win.applyMove(S, { type: "attachEnergy", player: "you", handIndex: i, target, auto: true }); b.drain(); return r; },
     cpuMove() { const v = win.projectView(S, "you"); return win.cpuChooseAction(v, win.legalMoves(v, "you"), "you", {}); },
-    score(n, p, zone = "active") { return win.cpuSpecialAttach(win.projectView(S, "you"), "you", n, p, zone, { missingType: 100, missingColorless: 45, deficitOne: 55, deficitMore: 25 }); },
+    // CPUが見る写し（projectView）の中のポケモンで点数を出す
+    score(n, p, zone = "active") { const v = win.projectView(S, "you"); const q = zone === "active" ? v.you.active : v.you.bench[S.you.bench.indexOf(p)]; return win.cpuSpecialAttach(v, "you", n, q, zone, { missingType: 100, missingColorless: 45, deficitOne: 55, deficitMore: 25 }); },
   };
 };
 const answer = (b, ...labels) => {
