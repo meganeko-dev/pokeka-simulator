@@ -22,7 +22,9 @@
    M6-061 の公式画像へ差し替えた（公式URL到達確認）。
    2026-12-16追補4: カード収集37デッキ＋しんじゅ型マージ後、画像なし237種のうち
    149種を公式詳細ページ（定義の収録版と名前・番号一致を確認）から追加した。
-   残り88種は公式サイトのレート制限（429）等で未取得。233/321種に画像がある。 */
+   残り88種は公式サイトのレート制限（429）等で未取得。233/321種に画像がある。
+   2026-12-16追補5: 残り88種のうち20種をTCGdex API（名前一致確認）で追加。253/321種。
+   TCGdexはMシリーズ等でimageフィールドが無いものが多く、残り68種は公式から逐次取得する。 */
 window.CARD_IMAGE_BASE={
  "メガガルーラex":"https://www.pokemon-card.com/assets/images/card_images/large/M1S/048466_P_MGARURAEX.jpg" /* M1S-080 公式 */,
  "ニャースex":"https://www.pokemon-card.com/assets/images/card_images/large/M3/049694_P_NIXYASUEX.jpg" /* M3-061 公式 */,
@@ -256,7 +258,27 @@ window.CARD_IMAGE_BASE={
  "ロトりぼう":"https://www.pokemon-card.com/assets/images/card_images/large/SV-P/045799_T_ROTORIBOU.jpg" /* SV-P-160 公式 */,
  "ワンダーパッチ":"https://www.pokemon-card.com/assets/images/card_images/large/MBD/048299_T_WANDAPATCHI.jpg" /* MBD-015 公式 */,
  "基本鋼エネルギー":"https://www.pokemon-card.com/assets/images/card_images/large/SV-P/047724_E_KIHONHAGANEENERUGI.jpg" /* SV-P-287 公式 */,
- "活力の森":"https://www.pokemon-card.com/assets/images/card_images/large/M1S/047857_T_KATSURIXYOKUNOMORI.jpg" /* M1S-061 公式 */
+ "活力の森":"https://www.pokemon-card.com/assets/images/card_images/large/M1S/047857_T_KATSURIXYOKUNOMORI.jpg" /* M1S-061 公式 */,
+ "Nの城":"https://assets.tcgdex.net/ja/SV/SV9/097" /* SV9-097 TCGdex */,
+ "くさりもち":"https://assets.tcgdex.net/ja/SV/SV6a/057" /* SV6a-057 TCGdex */,
+ "カジッチュ":"https://assets.tcgdex.net/ja/SV/SV8a/008" /* SV8a-008 TCGdex */,
+ "カミッチュ":"https://assets.tcgdex.net/ja/SV/SV6/103" /* SV6-103 TCGdex */,
+ "カルボウ":"https://assets.tcgdex.net/ja/SV/SVLS/005" /* SVLS-005 TCGdex */,
+ "ゲッコウガex":"https://assets.tcgdex.net/ja/SV/SV5a/045" /* SV5a-045 TCGdex */,
+ "ゲノセクト":"https://assets.tcgdex.net/ja/SV/SV6a/040" /* SV6a-040 TCGdex */,
+ "サルノリ":"https://assets.tcgdex.net/ja/SV/SV8a/006" /* SV8a-006 TCGdex */,
+ "シロナのガブリアスex":"https://assets.tcgdex.net/ja/SV/SV9a/044" /* SV9a-044 TCGdex */,
+ "シロナのフカマル":"https://assets.tcgdex.net/ja/SV/SV9a/042" /* SV9a-042 TCGdex */,
+ "ハッサク":"https://assets.tcgdex.net/ja/SV/SV6/098" /* SV6-098 TCGdex */,
+ "ブリジュラスex":"https://assets.tcgdex.net/ja/SV/SV7a/088" /* SV7a-088 TCGdex */,
+ "ブーメランエネルギー":"https://assets.tcgdex.net/ja/SV/SV5a/066" /* SV5a-066 TCGdex */,
+ "マツバの確信":"https://assets.tcgdex.net/ja/SV/SV5K/092" /* SV5K-092 TCGdex */,
+ "ミラクルインカム":"https://assets.tcgdex.net/ja/SV/SV8/097" /* SV8-097 TCGdex */,
+ "メガヤンマex":"https://assets.tcgdex.net/ja/SV/SV9a/085" /* SV9a-085 TCGdex */,
+ "ロケット団のポリゴン2":"https://assets.tcgdex.net/ja/SV/SV10/082" /* SV10-082 TCGdex */,
+ "ロケット団のヤミカラス":"https://assets.tcgdex.net/ja/SV/SV10/071" /* SV10-071 TCGdex */,
+ "偉大な大樹":"https://assets.tcgdex.net/ja/SV/SV7/101" /* SV7-101 TCGdex */,
+ "夜のアカデミー":"https://assets.tcgdex.net/ja/SV/SV6a/064" /* SV6a-064 TCGdex */
 };
 /* 保存済みデッキ等に残る旧名からのエイリアス */
 window.CARD_IMAGE_ALIAS={'ケイコウオ':'ナミイルカ','ノココッチ（進化）':'ノココッチ','スイッチ':'ポケモンいれかえ'};
