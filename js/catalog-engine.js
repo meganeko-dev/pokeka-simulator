@@ -939,8 +939,9 @@ function registeredReplacementLive(state, poke, r){
     default: return true; /* permanent / whileSourceInPlay: ポケモンが場にいる間 */
   }
 }
-/* 常時効果（continuousEffects）由来の置換を、poke（持ち主 pokeKey）について集める */
-function staticReplacementsFor(state, poke, pokeKey){
+/* 常時効果（continuousEffects）由来の置換を、poke（持ち主 pokeKey、いる場所 zone）について集める。
+   zone は、CPUの見積もりで「ベンチの相手を呼び出したら」を考えるときに、実際と違う場所を渡せる */
+function staticReplacementsFor(state, poke, pokeKey, zone){
   var out=[];
   SNAP.actions.forEach(function(act){
     (act.continuousEffects||[]).forEach(function(eff){
@@ -956,19 +957,18 @@ function staticReplacementsFor(state, poke, pokeKey){
       if(srcDef.category!=='pokemon')return;
       ['you','cpu'].forEach(function(ck){
         var sd=sideOfKey(state, ck);
-        sidePokesArr(sd).forEach(function(src){
+        var self=!eff.appliesTo||eff.appliesTo==='$self';
+        (self?(ck===pokeKey?[poke]:[]):sidePokesArr(sd)).forEach(function(src){
           if(src.name!==srcDef.name)return;
-          var srcZone=sd.active===src?'active':'bench';
+          var srcZone=src===poke?zone:(sd.active===src?'active':'bench');
           if(eff.sourceZone&&eff.sourceZone!=='field'&&srcZone!==eff.sourceZone)return;
-          if(act.kind==='ability'&&watchtowerNegates(src))return; /* 特性がなくなっている */
+          if(act.kind==='ability'&&abilityNegatedIn(state, src))return; /* 特性がなくなっている */
           var at=eff.appliesTo;
-          if(!at||at==='$self'){ if(src!==poke)return; }
+          if(self){ /* 自分だけにかかる */ }
           else if(typeof at==='object'){
             var wantKey=at.owner==='opponent'?oppKeyOf(ck):ck;
             if(at.owner!=='both'&&at.owner!=='either'&&wantKey!==pokeKey)return;
-            var tsd=sideOfKey(state, pokeKey);
-            if(at.zone==='active'&&tsd.active!==poke)return;
-            if(at.zone==='bench'&&tsd.bench.indexOf(poke)<0)return;
+            if((at.zone==='active'||at.zone==='bench')&&at.zone!==zone)return;
             if(at.filter&&!cardMatchesFilter({name:poke.name, kind:'pokemon'}, at.filter))return;
           }else return;
           if(eff.condition&&!evalDeclaration(state, ck, eff.condition, null, {source:src}))return;
@@ -979,16 +979,12 @@ function staticReplacementsFor(state, poke, pokeKey){
   });
   return out;
 }
-/* poke が、attackerKey 側のワザの kind（'damage' | 'effect'）を受けないかどうか。
-   attackerPoke を渡すと attackerFilter も判定する（省略時はバトル場のポケモン） */
-window.catalogAttackPrevented=function(poke, attackerKey, kind, attackerPoke){
-  if(!poke||typeof S==='undefined'||!S)return null;
-  var loc=locatePoke(poke); if(!loc)return null;
-  if(loc.sideKey===attackerKey)return null; /* 自分のワザは対象外 */
-  var atk=attackerPoke||(sideOfKey(S, attackerKey)||{}).active||null;
+/* 盤面 state で、poke（持ち主 pokeKey、いる場所 zone）が、相手の atk のワザの kind（'damage' | 'effect'）を受けないかどうか。
+   本番の計算（catalogAttackPrevented）とCPUの見積もり（catalogEstPrevented）が、同じこの判定を使う */
+function attackPreventedIn(state, poke, pokeKey, zone, kind, atk){
   function hit(r){
     var ev=REPLACEMENT_EVENTS[r.event]; if(!ev||!ev[kind])return false;
-    if(r.attackerFilter&&!(atk&&pokeMatchesFilter(atk, r.attackerFilter, S)))return false;
+    if(r.attackerFilter&&!(atk&&pokeMatchesFilter(atk, r.attackerFilter, state)))return false;
     return true;
   }
   var list=(poke.__replacements||[]).slice();
@@ -996,11 +992,25 @@ window.catalogAttackPrevented=function(poke, attackerKey, kind, attackerPoke){
     var sh=poke.__attackShield;
     list.push({name:sh.name, ownerKey:sh.ownerKey, event:'attackDamageOrEffect', duration:'untilEndOfOpponentTurn', oppAtSet:sh.oppTurnsAtSet, ownAtSet:0});
   }
-  var regs=list.filter(function(r){return registeredReplacementLive(S, poke, r)});
+  var regs=list.filter(function(r){return registeredReplacementLive(state, poke, r)});
   for(var i=0;i<regs.length;i++)if(hit(regs[i]))return regs[i];
-  var stat=staticReplacementsFor(S, poke, loc.sideKey);
+  var stat=staticReplacementsFor(state, poke, pokeKey, zone);
   for(var j=0;j<stat.length;j++)if(hit(stat[j]))return stat[j];
   return null;
+}
+/* poke が、attackerKey 側のワザの kind（'damage' | 'effect'）を受けないかどうか。
+   attackerPoke を渡すと attackerFilter も判定する（省略時はバトル場のポケモン） */
+window.catalogAttackPrevented=function(poke, attackerKey, kind, attackerPoke){
+  if(!poke||typeof S==='undefined'||!S)return null;
+  var loc=locatePoke(poke); if(!loc)return null;
+  if(loc.sideKey===attackerKey)return null; /* 自分のワザは対象外 */
+  return attackPreventedIn(S, poke, loc.sideKey, loc.zone, kind, attackerPoke||(sideOfKey(S, attackerKey)||{}).active||null);
+};
+/* CPUの見積もり用: actorKey の attacker が atk を使ったとき、相手の target（zone にいるとして）がダメージを受けないかどうか。
+   「相手のバトルポケモンにかかっている効果を計算しない」ワザは、バトル場の相手には必ず通る */
+window.catalogEstPrevented=function(view, actorKey, atk, attacker, target, zone){
+  if(!target||(zone==='active'&&window.catalogAttackMeta(atk).ignoreEffects))return false;
+  return !!attackPreventedIn(view, target, oppKeyOf(actorKey), zone, 'damage', attacker);
 };
 /* 旧インタフェース（ワザのダメージを受けないか）。互換のため残す */
 window.attackShieldActive=function(poke, attackerKey){
@@ -1927,7 +1937,7 @@ window.catalogEstBench=function(view, actorKey, atk, attacker){
   if(!hit)return null;
   var best=null;
   sideOfKey(view, oppKeyOf(actorKey)).bench.forEach(function(p){
-    var d=pk(p.name).terastal?0:hit.amount.per*catalogCount(view, actorKey, hit.amount.of, {source:attacker, target:p}); /* テラスタルはベンチでワザダメージ無効 */
+    var d=pk(p.name).terastal||window.catalogEstPrevented(view, actorKey, atk, attacker, p, 'bench')?0:hit.amount.per*catalogCount(view, actorKey, hit.amount.of, {source:attacker, target:p}); /* テラスタルはベンチでワザダメージ無効 */
     var ko=d>0&&d>=cpuPokeRemain(p), prize=prizeValueOf(p.name), v=(ko?1000+prize*100:0)+d;
     if(d>0&&(!best||v>best.score))best={dmg:d, ko:ko, prize:prize, score:v};
   });
@@ -1939,6 +1949,7 @@ function cpuEnergyDiscardCountForDamage(ctx, step, candCount){
   var side=actorSideOf(ctx), opp=sideOfKey(S, oppKeyOf(ctx.actorKey));
   if(!opp.active||!ctx.sourcePoke)return Math.min(2, candCount);
   var act=CAT_ACTION_BY_ID[ctx.actionId];
+  if(!(act&&act.damage&&act.damage.ignoreEffectsOnDefender)&&attackEffectPrevented(ctx, opp.active, 'damage'))return 0; /* ダメージを受けない相手には、捨てても増えない */
   var base=(act&&act.damage&&act.damage.base)||0, per=70;
   cpuRemainingSteps(ctx).forEach(function(st){
     if(st.op==='damage'&&st.amount&&st.amount.kind==='perBoundVariable')per=st.amount.per||per;
@@ -2071,10 +2082,13 @@ function cpuChoosePokemonAuto(ctx, step, cands, need){
   var refs=cands.map(function(c){return c.value});
   var side=actorSideOf(ctx), opp=sideOfKey(S, oppKeyOf(ctx.actorKey));
   var chain=ctx.actionName==='しはいのくさり'?cpuChainTarget(projectView(S, ctx.actorKey), ctx.actorKey, legalMoves(S, ctx.actorKey)):null;
+  /* 選んだ相手にダメージを与えるワザか（クルーエルアロー、ソニックリッパー、ねくびをかく） */
+  var hitsTarget=step.bind==='attackTarget'||cpuRemainingSteps(ctx).some(function(st){ return st.op==='damage'||st.perTargetHits; });
   function scoreRef(ref){
     var p=resolvePokeRef(ref); if(!p)return -999;
     var remain=cpuPokeRemain(p), prize=prizeValueOf(p.name);
     if(t.owner==='opponent'){
+      if(hitsTarget&&attackEffectPrevented(ctx, p, 'damage'))return -999; /* このワザのダメージを受けない相手は後回し */
       /* 引きずり出し／ベンチ狙い: KO圏・サイド枚数・育っている個体を優先 */
       /* 対象のダメカンの数でダメージが決まるワザ（ねくびをかく）: きぜつさせられる → ダメカンの多い順 */
       var pc=cpuRemainingSteps(ctx).filter(function(st){ return st.op==='damage'&&st.amount&&st.amount.kind==='perCount'; })[0];
@@ -2150,7 +2164,7 @@ function cpuDeclineOptional(ctx, step){
   var amount=dmgStep.amount.value||0;
   var cost=countVal(costStep.count);
   var src=ctx.sourcePoke;
-  var koBench=opp.bench.some(function(p){return !pk(p.name).terastal&&cpuPokeRemain(p)<=amount}); /* テラスタルはベンチでワザダメージ無効 */
+  var koBench=opp.bench.some(function(p){return !pk(p.name).terastal&&!attackEffectPrevented(ctx, p, 'damage')&&cpuPokeRemain(p)<=amount}); /* テラスタルはベンチでワザダメージ無効 */
   var enough=!src||normalizeAttachedEnergies(src).length>=cost;
   if(koBench&&enough)return false;
   clog(''+ctx.actionName+' の任意効果は、ベンチをきぜつさせられないため使わなかった（CPU方針）');

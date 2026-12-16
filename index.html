@@ -4383,9 +4383,14 @@ function cpuHandCardUseScore(view,playerKey,card){
  }
  return score;
 }
+/* 相手の target が、このワザのダメージを受けないか（本番の計算と同じ判定） */
+function cpuPrevented(view,playerKey,atk,attacker,target,targetZone){
+ return !!(window.catalogEstPrevented&&window.catalogEstPrevented(view,playerKey,atk,attacker,target,targetZone));
+}
 /* ワザの期待ダメージ（コインは期待値、ダメージ式は盤面から計算。
+   ignorePrevented: 「ワザのダメージを受けない」効果を除いた値。同点のときの順番にだけ使う。
    RNGは消費しない。弱点・抵抗力はバトル場対象のときだけ適用） */
-function cpuEstDamage(view,playerKey,atk,attacker,target,targetZone){
+function cpuEstDamage(view,playerKey,atk,attacker,target,targetZone,ignorePrevented){
  var side=view[playerKey], opp=view[cpuOppKey(playerKey)];
  var dmg=atk.dmg||0, f=atk.formula;
  /* 選んでトラッシュする枚数や、のせるダメカンの数など、ワザの手順から決まる分 */
@@ -4407,6 +4412,7 @@ function cpuEstDamage(view,playerKey,atk,attacker,target,targetZone){
  }
  dmg+=steps.dmg;
  if(targetZone==='bench'&&target&&pk(target.name).terastal)dmg=0; /* テラスタルはベンチでワザダメージ無効 */
+ if(!ignorePrevented&&cpuPrevented(view,playerKey,atk,attacker,target,targetZone))dmg=0; /* しんぴのいしやど、はなのカーテンなど */
  if(window.catalogAttackFails&&window.catalogAttackFails(view,playerKey,atk))return 0;
  if(targetZone==='active'&&target&&dmg>0){
    dmg+=window.catalogDamageBonus?window.catalogDamageBonus(view,playerKey,attacker,'active',target):0;
@@ -4437,8 +4443,9 @@ function cpuAttackOptions(view,playerKey,legal){
    var atk=pk(side.active.name).attacks[m.attackIndex];
    var est=cpuEstDamage(view,playerKey,atk,side.active,opp.active,'active');
    var ko=est>=cpuRemain(opp.active)&&est>0;
+   var prevented=cpuPrevented(view,playerKey,atk,side.active,opp.active,'active');
    /* クルーエルアロー型（対象を選ぶワザ）はベンチKOも評価する */
-   var benchKo=opp.bench.some(function(p){return cpuRemain(p)<=(atk.dmg||0)});
+   var benchKo=opp.bench.some(function(p){return cpuRemain(p)<=(atk.dmg||0)&&!cpuPrevented(view,playerKey,atk,side.active,p,'bench')});
    var bonusTbl=cpuPolicyFor(playerKey).attackEffectBonus, bonus=bonusTbl[atk.n]||0;
    var score=est+(ko?1000+prizeValueOf(opp.active.name)*100:0)
      +(!ko&&benchKo&&bonus>0?cpuPolicyFor(playerKey).attackEffectBenchKoBonus:0)
@@ -4446,7 +4453,9 @@ function cpuAttackOptions(view,playerKey,legal){
    /* ベンチだけにダメージを与えるワザ（ねくびをかく）。est と ko はバトル場への値のまま */
    var benchEst=window.catalogEstBench?window.catalogEstBench(view,playerKey,atk,side.active):null;
    if(benchEst)score+=benchEst.score;
-   return {move:m,atk:atk,est:est,ko:ko,score:score};
+   /* ダメージが通らないワザどうしは、元のダメージの順（ファントムダイブのように、ベンチへの効果は通る） */
+   if(prevented)score+=cpuEstDamage(view,playerKey,atk,side.active,opp.active,'active',true)/1000;
+   return {move:m,atk:atk,est:est,ko:ko,score:score,prevented:prevented};
  }).sort(function(a,b){return b.score-a.score});
 }
 function cpuGustTarget(view,playerKey,legal){
@@ -4457,7 +4466,8 @@ function cpuGustTarget(view,playerKey,legal){
  var best=opts[0];
  var activeKo=best.ko;
  var cands=opp.bench.map(function(p,i){
-   var est=cpuEstDamage(view,playerKey,best.atk,side.active,p,'active');
+   /* バトル場の相手がダメージを受けないとき、ワザの順位には意味がないので、呼び出した相手に一番効くワザで考える */
+   var est=(best.prevented?opts:[best]).reduce(function(m,o){return Math.max(m,cpuEstDamage(view,playerKey,o.atk,side.active,p,'active'))},0);
    return {idx:i,p:p,est:est,ko:est>=cpuRemain(p)&&est>0,prize:prizeValueOf(p.name)};
  }).filter(function(c){return c.ko});
  if(!cands.length)return null;
@@ -4473,13 +4483,15 @@ function cpuSwitchDecision(view,playerKey,legal){
  var best=null, cands=[];
  side.bench.forEach(function(p,i){
    if(cpuDeficit(p,view,playerKey).deficit>0)return;
-   var est=0;
+   var est=0, raw=0;
    (pk(p.name).attacks||[]).forEach(function(a){
-     if(energySufficient(p,a,view,playerKey))est=Math.max(est,cpuEstDamage(view,playerKey,a,p,opp.active,'active'));
+     if(!energySufficient(p,a,view,playerKey))return;
+     est=Math.max(est,cpuEstDamage(view,playerKey,a,p,opp.active,'active'));
+     raw=Math.max(raw,cpuEstDamage(view,playerKey,a,p,opp.active,'active',true));
    });
-   var cand={idx:i,p:p,est:est,ko:est>=cpuRemain(opp.active)&&est>0};
+   var cand={idx:i,p:p,est:est,raw:raw,ko:est>=cpuRemain(opp.active)&&est>0};
    if(est>0)cands.push(cand);
-   if(!best||cand.est>best.est)best=cand;
+   if(!best||cand.est>best.est||(cand.est===best.est&&cand.raw>best.raw))best=cand; /* 同点なら、受けない効果を除いた値の順 */
  });
  /* 指針の後半（G-L09 後半、方針 retreat.mode:'holdSwap'。docs/cpu-retreat-rule-spec-2026-12-13.md）:
     バトル場が保留出しで出たポケモンで、その直後の番（印 heldPromotion。js/cpu-policy.js）のときだけ、
@@ -4503,7 +4515,7 @@ function cpuSwitchDecision(view,playerKey,legal){
    }
    return null;
  }
- if(!best||best.est<=0)return null;
+ if(!best||(best.est<=0&&best.raw<=0))return null;
  /* 攻撃者の順序（attackerPriority）: 入れ替えるかどうかは今の best で決め、入れ替え先だけ推定ダメージ＋加点で選ぶ。既定は加点なし */
  var pickT=function(){
    if(!window.cpuAttackerBonus)return best;
