@@ -3481,7 +3481,7 @@ function takePrizesAtPositions(takerKey,positions){
 /* ---------- きぜつチェックポイント ----------
    解決の途中ではきぜつさせない。ワザ解決後／ポケモンチェック後／その他の効果でHPが0になった時点の
    3か所から呼ばれ、次の legalMoves 生成前に、たまった KO をまとめて処理する。
-   処理順：きぜつしたポケモンをトラッシュ → サイド取得（min(prizeValue, 残りサイド)）→ 入れ替え → 勝敗判定。 */
+   処理順：きぜつしたポケモンをトラッシュ → サイド取得（min(prizeValue, 残りサイド)）→ 同時にきぜつしたベンチも同じく処理 → 入れ替え → 勝敗判定。 */
 /* きぜつの原因。ワザのあとの判定で「ワザのダメージ」とみなすのは、ワザを受けた側だけ
    （ワザを使った側のきぜつは、スパイクエネルギーや反動によるもの）。HPが残っているのに「きぜつさせる」効果で
    きぜつしたとき（みちづれファイト、デスピリオド）と、ダメカンをのせてHPが0になったとき（ファントムダイブのベンチ）も、
@@ -3529,6 +3529,12 @@ function processKOQueue(context){
      takePrizesAtPositions(takerKey,positions); item.prizesTaken=true;
    }
    if(!koSide.active&&koSide.bench.length&&!item.promoted){
+     /* 同時にきぜつしたベンチポケモンを先にトラッシュし、サイドも取ってから繰り上げる（HPが0のポケモンを出さない）。
+        サイドの選択で中断しても、終わったらここへもどる */
+     if(window.catalogBenchKOsPending&&window.catalogBenchKOsPending().length){
+       window.catalogDrainBenchKOs(function(){ processKOQueue(context); },item.context==='pokemonCheck',item.context);
+       return !S.pending;
+     }
      if(humanOperates(item.sideKey)){
        setPending({kind:'promote',responder:item.sideKey,sideKey:item.sideKey,min:1,max:1,resume:'koQueue',
          candidates:koSide.bench.map(function(bp,i){return {value:i,benchIndex:i,label:bp.name+'（HP残り '+(bp.hp-bp.dmg)+'）'}})});

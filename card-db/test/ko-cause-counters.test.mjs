@@ -28,7 +28,7 @@ test("ワザのダメージできぜつしたバトル場のポケモンには�
 });
 
 test("バトル場とベンチが同時にきぜつしたとき: 原因は1匹ずつ決まる", () => {
-  const b = dive([{ n: "レシラムex", dmg: 100 }, "メガスターミーex", { n: "レシラムex", dmg: 200, e: LEGACY }]);
+  const b = dive([{ n: "レシラムex", dmg: 100 }, { n: "レシラムex", dmg: 200, e: LEGACY }, "メガスターミーex"]);
   assert.equal(b.S.you.prizes.length, 2);
   assert.equal(koMark(b), b.S.cpu.ownTurns);
   assert.deepEqual(Array.from(b.S.cpu.koNames.list, (k) => k.cause), ["attackDamage", null]);
