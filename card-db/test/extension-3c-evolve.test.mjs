@@ -7,7 +7,7 @@ const FOE = ["メガガルーラex", "ドロンチ"];
 const G = "基本草エネルギー", M = "基本鋼エネルギー", D = "基本悪エネルギー";
 const evolve = (b, name, zone = "bench", idx = 0, player = "you") => {
   const i = b.S[player].hand.findIndex((c) => c.name === name);
-  const r = b.win.applyMove(b.S, { type: "evolve", player, handIndex: i, targetZone: zone, targetIdx: idx }); b.drain();
+  const r = b.win.applyMove(b.S, { type: "evolve", player, handIndex: i, target: { zone, idx } }); b.drain();
   assert.ok(r.ok, JSON.stringify(r));
 };
 const pick = (b, ...labels) => {
@@ -56,7 +56,7 @@ test("ブリジュラスex: トラッシュの基本鋼を2枚まで、鋼ポケ
   let b = mk(); pick(b, "ジュラルドン"); pick(b, "ブリジュラスex");
   assert.deepEqual([en(b.S.you.active), en(b.S.you.bench[0])], [[M], [M]]); assert.equal(b.S.pending, null); assert.equal(b.S.you.trash.length, 2);
   b = mk(); pick(b, "ブリジュラスex"); pick(b);
-  assert.deepEqual([en(b.S.you.active), en(b.S.you.bench[0])], [[M], []]); assert.equal(b.S.pending, null); // 進化したのはバトル場
+  assert.deepEqual([en(b.S.you.active), en(b.S.you.bench[0])], [[], [M]]); assert.equal(b.S.pending, null);
 });
 
 test("マリィのオーロンゲex: 山札の基本悪を5枚まで。やめても、無くなっても、山札を切って終わる", () => {

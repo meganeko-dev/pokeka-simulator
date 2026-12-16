@@ -3263,9 +3263,9 @@ __origDoRareCandy(whoKey, opt);
 detectNewPokes(before, whoKey).forEach(function(p){ catalogOnEvolve(whoKey, p); });
 };
 var __origDoAction=doAction;
-window.doAction=function(act){
+window.doAction=function(act, target){
 var before=snapshotPokeNames('you');
-var r=__origDoAction(act);
+var r=__origDoAction(act, target);
 if(act==='playBasic'||act==='evolve'){
 detectNewPokes(before,'you').forEach(function(p){ catalogOnPlay('you', p); if(act==='evolve')catalogOnEvolve('you', p); });
 }
@@ -4319,9 +4319,9 @@ window.applyMove=function(state, move){
   return r;
 };
 var __origDoActionOrder=doAction;
-window.doAction=function(act){
+window.doAction=function(act, target){
   var stadiumBefore=(typeof S!=='undefined'&&S)?S.stadium:undefined;
-  var r=__origDoActionOrder(act);
+  var r=__origDoActionOrder(act, target);
   trackStadiumOwner(stadiumBefore, 'you');
   return r;
 };
