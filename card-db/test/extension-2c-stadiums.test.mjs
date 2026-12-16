@@ -160,3 +160,11 @@ test("CPU: 自分のデッキに探すポケモンが残っていなければ、
   assert.equal(listed("ミアレシティ", { "コライドンex": 1, "マクノシタ": 2 }), true);
   assert.equal(listed("ミアレシティ", { "コライドンex": 1, "マクノシタ": 1, "ハリテヤマ": 2 }), false);
 });
+
+test("人が手札を選ぶ画面の見出しに、選んだカードの行き先が出る", () => {
+  for (const [stadium, words] of [["プリズムタワー", "トラッシュする手札"], ["夜のアカデミー", "山札の上にもどす手札"], ["ミステリーガーデン", "トラッシュするエネルギー"]]) {
+    const b = at(stadium, { auto: {}, hand: { you: [GRASS, PSY, GRASS] } });
+    assert.equal(b.use("you", {}).ok, true);
+    assert.ok(b.S.pending.catalogLabel.includes(words), b.S.pending.catalogLabel);
+  }
+});

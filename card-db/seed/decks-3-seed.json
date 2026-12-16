@@ -27882,6 +27882,7 @@
         "steps": [
          {
           "op": "chooseCards",
+          "label": "プリズムタワー：トラッシュする手札を選ぶ",
           "bind": "cards",
           "from": {
            "owner": "self",
@@ -29705,6 +29706,7 @@
         "steps": [
          {
           "op": "chooseCards",
+          "label": "夜のアカデミー：山札の上にもどす手札を選ぶ",
           "bind": "cards",
           "from": {
            "owner": "self",
@@ -42873,6 +42875,7 @@
        "steps": [
         {
          "op": "chooseCards",
+         "label": "ミステリーガーデン：トラッシュするエネルギーを選ぶ",
          "bind": "cards",
          "from": {
           "owner": "self",
