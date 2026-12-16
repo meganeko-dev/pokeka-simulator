@@ -55,3 +55,15 @@ test("相手を選ぶワザ: ダメージを受けないポケモンは選ばず
   const hit = (foe) => { const b = board([{ n: "メガエアームドex", e: E("metal", 3) }], foe, { auto: { you: true } }); b.win.execAttack(0); b.drain(); return [b.S.cpu.active, ...b.S.cpu.bench].map((p) => p && `${p.name}${p.dmg}`); };
   assert.deepEqual(hit([CRUSTLE, "メガガルーラex"]), ["イワパレス0", "メガガルーラex220"]);
 });
+
+test("どのワザも通らない相手には、元のダメージの順で選ぶ（ファントムダイブはベンチにダメカンをのせられる）", () => {
+  const b = board([{ n: "ドラパルトex", e: ["fire", "psychic"] }], [CRUSTLE, "メガガルーラex"]);
+  assert.equal(opts(b)[0].atk.n, "ファントムダイブ");
+});
+
+test("バトル場がワザを使えないときは、見積もりが全部0でも、ワザを使えるポケモンに入れ替える。通るポケモンがいれば、そちらを選ぶ", () => {
+  const sw = (bench) => { const b = board(["メガガルーラex", ...bench], [CRUSTLE]), v = b.win.projectView(b.S, "you"); const d = b.win.cpuSwitchDecision(v, "you", b.win.legalMoves(v, "you")); return d && d.p.name; };
+  const ex = { n: "ドラパルトex", e: ["fire", "psychic"] }, single = { n: "ドロンチ", e: ["fire", "psychic"] };
+  assert.equal(sw([ex]), "ドラパルトex");
+  assert.equal(sw([ex, single]), "ドロンチ");
+});
