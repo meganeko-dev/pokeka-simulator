@@ -1,7 +1,8 @@
 // 2026-12-17 カード監査の修正（docs/card-audit-impact-2026-12-17.md）の動き。
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { board } from "./helpers/extension-catalog.mjs";
+import fs from "node:fs";
+import { board, SEED } from "./helpers/extension-catalog.mjs";
 import { validateEffectProgram } from "../src/validator.mjs";
 
 const E = (t, n) => Array(n).fill(t);
@@ -156,4 +157,28 @@ test("スグリ: +30は、ポケモンexとポケモンVに働き、ほかのポ
   assert.equal(plus(G), 30);
   assert.equal(plus("ドロンチ"), 0);
   assert.equal(plus("ドロンチ", true), 30);
+});
+
+test("オーガポン いしずえのめんex: 旧名で保存したデッキも、公式名のカードとして読める（画像の一覧も公式名）", () => {
+  const { win } = board([G], [G]);
+  const OLD = "オーガポンex（いしずえのめん）", NEW = "オーガポン いしずえのめんex";
+  assert.equal(win.normalizeCardName(OLD), NEW);
+  assert.equal(win.CATALOG_DEF_BY_NAME[NEW].definitionId, "ogerpon-cornerstone-mask-ex");
+  assert.equal(win.CATALOG_DEF_BY_NAME[OLD], undefined);
+  assert.equal(win.kindOfName(OLD), "pokemon");
+  // デッキを読み込む入口で、公式名に変わる
+  const side = win.newSide([{ name: OLD, kind: "pokemon" }]);
+  assert.equal(side.deck[0].name, NEW);
+  assert.equal(win.pk(NEW).hp, 210);
+  const images = fs.readFileSync(new URL("../../js/card-images.js", import.meta.url), "utf8");
+  assert.ok(images.includes(`"${NEW}":`) && !images.includes(`"${OLD}":`)); // 画像の一覧も公式名
+});
+
+test("出典: 公式カードDBのカードIDが、記録した収録番号のページを指す（公式サイトで照合した4件）", () => {
+  const ids = { スパイクエネルギー: "47108", メガスターミーex: "49654", ゲッコウガex: "45621", メガリザードンXex: "48353" };
+  for (const [name, id] of Object.entries(ids)) {
+    const src = SEED.definitions.find((d) => d.name === name).verificationSources.find((v) => v.source === "official-card-db");
+    assert.equal(src.cardId, id, name);
+    assert.ok(src.url.includes(`/card/${id}`), name);
+  }
 });

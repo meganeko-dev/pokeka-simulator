@@ -14,7 +14,7 @@ const act = (id) => seed.actions.find((a) => a.id === id);
 
 test("追加7種が存在し、出典とレギュレーションマークを持ち、seed全体がバリデータを通過する", () => {
   const rows = [
-    ["mega-charizard-x-ex", "48500", "M2-013", "I"],
+    ["mega-charizard-x-ex", "48353", "M2-013", "I"],
     ["mega-charizard-y-ex", "50034", "MC-085", "J"],
     ["oricorio-ex", "48517", "M2-018", "I"],
     ["energy-retrieval", "49352", "MC-636", "I"],

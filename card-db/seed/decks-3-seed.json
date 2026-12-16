@@ -5535,7 +5535,7 @@
   {
    "definitionId": "ogerpon-cornerstone-mask-ex",
    "revision": 1,
-   "name": "オーガポンex（いしずえのめん）",
+   "name": "オーガポン いしずえのめんex",
    "category": "pokemon",
    "subCategory": null,
    "stage": "basic",
@@ -5617,7 +5617,7 @@
     "H"
    ],
    "regulationMarksNote": "2026-12-13 公式カードDB SV6-065（公式ID 45756）。代表リスト外だが採用率約56%のためBasic Box対面検証用に収集。公式名は「オーガポン いしずえのめんex」、定義名は既存のオーガポンex（みどりのめん）／（いどのめん）の表記に合わせた。テラスタルのルール（ベンチにいるかぎりワザのダメージを受けない）は公式本文で確認。",
-   "sourceNote": "2026-12-13 イワパレス対応で追加。",
+   "sourceNote": "2026-12-17 監査の修正（F05）: 名前を公式名に直した（公式カードDB 45756）。保存済みデッキの旧名「オーガポンex（いしずえのめん）」は、読み込み時に新しい名前へ寄せる。 2026-12-13 イワパレス対応で追加。",
    "isTerastal": true
   },
   {
@@ -6125,10 +6125,10 @@
    "verificationSources": [
     {
      "source": "official-card-db",
-     "cardId": "47252",
+     "cardId": "47108",
      "set": "SV9",
      "localId": "100",
-     "url": "https://www.pokemon-card.com/card-search/details.php/card/47252/regu/all",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/47108/regu/all",
      "fields": [
       "subCategory",
       "officialText"
@@ -6152,7 +6152,7 @@
     "I"
    ],
    "regulationMarksNote": "2026-12-13 公式カードDB SV9-100（公式ID 47252）。無色エネルギー1個ぶんのアイコンはTCGdexで補完。",
-   "sourceNote": "2026-12-13 イワパレス対応で追加。"
+   "sourceNote": "2026-12-17 監査の修正: 公式カードDBのカードIDを 47252 から 47108（SV9 100/100）に直した。47252 は同じカードの別の収録番号で、この記録の収録版ではなかった。以前の記録にある 47252 も 47108 と読み替える。 2026-12-13 イワパレス対応で追加。"
   },
   {
    "definitionId": "mist-energy",
@@ -9195,10 +9195,10 @@
    "verificationSources": [
     {
      "source": "official-card-db",
-     "cardId": "50062",
+     "cardId": "49654",
      "set": "M3",
      "localId": "021",
-     "url": "https://www.pokemon-card.com/card-search/details.php/card/50062/regu/all",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/49654/regu/all",
      "fields": [
       "hp",
       "types",
@@ -9236,7 +9236,7 @@
     "I"
    ],
    "regulationMarksNote": "2026-12-13 公式カードDB 50062（M3-021）で文面確認。レギュレーションIはTCGdex（二次情報にJ表記もあるが、M3収録のニャースex等と同様Iを採用）。",
-   "sourceNote": "2026-12-13 イルカマンex対応で追加。"
+   "sourceNote": "2026-12-17 監査の修正: 公式カードDBのカードIDを 50062 から 49654（M3 021/080）に直した。50062 は同じカードの別の収録番号で、この記録の収録版ではなかった。以前の記録にある 50062 も 49654 と読み替える。 2026-12-13 イルカマンex対応で追加。"
   },
   {
    "definitionId": "psyduck",
@@ -13697,10 +13697,10 @@
    "verificationSources": [
     {
      "source": "official-card-db",
-     "cardId": "45678",
+     "cardId": "45621",
      "set": "SV5a",
      "localId": "045",
-     "url": "https://www.pokemon-card.com/card-search/details.php/card/45678",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/45621",
      "fields": [
       "hp",
       "stage",
@@ -13731,7 +13731,7 @@
     "H"
    ],
    "regulationMarksNote": "2026-12-14 代表リストの収録版はSV5a 045/066。公式カードDB 45678（代表リストの収録版そのもの）で2進化・HP310・テラスタルのルール文（ベンチにいるかぎりワザのダメージを受けない）・しのびのやいば170／ぶんしんれんだの文面・サイド2枚・弱点×2・抵抗力なしを確認し isTerastal: true を記録した。アイコン項目（闘タイプ・超弱点・にげる1・コスト水／水無無）はTCGdex SV5a-045で補完。レギュレーションHはTCGdex SV5a-045。特性は無い（テラスタルはルール）。",
-   "sourceNote": "2026-12-14 ゲッコウガex／メガユキメノコex対応で追加。"
+   "sourceNote": "2026-12-17 監査の修正: 公式カードDBのカードIDを 45678 から 45621（SV5a 045/066）に直した。45678 は同じカードの別の収録番号で、この記録の収録版ではなかった。以前の記録にある 45678 も 45621 と読み替える。 2026-12-14 ゲッコウガex／メガユキメノコex対応で追加。"
   },
   {
    "definitionId": "snorunt",
@@ -17066,10 +17066,10 @@
    "verificationSources": [
     {
      "source": "official-card-db",
-     "cardId": "48500",
+     "cardId": "48353",
      "set": "M2",
      "localId": "013",
-     "url": "https://www.pokemon-card.com/card-search/details.php/card/48500",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/48353",
      "fields": [
       "hp",
       "stage",
@@ -17099,7 +17099,7 @@
     "I"
    ],
    "regulationMarksNote": "2026-12-14 代表リストの収録版はM2 013/080（公式デッキシートで確認）。公式カードDB 48500で2進化・HP360・ワザ「インフェルノX 90×」の文面・弱点×2・抵抗力なし・メガシンカexルール（サイド3枚）を確認した（抽出ではコレクションNo.が表示されず、013/080版そのものかは未確定）。アイコン項目（炎タイプ・水弱点・にげる2・コスト炎炎）・レギュレーションIはTCGdex M2-013で補完。進化元はリザード（二次情報）。TCGdex M2-013の evolveFrom は「メガリザードンYex」と記録されており誤りとみられるため採用しなかった。",
-   "sourceNote": "2026-12-14 メガリザードンXex／メガリザードンYex対応で追加。"
+   "sourceNote": "2026-12-17 監査の修正: 公式カードDBのカードIDを 48500 から 48353（M2 013/080）に直した。48500 は同じカードの別の収録番号で、この記録の収録版ではなかった。以前の記録にある 48500 も 48353 と読み替える。 2026-12-14 メガリザードンXex／メガリザードンYex対応で追加。"
   },
   {
    "definitionId": "mega-charizard-y-ex",
@@ -29939,7 +29939,7 @@
    "sortOrder": 1,
    "kind": "energy_effect",
    "name": null,
-   "officialText": "このカードは、ポケモンについているかぎり、エネルギー1個ぶんとしてはたらく。このカードをつけているポケモンが使うワザの効果で、このカードがトラッシュされたなら、ワザのダメージや効果のあとに、もとのポケモンにつけなおす。",
+   "officialText": "このカードは、ポケモンについているかぎり、無色エネルギー1個ぶんとしてはたらく。このカードをつけているポケモンが使うワザの効果で、このカードがトラッシュされたなら、ワザのダメージや効果のあとに、もとのポケモンにつけなおす。",
    "officialTextStatus": "verified-official",
    "trigger": {
     "type": "continuous"
@@ -29947,7 +29947,7 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 ヤドキング対応で追加。energyProvision（無色1個）で宣言。つけなおし効果は #a2 に分離し未実装。",
+   "sourceNote": "2026-12-17 監査の修正（F06）: 文面に、公式ページのアイコンで示される「無色」の表記を補った（働きは変わらない）。 2026-12-13 ヤドキング対応で追加。energyProvision（無色1個）で宣言。つけなおし効果は #a2 に分離し未実装。",
    "continuousEffects": [
     {
      "kind": "modifier",

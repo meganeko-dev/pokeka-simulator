@@ -125,7 +125,7 @@ test("オイルマシンガン: 選ぶ画面で同じポケモンを何回でも
 });
 
 test("オイルマシンガン: CPUの見積もりは弱点・抵抗力を計算しない120。きぜつする分を選んだら、残りは別のポケモンへ", () => {
-  const b = oil([{ n: "オーガポンex（いしずえのめん）" }]);
+  const b = oil([{ n: "オーガポン いしずえのめんex" }]);
   assert.equal(b.est(OA), 120);
   const c = oil([{ n: "ドロンチ", dmg: 50 }, "メガガルーラex"], { auto: { you: true } });
   const [act, bench] = [c.S.cpu.active, c.S.cpu.bench[0]], left = act.hp - act.dmg;

@@ -1732,7 +1732,7 @@ function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
    公式名への改名（スイッチ→ポケモンいれかえ。definitionId は switch のまま／
    グレートキャッチャーネット→大漁ネット。definitionId は great-catch-net のまま）に合わせ、
    保存済みデッキや入力テキストに残る旧名を読み込み・参照時に新名へ寄せる。 */
-var CARD_NAME_ALIASES={'スイッチ':'ポケモンいれかえ','グレートキャッチャーネット':'大漁ネット','ケイコウオ':'ナミイルカ','ノココッチ（進化）':'ノココッチ','リスキールイン':'危ない廃墟','チームロケットの監視塔':'ロケット団の監視塔','特性レッドカード':'スペシャルレッドカード'};
+var CARD_NAME_ALIASES={'オーガポンex（いしずえのめん）':'オーガポン いしずえのめんex','スイッチ':'ポケモンいれかえ','グレートキャッチャーネット':'大漁ネット','ケイコウオ':'ナミイルカ','ノココッチ（進化）':'ノココッチ','リスキールイン':'危ない廃墟','チームロケットの監視塔':'ロケット団の監視塔','特性レッドカード':'スペシャルレッドカード'};
 function normalizeCardName(name){ return CARD_NAME_ALIASES[name]||name; }
 function escAttr(s){ return esc(s).replace(/"/g,'&quot;'); }
 

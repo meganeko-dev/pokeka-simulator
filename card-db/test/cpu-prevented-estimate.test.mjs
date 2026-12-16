@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { board } from "./helpers/extension-catalog.mjs";
 
 const E = (t, n) => Array(n).fill(t);
-const CRUSTLE = "イワパレス", STONE = "オーガポンex（いしずえのめん）", DIVE = "スクリューダイブ", GABU = "シロナのガブリアスex";
+const CRUSTLE = "イワパレス", STONE = "オーガポン いしずえのめんex", DIVE = "スクリューダイブ", GABU = "シロナのガブリアスex";
 const both = (b, n, msg) => { const d = b.dmg(n); assert.equal(b.est(n), d, `${msg}: 見積もりと本番が同じ`); return d; };
 const opts = (b) => { const v = b.win.projectView(b.S, "you"); return b.win.cpuAttackOptions(v, "you", b.win.legalMoves(v, "you")); };
 const gust = (b) => { const v = b.win.projectView(b.S, "you"); return b.win.cpuGustTarget(v, "you", b.win.legalMoves(v, "you")); };
