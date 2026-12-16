@@ -1,0 +1,586 @@
+{
+ "format": "selfplay-experiment-summary",
+ "analyzeVersion": "1.8.0",
+ "label": "P3-01R3 検証",
+ "note": "デッキA の勝率。差は 処置 − 対照 の組単位（同じ組IDの組スコアの差の平均と95%信頼区間）。失敗と引き分けは分母から外れる",
+ "comparable": true,
+ "comparabilityProblems": [],
+ "conditions": {
+  "treatment": {
+   "experimentId": "p3-01r3-ver-treat",
+   "cliVersion": "1.11.0",
+   "engineCommit": "bb6b29e",
+   "worktreeDirty": false,
+   "engineSourceHash": "d27de969",
+   "catalogHash": "d5834f7f51c0",
+   "contentHash": "3444098e89b9",
+   "decks": {
+    "A": "basicbox-v3",
+    "B": "dragapult-fire-v1"
+   },
+   "policies": {
+    "A": "choose-second-hold@38d68eb3",
+    "B": "baseline@e1a0911f"
+   },
+   "rulesApplied": {
+    "A": [
+     "R-FIRST-1"
+    ],
+    "B": []
+   },
+   "lookahead": {
+    "A": true,
+    "B": true,
+    "configHash": "8fafffd7"
+   },
+   "swap": "side",
+   "first": null,
+   "seeds": [
+    511000,
+    511999
+   ],
+   "pairs": 1000,
+   "seedMapping": "mix32-v1",
+   "promoRef": "baseline（エンジンの既定）"
+  },
+  "control": {
+   "experimentId": "p3-01r3-ver-ctrl",
+   "cliVersion": "1.11.0",
+   "engineCommit": "bb6b29e",
+   "worktreeDirty": false,
+   "engineSourceHash": "d27de969",
+   "catalogHash": "d5834f7f51c0",
+   "contentHash": "3444098e89b9",
+   "decks": {
+    "A": "basicbox-v3",
+    "B": "dragapult-fire-v1"
+   },
+   "policies": {
+    "A": "baseline@e1a0911f",
+    "B": "baseline@e1a0911f"
+   },
+   "rulesApplied": {
+    "A": [],
+    "B": []
+   },
+   "lookahead": {
+    "A": true,
+    "B": true,
+    "configHash": "8fafffd7"
+   },
+   "swap": "side",
+   "first": null,
+   "seeds": [
+    511000,
+    511999
+   ],
+   "pairs": 1000,
+   "seedMapping": "mix32-v1",
+   "promoRef": "baseline（エンジンの既定）"
+  }
+ },
+ "pairedDiff": {
+  "pairs": 1000,
+  "mean": -0.0185,
+  "ci95": [
+   -0.0375,
+   0.0005
+  ],
+  "method": "normal",
+  "excludesZero": false
+ },
+ "logIdentity": {
+  "all": {
+   "identical": 1000,
+   "games": 2000
+  },
+  "byCoinWinner": {
+   "A": {
+    "identical": 0,
+    "games": 1000
+   },
+   "B": {
+    "identical": 1000,
+    "games": 1000
+   }
+  },
+  "missingHash": 0
+ },
+ "logDiffCauses": {
+  "logDiffGames": 1000,
+  "realPromotion": 0,
+  "lookaheadOnly": 0,
+  "other": 1000,
+  "realSwitch": 0,
+  "realGate": 0,
+  "realAttach": 0,
+  "realPrizeCheck": 0
+ },
+ "treatment": {
+  "games": 2000,
+  "failures": 0,
+  "failureReasons": {},
+  "draws": 0,
+  "avgTurns": 16.74,
+  "deckA": {
+   "deckAWins": 856,
+   "decided": 2000,
+   "rate": 0.428,
+   "wilson95": [
+    0.4065,
+    0.4498
+   ]
+  },
+  "byCoinWinner": {
+   "A": {
+    "deckAWins": 434,
+    "decided": 1000,
+    "rate": 0.434,
+    "wilson95": [
+     0.4036,
+     0.4649
+    ]
+   },
+   "B": {
+    "deckAWins": 422,
+    "decided": 1000,
+    "rate": 0.422,
+    "wilson95": [
+     0.3917,
+     0.4529
+    ]
+   }
+  },
+  "byFirst": {
+   "deckAFirst": {
+    "deckAWins": 0,
+    "decided": 0,
+    "rate": null,
+    "wilson95": null
+   },
+   "deckASecond": {
+    "deckAWins": 856,
+    "decided": 2000,
+    "rate": 0.428,
+    "wilson95": [
+     0.4065,
+     0.4498
+    ]
+   }
+  },
+  "bySide": {
+   "deckAyou": {
+    "deckAWins": 423,
+    "decided": 1000,
+    "rate": 0.423,
+    "wilson95": [
+     0.3927,
+     0.4539
+    ]
+   },
+   "deckAcpu": {
+    "deckAWins": 433,
+    "decided": 1000,
+    "rate": 0.433,
+    "wilson95": [
+     0.4026,
+     0.4639
+    ]
+   }
+  },
+  "firstChosenBy": {
+   "policy:cpu": 982,
+   "policy:you": 1018
+  },
+  "promotions": {
+   "gamesWithRecord": 2000,
+   "A": {
+    "attackKO": {
+     "promotions": 3466,
+     "multi": 3397,
+     "diffFromBaseline": 0,
+     "gamesWithDiff": 0
+    }
+   },
+   "B": {
+    "attackKO": {
+     "promotions": 5641,
+     "multi": 5451,
+     "diffFromBaseline": 0,
+     "gamesWithDiff": 0
+    }
+   },
+   "effectiveGames": {
+    "A": 0,
+    "B": 0
+   },
+   "effectiveRate": {
+    "A": 0,
+    "B": 0
+   }
+  },
+  "switches": {
+   "gamesWithRecord": 2000,
+   "A": {
+    "decisions": 19114,
+    "heldDecisions": 1388,
+    "diffFromBaseline": 0,
+    "gamesWithDiff": 0,
+    "heldRetreats": 521,
+    "gamesWithHeldRetreat": 436,
+    "lookDecisions": 424859,
+    "lookDiff": 0,
+    "effectiveRate": 0
+   },
+   "B": {
+    "decisions": 21834,
+    "heldDecisions": 2681,
+    "diffFromBaseline": 0,
+    "gamesWithDiff": 0,
+    "heldRetreats": 1699,
+    "gamesWithHeldRetreat": 983,
+    "lookDecisions": 428322,
+    "lookDiff": 0,
+    "effectiveRate": 0
+   }
+  },
+  "gate": {
+   "gamesWithRecord": 2000,
+   "A": {
+    "closed": 0,
+    "stopped": 0,
+    "gamesStopped": 0,
+    "changed": 0,
+    "gamesChanged": 0,
+    "firstAttackTurnMean": 2.785,
+    "gamesWithoutAttack": 121,
+    "effectiveRate": 0
+   },
+   "B": {
+    "closed": 0,
+    "stopped": 0,
+    "gamesStopped": 0,
+    "changed": 0,
+    "gamesChanged": 0,
+    "firstAttackTurnMean": 3.079,
+    "gamesWithoutAttack": 64,
+    "effectiveRate": 0
+   }
+  },
+  "attacker": {
+   "gamesWithRecord": 2000,
+   "A": {
+    "attachDecisions": 32495,
+    "attachDiff": 0,
+    "gamesWithAttachDiff": 0,
+    "lookAttachDecisions": 490116,
+    "lookAttachDiff": 0,
+    "firstAttacker": {
+     "メガガルーラex": 517,
+     "オーガポンex（いどのめん）": 183,
+     "リーリエのピッピex": 301,
+     "テツノイサハex": 166,
+     "キチキギスex": 31,
+     "ラティアスex": 77,
+     "オーガポンex（みどりのめん）": 194,
+     "なし": 121,
+     "タケルライコex": 121,
+     "ニャースex": 101,
+     "カプ・コケコex": 70,
+     "コライドンex": 104,
+     "ファイアローex": 14
+    },
+    "judgementsEffective": 0,
+    "attachEffectiveRate": 0,
+    "judgementsEffectiveRate": 0
+   },
+   "B": {
+    "attachDecisions": 33390,
+    "attachDiff": 0,
+    "gamesWithAttachDiff": 0,
+    "lookAttachDecisions": 474882,
+    "lookAttachDiff": 0,
+    "firstAttacker": {
+     "ドロンチ": 121,
+     "ドラパルトex": 452,
+     "スボミー": 778,
+     "ドラメシヤ": 215,
+     "なし": 64,
+     "ファイヤー": 237,
+     "マシマシラ": 92,
+     "ラティアスex": 7,
+     "モモワロウ": 26,
+     "キチキギスex": 6,
+     "ニャースex": 2
+    },
+    "judgementsEffective": 0,
+    "attachEffectiveRate": 0,
+    "judgementsEffectiveRate": 0
+   }
+  },
+  "prizeCheck": {
+   "gamesWithRecord": 2000,
+   "A": {
+    "gamesMemo": 1982,
+    "firstSetAtMean": 1.3325,
+    "applied": 0,
+    "changed": 0,
+    "gamesChanged": 0,
+    "gamesRelA": 1568,
+    "gamesRelB": 0,
+    "gamesRelAny": 1568,
+    "memoRate": 0.991,
+    "changedRate": 0,
+    "relAnyRate": 0.784
+   },
+   "B": {
+    "gamesMemo": 1971,
+    "firstSetAtMean": 1.451,
+    "applied": 0,
+    "changed": 0,
+    "gamesChanged": 0,
+    "gamesRelA": 1667,
+    "gamesRelB": 0,
+    "gamesRelAny": 1667,
+    "memoRate": 0.9855,
+    "changedRate": 0,
+    "relAnyRate": 0.8335
+   }
+  }
+ },
+ "control": {
+  "games": 2000,
+  "failures": 0,
+  "failureReasons": {},
+  "draws": 0,
+  "avgTurns": 16.88,
+  "deckA": {
+   "deckAWins": 893,
+   "decided": 2000,
+   "rate": 0.4465,
+   "wilson95": [
+    0.4248,
+    0.4684
+   ]
+  },
+  "byCoinWinner": {
+   "A": {
+    "deckAWins": 471,
+    "decided": 1000,
+    "rate": 0.471,
+    "wilson95": [
+     0.4402,
+     0.502
+    ]
+   },
+   "B": {
+    "deckAWins": 422,
+    "decided": 1000,
+    "rate": 0.422,
+    "wilson95": [
+     0.3917,
+     0.4529
+    ]
+   }
+  },
+  "byFirst": {
+   "deckAFirst": {
+    "deckAWins": 471,
+    "decided": 1000,
+    "rate": 0.471,
+    "wilson95": [
+     0.4402,
+     0.502
+    ]
+   },
+   "deckASecond": {
+    "deckAWins": 422,
+    "decided": 1000,
+    "rate": 0.422,
+    "wilson95": [
+     0.3917,
+     0.4529
+    ]
+   }
+  },
+  "bySide": {
+   "deckAyou": {
+    "deckAWins": 438,
+    "decided": 1000,
+    "rate": 0.438,
+    "wilson95": [
+     0.4075,
+     0.4689
+    ]
+   },
+   "deckAcpu": {
+    "deckAWins": 455,
+    "decided": 1000,
+    "rate": 0.455,
+    "wilson95": [
+     0.4244,
+     0.486
+    ]
+   }
+  },
+  "firstChosenBy": {
+   "policy:cpu": 982,
+   "policy:you": 1018
+  },
+  "promotions": {
+   "gamesWithRecord": 2000,
+   "A": {
+    "attackKO": {
+     "promotions": 3422,
+     "multi": 3359,
+     "diffFromBaseline": 0,
+     "gamesWithDiff": 0
+    }
+   },
+   "B": {
+    "attackKO": {
+     "promotions": 5851,
+     "multi": 5617,
+     "diffFromBaseline": 0,
+     "gamesWithDiff": 0
+    }
+   },
+   "effectiveGames": {
+    "A": 0,
+    "B": 0
+   },
+   "effectiveRate": {
+    "A": 0,
+    "B": 0
+   }
+  },
+  "switches": {
+   "gamesWithRecord": 2000,
+   "A": {
+    "decisions": 19908,
+    "heldDecisions": 1412,
+    "diffFromBaseline": 0,
+    "gamesWithDiff": 0,
+    "heldRetreats": 536,
+    "gamesWithHeldRetreat": 448,
+    "lookDecisions": 430496,
+    "lookDiff": 0,
+    "effectiveRate": 0
+   },
+   "B": {
+    "decisions": 21412,
+    "heldDecisions": 2778,
+    "diffFromBaseline": 0,
+    "gamesWithDiff": 0,
+    "heldRetreats": 1769,
+    "gamesWithHeldRetreat": 1000,
+    "lookDecisions": 423549,
+    "lookDiff": 0,
+    "effectiveRate": 0
+   }
+  },
+  "gate": {
+   "gamesWithRecord": 2000,
+   "A": {
+    "closed": 0,
+    "stopped": 0,
+    "gamesStopped": 0,
+    "changed": 0,
+    "gamesChanged": 0,
+    "firstAttackTurnMean": 3.029,
+    "gamesWithoutAttack": 116,
+    "effectiveRate": 0
+   },
+   "B": {
+    "closed": 0,
+    "stopped": 0,
+    "gamesStopped": 0,
+    "changed": 0,
+    "gamesChanged": 0,
+    "firstAttackTurnMean": 2.73,
+    "gamesWithoutAttack": 79,
+    "effectiveRate": 0
+   }
+  },
+  "attacker": {
+   "gamesWithRecord": 2000,
+   "A": {
+    "attachDecisions": 33646,
+    "attachDiff": 0,
+    "gamesWithAttachDiff": 0,
+    "lookAttachDecisions": 497316,
+    "lookAttachDiff": 0,
+    "firstAttacker": {
+     "メガガルーラex": 503,
+     "テツノイサハex": 175,
+     "リーリエのピッピex": 299,
+     "オーガポンex（いどのめん）": 166,
+     "オーガポンex（みどりのめん）": 205,
+     "ラティアスex": 77,
+     "タケルライコex": 122,
+     "なし": 116,
+     "ニャースex": 106,
+     "カプ・コケコex": 62,
+     "コライドンex": 116,
+     "キチキギスex": 35,
+     "ファイアローex": 18
+    },
+    "judgementsEffective": 0,
+    "attachEffectiveRate": 0,
+    "judgementsEffectiveRate": 0
+   },
+   "B": {
+    "attachDecisions": 32790,
+    "attachDiff": 0,
+    "gamesWithAttachDiff": 0,
+    "lookAttachDecisions": 471026,
+    "lookAttachDiff": 0,
+    "firstAttacker": {
+     "ドロンチ": 94,
+     "ドラメシヤ": 335,
+     "ドラパルトex": 417,
+     "スボミー": 753,
+     "なし": 79,
+     "ファイヤー": 207,
+     "マシマシラ": 77,
+     "モモワロウ": 23,
+     "キチキギスex": 7,
+     "ラティアスex": 4,
+     "ニャースex": 4
+    },
+    "judgementsEffective": 0,
+    "attachEffectiveRate": 0,
+    "judgementsEffectiveRate": 0
+   }
+  },
+  "prizeCheck": {
+   "gamesWithRecord": 2000,
+   "A": {
+    "gamesMemo": 1985,
+    "firstSetAtMean": 1.5239,
+    "applied": 0,
+    "changed": 0,
+    "gamesChanged": 0,
+    "gamesRelA": 1568,
+    "gamesRelB": 0,
+    "gamesRelAny": 1568,
+    "memoRate": 0.9925,
+    "changedRate": 0,
+    "relAnyRate": 0.784
+   },
+   "B": {
+    "gamesMemo": 1965,
+    "firstSetAtMean": 1.3847,
+    "applied": 0,
+    "changed": 0,
+    "gamesChanged": 0,
+    "gamesRelA": 1667,
+    "gamesRelB": 0,
+    "gamesRelAny": 1667,
+    "memoRate": 0.9825,
+    "changedRate": 0,
+    "relAnyRate": 0.8335
+   }
+  }
+ }
+}
