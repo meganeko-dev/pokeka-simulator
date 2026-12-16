@@ -220,6 +220,9 @@ test("ロック闘エネルギー: 闘ポケモンだけ、相手のワザの効
   // 相手のワザで、ついているエネルギーをトラッシュされない（ミストエネルギーも同じ）。グッズなら選べる
   const bite = (n, e) => { const g = game([{ n: "サケブシッポex", e: ["psychic", "psychic", "psychic"] }], [{ n, e: [e] }, "ドロンチ"]); g.attack("かみくだく"); return g.S.cpu.active.energies.length; };
   assert.deepEqual([bite("メガルカリオex", N), bite("メガガルーラex", N), bite("メガガルーラex", "ミストエネルギー"), bite("メガガルーラex", "grass")], [1, 0, 1, 0]);
+  // 相手のワザで入れ替えさせられない
+  const push = (n, e) => { const g = game([{ n: "ベイリーフ", e: ["grass", "grass", "grass"] }], [{ n, e: [e] }, "ドロンチ"]); g.attack("つきとばす"); return g.S.cpu.active.name; };
+  assert.deepEqual([push("メガルカリオex", N), push("メガガルーラex", N), push("メガガルーラex", "ミストエネルギー")], ["メガルカリオex", "ドロンチ", "メガガルーラex"]);
   const shift = game([{ n: "リグレー", e: ["psychic"] }], [{ n: "メガガルーラex", e: ["grass"] }, { n: "メガルカリオex", e: [N] }]);
   shift.attack("ちょっとずらす");
   assert.deepEqual([shift.S.cpu.active.energies.length, shift.S.cpu.bench[0].energies.length], [1, 1]);

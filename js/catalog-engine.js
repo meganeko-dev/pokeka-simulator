@@ -2648,6 +2648,8 @@ onPick:function(sel){ var got=sel.map(resolvePokeRef).filter(Boolean); if(acc)go
 case 'switchActive':{
 var targets2=resolveBound(ctx, step.withPokemon);
 var tgt2=targets2.map(resolvePokeRef).filter(Boolean)[0];
+var swLoc=tgt2&&locatePoke(tgt2);
+if(swLoc&&swLoc.sideKey!==ctx.actorKey&&swLoc.side.active&&attackEffectPrevented(ctx, swLoc.side.active)){ clog(swLoc.side.active.name+' はワザの効果を受けないため、入れ替わらない（置換／予防効果）'); return null; }
 if(tgt2)execSwitchActive(ctx, tgt2);
 return null;
 }
