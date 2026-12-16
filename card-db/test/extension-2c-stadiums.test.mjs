@@ -145,3 +145,18 @@ test("CPU: 手札をトラッシュする2枚は、いらないカードや多�
   assert.ok(late(used(at("ミステリーガーデン", { hand: { you: [PSY] } }, field))));
   assert.ok(!late(used(at("ミステリーガーデン", { hand: { you: Array(5).fill(PSY) } }, field))));
 });
+
+test("CPU: 自分のデッキに探すポケモンが残っていなければ、スパイクタウンジムとミアレシティを使わない", () => {
+  const deck = { you: Array(6).fill(GRASS) };
+  const listed = (stadium, list, opts = {}) => {
+    const b = at(stadium, { deck, ...opts });
+    b.S.prizeInfo = { you: { list, memo: null } };
+    return isUse(b.cpuMove());
+  };
+  // 残っているかは、自分のリストから見えている分を引いて数える。サイドにあるかもしれない分は残っているものとして数える
+  assert.equal(listed("スパイクタウンジム", { "マリィのギモー": 1 }), true);
+  assert.equal(listed("スパイクタウンジム", { "マリィのギモー": 1 }, { trash: { you: ["マリィのギモー"] } }), false);
+  assert.equal(listed("スパイクタウンジム", { "コライドンex": 1, "マクノシタ": 1 }), false);
+  assert.equal(listed("ミアレシティ", { "コライドンex": 1, "マクノシタ": 2 }), true);
+  assert.equal(listed("ミアレシティ", { "コライドンex": 1, "マクノシタ": 1, "ハリテヤマ": 2 }), false);
+});

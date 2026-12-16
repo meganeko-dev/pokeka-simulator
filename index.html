@@ -4739,13 +4739,26 @@ function cpuStadiumScore(view,playerKey,name){
    end: 番が終わる（ワザを使えないときだけ）
    夜のアカデミーは使わない: いらないカードを山札の上にもどすと、次の番に引くのがそのカードになる */
 var CPU_JUNK_SCORE=30;
+/* 自分のデッキの、条件に合うポケモンが、まだ見えていない所（山札かサイド）に残っているか。
+   自分のリストから、手札・場・トラッシュで見えている分を引く（山札の中身は見ない）。リストが無いときは残っているものとする */
+function cpuOwnUnseen(view,playerKey,test){
+ var info=view.prizeInfo&&view.prizeInfo[playerKey], side=view[playerKey];
+ if(!info||!info.list)return true;
+ var n=0;
+ Object.keys(info.list).forEach(function(k){ if(PK[k]&&test(k))n+=info.list[k]; });
+ function see(name){ if(PK[name]&&test(name))n--; }
+ side.hand.concat(side.trash).forEach(function(h){see(h.name)});
+ cpuFieldOf(side).forEach(function(x){ see(x.p.name); (x.p.evo||[]).forEach(see); });
+ return n>0;
+}
 function cpuGrantedProgram(c,when){
  var view=c.view,playerKey=c.playerKey,side=c.side,deck=side.deck.length;
  function score(card){ return cpuHandCardUseScore(view,playerKey,card); }
  return c.ofType('useGrantedAction').filter(function(m){
    if(m.action!=='runProgram')return false;
    switch(m.stadiumName){
-    case 'スパイクタウンジム': case 'ロケット団のファクトリー': return when==='early'&&deck>=4;
+    case 'スパイクタウンジム': return when==='early'&&deck>=4&&cpuOwnUnseen(view,playerKey,function(n){return n.indexOf('マリィの')>=0});
+    case 'ロケット団のファクトリー': return when==='early'&&deck>=4;
     case 'ファイトアリーナ': return when==='early';
     case 'プリズムタワー':
       /* サポートは次の番に使えるので、いらないカードに数えない */
@@ -4755,7 +4768,7 @@ function cpuGrantedProgram(c,when){
       var n=cpuFieldOf(side).filter(function(x){return pk(x.p.name).type==='psychic'}).length-(side.hand.length-1);
       return when==='late'&&deck>=n+3&&(n>=2||(n===1&&side.hand.some(function(h){return h.kind==='energy'&&score(h)<=CPU_JUNK_SCORE})));
     }
-    case 'ミアレシティ': return when==='end'&&deck>=4&&side.bench.length<=3;
+    case 'ミアレシティ': return when==='end'&&deck>=4&&side.bench.length<=3&&cpuOwnUnseen(view,playerKey,isBasicPokemon);
    }
    return false;
  })[0]||null;
