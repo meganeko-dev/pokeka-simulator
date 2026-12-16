@@ -3401,6 +3401,8 @@ var list=catalogBenchKOsPending();
 if(!list.length){ done(); return; }
 processOneBenchKO(list[0], function(){ drainBenchKOs(done, fromCheckup, context); }, fromCheckup, attackKoCause(context, list[0].sideKey, list[0].poke));
 }
+window.catalogBenchKOsPending=catalogBenchKOsPending;
+window.catalogDrainBenchKOs=drainBenchKOs; /* 本体の processKOQueue が、繰り上げの前に呼ぶ */
 var __origFinishKO=finishKOProcessing;
 window.finishKOProcessing=function(context){
 if(S&&(S.catalogAfterKO||[]).length&&!S.pending&&!S.over){
