@@ -1855,8 +1855,7 @@ if(item.__stadium)return {name:item.name, kind:'trainer'};
 return item;
 }
 function itemLabel(item){
-/* 「2個ぶん」は、幅の狭い選択欄でも切れないように先頭に出す */
-if(item.__energy)return (item.fromPoke&&itemUnits(item)>1?'【'+itemUnits(item)+'個ぶん】':'')+(item.fromPoke?item.fromPoke.name+'についている ':'')+(item.name||attachedEnergyName(item.energyRecord||item.type));
+if(item.__energy)return (item.fromPoke?item.fromPoke.name+'についている ':'')+(item.name||attachedEnergyName(item.energyRecord||item.type));
 if(item.__tool)return (item.fromPoke?item.fromPoke.name+'についている ':'')+item.name;
 return item.name;
 }
@@ -2440,7 +2439,8 @@ function chooseEnergyUnits(ctx, step, pool){
   while(minC<sizes.length&&n<need)n+=sizes[minC++];
   var optional=step.selectionRequirement==='optional', prev=step.__got||[];
   return requestSelection(ctx,{label:(step.label||'エネルギーを選ぶ（'+ctx.actionName+'）')+'：あと'+Math.min(need,all)+'個ぶん', min:optional?0:minC, max:Math.min(need, pool.length), exact:step.selectionRequirement==='mandatoryExact',
-    candidates:pool.map(function(it){return {value:it, label:itemLabel(it)}}),
+    /* 「2個ぶん」は、幅の狭い選択欄でも切れないように先頭に出す */
+    candidates:pool.map(function(it){return {value:it, label:(itemUnits(it)>1?'【'+itemUnits(it)+'個ぶん】':'')+itemLabel(it)}}),
     auto:function(cands){ return takeUnits(cpuChooseCardsAuto(ctx, step, cands, pool.length), need); },
     onPick:function(sel){
       var got=prev.concat(takeUnits(sel, need)), left=need-sumUnits(sel);
