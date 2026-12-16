@@ -23,7 +23,7 @@ test("ユンゲラー・フーディン: 使うと引く、使わないと引か
     let b = board(["ドロンチ", from], FOE, { hand: { you: [to] } });
     evolve(b, to); pick(b, "使う"); assert.equal(b.S.you.hand.length, n); assert.equal(b.S.pending, null);
     b = board(["ドロンチ", from], FOE, { hand: { you: [to] } });
-    evolve(b, to); pick(b); assert.equal(b.S.you.hand.length, 0); assert.equal(b.S.pending, null);
+    evolve(b, to); pick(b, "使わない"); assert.equal(b.S.you.hand.length, 0); assert.equal(b.S.pending, null);
   }
 });
 
@@ -55,7 +55,10 @@ test("ブリジュラスex: トラッシュの基本鋼を2枚まで、鋼ポケ
   const mk = () => { const b = board(["ジュラルドン", "ジュラルドン"], FOE, { hand: { you: ["ブリジュラスex"] }, trash: { you: [M, M, M, G] } }); evolve(b, "ブリジュラスex"); pick(b, "使う"); return b; };
   let b = mk(); pick(b, "ジュラルドン"); pick(b, "ブリジュラスex");
   assert.deepEqual([en(b.S.you.active), en(b.S.you.bench[0])], [[M], [M]]); assert.equal(b.S.pending, null); assert.equal(b.S.you.trash.length, 2);
-  b = mk(); pick(b, "ブリジュラスex"); pick(b);
+  // 1枚目のつけ先は必ず選ぶ（「2枚まで」は1枚以上）。2枚目は、つけずに終えてよい
+  b = mk(); assert.equal(b.S.pending.min, 1); assert.ok(b.S.pending.catalogLabel.includes("1枚目"));
+  pick(b); assert.equal(b.S.pending.min, 1); assert.equal(b.S.you.trash.length, 4);
+  pick(b, "ブリジュラスex"); assert.equal(b.S.pending.min, 0); pick(b);
   assert.deepEqual([en(b.S.you.active), en(b.S.you.bench[0])], [[], [M]]); assert.equal(b.S.pending, null);
 });
 

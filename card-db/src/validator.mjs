@@ -1014,6 +1014,10 @@ function validateStep(step, path, context, errors) {
         }
       }
     }
+    // minGroup: 「それぞれN枚まで」を分けて選ぶ手順どうしで、合わせて1枚以上にする（例: 大漁ネット）。
+    if (step.minGroup !== undefined && (step.op !== "chooseCards" || typeof step.minGroup !== "string" || !step.minGroup || !isPlainObject(step.count) || step.count.kind !== "upTo")) {
+      addError(errors, `${path}.minGroup`, "choose-cards-min-group", "minGroup は、count が upTo の chooseCards に付ける空でない名前でなければならない");
+    }
     // attachedZone: 付着カードの選択を、ベンチポケモンについているものに限る（例: イレイザーボール）。
     if (isPlainObject(step.from) && step.from.attachedZone !== undefined
       && (step.op !== "chooseCards" || step.from.attachedZone !== "bench" || step.from.zone !== "attached" || step.from.owner !== "self" || step.from.attachedTo !== undefined)) {

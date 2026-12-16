@@ -77,3 +77,66 @@ test("検証器: attachedZone は、自分のベンチについているカー�
   assert.equal(bad({ owner: "self", zone: "hand", attachedZone: "bench" }), true);
   assert.equal(bad({ owner: "self", zone: "attached", attachedTo: "source", attachedZone: "bench" }), true);
 });
+
+const P = "基本超エネルギー", W = "基本水エネルギー", M = "基本鋼エネルギー";
+const use = (b, name) => { b.win.applyTrainer(name, "you"); return b.S.pending; };
+const pick = (b, n) => { b.win.completePending(Array.from(b.S.pending.candidates).slice(0, n).map((c) => c.value)); b.drain(); };
+
+test("トレーナーズの「N枚まで」は1枚以上を選ぶ（0枚では決定できない）", () => {
+  const psy = [{ n: "ラルトス" }, "ラルトス"];
+  const rows = [
+    ["エネルギーリサイクル", { trash: { you: E(P, 3) } }],
+    ["ジプソ", { trash: { you: E(M, 3) } }, ["メガガルーラex", "ジュラルドン"]],
+    ["ともだちてちょう", { trash: { you: E("ハイダイ", 3) } }],
+    ["メイのはげまし", { trash: { you: E(P, 3) }, prizes: { you: 6, cpu: 4 } }, ["メガガルーラex", "ドロンチ", "ドラパルトex"]],
+    ["ツールスクラッパー", {}, [{ n: "ラルトス", tool: "ヒーローマント" }, "ラルトス"]],
+  ];
+  for (const [name, opts, you = psy] of rows) {
+    const b = board(you, [G, "ドロンチ"], opts), pd = use(b, name);
+    assert.ok(pd, `${name}: 選択の画面が出る`);
+    assert.equal(pd.min, 1, name);
+    const seq = pd.id ?? pd.seq;
+    b.win.completePending([]);
+    assert.ok(b.S.pending && (b.S.pending.id ?? b.S.pending.seq) === seq, `${name}: 0枚では進まない`);
+    pick(b, 1);
+    assert.ok(!b.S.pending || b.S.pending !== pd, name);
+  }
+});
+
+test("大漁ネット: 片方だけでもよいが、合わせて1枚以上", () => {
+  const net = (trash) => board(["ラルトス", "ラルトス"], [G], { trash: { you: trash } });
+  // 両方ある: ポケモン0枚 → エネルギーは1枚以上
+  const b = net(["パオジアン", W, W]);
+  assert.equal(use(b, "大漁ネット").min, 0);
+  b.win.completePending([]);
+  assert.equal(b.S.pending.min, 1);
+  b.win.completePending([]);
+  assert.equal(b.S.pending.min, 1, "両方0枚では進まない");
+  pick(b, 1);
+  assert.equal(b.S.pending, null);
+  // 両方ある: ポケモンを選べば、エネルギーは0枚でもよい
+  const c = net(["パオジアン", W, W]);
+  use(c, "大漁ネット"); pick(c, 1);
+  assert.equal(c.S.pending.min, 0);
+  c.win.completePending([]);
+  // 片方しかない: その選択が1枚以上
+  assert.equal(use(net(["パオジアン"]), "大漁ネット").min, 1);
+  assert.equal(use(net([W]), "大漁ネット").min, 1);
+});
+
+test("ガラスのラッパ: つけるポケモンを1匹以上選ぶ", () => {
+  const b = board(["コライドンex", G, G], [G], { trash: { you: E(P, 2) } });
+  const pd = use(b, "ガラスのラッパ");
+  assert.deepEqual([pd.min, pd.max], [1, 2]);
+});
+
+test("ワザの「N枚まで」と、手札から選ぶ特性は、0枚でもよい", () => {
+  const b = board([ready, ...rockets(["grass"], [], [])], [G, "ドロンチ"]);
+  b.win.execAttack(idx(b, BALL));
+  b.win.completePending([]);
+  assert.equal(b.S.cpu.active.dmg, 160);
+  const prog = (extra) => validateEffectProgram({ schemaVersion: 1, steps: [{ op: "chooseCards", bind: "x", from: { owner: "self", zone: "discard" }, skipIfNoCandidates: true, minGroup: "net", ...extra }] });
+  const bad = (extra) => prog(extra).errors.some((e) => e.code === "choose-cards-min-group");
+  assert.equal(bad({ count: { kind: "upTo", value: 2 }, selectionRequirement: "optional" }), false);
+  assert.equal(bad({ count: { kind: "fixed", value: 2 }, selectionRequirement: "mandatoryIfCandidates" }), true);
+});

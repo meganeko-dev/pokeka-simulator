@@ -32,7 +32,7 @@ test("人の操作: おたがいの場のどうぐから2枚まで選び、そ�
   const r = play(b, "you", ["ふうせん", "ヒーローマント"]);
   assert.equal(r.labels.length, 3);
   assert.ok(r.labels.some((l) => l.startsWith("自分の ")) && r.labels.some((l) => l.startsWith("相手の ")), r.labels.join());
-  assert.deepEqual([r.min, r.max], [0, 2]);
+  assert.deepEqual([r.min, r.max], [1, 2]); // 「2枚まで」は1枚以上
   assert.deepEqual([tools(b, "you"), tools(b, "cpu")], [[null], [null, "ブレイブバングル"]]);
   const names = (k) => Array.from(b.S[k].trash, (c) => c.name).sort();
   assert.deepEqual(names("you"), [BAL, T].sort());

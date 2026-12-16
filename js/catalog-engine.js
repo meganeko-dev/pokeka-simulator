@@ -1558,10 +1558,25 @@ function catOrderLabels(ordered, n){
   for(var i=0;i<n;i++)out.push(ordered==='deckTop'?(i===0?'山札のいちばん上':'上から'+(i+1)+'枚目'):(i===0?'山札のいちばん下':'下から'+(i+1)+'枚目'));
   return out;
 }
+/* トレーナーズ・特性の「N枚まで」は、1枚以上を選ぶ（公式ルールガイド D-05）。ワザは0枚でもよい。
+   内容を相手に確かめられない場所（山札、自分の手札、サイド）から選ぶときも0枚でよい。
+   minGroup を付けた手順どうしは、合わせて1枚以上（大漁ネット: ポケモンだけ、エネルギーだけでもよい） */
+function mustPickOne(ctx, step){
+  var act=CAT_ACTION_BY_ID[ctx.actionId], from=step.from||{};
+  if(!act||act.kind==='attack'||!step.count||step.count.kind!=='upTo')return false;
+  if(from.zone==='deck'||from.zone==='prizes'||(from.zone==='hand'&&from.owner!=='opponent'))return false;
+  if(!step.minGroup)return true;
+  if(ctx.minGroups&&ctx.minGroups[step.minGroup])return false;
+  return !cpuRemainingSteps(ctx).some(function(st){
+    return st!==step&&st.minGroup===step.minGroup&&zoneItems(ctx, st.from).some(function(it){ return attachedItemMatches(it, st.filter); });
+  });
+}
 function requestSelection(ctx, spec){
   if(!spec.candidates.length){ spec.onPick([]); return false; }
   if(!humanOperates(ctx.actorKey)){
-    spec.onPick(spec.auto?spec.auto(spec.candidates):spec.candidates.slice(0,spec.max).map(function(c){return c.value}));
+    var picked=spec.auto?spec.auto(spec.candidates):spec.candidates.slice(0,spec.max).map(function(c){return c.value});
+    if(spec.mustPick&&!picked.length)picked=[spec.candidates[0].value]; /* 0枚は選べない */
+    spec.onPick(picked);
     return false;
   }
   var cands=spec.candidates.slice(), min=spec.min;
@@ -1579,9 +1594,10 @@ window.completePending=function(selection){
   return __origCompletePending(selection);
 };
 function catalogResolvePending(selection){
+  var values=Array.isArray(selection)?selection:(selection==null?[]:[selection]);
+  if(catPendingSel&&S.pending&&values.indexOf('__decline__')<0&&values.length<(S.pending.min||0)){ toast(S.pending.min+'つ以上選んでください'); return; }
   var sel=catPendingSel; catPendingSel=null;
   clearPending();
-  var values=Array.isArray(selection)?selection:(selection==null?[]:[selection]);
   if(sel){
     if(values.indexOf('__decline__')>=0)declineOptional(sel.ctx);
     else if(sel.spec.ordered&&values.length>1){
@@ -2534,6 +2550,11 @@ function chooseEnergyUnits(ctx, step, pool){
     }})?CAT_SUSPEND:null;
 }
 
+/* 進化したときに、エネルギーを1枚ずつ自分のポケモンにつける特性の、つけ先選びか（途中でやめられる手順が並びにあるか） */
+function sharingStep(ctx, step){
+  var t=step.target||{}, fr=ctx.stack[ctx.stack.length-1];
+  return !!(ctx.onEvolve&&t.owner==='self'&&fr&&fr.steps.some(function(st){ return st.op==='choosePokemon'&&st.target&&st.target.min===0; }));
+}
 /* 「N枚まで選び、好きなようにつける」を、つける先→カードの順で1枚ずつくり返す効果（パンクアップ、ごうきんビルド）:
    つける先を選ばないか、つけるカードが無くなったら、残りのくり返しをとばす（山札を切る手順は残る） */
 function endSharing(ctx){
@@ -2705,14 +2726,15 @@ if(step.from.zone==='attached'&&step.count.kind==='fixed'&&(step.__need||pool2.s
 /* 「のぞむなら、3個トラッシュし」: 足りなければ、その効果は使えない */
 var exactC=step.selectionRequirement==='mandatoryExact'&&step.count&&step.count.kind==='fixed';
 if(exactC&&ctx.optionalDepth>0&&pool2.length<step.count.value){ declineOptional(ctx); return null; }
-var minC=step.selectionRequirement==='optional'||step.count.kind==='upTo'||step.count.kind==='any'?0:Math.min(countVal(step.count, ctx), pool2.length);
+var mustC=mustPickOne(ctx, step);
+var minC=mustC?1:step.selectionRequirement==='optional'||step.count.kind==='upTo'||step.count.kind==='any'?0:Math.min(countVal(step.count, ctx), pool2.length);
 var selSpecC=catSelectionSpec(ctx, step, step.label||('カードを選ぶ（'+ctx.actionName+'）'), maxC);
-return requestSelection(ctx,{label:selSpecC.label, ordered:selSpecC.ordered, min:minC, max:maxC, exact:exactC,
+return requestSelection(ctx,{label:selSpecC.label, ordered:selSpecC.ordered, min:minC, max:maxC, exact:exactC, mustPick:mustC,
 candidates:pool2.map(function(it){return{value:it, label:(step.from&&step.from.owner==='both'?sideLabel(ownerKeyOfItem(ctx, it))+'の ':'')+itemLabel(it)}}),
 /* 自動選択（CPU）: 案Bの方針で選ぶ（cpuChooseCardsAuto）。
    資源を移す任意選択は上限まで、付着エネルギーの消費・移動は必要分だけ */
 auto:function(cands){ return cpuChooseCardsAuto(ctx, step, cands, maxC)},
-onPick:function(sel){ if(step.bind)ctx.vars[step.bind]=sel; if(step.bindCount)ctx.vars[step.bindCount]=sel.length;}})?CAT_SUSPEND:null;
+onPick:function(sel){ if(step.minGroup&&sel.length)(ctx.minGroups||(ctx.minGroups={}))[step.minGroup]=true; if(step.bind)ctx.vars[step.bind]=sel; if(step.bindCount)ctx.vars[step.bindCount]=sel.length;}})?CAT_SUSPEND:null;
 }
 case 'attachEnergy':{
 var items3=resolveBound(ctx, step.cards);
@@ -2728,7 +2750,8 @@ return null;
 }
 case 'choosePokemon': case 'chooseTarget':{
 var cands=pokeCandidates(ctx, step.target||{});
-if(ctx.onEvolve&&step.target&&step.target.min===0&&!energyLeftToShare(ctx)){ endSharing(ctx); return null; }
+var sharing=sharingStep(ctx, step);
+if(sharing&&!energyLeftToShare(ctx)){ endSharing(ctx); return null; }
 if(!cands.length)return null;
 var t2=step.target||{};
 /* selection:"auto"（「相手のバトルポケモンに」など、選ぶ余地が無い対象）: 選択の画面を出さずに全員を束縛する */
@@ -2738,11 +2761,11 @@ var minP=t2.min!=null?t2.min:need;
 /* accumulate: くり返して選んだポケモンを、重なりも残して1つのリストに集める（オイルマシンガン） */
 var acc=step.accumulate?(ctx.vars[step.bind]||(ctx.vars[step.bind]=[])):null;
 /* 1枚ずつくり返す効果では、何枚目かと、途中でやめられることを見出しに出す */
-var share=ctx.onEvolve&&t2.min===0?'エネルギーをつけるポケモンを選ぶ（'+ctx.actionName+'・'+(ctx.shareNo=(ctx.shareNo||0)+1)+'枚目。選ばずに決定すると終わり）':null;
+var share=sharing?'エネルギーをつけるポケモンを選ぶ（'+ctx.actionName+'・'+(ctx.shareNo=(ctx.shareNo||0)+1)+'枚目'+(t2.min?'':'。選ばずに決定すると終わり')+'）':null;
 return requestSelection(ctx,{label:share||step.label||('ポケモンを選ぶ（'+ctx.actionName+(acc?'・'+(acc.length+1)+'回目':'')+'）'), min:Math.min(minP,cands.length), max:need,
 candidates:cands.map(function(r){ var o=resolvePokeRef(r); return{value:r, label:(acc&&acc.indexOf(o)>=0?'［'+acc.filter(function(q){ return q===o; }).length+'回選択済み］':'')+(r.sideKey===ctx.actorKey?'自分':'相手')+'の '+r.name+'（HP残り'+(o?o.hp-o.dmg:'?')+'）'};}),
 auto:ctx.chooseTargetAuto?function(cc){return ctx.chooseTargetAuto(cc)}:function(cc){return cpuChoosePokemonAuto(ctx, step, cc, need)},
-onPick:function(sel){ if(ctx.onEvolve&&t2.min===0&&!sel.length)endSharing(ctx); var got=sel.map(resolvePokeRef).filter(Boolean); if(acc)got.forEach(function(p){ acc.push(p); }); else if(step.bind)ctx.vars[step.bind]=got;}})?CAT_SUSPEND:null;
+onPick:function(sel){ if(sharing&&!sel.length)endSharing(ctx); var got=sel.map(resolvePokeRef).filter(Boolean); if(acc)got.forEach(function(p){ acc.push(p); }); else if(step.bind)ctx.vars[step.bind]=got;}})?CAT_SUSPEND:null;
 }
 case 'switchActive':{
 var targets2=resolveBound(ctx, step.withPokemon);
