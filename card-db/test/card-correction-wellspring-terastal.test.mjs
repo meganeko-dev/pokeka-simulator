@@ -1,4 +1,4 @@
-// カード修正: オーガポンex（いどのめん）のテラスタル属性（definitionId: ogerpon-wellspring-mask-ex、SV6-038）
+// カード修正: オーガポン いどのめんexのテラスタル属性（definitionId: ogerpon-wellspring-mask-ex、SV6-038）
 // 確認メモ docs/card-correction-verification-2026-12-12.md 第4節。
 // 定義の isTerastal は 645821b（2026-12-12、公式カードDB 45729）で記録済み。ここでは
 // 定義・エンジンのカード表・実際のワザ（ベンチにいるかぎりワザのダメージを受けない）を確かめる。
@@ -17,7 +17,7 @@ const deck = (id) => JSON.parse(fs.readFileSync(path.join(ROOT, "tools/selfplay/
 const DRAPA = deck("dragapult-fire-v1");
 const BOX = deck("basicbox-v3");
 const SEED = JSON.parse(fs.readFileSync(path.join(ROOT, "card-db/seed/decks-3-seed.json"), "utf8"));
-const WELL = "オーガポンex（いどのめん）";
+const WELL = "オーガポン いどのめんex";
 
 function boardFor(seed = 3810) {
   const { win, ctrl } = createEngine(loaded);

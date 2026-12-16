@@ -159,19 +159,20 @@ test("スグリ: +30は、ポケモンexとポケモンVに働き、ほかのポ
   assert.equal(plus("ドロンチ", true), 30);
 });
 
-test("オーガポン いしずえのめんex: 旧名で保存したデッキも、公式名のカードとして読める（画像の一覧も公式名）", () => {
+test("オーガポン3種: 旧名で保存したデッキも、公式名のカードとして読める（画像の一覧も公式名）", () => {
   const { win } = board([G], [G]);
-  const OLD = "オーガポンex（いしずえのめん）", NEW = "オーガポン いしずえのめんex";
-  assert.equal(win.normalizeCardName(OLD), NEW);
-  assert.equal(win.CATALOG_DEF_BY_NAME[NEW].definitionId, "ogerpon-cornerstone-mask-ex");
-  assert.equal(win.CATALOG_DEF_BY_NAME[OLD], undefined);
-  assert.equal(win.kindOfName(OLD), "pokemon");
-  // デッキを読み込む入口で、公式名に変わる
-  const side = win.newSide([{ name: OLD, kind: "pokemon" }]);
-  assert.equal(side.deck[0].name, NEW);
-  assert.equal(win.pk(NEW).hp, 210);
   const images = fs.readFileSync(new URL("../../js/card-images.js", import.meta.url), "utf8");
-  assert.ok(images.includes(`"${NEW}":`) && !images.includes(`"${OLD}":`)); // 画像の一覧も公式名
+  for (const [mask, id] of [["いしずえのめん", "cornerstone"], ["みどりのめん", "teal"], ["いどのめん", "wellspring"]]) {
+    const OLD = `オーガポンex（${mask}）`, NEW = `オーガポン ${mask}ex`;
+    assert.equal(win.normalizeCardName(OLD), NEW);
+    assert.equal(win.CATALOG_DEF_BY_NAME[NEW].definitionId, `ogerpon-${id}-mask-ex`);
+    assert.equal(win.CATALOG_DEF_BY_NAME[OLD], undefined);
+    assert.equal(win.kindOfName(OLD), "pokemon");
+    // デッキを読み込む入口で、公式名に変わる
+    assert.equal(win.newSide([{ name: OLD, kind: "pokemon" }]).deck[0].name, NEW);
+    assert.equal(win.pk(NEW).hp, 210);
+    assert.ok(images.includes(`"${NEW}":`) && !images.includes(`"${OLD}":`));
+  }
 });
 
 test("出典: 公式カードDBのカードIDが、記録した収録番号のページを指す（公式サイトで照合した4件）", () => {
