@@ -2995,8 +2995,8 @@ function recordPokemonKo(koSideKey,fromCheckup,cause,name){
  if(!side.koNames||side.koNames.at!==side.ownTurns)side.koNames={at:side.ownTurns,list:[]};
  if(name)side.koNames.list.push({name:name,cause:cause||null});
  /* 「ワザのダメージで」きぜつしたか（ひひいろのキバ等の cause: attackDamage 条件用）。
-    原因はきぜつチェックポイントの文脈で判定する近似: ワザ解決後（playerAttack/cpuAttack）は
-    ワザのダメージ、効果プログラム解決後（catalogEffect）はそれ以外として記録する */
+    原因は attackKoCause が決める: ワザ解決後（playerAttack/cpuAttack）の、ワザを受けた側はワザのダメージ
+    （ダメカンをのせて、または「きぜつさせる」効果できぜつしたときを除く）、それ以外は null */
  if(cause==='attackDamage')side.koByAttackDamageDuringOpponentTurnAtOwnTurns=side.ownTurns;
 }
 /* nameTest: きぜつしたポケモンの名前の条件（省略時は問わない） */
@@ -3484,9 +3484,10 @@ function takePrizesAtPositions(takerKey,positions){
    処理順：きぜつしたポケモンをトラッシュ → サイド取得（min(prizeValue, 残りサイド)）→ 入れ替え → 勝敗判定。 */
 /* きぜつの原因。ワザのあとの判定で「ワザのダメージ」とみなすのは、ワザを受けた側だけ
    （ワザを使った側のきぜつは、スパイクエネルギーや反動によるもの）。HPが残っているのに「きぜつさせる」効果で
-   きぜつしたとき（みちづれファイト、デスピリオド）も、ワザのダメージではない */
+   きぜつしたとき（みちづれファイト、デスピリオド）と、ダメカンをのせてHPが0になったとき（ファントムダイブのベンチ）も、
+   ワザのダメージではない */
 function attackKoCause(context,koSideKey,poke){
- if(poke&&poke.knockedOut&&poke.dmg<poke.hp)return null;
+ if(poke&&(poke.koByCounters||poke.knockedOut&&poke.dmg<poke.hp))return null;
  return (context==='playerAttack'&&koSideKey==='cpu')||(context==='cpuAttack'&&koSideKey==='you')?'attackDamage':null;
 }
 function resolveKOCheckpoint(context){
