@@ -1819,7 +1819,11 @@ var side=sideOfKey(S, ownerKey);
 if(zoneSpec.zone==='deck')return side.deck.slice();
 if(zoneSpec.zone==='hand')return side.hand.slice();
 if(zoneSpec.zone==='discard')return side.trash.slice();
-if(zoneSpec.zone==='attached')return attachedItems(ctx, zoneSpec);
+if(zoneSpec.zone==='attached'){
+/* ワザの効果を受けない相手のポケモン（ミストエネルギー、ロック闘エネルギー）からは、ワザでエネルギーを選べない */
+var attached=attachedItems(ctx, zoneSpec);
+return zoneSpec.owner==='opponent'?attached.filter(function(it){ return !(it.fromPoke&&attackEffectPrevented(ctx, it.fromPoke)); }):attached;
+}
 if(zoneSpec.zone==='field'){
 if(S.stadium)return [{__stadium:true, name:S.stadium}];
 return [];
@@ -2880,6 +2884,7 @@ var items5=resolveBound(ctx, step.cards);
 var tgt5=resolveBound(ctx, step.toPokemon).map(resolvePokeRef).filter(Boolean)[0];
 items5.forEach(function(item){
 if(item.__energy&&tgt5){
+if(locatePoke(tgt5).sideKey!==ctx.actorKey&&attackEffectPrevented(ctx, tgt5)){ clog(tgt5.name+' はワザの効果を受けないため、エネルギーは移動しませんでした'); return; }
 if(item.fromPoke===tgt5){ clog('つけ替え先が同じポケモンのため、エネルギーは移動しませんでした'); return; }
 var recM=item.energyRecord||normalizeAttachedEnergyRecord(item); removeItem(ctx, item); window.attachEnergyToPoke(tgt5, recM); clog('エネルギーを '+tgt5.name+' につけ替えた');}
 });

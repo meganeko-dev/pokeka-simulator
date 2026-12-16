@@ -217,6 +217,12 @@ test("ロック闘エネルギー: 闘ポケモンだけ、相手のワザの効
   assert.equal(prevented(b.S.you.active, "effect"), true);
   assert.equal(prevented(b.S.you.active, "damage"), false);
   assert.equal(prevented(b.S.you.bench[0], "effect"), false);
+  // 相手のワザで、ついているエネルギーをトラッシュされない（ミストエネルギーも同じ）。グッズなら選べる
+  const bite = (n, e) => { const g = game([{ n: "サケブシッポex", e: ["psychic", "psychic", "psychic"] }], [{ n, e: [e] }, "ドロンチ"]); g.attack("かみくだく"); return g.S.cpu.active.energies.length; };
+  assert.deepEqual([bite("メガルカリオex", N), bite("メガガルーラex", N), bite("メガガルーラex", "ミストエネルギー"), bite("メガガルーラex", "grass")], [1, 0, 1, 0]);
+  const shift = game([{ n: "リグレー", e: ["psychic"] }], [{ n: "メガガルーラex", e: ["grass"] }, { n: "メガルカリオex", e: [N] }]);
+  shift.attack("ちょっとずらす");
+  assert.deepEqual([shift.S.cpu.active.energies.length, shift.S.cpu.bench[0].energies.length], [1, 1]);
 });
 
 test("グロウ草エネルギー: 草ポケモンだけ最大HP+20。枚数ぶん重なり、はずれたら戻る", () => {
