@@ -573,6 +573,20 @@ window.catalogAttackCost=function(state, sideKey, poke, atk){
   });
   return cost;
 };
+/* このポケモンは今ワザを使えないか（継続効果 attackUsage の prohibit。パワーセーバー、きどうせいげん）。
+   使えないときは、その特性の名前を返す。特性がなくなっていれば制限も無い */
+window.catalogAttackBan=function(state, sideKey, poke){
+  state=state||S;
+  var def=poke&&CAT_DEF_BY_NAME[poke.name]; if(!state||!def||!sideKey)return null;
+  var act=defActions(def).filter(function(a){
+    return (a.continuousEffects||[]).some(function(e){
+      var m=e.modify||{};
+      return e.kind==='prohibition'&&e.appliesTo==='$self'&&m.field==='attackUsage'&&m.operation==='prohibit'
+        &&(!e.condition||evalDeclaration(state, sideKey, e.condition, null, {source:poke}));
+    })&&!(a.kind==='ability'&&abilityNegatedIn(state, poke));
+  })[0];
+  return act?act.name:null;
+};
 /* 対戦中の盤面 S の場のポケモンについての実効コスト（持ち主は場から特定する） */
 function effectiveCostInPlay(p, atk){
   var loc=locatePoke(p);
@@ -731,7 +745,7 @@ function registerDamageModifier(ctx, e){
   if(!S.__damageMods)S.__damageMods=[];
   S.__damageMods.push({ownerKey:ctx.actorKey, ownAtSet:side.ownTurns, filter:at.filter||null, value:v, source:ctx.actionName});
   var who=at.filter&&at.filter.types?'自分の'+at.filter.types.join('・')+'タイプの':at.filter&&at.filter.isMegaEvolutionEx?'自分の「メガシンカex」の':'自分の';
-  clog('この番、'+who+'ポケモンのワザの、相手のバトル'+(v.defenderFilter&&v.defenderFilter.isPokemonEx?'場の「ポケモンex」':'ポケモン')+'へのダメージは +'+modAmount(S, ctx.actorKey, v));
+  clog('この番、'+who+'ポケモンのワザの、相手のバトル'+(v.defenderFilter&&v.defenderFilter.isPokemonEx?'場の「ポケモンex」':v.defenderFilter&&JSON.stringify(v.defenderFilter).indexOf('isPokemonV')>=0?'場の「ポケモンex・V」':'ポケモン')+'へのダメージは +'+modAmount(S, ctx.actorKey, v));
 }
 /* 「次の相手の番、このポケモンが受けるワザのダメージは−30」（ガイアウェーブなど） */
 function registerDamageReduction(ctx, e){
@@ -1268,6 +1282,11 @@ window.legalMoves=function(state, playerKey){
     if(m.type==='playBasic'&&!m.legal&&side.active&&side.bench.length>=RULE_PARAMS.benchMax&&isTurnOf(state,playerKey)){
       if(side.bench.length<window.catalogBenchLimit(state,playerKey)){ m.legal=true; m.reason=''; }
     }
+    var banA=m.type==='attack'&&m.legal&&side.active?window.catalogAttackBan(state, playerKey, side.active):null;
+    if(banA){
+      m.legal=false;
+      m.reason='特性「'+banA+'」の条件を満たしていないため、ワザが使えません';
+    }
     if(m.type==='attack'&&m.legal&&side.active&&side.active.atkBanned){
       m.legal=false;
       m.reason='ワザの効果で、このポケモンはこの番ワザを使えません（次の自分の番にワザ不可）';
@@ -1377,8 +1396,8 @@ function basicEnergyCardName(type){
 function normSub(sub){ return sub==='basic'?'基本エネルギー':sub==='ポケモンのどうぐ'?'どうぐ':sub; }
 /* 2つのフィルタ照合が扱うキー。知らないキーは黙って無視せず、キーごとに1回だけ警告する
    （照合されない条件は「一致」と同じに働くため。card-db/test/cpu-policy-filter-keys.test.mjs で種データと照合する） */
-var CAT_CARD_FILTER_KEYS=['category','name','nameIncludes','subCategory','types','isPokemonEx','isTerastal','isBasicPokemon','hpAtMost','hasAbility','isMegaEvolutionEx','isRuleBox','and','or','not'];
-var CAT_POKE_FILTER_KEYS=['category','isTerastal','hasDamage','nameIncludes','name','isPokemonEx','and','or','types','isBasicPokemon','hpAtMost','minAttachedEnergy','stage','hasAbility','isMegaEvolutionEx','isRuleBox','hasCondition','not'];
+var CAT_CARD_FILTER_KEYS=['category','name','nameIncludes','subCategory','types','isPokemonEx','isPokemonV','isTerastal','isBasicPokemon','hpAtMost','hasAbility','isMegaEvolutionEx','isRuleBox','and','or','not'];
+var CAT_POKE_FILTER_KEYS=['category','isTerastal','hasDamage','nameIncludes','name','isPokemonEx','isPokemonV','and','or','types','isBasicPokemon','hpAtMost','minAttachedEnergy','stage','hasAbility','isMegaEvolutionEx','isRuleBox','hasCondition','not'];
 window.CAT_FILTER_KEYS={card:CAT_CARD_FILTER_KEYS.slice(), poke:CAT_POKE_FILTER_KEYS.slice()};
 var catFilterWarned={};
 function catWarnFilterKey(kind, key){
@@ -1389,13 +1408,13 @@ function catWarnFilterKey(kind, key){
 /* 定義だけで決まるフィルタ。
    hasAbility: 真偽値（特性を持つか）か、特性の名前（その特性を持つか）。印刷された特性で見る
    isMegaEvolutionEx: メガシンカex（サイド3枚のポケモンex。収録カードに例外は無い）
-   isRuleBox: ルールを持つポケモン（ポケモンexか、サイドを2枚以上とられるポケモン） */
+   isRuleBox: ルールを持つポケモン（ポケモンex、ポケモンVか、サイドを2枚以上とられるポケモン） */
 function defHasAbility(def, v){
   var abs=def?defActions(def).filter(function(a){ return a.kind==='ability'; }):[];
   return typeof v==='string'?abs.some(function(a){ return a.name===v; }):(abs.length>0)===v;
 }
 function defIsMegaEx(def){ return !!(def&&def.isPokemonEx&&def.prizeValue===3); }
-function defIsRuleBox(def){ return !!(def&&def.category==='pokemon'&&(def.isPokemonEx||def.prizeValue>1)); }
+function defIsRuleBox(def){ return !!(def&&def.category==='pokemon'&&(def.isPokemonEx||def.isPokemonV||def.prizeValue>1)); }
 function cardMatchesFilter(card, filter){
   if(!filter)return true;
   var def=CAT_DEF_BY_NAME[card.name];
@@ -1413,6 +1432,7 @@ function cardMatchesFilter(card, filter){
       if(!v.map(catType).some(function(t){return ts.indexOf(t)>=0}))return false;
     }
     else if(key==='isPokemonEx'){ if(!!(def&&def.isPokemonEx)!==v)return false; }
+    else if(key==='isPokemonV'){ if(!!(def&&def.isPokemonV)!==v)return false; }
     else if(key==='isTerastal'){ var tt=!!(def&&def.isTerastal); if(!tt){ var pke=(typeof pk==='function')?pk(card.name):null; tt=!!(pke&&pke.terastal); } if(tt!==v)return false; }
     else if(key==='isBasicPokemon'){ if(isBasicPokemon(card.name)!==v)return false; }
     else if(key==='hpAtMost'){ /* 印刷されたHPの上限（なかよしポフィン「HPが70以下」）。ポケモン以外は一致しない */
@@ -1444,6 +1464,7 @@ function pokeMatchesFilterImpl(p, filter, effectiveTypes, state){
     else if(key==='nameIncludes'){ if(p.name.indexOf(v)<0)return false; }
     else if(key==='name'){ if(p.name!==v)return false; }
     else if(key==='isPokemonEx'){ if(!!(def&&def.isPokemonEx)!==v)return false; }
+    else if(key==='isPokemonV'){ if(!!(def&&def.isPokemonV)!==v)return false; }
     else if(key==='and'){ if(!v.every(function(f){return pokeMatchesFilterImpl(p,f,effectiveTypes,state)}))return false; }
     else if(key==='or'){ if(!v.some(function(f){return pokeMatchesFilterImpl(p,f,effectiveTypes,state)}))return false; }
     else if(key==='types'){ var ts=effectiveTypes?pokeTypesIn(state||S,p):(def?def.types.map(catType):[pk(p.name).type]); if(!v.map(catType).some(function(t){return ts.indexOf(t)>=0}))return false; }
@@ -1539,10 +1560,25 @@ function catOrderLabels(ordered, n){
   for(var i=0;i<n;i++)out.push(ordered==='deckTop'?(i===0?'山札のいちばん上':'上から'+(i+1)+'枚目'):(i===0?'山札のいちばん下':'下から'+(i+1)+'枚目'));
   return out;
 }
+/* トレーナーズ・特性の「N枚まで」は、1枚以上を選ぶ（公式ルールガイド D-05）。ワザは0枚でもよい。
+   内容を相手に確かめられない場所（山札、自分の手札、サイド）から選ぶときも0枚でよい。
+   minGroup を付けた手順どうしは、合わせて1枚以上（大漁ネット: ポケモンだけ、エネルギーだけでもよい） */
+function mustPickOne(ctx, step){
+  var act=CAT_ACTION_BY_ID[ctx.actionId], from=step.from||{};
+  if(!act||act.kind==='attack'||!step.count||step.count.kind!=='upTo')return false;
+  if(from.zone==='deck'||from.zone==='prizes'||(from.zone==='hand'&&from.owner!=='opponent'))return false;
+  if(!step.minGroup)return true;
+  if(ctx.minGroups&&ctx.minGroups[step.minGroup])return false;
+  return !cpuRemainingSteps(ctx).some(function(st){
+    return st!==step&&st.minGroup===step.minGroup&&zoneItems(ctx, st.from).some(function(it){ return attachedItemMatches(it, st.filter); });
+  });
+}
 function requestSelection(ctx, spec){
   if(!spec.candidates.length){ spec.onPick([]); return false; }
   if(!humanOperates(ctx.actorKey)){
-    spec.onPick(spec.auto?spec.auto(spec.candidates):spec.candidates.slice(0,spec.max).map(function(c){return c.value}));
+    var picked=spec.auto?spec.auto(spec.candidates):spec.candidates.slice(0,spec.max).map(function(c){return c.value});
+    if(spec.mustPick&&!picked.length)picked=[spec.candidates[0].value]; /* 0枚は選べない */
+    spec.onPick(picked);
     return false;
   }
   var cands=spec.candidates.slice(), min=spec.min;
@@ -1560,9 +1596,10 @@ window.completePending=function(selection){
   return __origCompletePending(selection);
 };
 function catalogResolvePending(selection){
+  var values=Array.isArray(selection)?selection:(selection==null?[]:[selection]);
+  if(catPendingSel&&S.pending&&values.indexOf('__decline__')<0&&values.length<(S.pending.min||0)){ toast(S.pending.min+'つ以上選んでください'); return; }
   var sel=catPendingSel; catPendingSel=null;
   clearPending();
-  var values=Array.isArray(selection)?selection:(selection==null?[]:[selection]);
   if(sel){
     if(values.indexOf('__decline__')>=0)declineOptional(sel.ctx);
     else if(sel.spec.ordered&&values.length>1){
@@ -1806,6 +1843,8 @@ if(typeof fromSpec.attachedTo==='string'&&fromSpec.attachedTo.charAt(0)==='$'){
 resolveBound(ctx, fromSpec.attachedTo).map(resolvePokeRef).filter(Boolean).forEach(addPoke);
 }else if(fromSpec.attachedTo==='source'||fromSpec.attachedTo){
 if(ctx.sourcePoke)addPoke(ctx.sourcePoke);
+}else if(fromSpec.attachedZone==='bench'){ /* ベンチポケモンについているものだけ（イレイザーボール） */
+side.bench.forEach(addPoke);
 }else{
 sidePokesArr(side).forEach(addPoke);
 if(fromSpec.owner==='both')sidePokesArr(sideOfKey(S, oppKeyOf(ownerKey))).forEach(addPoke); /* おたがいの場 */
@@ -2090,7 +2129,7 @@ window.catalogEstSteps=function(view, actorKey, atk, attacker, target, targetZon
     var st=choose[ref]; if(!st||!per)return 0;
     var from=st.from||{}, pool=[];
     if(from.owner&&from.owner!=='self')return 0;
-    if(from.zone==='attached')(from.attachedTo==='source'?[attacker]:sidePokesArr(side)).forEach(function(p){ pool=pool.concat(normalizeAttachedEnergies(p)); });
+    if(from.zone==='attached')(from.attachedTo==='source'?[attacker]:from.attachedZone==='bench'?side.bench:sidePokesArr(side)).forEach(function(p){ pool=pool.concat(normalizeAttachedEnergies(p)); });
     else if(from.zone==='hand')pool=side.hand;
     var avail=pool.filter(function(c){ return c&&c.name&&cardMatchesFilter({name:c.name, kind:c.kind||kindOfName(c.name)}, st.filter); }).length;
     if(from.zone==='attached'&&st.count.kind==='fixed'&&from.attachedTo==='source')avail=energyCountOf(view, attacker, st.filter&&st.filter.types);
@@ -2172,6 +2211,10 @@ function cpuChooseCardsAuto(ctx, step, cands, maxC){
   }
   if(from.zone==='attached'&&from.owner!=='opponent'){
     var ordered=cpuSortByScore(ctx, items, function(it){return cpuAttachedEnergyGiveScore(ctx, it)});
+    /* 選んだ枚数がダメージ式に入る「N枚まで」のワザ（イレイザーボール）: きぜつに足りる枚数だけ */
+    var aAct=CAT_ACTION_BY_ID[ctx.actionId], aForm=aAct&&aAct.kind==='attack'&&aAct.damage&&aAct.damage.formula;
+    if(step.count&&step.count.kind==='upTo'&&step.bindCount&&aForm&&aForm.count&&aForm.count.kind==='variable'&&aForm.count.ref===step.bindCount)
+      return ordered.slice(0, cpuEnergyDiscardCountForDamage(ctx, step, maxC));
     if(optional&&step.count&&step.count.kind==='any'){
       var act=CAT_ACTION_BY_ID[ctx.actionId];
       if(act&&act.kind==='attack'){
@@ -2509,6 +2552,11 @@ function chooseEnergyUnits(ctx, step, pool){
     }})?CAT_SUSPEND:null;
 }
 
+/* 進化したときに、エネルギーを1枚ずつ自分のポケモンにつける特性の、つけ先選びか（途中でやめられる手順が並びにあるか） */
+function sharingStep(ctx, step){
+  var t=step.target||{}, fr=ctx.stack[ctx.stack.length-1];
+  return !!(ctx.onEvolve&&t.owner==='self'&&fr&&fr.steps.some(function(st){ return st.op==='choosePokemon'&&st.target&&st.target.min===0; }));
+}
 /* 「N枚まで選び、好きなようにつける」を、つける先→カードの順で1枚ずつくり返す効果（パンクアップ、ごうきんビルド）:
    つける先を選ばないか、つけるカードが無くなったら、残りのくり返しをとばす（山札を切る手順は残る） */
 function endSharing(ctx){
@@ -2680,14 +2728,15 @@ if(step.from.zone==='attached'&&step.count.kind==='fixed'&&(step.__need||pool2.s
 /* 「のぞむなら、3個トラッシュし」: 足りなければ、その効果は使えない */
 var exactC=step.selectionRequirement==='mandatoryExact'&&step.count&&step.count.kind==='fixed';
 if(exactC&&ctx.optionalDepth>0&&pool2.length<step.count.value){ declineOptional(ctx); return null; }
-var minC=step.selectionRequirement==='optional'||step.count.kind==='upTo'||step.count.kind==='any'?0:Math.min(countVal(step.count, ctx), pool2.length);
+var mustC=mustPickOne(ctx, step);
+var minC=mustC?1:step.selectionRequirement==='optional'||step.count.kind==='upTo'||step.count.kind==='any'?0:Math.min(countVal(step.count, ctx), pool2.length);
 var selSpecC=catSelectionSpec(ctx, step, step.label||('カードを選ぶ（'+ctx.actionName+'）'), maxC);
-return requestSelection(ctx,{label:selSpecC.label, ordered:selSpecC.ordered, min:minC, max:maxC, exact:exactC,
+return requestSelection(ctx,{label:selSpecC.label, ordered:selSpecC.ordered, min:minC, max:maxC, exact:exactC, mustPick:mustC,
 candidates:pool2.map(function(it){return{value:it, label:(step.from&&step.from.owner==='both'?sideLabel(ownerKeyOfItem(ctx, it))+'の ':'')+itemLabel(it)}}),
 /* 自動選択（CPU）: 案Bの方針で選ぶ（cpuChooseCardsAuto）。
    資源を移す任意選択は上限まで、付着エネルギーの消費・移動は必要分だけ */
 auto:function(cands){ return cpuChooseCardsAuto(ctx, step, cands, maxC)},
-onPick:function(sel){ if(step.bind)ctx.vars[step.bind]=sel; if(step.bindCount)ctx.vars[step.bindCount]=sel.length;}})?CAT_SUSPEND:null;
+onPick:function(sel){ if(step.minGroup&&sel.length)(ctx.minGroups||(ctx.minGroups={}))[step.minGroup]=true; if(step.bind)ctx.vars[step.bind]=sel; if(step.bindCount)ctx.vars[step.bindCount]=sel.length;}})?CAT_SUSPEND:null;
 }
 case 'attachEnergy':{
 var items3=resolveBound(ctx, step.cards);
@@ -2703,7 +2752,8 @@ return null;
 }
 case 'choosePokemon': case 'chooseTarget':{
 var cands=pokeCandidates(ctx, step.target||{});
-if(ctx.onEvolve&&step.target&&step.target.min===0&&!energyLeftToShare(ctx)){ endSharing(ctx); return null; }
+var sharing=sharingStep(ctx, step);
+if(sharing&&!energyLeftToShare(ctx)){ endSharing(ctx); return null; }
 if(!cands.length)return null;
 var t2=step.target||{};
 /* selection:"auto"（「相手のバトルポケモンに」など、選ぶ余地が無い対象）: 選択の画面を出さずに全員を束縛する */
@@ -2713,11 +2763,11 @@ var minP=t2.min!=null?t2.min:need;
 /* accumulate: くり返して選んだポケモンを、重なりも残して1つのリストに集める（オイルマシンガン） */
 var acc=step.accumulate?(ctx.vars[step.bind]||(ctx.vars[step.bind]=[])):null;
 /* 1枚ずつくり返す効果では、何枚目かと、途中でやめられることを見出しに出す */
-var share=ctx.onEvolve&&t2.min===0?'エネルギーをつけるポケモンを選ぶ（'+ctx.actionName+'・'+(ctx.shareNo=(ctx.shareNo||0)+1)+'枚目。選ばずに決定すると終わり）':null;
+var share=sharing?'エネルギーをつけるポケモンを選ぶ（'+ctx.actionName+'・'+(ctx.shareNo=(ctx.shareNo||0)+1)+'枚目'+(t2.min?'':'。選ばずに決定すると終わり')+'）':null;
 return requestSelection(ctx,{label:share||step.label||('ポケモンを選ぶ（'+ctx.actionName+(acc?'・'+(acc.length+1)+'回目':'')+'）'), min:Math.min(minP,cands.length), max:need,
 candidates:cands.map(function(r){ var o=resolvePokeRef(r); return{value:r, label:(acc&&acc.indexOf(o)>=0?'［'+acc.filter(function(q){ return q===o; }).length+'回選択済み］':'')+(r.sideKey===ctx.actorKey?'自分':'相手')+'の '+r.name+'（HP残り'+(o?o.hp-o.dmg:'?')+'）'};}),
 auto:ctx.chooseTargetAuto?function(cc){return ctx.chooseTargetAuto(cc)}:function(cc){return cpuChoosePokemonAuto(ctx, step, cc, need)},
-onPick:function(sel){ if(ctx.onEvolve&&t2.min===0&&!sel.length)endSharing(ctx); var got=sel.map(resolvePokeRef).filter(Boolean); if(acc)got.forEach(function(p){ acc.push(p); }); else if(step.bind)ctx.vars[step.bind]=got;}})?CAT_SUSPEND:null;
+onPick:function(sel){ if(sharing&&!sel.length)endSharing(ctx); var got=sel.map(resolvePokeRef).filter(Boolean); if(acc)got.forEach(function(p){ acc.push(p); }); else if(step.bind)ctx.vars[step.bind]=got;}})?CAT_SUSPEND:null;
 }
 case 'switchActive':{
 var targets2=resolveBound(ctx, step.withPokemon);

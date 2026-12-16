@@ -4,7 +4,7 @@ import fs from "node:fs";
 import { validateCardSeedFile } from "../src/validator.mjs";
 
 /* 2026-12-13 イワパレス対応で追加した15種の宣言を確認する
-   （代表リスト12種＋オーガポンex（いしずえのめん）＋特殊エネルギー3種のうち
+   （代表リスト12種＋オーガポン いしずえのめんex＋特殊エネルギー3種のうち
    代表リスト内は14種、いしずえは採用率約56%のため対面検証用に追加） */
 const seed = JSON.parse(fs.readFileSync(new URL("../seed/decks-3-seed.json", import.meta.url), "utf8"));
 const def = (id) => seed.definitions.find((d) => d.definitionId === id);
@@ -66,7 +66,7 @@ test("イシズマイ「かくせい」は未実装、ルリリはコストな�
   assert.equal(steps[steps.length - 1].op, "shuffleDeck");
 });
 
-test("オーガポンex（いしずえのめん）: 闘・HP210・テラスタル、特性は特性持ちからのダメージを防ぐ（第2弾 2b）、ワザは弱点・抵抗力・効果を計算しない", () => {
+test("オーガポン いしずえのめんex: 闘・HP210・テラスタル、特性は特性持ちからのダメージを防ぐ（第2弾 2b）、ワザは弱点・抵抗力・効果を計算しない", () => {
   const o = def("ogerpon-cornerstone-mask-ex");
   assert.equal(o.hp, 210);
   assert.deepEqual(o.types, ["fighting"]);

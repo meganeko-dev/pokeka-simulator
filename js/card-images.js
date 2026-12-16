@@ -131,7 +131,7 @@ window.CARD_IMAGE_BASE={
  "オコリザル":"https://www.pokemon-card.com/assets/images/card_images/large/SV8/046401_P_OKORIZARU.jpg" /* SV8-061 公式 */,
  "オドリドリex":"https://www.pokemon-card.com/assets/images/card_images/large/M2/048517_P_ODORIDORIEX.jpg" /* M2-111 公式 */,
  "オリーヴァex":"https://www.pokemon-card.com/assets/images/card_images/large/MC/048787_P_ORIVUAEX.jpg" /* MC-071 公式 */,
- "オーガポンex（いしずえのめん）":"https://www.pokemon-card.com/assets/images/card_images/large/SV6/045756_P_OGAPONISHIZUENOMENEX.jpg" /* SV6-065 公式 */,
+ "オーガポン いしずえのめんex":"https://www.pokemon-card.com/assets/images/card_images/large/SV6/045756_P_OGAPONISHIZUENOMENEX.jpg" /* SV6-065 公式 */,
  "カゲボウズ":"https://www.pokemon-card.com/assets/images/card_images/large/M5/050250_P_KAGEBOUZU.jpg" /* M5-031 公式 */,
  "キュレム":"https://www.pokemon-card.com/assets/images/card_images/large/SV6a/045922_P_KIXYUREMU.jpg" /* SV6a-047 公式 */,
  "キュワワー":"https://www.pokemon-card.com/assets/images/card_images/large/SV7/045981_P_KIXYUWAWA.jpg" /* SV7-042 公式 */,
