@@ -85,14 +85,15 @@ test("AST宣言6件（くすねる／通常ワザ／パンクアップ／シャ�
   assert.equal(bullet.effectProgram.steps[0].target.zone, "bench");
 });
 
-test("placeholder2件は effectProgram null で未実装・拡張案を明記する", () => {
-  for (const id of ["froslass#a1", "spikemuth-gym#a1"]) {
+test("placeholder1件は effectProgram null で未実装・拡張案を明記する", () => {
+  for (const id of ["froslass#a1"]) {
     const a = act(id);
     assert.equal(a.effectProgram, null, id);
     assert.ok(a.sourceNote.includes("未実装（placeholder）"), id);
     assert.ok(a.sourceNote.includes("拡張案"), id);
   }
   assert.ok(act("froslass#a1").officialText.includes("ポケモンチェック"));
+  assert.equal(act("spikemuth-gym#a1").continuousEffects[0].modify.value.action, "runProgram"); // 第2弾 2c で宣言
   assert.ok(act("spikemuth-gym#a1").officialText.includes("マリィのポケモン"));
 });
 

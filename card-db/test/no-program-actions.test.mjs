@@ -59,16 +59,15 @@ test("全行動が効果プログラムか継続効果宣言のどちらかを�
     // 無理に空プログラム化せず、未実装として明示する（理由と拡張案は
     // docs/card-collection-mega-lucario-z-2026-12-13.md）。一覧外の未作成は許さない。
     const UNIMPLEMENTED = [ "brocks-scouting#a1",
-      "fight-arena#a1",
       // 2026-12-13 イワパレス対応（理由と拡張案は docs/card-collection-crustle-2026-12-13.md）
       "dwebble#a1",
       "xerosics-machinations#a1",
-      "lumiose-city#a1", "prism-tower#a1", "spiky-energy#a2",
+      "spiky-energy#a2",
       // 2026-12-13 フーディン対応（理由と拡張案は docs/card-collection-alakazam-2026-12-13.md）
       "abra#a1", "telepath-psychic-energy#a2", "rich-energy#a2",
       // 2026-12-13 ヤドキング対応（理由と拡張案は docs/card-collection-slowking-2026-12-13.md）
       "slowking#a1", "mew-ex#a1", "annihilape#a2",
-      "night-academy#a1", "boomerang-energy#a2",
+      "boomerang-energy#a2",
       // 2026-12-13 おまつりおんど対応（理由と拡張案は docs/card-collection-festival-lead-2026-12-13.md）
       "goldeen#a1", "goldeen#a2", "seaking#a1", "dipplin#a1",
       // 2026-12-13 イルカマンex対応（理由と拡張案は docs/card-collection-palafin-2026-12-13.md）
@@ -95,7 +94,7 @@ test("全行動が効果プログラムか継続効果宣言のどちらかを�
       // 2026-12-14 ロケット団のドンカラス対応（理由と拡張案は docs/card-collection-rocket-honchkrow-2026-12-14.md）
       "team-rockets-murkrow#a2",
       "team-rockets-porygon#a1",
-      "team-rockets-factory#a1", "team-rockets-energy#a2",
+      "team-rockets-energy#a2",
       // 2026-12-14 ブリジュラスex対応（理由と拡張案は docs/card-collection-archaludon-2026-12-14.md）
       "fan-rotom#a1",
       // 2026-12-14 ストリンダーバレット対応（理由と拡張案は docs/card-collection-toxtricity-2026-12-14.md）
@@ -120,9 +119,9 @@ test("全行動が効果プログラムか継続効果宣言のどちらかを�
       // 2026-12-16 メガヤンマex対応（理由と拡張案は docs/card-collection-mega-yanmega-2026-12-16.md）
       "mega-yanmega-ex#a1", "prism-energy#a2",
       // 2026-12-16 マリィのオーロンゲex対応（理由と拡張案は docs/card-collection-marnie-grimmsnarl-2026-12-16.md）
-      "froslass#a1", "spikemuth-gym#a1",
+      "froslass#a1",
       // 2026-12-16 ブルンゲルex対応（理由と拡張案は docs/card-collection-jellicent-2026-12-16.md）
-      "scream-tail-ex#a1", "unown#a1", "mystery-garden#a1",
+      "scream-tail-ex#a1", "unown#a1",
       // 2026-12-16 カミッチュ／バチンキー対応（理由と拡張案は docs/card-collection-dipplin-thwackey-2026-12-16.md）
       "hand-trimmer#a1",
       // 2026-12-16 ダイゴのメタグロスex対応（理由と拡張案は docs/card-collection-steven-metagross-2026-12-16.md）

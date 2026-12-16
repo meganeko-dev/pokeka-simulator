@@ -88,10 +88,12 @@ test("トレーナーズ: ビワ（とおいしいおむすび、ポケギア3.0
   assert.equal(erika[0].filter.subCategory, "グッズ");
   assert.equal(erika[1].op, "discard");
   assert.equal(act("jumbo-ice-cream#a1").declaration.target.filter.minAttachedEnergy, 3); // 第2弾 2b で宣言
-  for (const id of ["xerosics-machinations#a1", "lumiose-city#a1", "prism-tower#a1"]) {
+  for (const id of ["xerosics-machinations#a1"]) {
     assert.equal(act(id).effectProgram, null, id);
     assert.ok(act(id).sourceNote.includes("未実装"), id);
   }
+  assert.equal(act("lumiose-city#a1").continuousEffects[0].modify.value.action, "runProgram"); // 第2弾 2c で宣言
+  assert.equal(act("prism-tower#a1").continuousEffects[0].modify.value.action, "runProgram"); // 第2弾 2c で宣言
   const festival = act("festival-grounds#a1");
   assert.equal(festival.continuousEffects[0].modify.field, "specialConditions");
   assert.equal(festival.continuousEffects[0].appliesTo.owner, "both");

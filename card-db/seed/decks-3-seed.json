@@ -27210,7 +27210,78 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 メガルカリオZex純メタング型対応で追加。未実装（placeholder）。スタジアムの grantedAction はエンジンが switchActiveWithBench のみ対応で、回復アクションの付与を表せない。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2c（docs/engine-extension-2-design-2026-12-16.md）で宣言した: 継続効果 grantedAction の runProgram。自分の場の、ルールを持たないポケモン全員のダメカンを2個ずつ取り除く。回復できるポケモンがいないときは使えないものとした（仮実装）。以下は宣言前の記録: 2026-12-13 メガルカリオZex純メタング型対応で追加。未実装（placeholder）。スタジアムの grantedAction はエンジンが switchActiveWithBench のみ対応で、回復アクションの付与を表せない。",
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": {
+      "owner": "both",
+      "selection": "auto",
+      "zone": "field"
+     },
+     "modify": {
+      "field": "grantedAction",
+      "operation": "add",
+      "value": {
+       "action": "runProgram",
+       "declaration": {
+        "kind": "exists",
+        "target": {
+         "owner": "self",
+         "selection": "auto",
+         "zone": "field",
+         "filter": {
+          "isRuleBox": false,
+          "hasDamage": true
+         }
+        }
+       },
+       "program": {
+        "schemaVersion": 1,
+        "steps": [
+         {
+          "op": "chooseTarget",
+          "bind": "targets",
+          "target": {
+           "owner": "self",
+           "selection": "auto",
+           "zone": "field",
+           "filter": {
+            "isRuleBox": false,
+            "hasDamage": true
+           },
+           "selectionRequirement": "mandatoryIfCandidates",
+           "skipIfNoCandidates": true
+          }
+         },
+         {
+          "op": "forEach",
+          "items": "$targets",
+          "bind": "t",
+          "steps": [
+           {
+            "op": "heal",
+            "toPokemon": "$t",
+            "count": {
+             "kind": "fixed",
+             "value": 2
+            }
+           }
+          ]
+         }
+        ]
+       },
+       "endsTurn": false,
+       "usageLimit": {
+        "max": 1,
+        "period": "turn",
+        "scope": "player"
+       }
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
   },
   {
    "id": "dwebble#a1",
@@ -27679,7 +27750,79 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 イワパレス対応で追加。未実装（placeholder）。スタジアムの grantedAction はエンジンが switchActiveWithBench のみ対応で、山札からたねをベンチに出す＋番を終わらせる付与アクションを表せない（公式Q&Aで、選ばなかった場合も番が終わることを確認）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2c（docs/engine-extension-2-design-2026-12-16.md）で宣言した: 継続効果 grantedAction の runProgram。山札からたねポケモンを1枚ベンチに出し、山札を切る。endsTurn で、選ばなかった場合も番が終わる（公式Q&A）。以下は宣言前の記録: 2026-12-13 イワパレス対応で追加。未実装（placeholder）。スタジアムの grantedAction はエンジンが switchActiveWithBench のみ対応で、山札からたねをベンチに出す＋番を終わらせる付与アクションを表せない（公式Q&Aで、選ばなかった場合も番が終わることを確認）。",
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": {
+      "owner": "both",
+      "selection": "auto",
+      "zone": "field"
+     },
+     "modify": {
+      "field": "grantedAction",
+      "operation": "add",
+      "value": {
+       "action": "runProgram",
+       "declaration": {
+        "kind": "and",
+        "items": [
+         {
+          "kind": "benchSpaceAtLeast",
+          "owner": "self",
+          "value": 1
+         },
+         {
+          "kind": "countAtLeast",
+          "target": {
+           "owner": "self",
+           "selection": "auto",
+           "zone": "deck"
+          },
+          "value": 1
+         }
+        ]
+       },
+       "program": {
+        "schemaVersion": 1,
+        "steps": [
+         {
+          "op": "searchDeck",
+          "bind": "found",
+          "count": {
+           "kind": "upTo",
+           "value": 1
+          },
+          "filter": {
+           "category": "pokemon",
+           "isBasicPokemon": true
+          },
+          "selectionRequirement": "optional",
+          "skipIfNoCandidates": false,
+          "limitToBenchSpace": true
+         },
+         {
+          "op": "moveCards",
+          "cards": "$found",
+          "to": "bench"
+         },
+         {
+          "op": "shuffleDeck",
+          "owner": "self"
+         }
+        ]
+       },
+       "endsTurn": true,
+       "usageLimit": {
+        "max": 1,
+        "period": "turn",
+        "scope": "player"
+       }
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
   },
   {
    "id": "prism-tower#a1",
@@ -27697,7 +27840,85 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 イワパレス対応で追加。未実装（placeholder）。スタジアムの grantedAction はエンジンが switchActiveWithBench のみ対応で、手札2枚トラッシュをコストに1枚引く付与アクションを表せない。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2c（docs/engine-extension-2-design-2026-12-16.md）で宣言した: 継続効果 grantedAction の runProgram。手札を2枚選んでトラッシュし、山札を1枚引く。山札が0枚のときは使えないものとした（仮実装）。以下は宣言前の記録: 2026-12-13 イワパレス対応で追加。未実装（placeholder）。スタジアムの grantedAction はエンジンが switchActiveWithBench のみ対応で、手札2枚トラッシュをコストに1枚引く付与アクションを表せない。",
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": {
+      "owner": "both",
+      "selection": "auto",
+      "zone": "field"
+     },
+     "modify": {
+      "field": "grantedAction",
+      "operation": "add",
+      "value": {
+       "action": "runProgram",
+       "declaration": {
+        "kind": "and",
+        "items": [
+         {
+          "kind": "countAtLeast",
+          "target": {
+           "owner": "self",
+           "selection": "auto",
+           "zone": "hand"
+          },
+          "value": 2
+         },
+         {
+          "kind": "countAtLeast",
+          "target": {
+           "owner": "self",
+           "selection": "auto",
+           "zone": "deck"
+          },
+          "value": 1
+         }
+        ]
+       },
+       "program": {
+        "schemaVersion": 1,
+        "steps": [
+         {
+          "op": "chooseCards",
+          "label": "プリズムタワー：トラッシュする手札を選ぶ",
+          "bind": "cards",
+          "from": {
+           "owner": "self",
+           "zone": "hand"
+          },
+          "count": {
+           "kind": "fixed",
+           "value": 2
+          },
+          "selectionRequirement": "mandatoryIfCandidates",
+          "skipIfNoCandidates": true
+         },
+         {
+          "op": "discard",
+          "cards": "$cards"
+         },
+         {
+          "op": "draw",
+          "count": {
+           "kind": "fixed",
+           "value": 1
+          }
+         }
+        ]
+       },
+       "endsTurn": false,
+       "usageLimit": {
+        "max": 1,
+        "period": "turn",
+        "scope": "player"
+       }
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
   },
   {
    "id": "erika#a1",
@@ -29457,7 +29678,65 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 ヤドキング対応で追加。未実装（placeholder）。スタジアムの grantedAction はエンジンが switchActiveWithBench のみ対応で、手札1枚を山札の上にもどす付与アクションを表せない。ひらめきチャレンジの山上操作の核。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2c（docs/engine-extension-2-design-2026-12-16.md）で宣言した: 継続効果 grantedAction の runProgram。手札を1枚選び、山札の上にもどす。CPUはこの効果を使わない（次に引くカードがいらないカードになるため。ヤドキングのひらめきチャレンジが実装されたら見直す）。以下は宣言前の記録: 2026-12-13 ヤドキング対応で追加。未実装（placeholder）。スタジアムの grantedAction はエンジンが switchActiveWithBench のみ対応で、手札1枚を山札の上にもどす付与アクションを表せない。ひらめきチャレンジの山上操作の核。",
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": {
+      "owner": "both",
+      "selection": "auto",
+      "zone": "field"
+     },
+     "modify": {
+      "field": "grantedAction",
+      "operation": "add",
+      "value": {
+       "action": "runProgram",
+       "declaration": {
+        "kind": "countAtLeast",
+        "target": {
+         "owner": "self",
+         "selection": "auto",
+         "zone": "hand"
+        },
+        "value": 1
+       },
+       "program": {
+        "schemaVersion": 1,
+        "steps": [
+         {
+          "op": "chooseCards",
+          "label": "夜のアカデミー：山札の上にもどす手札を選ぶ",
+          "bind": "cards",
+          "from": {
+           "owner": "self",
+           "zone": "hand"
+          },
+          "count": {
+           "kind": "fixed",
+           "value": 1
+          },
+          "selectionRequirement": "mandatoryIfCandidates",
+          "skipIfNoCandidates": true
+         },
+         {
+          "op": "moveCards",
+          "cards": "$cards",
+          "to": "deckTop"
+         }
+        ]
+       },
+       "endsTurn": false,
+       "usageLimit": {
+        "max": 1,
+        "period": "turn",
+        "scope": "player"
+       }
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
   },
   {
    "id": "boomerang-energy#a1",
@@ -36032,7 +36311,63 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-14 ロケット団のドンカラス対応で追加。未実装（placeholder）。公式カードDB 47490 で文面を確認。スタジアム付与行動（grantedAction）はエンジンが switchActiveWithBench のみ収集し、山札を引く付与行動が無く、「この番にロケット団のサポートを使っていた」という条件（サポート使用履歴）も ConditionExpr に無い。拡張案: grantedAction に draw を追加し、supporterPlayedThisTurn（nameIncludes 指定）条件をエンジンで解決する。現状は場に出しても何も起きない（過小）。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2c（docs/engine-extension-2-design-2026-12-16.md）で宣言した: 継続効果 grantedAction の runProgram。使用条件は supporterPlayedThisTurn（この番に手札から使ったサポートの名前の記録を見る）。山札を2枚引く。スタジアムを出す前に使ったサポートも数える。山札が0枚のときは使えないものとした（仮実装）。以下は宣言前の記録: 2026-12-14 ロケット団のドンカラス対応で追加。未実装（placeholder）。公式カードDB 47490 で文面を確認。スタジアム付与行動（grantedAction）はエンジンが switchActiveWithBench のみ収集し、山札を引く付与行動が無く、「この番にロケット団のサポートを使っていた」という条件（サポート使用履歴）も ConditionExpr に無い。拡張案: grantedAction に draw を追加し、supporterPlayedThisTurn（nameIncludes 指定）条件をエンジンで解決する。現状は場に出しても何も起きない（過小）。",
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": {
+      "owner": "both",
+      "selection": "auto",
+      "zone": "field"
+     },
+     "modify": {
+      "field": "grantedAction",
+      "operation": "add",
+      "value": {
+       "action": "runProgram",
+       "declaration": {
+        "kind": "and",
+        "items": [
+         {
+          "kind": "supporterPlayedThisTurn",
+          "filter": {
+           "nameIncludes": "ロケット団"
+          }
+         },
+         {
+          "kind": "countAtLeast",
+          "target": {
+           "owner": "self",
+           "selection": "auto",
+           "zone": "deck"
+          },
+          "value": 1
+         }
+        ]
+       },
+       "program": {
+        "schemaVersion": 1,
+        "steps": [
+         {
+          "op": "draw",
+          "count": {
+           "kind": "fixed",
+           "value": 2
+          }
+         }
+        ]
+       },
+       "endsTurn": false,
+       "usageLimit": {
+        "max": 1,
+        "period": "turn",
+        "scope": "player"
+       }
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
   },
   {
    "id": "team-rockets-energy#a1",
@@ -41901,7 +42236,72 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-16 マリィのオーロンゲex対応で追加。未実装（placeholder）。公式カードDB 47271で文面を確認。スタジアムの grantedAction（自分の番ごとに1回、searchDeck nameIncludes「マリィの」→reveal→手札→shuffle）をエンジンが表せない（プリズムタワー／夜のアカデミーと同じ課題）。拡張案: grantedAction に searchDeck 系アクションを追加し、番ごとの使用回数管理と接続する。現状はサーチが起きない（過小）。デッキの展開の中心のため影響は大きい。"
+   "sourceNote": "2026-12-16 エンジン拡張 第2弾 2c（docs/engine-extension-2-design-2026-12-16.md）で宣言した: 継続効果 grantedAction の runProgram。山札から名前に「マリィの」を含むポケモンを1枚選び、見せて手札に加え、山札を切る。以下は宣言前の記録: 2026-12-16 マリィのオーロンゲex対応で追加。未実装（placeholder）。公式カードDB 47271で文面を確認。スタジアムの grantedAction（自分の番ごとに1回、searchDeck nameIncludes「マリィの」→reveal→手札→shuffle）をエンジンが表せない（プリズムタワー／夜のアカデミーと同じ課題）。拡張案: grantedAction に searchDeck 系アクションを追加し、番ごとの使用回数管理と接続する。現状はサーチが起きない（過小）。デッキの展開の中心のため影響は大きい。",
+   "continuousEffects": [
+    {
+     "kind": "modifier",
+     "appliesTo": {
+      "owner": "both",
+      "selection": "auto",
+      "zone": "field"
+     },
+     "modify": {
+      "field": "grantedAction",
+      "operation": "add",
+      "value": {
+       "action": "runProgram",
+       "declaration": {
+        "kind": "countAtLeast",
+        "target": {
+         "owner": "self",
+         "selection": "auto",
+         "zone": "deck"
+        },
+        "value": 1
+       },
+       "program": {
+        "schemaVersion": 1,
+        "steps": [
+         {
+          "op": "searchDeck",
+          "bind": "found",
+          "count": {
+           "kind": "upTo",
+           "value": 1
+          },
+          "filter": {
+           "category": "pokemon",
+           "nameIncludes": "マリィの"
+          },
+          "selectionRequirement": "optional",
+          "skipIfNoCandidates": false
+         },
+         {
+          "op": "revealCards",
+          "cards": "$found"
+         },
+         {
+          "op": "moveCards",
+          "cards": "$found",
+          "to": "hand"
+         },
+         {
+          "op": "shuffleDeck",
+          "owner": "self"
+         }
+        ]
+       },
+       "endsTurn": false,
+       "usageLimit": {
+        "max": 1,
+        "period": "turn",
+        "scope": "player"
+       }
+      }
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ]
   },
  {
   "id": "golett#a1",
@@ -42434,7 +42834,93 @@
   "usageLimit": null,
   "effectProgram": null,
   "effectStatus": "draft",
-  "sourceNote": "2026-12-16 ブルンゲルex対応で追加。未実装（placeholder）。公式カードDB 48709で文面を確認（［超］アイコンは公式本文抽出で欠落し二次情報複数件で補完）。スタジアムの grantedAction（自分の番ごとに1回、手札のエネルギー1枚トラッシュ→場の超ポケモンの数まで引く）をエンジンが表せないうえ、「手札がN枚になるように引く」drawUntil 相当の count 種別も無い（スパイクタウンジム／サーファーと同じ課題）。拡張案: grantedAction に discard→draw 系アクションを追加し、draw count kind untilHandSize（値に場のタイプ別ポケモン数を参照）を接続する。現状はドローが起きない（過小）。手札を10枚以上に保つ中心機構のため影響は大きい。"
+  "sourceNote": "2026-12-16 エンジン拡張 第2弾 2c（docs/engine-extension-2-design-2026-12-16.md）で宣言した: 継続効果 grantedAction の runProgram。手札のエネルギーを1枚トラッシュし、手札が自分の場の超ポケモンの数になるまで引く（draw の until に場から数える count を書けるようにした）。山札が0枚のときは使えないものとした（仮実装）。手札がすでにその数以上で1枚も引けないときも、トラッシュだけはできる（仮実装。裁定は未確認）。以下は宣言前の記録: 2026-12-16 ブルンゲルex対応で追加。未実装（placeholder）。公式カードDB 48709で文面を確認（［超］アイコンは公式本文抽出で欠落し二次情報複数件で補完）。スタジアムの grantedAction（自分の番ごとに1回、手札のエネルギー1枚トラッシュ→場の超ポケモンの数まで引く）をエンジンが表せないうえ、「手札がN枚になるように引く」drawUntil 相当の count 種別も無い（スパイクタウンジム／サーファーと同じ課題）。拡張案: grantedAction に discard→draw 系アクションを追加し、draw count kind untilHandSize（値に場のタイプ別ポケモン数を参照）を接続する。現状はドローが起きない（過小）。手札を10枚以上に保つ中心機構のため影響は大きい。",
+  "continuousEffects": [
+   {
+    "kind": "modifier",
+    "appliesTo": {
+     "owner": "both",
+     "selection": "auto",
+     "zone": "field"
+    },
+    "modify": {
+     "field": "grantedAction",
+     "operation": "add",
+     "value": {
+      "action": "runProgram",
+      "declaration": {
+       "kind": "and",
+       "items": [
+        {
+         "kind": "hasCardInZone",
+         "owner": "self",
+         "zone": "hand",
+         "filter": {
+          "category": "energy"
+         }
+        },
+        {
+         "kind": "countAtLeast",
+         "target": {
+          "owner": "self",
+          "selection": "auto",
+          "zone": "deck"
+         },
+         "value": 1
+        }
+       ]
+      },
+      "program": {
+       "schemaVersion": 1,
+       "steps": [
+        {
+         "op": "chooseCards",
+         "label": "ミステリーガーデン：トラッシュするエネルギーを選ぶ",
+         "bind": "cards",
+         "from": {
+          "owner": "self",
+          "zone": "hand"
+         },
+         "count": {
+          "kind": "fixed",
+          "value": 1
+         },
+         "selectionRequirement": "mandatoryIfCandidates",
+         "skipIfNoCandidates": true,
+         "filter": {
+          "category": "energy"
+         }
+        },
+        {
+         "op": "discard",
+         "cards": "$cards"
+        },
+        {
+         "op": "draw",
+         "until": {
+          "kind": "pokemonInZone",
+          "side": "self",
+          "zone": "field",
+          "filter": {
+           "types": [
+            "psychic"
+           ]
+          }
+         }
+        }
+       ]
+      },
+      "endsTurn": false,
+      "usageLimit": {
+       "max": 1,
+       "period": "turn",
+       "scope": "player"
+      }
+     }
+    },
+    "duration": "whileSourceInPlay"
+   }
+  ]
  }
 ,
  {
