@@ -7,7 +7,7 @@ const sources = loadSources();
 const script = name => fs.readFileSync(new URL('../../js/'+name+'.js', import.meta.url),'utf8');
 const names = cards => Array.from(cards, c => c.name);
 
-function setup() {
+function setup(queue = false) {
   const {win:w, ctrl} = createEngine(sources);
   w.location.search = '?verify=1';
   w.POKEKA_VERIFY_ACCESS = {allowed:()=>true,recheck:async()=>true};
@@ -16,6 +16,10 @@ function setup() {
   const get = id => id === 'screenVerify' ? {classList:{contains:()=>false,toggle(){}}} : dummy.getElementById(id);
   w.document = new Proxy(dummy,{get:(t,k) => k === 'getElementById' ? get : t[k]});
   runIn(w,script('verify-scenarios'));
+  if (queue) {
+    runIn(w,script('verify-queue'));
+    runIn(w,script('verify-queue-ui'));
+  }
   runIn(w,script('verify-mode'));
   const start = async id => {
     const def = w.VERIFY_SCENARIOS.find(d=>d.id===id);
@@ -316,4 +320,63 @@ test('ストリンダー：なかまをよぶ、バッドアッパー、デス�
   assert.deepEqual([w.S.pending.candidates.length,w.S.pending.max],[8,3]);
   select(0,1,2);
   assert.equal(w.S.you.hand.length,size-1+3);
+});
+
+// 全出所共通。新規の確認対象に前提チェックがなければ登録テストを失敗させる。
+// 既知不具合は直前の状態までを確認し、修正後の結果はここで要求しない。
+test('キュー全件の登録前確認・再開始・対戦履歴の分離',async()=>{
+  const {w,move,select} = setup(true);
+  const before = JSON.stringify(w.store);
+  const checks = {
+    'kadabra-decline'(){
+      move('evolve','ユンゲラー');
+      assert.match(w.S.pending.catalogLabel,/サイコドロー/);
+    },
+    'candy-blocked'(){
+      assert.equal(w.S.you.active.name,'ケーシィ');
+      assert.deepEqual(names(w.S.you.hand),['ふしぎなアメ','フーディン']);
+      assert.equal(w.rareCandyOptions(w.S,'you').length,0);
+    },
+    'search-chain'(){
+      move('playTrainer','ハイパーボール');
+      select(1,2); select(0);
+      move('playTrainer','シアノ');
+      assert.equal(w.S.pending.purpose,'cyrano');
+    }
+  };
+  for (const item of w.VERIFY_QUEUE) {
+    w.validateQueueItem(item,w.VERIFY_QUEUE);
+    if(item.kind === 'checklist'){
+      assert.ok(sources.html?.includes('id="'+item.target+'"') ||
+        fs.readFileSync(new URL('../../index.html',import.meta.url),'utf8').includes('id="'+item.target+'"'));
+      continue;
+    }
+    w.item = item;
+    assert.ok(await runIn(w,'verification.startQueue(item)'));
+    assert.equal(w.S.verify.queueId,item.id);
+    assert.ok(Object.hasOwn(checks,item.target),item.id);
+    checks[item.target]();
+    assert.ok(await runIn(w,'verification.restart()'));
+    assert.equal(w.S.pending,null);
+    w.handleDraw();
+    assert.equal(w.nextMatchCtx,null);
+    assert.equal(w.buildActionsFileText(),'');
+    runIn(w,'verification.leave()');
+    assert.equal(JSON.stringify(w.store),before);
+  }
+});
+
+test('キューの重複・種別・必須項目・出所を照合する',async()=>{
+  const {w,start}=setup(true);
+  const [item]=w.VERIFY_QUEUE;
+  assert.throws(()=>w.validateQueueItem(item,[item,item]));
+  for(const patch of [{title:''},{steps:[]},{kind:'unknown'},{kind:'checklist'},{scenario:null},{target:''}]){
+    const bad={...item,...patch};
+    assert.throws(()=>w.validateQueueItem(bad,[bad]));
+  }
+  await start('kadabra');
+  const before=w.S;
+  assert.equal(await w.startScenario(item.scenario),false);
+  assert.equal(await runIn(w,'verification.startQueue({...VERIFY_QUEUE[0]})'),false);
+  assert.equal(w.S,before);
 });
