@@ -64,7 +64,7 @@ test('全定義をデッキなしで開始・再開始。乱数、山札、定�
   const {w,start} = setup();
   w.store.decks = [];
   const raw = JSON.stringify(w.VERIFY_SCENARIOS);
-  assert.equal(w.VERIFY_SCENARIOS.length,18);
+  assert.equal(w.VERIFY_SCENARIOS.length,22);
   for (const def of w.VERIFY_SCENARIOS) {
     await start(def.id);
     const first = JSON.stringify(w.S.you);
@@ -320,6 +320,53 @@ test('ストリンダー：なかまをよぶ、バッドアッパー、デス�
   assert.deepEqual([w.S.pending.candidates.length,w.S.pending.max],[8,3]);
   select(0,1,2);
   assert.equal(w.S.you.hand.length,size-1+3);
+});
+
+test('メガルカリオZex：2種類のリオル、特性とワザ、メタグロス、支えるトレーナーズ',async()=>{
+  const {w,start,move,select,pick,can} = setup(), SVM = 'リオル（SVM-064）';
+  const shown = () => names(w.S.pending.candidates.filter(c=>!c.disabled).map(c=>c.value));
+  await start('pool-riolu');
+  assert.deepEqual([w.S.you.active.hp,w.S.you.bench[0].hp],[70,80]);
+  move('playTrainer','なかよしポフィン');
+  assert.deepEqual(shown().sort(),['ダンバル',SVM].sort());
+  pick(SVM,'ダンバル');
+  assert.equal(w.S.you.bench.length,3);
+  assert.equal(w.evolveTargets(w.S.you,'メガルカリオZex').length,2);
+  await start('pool-riolu');
+  move('attack','でんこうせっか');
+  assert.ok([10,30].includes(w.S.cpu.active.dmg));
+
+  for (const [supporter,damage] of [[null,240],['からておうの稽古',280],['コルニの本気',300]]) {
+    await start('pool-lucarioz');
+    move('useAbility','メガルカリオZex');
+    assert.deepEqual(shown().sort(),['からておうの稽古','コルニの本気']);
+    pick(supporter || 'からておうの稽古');
+    if (supporter) move('playTrainer',supporter);
+    move('attack','ダンシングフィスト');
+    assert.equal(w.S.cpu.active.dmg, damage, String(supporter));
+  }
+
+  for (const [picks,damage,left] of [[[0],150,4],[[1,2,3],300,1]]) { // 0番は「使わない」
+    await start('pool-metagross');
+    move('attack','メタリックハンマー');
+    select(...picks);
+    assert.deepEqual([w.S.cpu.active.dmg,w.S.you.active.energies.length],[damage,left]);
+  }
+
+  await start('pool-lucarioz-support');
+  move('playTrainer','ファイトアリーナ');
+  move('useGrantedAction');
+  assert.deepEqual([w.S.you.active.dmg,w.S.you.bench[0].dmg,w.S.you.bench[1].dmg],[200,10,30]);
+  assert.equal(can('useGrantedAction'),false);
+  move('playTrainer','タケシのスカウト');
+  assert.equal(w.S.pending.candidates.length,2);
+  pick('進化'); pick('メガルカリオZex');
+  assert.ok(names(w.S.you.hand).includes('メガルカリオZex'));
+  await start('pool-lucarioz-support');
+  move('playTrainer','ミツルの思いやり');
+  if (w.S.pending) pick('メガルカリオZex');
+  assert.deepEqual([w.S.you.active.dmg,w.S.you.active.energies.length],[0,0]);
+  assert.equal(names(w.S.you.hand).filter(n=>n==='基本鋼エネルギー').length,2);
 });
 
 // 全出所共通。新規の確認対象に前提チェックがなければ登録テストを失敗させる。
