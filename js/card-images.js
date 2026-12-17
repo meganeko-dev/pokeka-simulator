@@ -33,7 +33,10 @@
    一致を確認できた27種を追加した。313/321種に画像がある。残り8種は、記録した
    公式カードIDがSR等の別収録版を指していたもの7種（メガスターミーex、カミツオロチex、
    Nのダルマッカ、Nのヒヒダルマ、メガドリュウズex、メガリザードンYex、メガリザードンXex）と、
-   記録番号SV6-028が公式に実在しなかったトサキント1種。 */
+   記録番号SV6-028が公式に実在しなかったトサキント1種。
+   2026-12-17追補8: 残り8種の正しい収録版を公式検索で特定して追加し、321/321種
+   すべてに画像がある。トサキントはSV6-026（HP50・うずしお10、SV8a-028と同文）。
+   記録番号SV6-028は誤り。 */
 window.CARD_IMAGE_BASE={
  "メガガルーラex":"https://www.pokemon-card.com/assets/images/card_images/large/M1S/048466_P_MGARURAEX.jpg" /* M1S-080 公式 */,
  "ニャースex":"https://www.pokemon-card.com/assets/images/card_images/large/M3/049694_P_NIXYASUEX.jpg" /* M3-061 公式 */,
@@ -347,7 +350,15 @@ window.CARD_IMAGE_BASE={
  "リザード":"https://www.pokemon-card.com/assets/images/card_images/large/M2/048352_P_RIZADO.jpg" /* M2-012 公式 */,
  "ネオアッパーエネルギー":"https://www.pokemon-card.com/assets/images/card_images/large/SV5K/045217_E_NEOAPPAENERUGI.jpg" /* SV5K-071 公式 */,
  "ヒトモシ":"https://www.pokemon-card.com/assets/images/card_images/large/M5/050253_P_HITOMOSHI.jpg" /* M5-034 公式 */,
- "ヒトデマン":"https://www.pokemon-card.com/assets/images/card_images/large/M3/049653_P_HITODEMAN.jpg" /* M3-020 公式 */
+ "ヒトデマン":"https://www.pokemon-card.com/assets/images/card_images/large/M3/049653_P_HITODEMAN.jpg" /* M3-020 公式 */,
+ "メガスターミーex":"https://www.pokemon-card.com/assets/images/card_images/large/M3/049654_P_MSUTAMIEX.jpg" /* M3-021 公式 */,
+ "カミツオロチex":"https://www.pokemon-card.com/assets/images/card_images/large/SV7/045951_P_KAMITSUOROCHIEX.jpg" /* SV7-012 公式 */,
+ "Nのダルマッカ":"https://www.pokemon-card.com/assets/images/card_images/large/M2a/048549_P_NNODARUMAKKA.jpg" /* M2a-027 公式 */,
+ "Nのヒヒダルマ":"https://www.pokemon-card.com/assets/images/card_images/large/M2a/048550_P_NNOHIHIDARUMA.jpg" /* M2a-028 公式 */,
+ "メガドリュウズex":"https://www.pokemon-card.com/assets/images/card_images/large/M5/050282_P_MDORIXYUUZUEX.jpg" /* M5-063 公式 */,
+ "メガリザードンYex":"https://www.pokemon-card.com/assets/images/card_images/large/MC/048801_P_MRIZADONYEX.jpg" /* MC-085 公式 */,
+ "メガリザードンXex":"https://www.pokemon-card.com/assets/images/card_images/large/M2/048353_P_MRIZADONXEX.jpg" /* M2-013 公式 */,
+ "トサキント":"https://www.pokemon-card.com/assets/images/card_images/large/SV6/045717_P_TOSAKINTO.jpg" /* SV6-026 公式 */
 };
 /* 保存済みデッキ等に残る旧名からのエイリアス */
 window.CARD_IMAGE_ALIAS={'ケイコウオ':'ナミイルカ','ノココッチ（進化）':'ノココッチ','スイッチ':'ポケモンいれかえ'};
