@@ -4018,7 +4018,7 @@ function grantedActionLimitState(side, entry){
   if(limit){
     if(limit.period!=='turn'||limit.scope!=='player'||limit.max!==1)return {ok:false, why:'未対応の付与アクション使用制限です'};
     if(side.__grantedActionUsed&&side.__grantedActionUsed[entry.act.id]===side.ownTurns){
-      return {ok:false, why:'この番はすでにスタジアムの付与アクションを使っています'};
+      return {ok:false, why:'この番はすでにこのスタジアムの効果を使っています'};
     }
   }
   return {ok:true, why:''};
