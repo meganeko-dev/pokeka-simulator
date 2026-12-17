@@ -14,7 +14,7 @@
 
 ## シナリオ検証（人による実機確認）
 
-実機確認済み 2 / 7件
+実機確認済み 2 / 18件
 
 カード定義 `1679eec7c302e44658d3fff1da4b5c824dcca4c3893c540d6cae1abee4a83092`
 
@@ -25,3 +25,14 @@
 - [ ] ブーメランエネルギー (boomerang) — 未確認
 - [ ] ふしぎなアメ＋フーディン (candy) — 未確認
 - [ ] ハイパーボール／シアノ (search) — 未確認
+- [ ] タケルライコex「きょくらいごう」 (pool-bolt) — 未確認
+- [ ] ガチグマ アカツキex「ブラッドムーン」のコスト (pool-bloodmoon) — 未確認
+- [ ] ツールスクラッパー (pool-scrapper) — 未確認
+- [ ] メガサメハダーex「よくばるキバ」 (pool-sharpedo-bite) — 未確認
+- [ ] メガサメハダーexの連携 (pool-sharpedo-combo) — 未確認
+- [ ] メガドリュウズexの展開 (pool-excadrill-setup) — 未確認
+- [ ] メガドリュウズexのワザ (pool-excadrill-attack) — 未確認
+- [ ] エレズン「なかまをよぶ」 (pool-toxel) — 未確認
+- [ ] ストリンダー「バッドアッパー」とメガアブソルex「デスピリオド」 (pool-absol) — 未確認
+- [ ] ロケット団のファクトリー (pool-factory) — 未確認
+- [ ] ハッサク (pool-hassel) — 未確認
