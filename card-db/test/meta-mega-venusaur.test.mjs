@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { currentName } from "./helpers/card-names.mjs";
 import fs from "node:fs";
 import { validateCardSeedFile } from "../src/validator.mjs";
 
@@ -132,7 +133,7 @@ test("代表リスト60枚・ACE SPEC1枚・全カード名がseedで引ける",
   const byName = new Map(seed.definitions.map((d) => [d.name, d]));
   let ace = 0;
   for (const c of deck.cards) {
-    const d = byName.get(c.name);
+    const d = byName.get(currentName(c.name));
     assert.ok(d, c.name);
     if (d.isAceSpec) ace += c.count;
   }

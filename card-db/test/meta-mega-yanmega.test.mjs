@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { currentName } from "./helpers/card-names.mjs";
 import fs from "node:fs";
 import { validateCardSeedFile } from "../src/validator.mjs";
 
@@ -122,7 +123,7 @@ test("代表リスト60枚・ACE SPEC1枚・全カード名がseedで引ける",
   const byName = new Map(seed.definitions.map((d) => [d.name, d]));
   let ace = 0;
   for (const c of deck.cards) {
-    const d = byName.get(c.name);
+    const d = byName.get(currentName(c.name));
     assert.ok(d, c.name);
     assert.equal(d.category, c.kind, c.name);
     if (d.isAceSpec) ace += c.count;
@@ -130,5 +131,5 @@ test("代表リスト60枚・ACE SPEC1枚・全カード名がseedで引ける",
   assert.equal(ace, 1);
   // 進化連鎖が閉じている。オーガポンは既存定義名で記録する。
   assert.equal(byName.get("メガヤンマex").evolvesFrom, "ヤンヤンマ");
-  assert.ok(byName.get("オーガポンex（いどのめん）"));
+  assert.ok(byName.get("オーガポン いどのめんex"));
 });

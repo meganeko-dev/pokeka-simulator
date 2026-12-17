@@ -84,7 +84,7 @@ test("D1: ダメージ変動式が formula で記録され、customHandler は�
     base: 60,
     formula: { op: "addPerCount", per: 20, count: { kind: "pokemonInZone", side: "self", zone: "bench" } },
   });
-  assert.equal(actionByName("オーガポンex（みどりのめん）", "まんようしぐれ").damage.formula.count.kind, "attachedEnergyOnActive");
+  assert.equal(actionByName("オーガポン みどりのめんex", "まんようしぐれ").damage.formula.count.kind, "attachedEnergyOnActive");
   assert.equal(actionByName("メガガルーラex", "マシンガンコンボ").damage.formula.op, "coinFlipUntilTails");
   assert.deepEqual(actionByName("イルカマン", "ダブルアタック").damage, {
     base: 0,
@@ -129,7 +129,7 @@ test("ファイアローexの仮置きは課題9で解消（ヒノヤコマ定�
 });
 
 test("D2: にげるコストは原則0（無し）だったが、すべて公式値で照合済みになっている", () => {
-  const exceptions = { "メガガルーラex": 3, "オーガポンex（みどりのめん）": 1, "ラティアスex": 2, "ナミイルカ": 1, "イルカマンex": 2, "イルカマン（変化）": 1, "イルカマン": 2, "ニャースex": 1, "タケルライコex": 3, "キチキギスex": 1, "パオジアン": 1, "テツノイサハex": 1, "ノココッチ": 3, "ドロンチ": 1, "ドラメシヤ": 1, "ドラパルトex": 1, "マシマシラ": 1, "ファイヤー": 1, "モモワロウ": 1, "コライドンex": 2 };
+  const exceptions = { "メガガルーラex": 3, "オーガポン みどりのめんex": 1, "ラティアスex": 2, "ナミイルカ": 1, "イルカマンex": 2, "イルカマン（変化）": 1, "イルカマン": 2, "ニャースex": 1, "タケルライコex": 3, "キチキギスex": 1, "パオジアン": 1, "テツノイサハex": 1, "ノココッチ": 3, "ドロンチ": 1, "ドラメシヤ": 1, "ドラパルトex": 1, "マシマシラ": 1, "ファイヤー": 1, "モモワロウ": 1, "コライドンex": 2 };
   // 課題9（2026-12-10）で追加した2種は、最初から公式値で登録したため
   // fieldStatus は confirmed-tcgdex（D2例外の扱いとは区別する）。
   // 2026-12-12 追加分も最初から公式値（バシャーモexは販売店2件の一致）で登録した。
@@ -137,7 +137,7 @@ test("D2: にげるコストは原則0（無し）だったが、すべて公式
   // 2026-12-13: D2 で「未記録＝0」だった6種を照合した（G-L09 の前提。docs/p3-01-review-2026-12-13.md）。
   // いどのめんとピッピexは公式で1（0から是正）。カプ・コケコexは SVM 046/175 版（にげる0）で、SV3a 版とは別のカード。
   const verified1213 = {
-    "オーガポンex（いどのめん）": [1, "confirmed-official"], "リーリエのピッピex": [1, "confirmed-official"],
+    "オーガポン いどのめんex": [1, "confirmed-official"], "リーリエのピッピex": [1, "confirmed-official"],
     "カプ・コケコex": [0, "confirmed-official"], "スボミー": [0, "confirmed-official"],
     "ファイアローex": [0, "confirmed-tcgdex"], "ノコッチ": [0, "confirmed-tcgdex"],
   };
@@ -1002,7 +1002,7 @@ test("公式照合（2026-12-12）: グレートキャッチャーネットは�
 test("公式照合（2026-12-12）: テラスタルは オーガポンex 3種・ドラパルトex・コライドンex・ゲッコウガex・ソウブレイズex の7種", () => {
   // 2026-12-13 のイワパレス対応でオーガポン いしずえのめんexを、2026-12-14 のゲッコウガex対応でゲッコウガexを、同日のソウブレイズex対応でソウブレイズexを追加した。
   const tera = seed.definitions.filter((d) => d.isTerastal === true).map((d) => d.name).sort();
-  assert.deepEqual(tera, ["オーガポン いしずえのめんex", "オーガポンex（いどのめん）", "オーガポンex（みどりのめん）", "コライドンex", "ドラパルトex", "ゲッコウガex", "ソウブレイズex"].sort());
+  assert.deepEqual(tera, ["オーガポン いしずえのめんex", "オーガポン いどのめんex", "オーガポン みどりのめんex", "コライドンex", "ドラパルトex", "ゲッコウガex", "ソウブレイズex"].sort());
 });
 
 test("レギュレーションマーク: 基本エネルギー以外の全定義に regulationMarks を持ち、未確認は理由つき", () => {

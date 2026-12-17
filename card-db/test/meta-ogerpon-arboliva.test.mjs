@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { currentName } from "./helpers/card-names.mjs";
 import fs from "node:fs";
 import { validateCardSeedFile } from "../src/validator.mjs";
 
@@ -118,7 +119,7 @@ test("代表リスト60枚・ACE SPEC1枚で、カード名がすべて定義に
   assert.equal(deck.sourceRef.deckCode, "EypSpy-7Q3ZQM-RRMM2X");
   assert.equal(deck.cards.reduce((n, c) => n + c.count, 0), 60);
   const names = new Set(seed.definitions.map((d) => d.name));
-  for (const c of deck.cards) assert.ok(names.has(c.name), c.name);
+  for (const c of deck.cards) assert.ok(names.has(currentName(c.name)), c.name);
   const ace = deck.cards.filter((c) =>
     seed.definitions.find((d) => d.name === c.name)?.isAceSpec);
   assert.deepEqual(ace.map((c) => [c.name, c.count]), [["アンフェアスタンプ", 1]]);

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { currentName } from "./helpers/card-names.mjs";
 import fs from "node:fs";
 import { validateCardSeedFile } from "../src/validator.mjs";
 
@@ -56,7 +57,7 @@ test("評価用デッキ raging-bolt-v1 は60枚・ACE SPEC 1枚・全カード�
   assert.equal(deck.estimated, false);
   assert.equal(deck.sourceRef.deckCode, "DxcGKx-gDW6oh-88888x");
   const names = new Set(seed.definitions.map((d) => d.name));
-  for (const c of deck.cards) assert.ok(names.has(c.name), c.name);
+  for (const c of deck.cards) assert.ok(names.has(currentName(c.name)), c.name);
   const ace = deck.cards.filter((c) => seed.definitions.find((d) => d.name === c.name)?.isAceSpec);
   assert.deepEqual(ace.map((c) => [c.name, c.count]), [["アンフェアスタンプ", 1]]);
 });
