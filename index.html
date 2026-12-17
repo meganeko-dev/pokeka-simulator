@@ -922,6 +922,9 @@
   /* 特性が使えるポケモンの緑枠（カード外周） */
   #screenBattle .poke.ability-ok .cardface{outline:3px solid #22c55e;outline-offset:1px}
   #screenBattle .hcard.ability-ok .cardface{outline:3px solid #22c55e;outline-offset:1px}
+  /* 効果が使えるスタジアムの緑枠。タップで効果のメニューを開く */
+  #screenBattle .stadium-slot[role="button"]{cursor:pointer}
+  #screenBattle .stadium-slot.ability-ok .cardface{outline:3px solid #22c55e;outline-offset:1px}
   /* 条件を満たしていない手札カードは暗くする */
   #screenBattle .hcard.unusable .cardface{filter:brightness(.55) saturate(.7)}
   #screenBattle .hcard.legal .cardface{outline:3px solid #facc15;outline-offset:1px}
@@ -3793,10 +3796,16 @@ function renderAll(){
  if(stadSlot){
    if(S.stadium){
      stadSlot.setAttribute('data-card-name',S.stadium);
+     stadSlot.setAttribute('role','button'); stadSlot.setAttribute('tabindex','0');
+     stadSlot.setAttribute('aria-label','スタジアム：'+S.stadium);
+     stadSlot.classList.toggle('ability-ok',!!(window.stadiumActionReady&&window.stadiumActionReady()));
      var ownerLabel=S.stadiumOwner==='you'?'スタジアム・自分':(S.stadiumOwner==='cpu'?'スタジアム・相手':'スタジアム');
      stadSlot.innerHTML=cardFaceHTML(S.stadium)+'<div class="pokestate"><span>'+ownerLabel+'</span></div>';
    }else{
      stadSlot.removeAttribute('data-card-name');
+     stadSlot.removeAttribute('role'); stadSlot.removeAttribute('tabindex');
+     stadSlot.setAttribute('aria-label','スタジアム');
+     stadSlot.classList.remove('ability-ok');
      stadSlot.innerHTML='<div class="stadium-empty">スタジアム<br>なし</div><div class="pokestate"><span>スタジアム</span></div>';
    }
  }
@@ -3878,7 +3887,7 @@ function buildSheet(){
  if(sheetBuilt)return; sheetBuilt=true;
  var wrap=document.createElement('div');
  wrap.innerHTML='<div class="sheet-scrim" id="sheetScrim"></div>'
-  +'<div class="sheet" id="cmdSheet" role="dialog" aria-label="ポケモンのコマンド">'
+  +'<div class="sheet" id="cmdSheet" role="dialog" aria-label="コマンド">'
   +'<div class="sheet-head"><div><div class="sheet-name" id="sheetName"></div><div class="sheet-sub" id="sheetSub"></div></div>'
   +'<button class="btn small" id="sheetClose" type="button">閉じる</button></div>'
   +'<div id="sheetCmds"></div></div>';
@@ -3887,6 +3896,8 @@ function buildSheet(){
  document.getElementById('sheetScrim').addEventListener('click',closeCmdSheet);
 }
 function openCmdSheet(){ buildSheet(); sheetOpen=true; var sh=document.getElementById('cmdSheet'),sc=document.getElementById('sheetScrim'); if(sh)sh.classList.add('open'); if(sc)sc.classList.add('show'); renderCmdSheet(); }
+document.getElementById('stadiumSlot').addEventListener('click',function(){ if(window.openStadiumSheet)window.openStadiumSheet(); });
+document.getElementById('stadiumSlot').addEventListener('keydown',function(e){ if((e.key==='Enter'||e.key===' ')&&window.openStadiumSheet){ e.preventDefault(); window.openStadiumSheet(); } });
 function closeCmdSheet(){ sheetOpen=false; var sh=document.getElementById('cmdSheet'),sc=document.getElementById('sheetScrim'); if(sh)sh.classList.remove('open'); if(sc)sc.classList.remove('show'); }
 function cmdRowHTML(o){
  var inner='<div class="cl"><div class="ct">'+esc(o.title)+'</div>'
