@@ -477,7 +477,7 @@ window.evalCatalogDamageFormula=function(formula, base, attSide, defSide, atk){
     var heads2=0, flips2=[];
     for(var i=0;i<(f.flips||1);i++){ var h2=rng()<0.5; flips2.push(h2?'オモテ':'ウラ'); if(h2)heads2++; }
     notes.push('コイン：'+flips2.join(' → ')+'（オモテ'+heads2+'枚）');
-    return {dmg:heads2*(f.perHeads||0), notes:notes};
+    return {dmg:base+heads2*(f.perHeads||0), notes:notes}; /* 「10＋」のワザは基本のダメージに足す。「◯×」のワザは base が 0 */
   }
   if(f.op==='addIfCondition'||f.op==='setIfCondition'){
     /* 条件は宣言要件と同じ評価器で判定する（evalDeclaration）。持ち主は攻撃側基準、発生源は攻撃するポケモン。

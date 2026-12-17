@@ -1992,7 +1992,7 @@ function attackInfoOf(a){ return window.catalogAttackInfo?window.catalogAttackIn
 function attackDamageShort(a){
  var info=attackInfoOf(a), f=a&&a.formula;
  if(info.perCount!=null)return info.perCount+'×';
- if(f&&f.op==='coinFlipTimes')return (f.flips||1)>1?(f.perHeads||0)+'×':String(f.perHeads||0);
+ if(f&&f.op==='coinFlipTimes'&&!a.dmg)return (f.flips||1)>1?(f.perHeads||0)+'×':String(f.perHeads||0);
  if(f&&f.op==='addPerCount'&&!a.dmg)return (f.per||0)+'×'; /* カードの印刷と同じ（数だけで決まるワザ） */
  if(f)return (a.dmg||0)+'+';
  if(!info.dealsDamage)return '';
@@ -3987,6 +3987,7 @@ function attackDamagePreviewText(a){
  if(a.formula){
    var f=a.formula;
    if(f.op==='coinFlipUntilTails')return a.dmg+'+（ウラが出るまでコインを投げ、オモテ×'+(f.perHeads||0)+'追加）';
+   if(f.op==='coinFlipTimes'&&a.dmg)return a.dmg+'+（コインを'+(f.flips||1)+'回投げ、オモテ×'+(f.perHeads||0)+'追加）';
    if(f.op==='coinFlipTimes')return 'コインを'+(f.flips||1)+'回投げ、オモテ×'+(f.perHeads||0)+'ダメージ';
    if(S&&S.cpu&&S.cpu.active&&S.you.active){
      var res=calcAttackDamage(S.you,S.cpu,a);
