@@ -1200,6 +1200,32 @@ PP-01では、タケルライコexのデッキにもリーリエのピッピex�
    - 区間が0を含まず、今の既定が不利: すぐには変えない。新しいシードでもう一度1,000組を測り、同じ向きなら、その対面・デッキだけ分けるかを決める。
 5. 計画全体で11本を見るので、1本だけの結果で全体の既定を変えない。
 
+**結果**（2026-12-17、Claude Code が要約から転記した数字。既定の扱いは muse とユーザー）
+
+差は、どれも処置 − 対照（ポイント）。
+
+| 実験 | 勝率を見る側 | 対照 → 処置 | 差と95%信頼区間 | 事前の目安 |
+|---|---|---|---|---|
+| PP-01 ピッピ先行 | Basic Box | 54.35% → 55.78% | +1.43［+0.53, +2.32］ | 既定が有利。既定のままにする |
+| PP-05 保留出し | タケルライコex | 43.15% → 44.35% | +1.20［+0.62, +1.78］ | 既定が有利。既定のままにする |
+| PP-08 先攻・後攻（処置＝後攻を選ぶ） | Basic Box | 56.15% → 55.15% | −1.00［−2.83, +0.83］ | 区間が0を含む。**差が見えない**。既定のままにする |
+
+- **結果を読む前の確認は、すべて問題なし。** 3つとも方針以外の条件は同じ。失敗・引き分けは6本すべてで0件。
+- PP-01
+  - どれかの判断が違った試合は1,914/4,000（47.9%）。ログが違った1,788試合の内訳は、手貼り1,106、繰り上げ675、入れ替え7。説明できない試合は0。
+  - Basic Boxの先攻／後攻は56.5%／52.3% → 58.4%／53.2%。担当側別（you／cpu）は53.4%／55.3% → 54.9%／56.7%。
+  - 最初の攻撃者がリーリエのピッピexだった試合は、278 → 594。
+- PP-05（タケルライコexの値。要約のBasic Boxの値から計算）
+  - 繰り上げの判断が違った試合は977/4,000（24.4%）。ログが違った978試合の理由は、実際の繰り上げ977、先読みの中の判断だけ1。
+  - タケルライコexの先攻／後攻は45.3%／41.0% → 47.1%／41.6%。担当側別は43.4%／43.0% → 44.8%／43.9%。
+- PP-08
+  - Basic Boxがコインに勝った1,000試合では、Basic Boxは先攻58.1% → 後攻56.1%。同じ試合をタケルライコexから見ると、後攻41.9% → 先攻43.9%。
+  - タケルライコexがコインに勝った試合のログは、1,000/1,000一致した。
+  - Basic Boxの担当側別は54.0%／58.3% → 54.3%／56.0%。
+  - タケルライコexの指針には後攻を選ぶ考えがあるが、後攻のほうがよいという結果は出ていない。
+- 適用範囲は、CPU実装どうしの Basic Box 対タケルライコex。
+- 要約ファイル: `docs/experiments/pp-01-ver-summary.json`、`pp-05-ver-summary.json`、`pp-08-ver-summary.json`（勝率はBasic Boxのもの）。
+
 | 実験ID | 日付 | 目的 | シード範囲 | デッキA | デッキB | 方針A/B | 先読みA/B | 試合数 | エンジンのコミット | 未コミットの変更 | カタログのハッシュ | カード中身のハッシュ | 結果の置き場所 | 結論として採用 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | p3-01-cand-ctrl | 2026-12-13 | P3-01 候補選び 対照（基本箱=既定） | 60000〜60499 | basicbox-v3 | dragapult-fire-v1 | baseline@6debd782/baseline@6debd782 | on/on | 1000 | 574155d | なし | 20fa6871cb40 | 中身ハッシュ不明 | selfplay-results/p3-01-cand-ctrl | 採用（既定維持の根拠。適用範囲はCPU実装どうしの基本箱対ドラパルト。2026-12-13 ユーザー決定、`docs/p3-01-review-2026-12-13.md`） |
@@ -1269,3 +1295,9 @@ PP-01では、タケルライコexのデッキにもリーリエのピッピex�
 | p3-03r3-ver-treat | 2026-12-16 | P3-03R3 検証 処置（両側=既定、保留出しあり、ドラパルトv2） | 517000〜517999 | basicbox-v3 | dragapult-fire-v2 | baseline@e4174055/baseline@e4174055 | on/on | 4000 | 78e8c1b | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/p3-03r3-ver-treat | 採用（今の既定を保つ根拠。適用範囲はCPU実装どうしのBasic Box対ドラパルトv2。2026-12-17 ユーザー決定、`docs/p3-remeasure-v2-review-2026-12-17.md`） |
 | p3-06ar3-ver-ctrl | 2026-12-16 | P3-06AR3 検証 対照（Basic Box=ピッピ先行なし、ドラパルトv2） | 518000〜518999 | basicbox-v3 | dragapult-fire-v2 | no-attacker-priority@132751fc/baseline@e4174055 | on/on | 4000 | 78e8c1b | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/p3-06ar3-ver-ctrl | 採用（今の既定を保つ根拠。適用範囲はCPU実装どうしのBasic Box対ドラパルトv2。2026-12-17 ユーザー決定、`docs/p3-remeasure-v2-review-2026-12-17.md`） |
 | p3-06ar3-ver-treat | 2026-12-16 | P3-06AR3 検証 処置（両側=既定、ピッピ先行あり、ドラパルトv2） | 518000〜518999 | basicbox-v3 | dragapult-fire-v2 | baseline@e4174055/baseline@e4174055 | on/on | 4000 | 78e8c1b | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/p3-06ar3-ver-treat | 採用（今の既定を保つ根拠。適用範囲はCPU実装どうしのBasic Box対ドラパルトv2。2026-12-17 ユーザー決定、`docs/p3-remeasure-v2-review-2026-12-17.md`） |
+| pp-01-ver-ctrl | 2026-12-17 | PP-01 検証 対照（Basic Box=ピッピ先行なし、相手タケルライコex） | 519000〜519999 | basicbox-v3 | raging-bolt-v1 | no-attacker-priority@132751fc/baseline@e4174055 | on/on | 4000 | aea5790 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-01-ver-ctrl | 未 |
+| pp-01-ver-treat | 2026-12-17 | PP-01 検証 処置（両側=既定、ピッピ先行あり、相手タケルライコex） | 519000〜519999 | basicbox-v3 | raging-bolt-v1 | baseline@e4174055/baseline@e4174055 | on/on | 4000 | aea5790 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-01-ver-treat | 未 |
+| pp-05-ver-ctrl | 2026-12-17 | PP-05 検証 対照（タケルライコex=保留出しなし） | 523000〜523999 | basicbox-v3 | raging-bolt-v1 | baseline@e4174055/promote-front-scored@c52ee97a | on/on | 4000 | aea5790 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-05-ver-ctrl | 未 |
+| pp-05-ver-treat | 2026-12-17 | PP-05 検証 処置（両側=既定、保留出しあり、相手タケルライコex） | 523000〜523999 | basicbox-v3 | raging-bolt-v1 | baseline@e4174055/baseline@e4174055 | on/on | 4000 | aea5790 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-05-ver-treat | 未 |
+| pp-08-ver-ctrl | 2026-12-17 | PP-08 検証 対照（両側=既定、相手タケルライコex） | 526000〜526999 | basicbox-v3 | raging-bolt-v1 | baseline@e4174055/baseline@e4174055 | on/on | 2000 | aea5790 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-08-ver-ctrl | 未 |
+| pp-08-ver-treat | 2026-12-17 | PP-08 検証 処置（Basic Box=コインに勝ったら後攻、相手タケルライコex） | 526000〜526999 | basicbox-v3 | raging-bolt-v1 | choose-second-hold@6f4ad1e0/baseline@e4174055 | on/on | 2000 | aea5790 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-08-ver-treat | 未 |
