@@ -1232,6 +1232,7 @@ PP-01では、タケルライコexのデッキにもリーリエのピッピex�
   - Basic Boxの担当側別は54.0%／58.3% → 54.3%／56.0%。
   - タケルライコexの指針には後攻を選ぶ考えがあるが、後攻のほうがよいという結果は出ていない。
 - 適用範囲は、CPU実装どうしの Basic Box 対タケルライコex。
+- museのレビュー（2026-12-18、`docs/opponent-pool-raging-bolt-review-2026-12-18.md`）: 承認。3つとも既定のまま。PP-08は「差が見えない」と記録する。
 - 要約ファイル: `docs/experiments/pp-01-ver-summary.json`、`pp-05-ver-summary.json`、`pp-08-ver-summary.json`（勝率はBasic Boxのもの）。
 
 ### PP-02〜PP-11（残り8本）: 採用済みの3つの方針を、ほかの3デッキの対面で測る（検証のみ）
@@ -1262,6 +1263,38 @@ PP-01では、タケルライコexのデッキにもリーリエのピッピex�
 | PP-11 先攻・後攻 | ストリンダー | A＝`choose-second-hold@6f4ad1e0` | A・B＝既定 | `side` | 2,000×2 | 529,000〜529,999 | なし |
 
 分析と判断の目安も「PP-01・PP-05・PP-08」と同じ。主は、保留出しが新しいデッキ、ほかがBasic Boxの勝率。先攻・後攻では、Bがコインに勝った1,000試合のログが一致することを先に確かめる。
+
+**結果**（2026-12-18、Claude Code が要約から転記した数字。既定の扱いは muse とユーザー）
+
+差は、どれも処置 − 対照（ポイント）。
+
+| 実験 | 相手 | 勝率を見る側 | 対照 → 処置 | 差と95%信頼区間 | 事前の目安 |
+|---|---|---|---|---|---|
+| PP-02 ピッピ先行 | メガサメハダーex | Basic Box | 39.10% → 38.67% | −0.42［−1.29, +0.44］ | 区間が0を含む。**差が見えない**。既定のままにする |
+| PP-03 ピッピ先行 | メガドリュウズex | Basic Box | 53.92% → 53.83% | −0.10［−0.84, +0.64］ | 区間が0を含む。**差が見えない**。既定のままにする |
+| PP-04 ピッピ先行 | ストリンダー | Basic Box | 56.43% → 56.30% | −0.12［−1.04, +0.79］ | 区間が0を含む。**差が見えない**。既定のままにする |
+| PP-06 保留出し | メガサメハダーex | メガサメハダーex | 61.53% → 62.22% | +0.70［−0.26, +1.66］ | 区間が0を含む。**差が見えない**。既定のままにする |
+| PP-07 保留出し | ストリンダー | ストリンダー | 40.92% → 42.85% | +1.92［+1.04, +2.81］ | 既定が有利。既定のままにする |
+| PP-09 先攻・後攻（処置＝後攻） | メガサメハダーex | Basic Box | 38.15% → 34.70% | −3.45［−5.33, −1.57］ | 既定が有利。既定のままにする |
+| PP-10 先攻・後攻（処置＝後攻） | メガドリュウズex | Basic Box | 50.75% → 47.90% | −2.85［−4.59, −1.11］ | 既定が有利。既定のままにする |
+| PP-11 先攻・後攻（処置＝後攻） | ストリンダー | Basic Box | 56.75% → 55.25% | −1.50［−3.33, +0.33］ | 区間が0を含む。**差が見えない**。既定のままにする |
+
+- **今の既定が不利と出た実験は無い。** 既定が有利と出たのは3本（PP-07・PP-09・PP-10）、差が見えないのは5本。
+- ピッピ先行は、この3デッキではどれも差が見えない。ドラパルトv2とタケルライコexでは既定が有利だった。
+- **結果を読む前の確認は、すべて問題なし。** 方針以外の条件は同じ。失敗・引き分けは16本すべてで0件。
+- 保留出しの2本で、判断の違いとログの違いの数が合わない理由（別に調べた）
+  - 判断は違うがログが同じ試合が、PP-07に58。再生すると、違いはすべて同じ名前のポケモン（ストリンダー、マシマシラ、エレズン）のどちらを出すかだった。ログには名前しか出ない。
+  - 新しいデッキの繰り上げは同じでログが違う試合が、PP-06に19、PP-07に3。どれも先読みの中の繰り上げの判断が違う。要約の `logDiffCauses` は、Basic Box側の繰り上げがある試合（各1）を「実際の繰り上げ」に数えている。
+- PP-02（メガサメハダーex）: どれかの判断が違った試合は1,862/4,000。ログが違った1,719試合の内訳は、手貼り1,117、繰り上げ574、入れ替え27、先読みの中の判断だけ1。説明できない試合は0。Basic Boxの先攻／後攻は43.0%／35.1% → 41.9%／35.4%、担当側別（you／cpu）は37.5%／40.8% → 37.4%／40.0%。最初の攻撃者がリーリエのピッピexだった試合は279 → 571。
+- PP-03（メガドリュウズex）: どれかの判断が違った試合は1,711/4,000。ログが違った1,570試合の内訳は、手貼り1,177、繰り上げ358、入れ替え34、先読みの中の判断だけ1。説明できない試合は0。Basic Boxの先攻／後攻は57.6%／50.3% → 57.2%／50.4%、担当側別（you／cpu）は55.2%／52.6% → 54.4%／53.2%。最初の攻撃者がリーリエのピッピexだった試合は226 → 489。
+- PP-04（ストリンダー）: どれかの判断が違った試合は1,835/4,000。ログが違った1,731試合の内訳は、手貼り1,275、繰り上げ435、入れ替え21、先読みの中の判断だけ0。説明できない試合は0。Basic Boxの先攻／後攻は56.9%／56.0% → 56.6%／56.0%、担当側別（you／cpu）は55.5%／57.4% → 55.5%／57.0%。最初の攻撃者がリーリエのピッピexだった試合は239 → 516。
+- PP-06（メガサメハダーexの値。要約のBasic Boxの値から計算）: 繰り上げの判断が違った試合は1,980/4,000。ログが違った試合は1,999。先攻／後攻は64.3%／58.8% → 64.8%／59.7%、担当側別は60.9%／62.2% → 61.6%／62.9%。
+- PP-07（ストリンダーの値。要約のBasic Boxの値から計算）: 繰り上げの判断が違った試合は1,689/4,000。ログが違った試合は1,634。先攻／後攻は43.1%／38.7% → 45.1%／40.5%、担当側別は41.6%／40.2% → 43.9%／41.9%。
+- PP-09（メガサメハダーex）: Basic Boxがコインに勝った1,000試合で、Basic Boxは先攻42.6% → 後攻35.7%。同じ試合をメガサメハダーexから見ると、後攻57.4% → 先攻64.3%。相手がコインに勝った試合のログは1,000/1,000一致。Basic Boxの担当側別は37.6%／38.7% → 35.3%／34.1%。
+- PP-10（メガドリュウズex）: Basic Boxがコインに勝った1,000試合で、Basic Boxは先攻53.7% → 後攻48.0%。同じ試合をメガドリュウズexから見ると、後攻46.3% → 先攻52.0%。相手がコインに勝った試合のログは1,000/1,000一致。Basic Boxの担当側別は48.7%／52.8% → 46.9%／48.9%。
+- PP-11（ストリンダー）: Basic Boxがコインに勝った1,000試合で、Basic Boxは先攻59.2% → 後攻56.2%。同じ試合をストリンダーから見ると、後攻40.8% → 先攻43.8%。相手がコインに勝った試合のログは1,000/1,000一致。Basic Boxの担当側別は57.2%／56.3% → 55.8%／54.7%。
+- 適用範囲は、CPU実装どうしの Basic Box 対それぞれのデッキ。計画の11本はこれで全部済んだ。
+- 要約ファイル: `docs/experiments/pp-02-ver-summary.json` などの8つ（勝率はBasic Boxのもの）。
 
 | 実験ID | 日付 | 目的 | シード範囲 | デッキA | デッキB | 方針A/B | 先読みA/B | 試合数 | エンジンのコミット | 未コミットの変更 | カタログのハッシュ | カード中身のハッシュ | 結果の置き場所 | 結論として採用 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1338,3 +1371,19 @@ PP-01では、タケルライコexのデッキにもリーリエのピッピex�
 | pp-05-ver-treat | 2026-12-17 | PP-05 検証 処置（両側=既定、保留出しあり、相手タケルライコex） | 523000〜523999 | basicbox-v3 | raging-bolt-v1 | baseline@e4174055/baseline@e4174055 | on/on | 4000 | aea5790 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-05-ver-treat | 未 |
 | pp-08-ver-ctrl | 2026-12-17 | PP-08 検証 対照（両側=既定、相手タケルライコex） | 526000〜526999 | basicbox-v3 | raging-bolt-v1 | baseline@e4174055/baseline@e4174055 | on/on | 2000 | aea5790 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-08-ver-ctrl | 未 |
 | pp-08-ver-treat | 2026-12-17 | PP-08 検証 処置（Basic Box=コインに勝ったら後攻、相手タケルライコex） | 526000〜526999 | basicbox-v3 | raging-bolt-v1 | choose-second-hold@6f4ad1e0/baseline@e4174055 | on/on | 2000 | aea5790 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-08-ver-treat | 未 |
+| pp-02-ver-ctrl | 2026-12-17 | PP-02 検証 対照（Basic Box=ピッピ先行なし、相手メガサメハダーex） | 520000〜520999 | basicbox-v3 | mega-sharpedo-v1 | no-attacker-priority@132751fc/baseline@e4174055 | on/on | 4000 | 25b22e6 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-02-ver-ctrl | 未 |
+| pp-02-ver-treat | 2026-12-17 | PP-02 検証 処置（両側=既定、ピッピ先行あり、相手メガサメハダーex） | 520000〜520999 | basicbox-v3 | mega-sharpedo-v1 | baseline@e4174055/baseline@e4174055 | on/on | 4000 | 25b22e6 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-02-ver-treat | 未 |
+| pp-03-ver-ctrl | 2026-12-17 | PP-03 検証 対照（Basic Box=ピッピ先行なし、相手メガドリュウズex） | 521000〜521999 | basicbox-v3 | mega-excadrill-v1 | no-attacker-priority@132751fc/baseline@e4174055 | on/on | 4000 | 25b22e6 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-03-ver-ctrl | 未 |
+| pp-03-ver-treat | 2026-12-17 | PP-03 検証 処置（両側=既定、ピッピ先行あり、相手メガドリュウズex） | 521000〜521999 | basicbox-v3 | mega-excadrill-v1 | baseline@e4174055/baseline@e4174055 | on/on | 4000 | 25b22e6 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-03-ver-treat | 未 |
+| pp-04-ver-ctrl | 2026-12-17 | PP-04 検証 対照（Basic Box=ピッピ先行なし、相手ストリンダー） | 522000〜522999 | basicbox-v3 | toxtricity-v1 | no-attacker-priority@132751fc/baseline@e4174055 | on/on | 4000 | 25b22e6 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-04-ver-ctrl | 未 |
+| pp-04-ver-treat | 2026-12-17 | PP-04 検証 処置（両側=既定、ピッピ先行あり、相手ストリンダー） | 522000〜522999 | basicbox-v3 | toxtricity-v1 | baseline@e4174055/baseline@e4174055 | on/on | 4000 | 25b22e6 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-04-ver-treat | 未 |
+| pp-06-ver-ctrl | 2026-12-17 | PP-06 検証 対照（メガサメハダーex=保留出しなし） | 524000〜524999 | basicbox-v3 | mega-sharpedo-v1 | baseline@e4174055/promote-front-scored@c52ee97a | on/on | 4000 | 25b22e6 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-06-ver-ctrl | 未 |
+| pp-06-ver-treat | 2026-12-17 | PP-06 検証 処置（両側=既定、保留出しあり、相手メガサメハダーex） | 524000〜524999 | basicbox-v3 | mega-sharpedo-v1 | baseline@e4174055/baseline@e4174055 | on/on | 4000 | 25b22e6 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-06-ver-treat | 未 |
+| pp-07-ver-ctrl | 2026-12-17 | PP-07 検証 対照（ストリンダー=保留出しなし） | 525000〜525999 | basicbox-v3 | toxtricity-v1 | baseline@e4174055/promote-front-scored@c52ee97a | on/on | 4000 | 25b22e6 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-07-ver-ctrl | 未 |
+| pp-07-ver-treat | 2026-12-17 | PP-07 検証 処置（両側=既定、保留出しあり、相手ストリンダー） | 525000〜525999 | basicbox-v3 | toxtricity-v1 | baseline@e4174055/baseline@e4174055 | on/on | 4000 | 25b22e6 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-07-ver-treat | 未 |
+| pp-09-ver-ctrl | 2026-12-17 | PP-09 検証 対照（両側=既定、相手メガサメハダーex） | 527000〜527999 | basicbox-v3 | mega-sharpedo-v1 | baseline@e4174055/baseline@e4174055 | on/on | 2000 | 25b22e6 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-09-ver-ctrl | 未 |
+| pp-09-ver-treat | 2026-12-17 | PP-09 検証 処置（Basic Box=コインに勝ったら後攻、相手メガサメハダーex） | 527000〜527999 | basicbox-v3 | mega-sharpedo-v1 | choose-second-hold@6f4ad1e0/baseline@e4174055 | on/on | 2000 | 25b22e6 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-09-ver-treat | 未 |
+| pp-10-ver-ctrl | 2026-12-17 | PP-10 検証 対照（両側=既定、相手メガドリュウズex） | 528000〜528999 | basicbox-v3 | mega-excadrill-v1 | baseline@e4174055/baseline@e4174055 | on/on | 2000 | 25b22e6 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-10-ver-ctrl | 未 |
+| pp-10-ver-treat | 2026-12-17 | PP-10 検証 処置（Basic Box=コインに勝ったら後攻、相手メガドリュウズex） | 528000〜528999 | basicbox-v3 | mega-excadrill-v1 | choose-second-hold@6f4ad1e0/baseline@e4174055 | on/on | 2000 | 25b22e6 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-10-ver-treat | 未 |
+| pp-11-ver-ctrl | 2026-12-17 | PP-11 検証 対照（両側=既定、相手ストリンダー） | 529000〜529999 | basicbox-v3 | toxtricity-v1 | baseline@e4174055/baseline@e4174055 | on/on | 2000 | 25b22e6 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-11-ver-ctrl | 未 |
+| pp-11-ver-treat | 2026-12-17 | PP-11 検証 処置（Basic Box=コインに勝ったら後攻、相手ストリンダー） | 529000〜529999 | basicbox-v3 | toxtricity-v1 | choose-second-hold@6f4ad1e0/baseline@e4174055 | on/on | 2000 | 25b22e6 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/pp-11-ver-treat | 未 |
