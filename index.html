@@ -1756,7 +1756,7 @@ function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
    公式名への改名（スイッチ→ポケモンいれかえ。definitionId は switch のまま／
    グレートキャッチャーネット→大漁ネット。definitionId は great-catch-net のまま）に合わせ、
    保存済みデッキや入力テキストに残る旧名を読み込み・参照時に新名へ寄せる。 */
-var CARD_NAME_ALIASES={'スイッチ':'ポケモンいれかえ','グレートキャッチャーネット':'大漁ネット','ケイコウオ':'ナミイルカ','ノココッチ（進化）':'ノココッチ','リスキールイン':'危ない廃墟','チームロケットの監視塔':'ロケット団の監視塔','特性レッドカード':'スペシャルレッドカード'};
+var CARD_NAME_ALIASES={'オーガポンex（みどりのめん）':'オーガポン みどりのめんex','オーガポンex（いどのめん）':'オーガポン いどのめんex','オーガポンex（いしずえのめん）':'オーガポン いしずえのめんex','スイッチ':'ポケモンいれかえ','グレートキャッチャーネット':'大漁ネット','ケイコウオ':'ナミイルカ','ノココッチ（進化）':'ノココッチ','リスキールイン':'危ない廃墟','チームロケットの監視塔':'ロケット団の監視塔','特性レッドカード':'スペシャルレッドカード'};
 function normalizeCardName(name){ return CARD_NAME_ALIASES[name]||name; }
 function escAttr(s){ return esc(s).replace(/"/g,'&quot;'); }
 
@@ -4384,7 +4384,7 @@ function updateStuck(){
  var box=document.getElementById('stuckBox'); if(!S||!S.setupComplete||S.turn>3){box.className='stuck';return}
  var y=S.you;
  var kangInActive=!!y.active&&y.active.name==='メガガルーラex'&&!y.active.abilityUsed;
- var ogerDraw=[y.active].concat(y.bench).some(function(p){return p&&p.name==='オーガポンex（みどりのめん）'&&!p.abilityUsed})&&y.hand.some(function(c){return c.name==='基本草エネルギー'});
+ var ogerDraw=[y.active].concat(y.bench).some(function(p){return p&&p.name==='オーガポン みどりのめんex'&&!p.abilityUsed})&&y.hand.some(function(c){return c.name==='基本草エネルギー'});
  var canDrawRoute = kangInActive||ogerDraw||y.hand.some(function(c){return /アカマツ|シアノ|リーリエ|ハイパーボール|ポケパッド|暗号マニア/.test(c.name)})||y.hand.some(function(c){return c.kind==='pokemon'&&c.name==='ニャースex'});
  var canAttack=[y.active].concat(y.bench).some(function(p){return p&&pk(p.name).attacks.some(function(a){return energySufficient(p,a,S,'you')&&a.dmg>0})});
  box.classList.add('show');
@@ -4491,6 +4491,7 @@ function cpuPrevented(view,playerKey,atk,attacker,target,targetZone){
    RNGは消費しない。弱点・抵抗力はバトル場対象のときだけ適用） */
 function cpuEstDamage(view,playerKey,atk,attacker,target,targetZone,ignorePrevented){
  var side=view[playerKey], opp=view[cpuOppKey(playerKey)];
+ if(window.catalogAttackBan&&window.catalogAttackBan(view,playerKey,attacker))return 0; /* ワザを使えない（パワーセーバーなど） */
  /* きぜつさせるワザは、きぜつさせられるなら残りHPと同じダメージとみなす */
  var koA=targetZone==='active'&&window.cpuKnockOutAttack?window.cpuKnockOutAttack(view,playerKey,atk,attacker,target):null;
  if(koA)return koA.hits&&!koA.bad?cpuRemain(target):0;
@@ -4739,10 +4740,10 @@ function cpuBoostScore(view,playerKey,legal,filter,value){
  if(!after||after.est<=before.est)return -1;
  return after.ko?92:30;
 }
-/* スグリ（入れ替え／この番ポケモンexへ+30）: どちらを選ぶかと点数。どちらも役に立たなければ null。
+/* スグリ（入れ替え／この番ポケモンex・Vへ+30）: どちらを選ぶかと点数。どちらも役に立たなければ null。
    入れ替えは、バトル場がワザを使えず、ベンチにワザを使えるポケモンがいるときだけ。点数は仮の値（測る対象） */
 function cpuKieranPlan(view,playerKey,legal){
- var boost=cpuBoostScore(view,playerKey,legal,null,{amount:30,target:'opponentActive',defenderFilter:{isPokemonEx:true}});
+ var boost=cpuBoostScore(view,playerKey,legal,null,{amount:30,target:'opponentActive',defenderFilter:{or:[{isPokemonEx:true},{isPokemonV:true}]}});
  var swap=(!cpuAttackOptions(view,playerKey,legal).length&&view[playerKey].bench.some(function(p){return cpuDeficit(p,view,playerKey).deficit===0}))?60:-1;
  if(boost<=0&&swap<=0)return null;
  return boost>=swap?{option:'boost',score:boost}:{option:'switch',score:swap};

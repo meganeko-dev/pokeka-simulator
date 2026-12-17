@@ -115,7 +115,6 @@ test("全行動が効果プログラムか継続効果宣言のどちらかを�
       
       // 2026-12-15 ロケット団のミュウツーex対応（理由と拡張案は docs/card-collection-rocket-mewtwo-2026-12-15.md）
       "team-rockets-mimikyu#a1",
-      "team-rockets-mewtwo-ex#a1", "team-rockets-mewtwo-ex#a2",
       // 2026-12-16 メガヤンマex対応（理由と拡張案は docs/card-collection-mega-yanmega-2026-12-16.md）
       "mega-yanmega-ex#a1", 
       // 2026-12-16 マリィのオーロンゲex対応（理由と拡張案は docs/card-collection-marnie-grimmsnarl-2026-12-16.md）

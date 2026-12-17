@@ -80,7 +80,7 @@ test("コルニの本気: メガシンカexだけ、相手がとったサイド1
 });
 
 test("いしずえのかまえ: 特性を持つポケモンからワザのダメージを受けない。特性がなくなっていれば受ける", () => {
-  const hit = (n, e, atk, o) => { const b = board([{ n, e }], ["オーガポンex（いしずえのめん）"], o); return [!!b.win.catalogAttackPrevented(b.S.cpu.active, "you", "damage"), b.dmg(atk)]; };
+  const hit = (n, e, atk, o) => { const b = board([{ n, e }], ["オーガポン いしずえのめんex"], o); return [!!b.win.catalogAttackPrevented(b.S.cpu.active, "you", "damage"), b.dmg(atk)]; };
   const dra = ["fire", "psychic"], A = (n) => board([n], ["ドロンチ"]).win.pk(n).attacks.find((a) => a.dmg).n;
   assert.deepEqual(hit("ドロンチ", dra, A("ドロンチ")), [true, 0]);
   assert.equal(hit(GABU, ["fighting"], DIVE)[0], !!board([GABU], ["ドロンチ"]).win.pk(GABU).ability);

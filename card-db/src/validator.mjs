@@ -105,6 +105,7 @@ const FILTER_KEYS = new Set([
   "types",
   "stage",
   "isPokemonEx",
+  "isPokemonV", // 2026-12-17 追加。カード定義の isPokemonV: true（例: スグリ「ポケモンex・V」）
   "isBasicPokemon",
   "isTerastal",
   "hasCondition",
@@ -304,7 +305,7 @@ export function validateFilterExpr(filter, path = "filter") {
   ) {
     addError(errors, `${path}.types`, "filter-types", "filter.types は文字列の配列でなければならない");
   }
-  for (const key of ["isPokemonEx", "isBasicPokemon", "isTerastal", "hasDamage", "notSelf", "excludeSourceCard", "isMegaEvolutionEx", "isRuleBox"]) {
+  for (const key of ["isPokemonEx", "isPokemonV", "isBasicPokemon", "isTerastal", "hasDamage", "notSelf", "excludeSourceCard", "isMegaEvolutionEx", "isRuleBox"]) {
     if (filter[key] !== undefined && typeof filter[key] !== "boolean") {
       addError(errors, `${path}.${key}`, "filter-boolean", `filter.${key} は真偽値でなければならない`);
     }
@@ -1013,6 +1014,15 @@ function validateStep(step, path, context, errors) {
           }
         }
       }
+    }
+    // minGroup: 「それぞれN枚まで」を分けて選ぶ手順どうしで、合わせて1枚以上にする（例: 大漁ネット）。
+    if (step.minGroup !== undefined && (step.op !== "chooseCards" || typeof step.minGroup !== "string" || !step.minGroup || !isPlainObject(step.count) || step.count.kind !== "upTo")) {
+      addError(errors, `${path}.minGroup`, "choose-cards-min-group", "minGroup は、count が upTo の chooseCards に付ける空でない名前でなければならない");
+    }
+    // attachedZone: 付着カードの選択を、ベンチポケモンについているものに限る（例: イレイザーボール）。
+    if (isPlainObject(step.from) && step.from.attachedZone !== undefined
+      && (step.op !== "chooseCards" || step.from.attachedZone !== "bench" || step.from.zone !== "attached" || step.from.owner !== "self" || step.from.attachedTo !== undefined)) {
+      addError(errors, `${path}.from.attachedZone`, "choose-cards-attached-zone", "from.attachedZone は、chooseCards で自分のついているカードを選ぶときの \"bench\" だけを許可する（attachedTo とは併用できない）");
     }
     if (step.op === "chooseCards" && isPlainObject(step.count)) {
       if (step.count.kind === "upTo" && requirement !== undefined && requirement !== "optional") {

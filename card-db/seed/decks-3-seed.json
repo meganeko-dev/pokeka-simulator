@@ -265,7 +265,7 @@
   {
    "definitionId": "ogerpon-teal-mask-ex",
    "revision": 1,
-   "name": "オーガポンex（みどりのめん）",
+   "name": "オーガポン みどりのめんex",
    "category": "pokemon",
    "subCategory": null,
    "stage": "basic",
@@ -300,7 +300,7 @@
     "attackAdditionalEffects": "confirmed-tcgdex",
     "isTerastal": "confirmed-official"
    },
-   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV6-016（変幻の仮面）で抵抗力なし・たね・にげる1を確認。にげるコストはD2の例外として公式値1に修正した（アプリ内コメントの公式確認済み値とも一致）。 2026-12-09是正: エンジン接続（段階A）の照合で、prizeValue=1 と isPokemonEx=false が ex ポケモンのルール（サイド2枚）と自己申告（fieldStatus.prizeValue=confirmed-app-behavior、アプリの名前由来の既定値は2）にも反する記録ミスと判明したため、prizeValue=2／isPokemonEx=true に是正した。 2026-12-12: 公式カードDB 45707（SV6 016/101） でテラスタルのルール（ベンチにいるかぎり、ワザのダメージを受けない）を確認し、isTerastal: true を記録した。",
+   "sourceNote": "2026-12-17: 名前を公式名に直した（公式カードDB 45707）。保存済みデッキの旧名「オーガポンex（みどりのめん）」は、読み込み時に新しい名前へ寄せる。 元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV6-016（変幻の仮面）で抵抗力なし・たね・にげる1を確認。にげるコストはD2の例外として公式値1に修正した（アプリ内コメントの公式確認済み値とも一致）。 2026-12-09是正: エンジン接続（段階A）の照合で、prizeValue=1 と isPokemonEx=false が ex ポケモンのルール（サイド2枚）と自己申告（fieldStatus.prizeValue=confirmed-app-behavior、アプリの名前由来の既定値は2）にも反する記録ミスと判明したため、prizeValue=2／isPokemonEx=true に是正した。 2026-12-12: 公式カードDB 45707（SV6 016/101） でテラスタルのルール（ベンチにいるかぎり、ワザのダメージを受けない）を確認し、isTerastal: true を記録した。",
    "actions": [
     "ogerpon-teal-mask-ex#a1",
     "ogerpon-teal-mask-ex#a2"
@@ -329,7 +329,7 @@
   {
    "definitionId": "ogerpon-wellspring-mask-ex",
    "revision": 1,
-   "name": "オーガポンex（いどのめん）",
+   "name": "オーガポン いどのめんex",
    "category": "pokemon",
    "subCategory": null,
    "stage": "basic",
@@ -364,7 +364,7 @@
     "attackAdditionalEffects": "confirmed-tcgdex",
     "isTerastal": "confirmed-official"
    },
-   "sourceNote": "元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV6-038（変幻の仮面）で抵抗力なし・たね・特性なしを確認。 2026-12-09是正: エンジン接続（段階A）の照合で、prizeValue=1 と isPokemonEx=false が ex ポケモンのルール（サイド2枚）と自己申告（fieldStatus.prizeValue=confirmed-app-behavior、アプリの名前由来の既定値は2）にも反する記録ミスと判明したため、prizeValue=2／isPokemonEx=true に是正した。 2026-12-11是正: ワザ「すすりなく」（無色×1／20、次番にげられない）が行動として欠落していたため追加し、げきりゅうポンプのコストを公式（水＋無色＋無色）に是正した（TCGdex SV6-038、実機指摘）。 2026-12-12: 公式カードDB 45729（SV6 038/101） でテラスタルのルール（ベンチにいるかぎり、ワザのダメージを受けない）を確認し、isTerastal: true を記録した。 2026-12-13照合（にげるコスト）: 公式カードDB 45729（SV6 変幻の仮面）のにげるは無色1個、TCGdex SV6-038 も1。D2 の「未記録＝0」を是正し1にした。",
+   "sourceNote": "2026-12-17: 名前を公式名に直した（公式カードDB 45729）。保存済みデッキの旧名「オーガポンex（いどのめん）」は、読み込み時に新しい名前へ寄せる。 元データはアプリ内 PK 定義。にげるコストは D2 決定により未記録＝0（無し）として記録する。なおメガガルーラex（コメントに3）とオーガポンex（みどりのめん）（コメントに1）には PK 内コメントに公式確認済みとされる値があり、D2 決定との差異は残課題として報告に明記する。抵抗力は全種未確認。 2026-12-08照合: TCGdex SV6-038（変幻の仮面）で抵抗力なし・たね・特性なしを確認。 2026-12-09是正: エンジン接続（段階A）の照合で、prizeValue=1 と isPokemonEx=false が ex ポケモンのルール（サイド2枚）と自己申告（fieldStatus.prizeValue=confirmed-app-behavior、アプリの名前由来の既定値は2）にも反する記録ミスと判明したため、prizeValue=2／isPokemonEx=true に是正した。 2026-12-11是正: ワザ「すすりなく」（無色×1／20、次番にげられない）が行動として欠落していたため追加し、げきりゅうポンプのコストを公式（水＋無色＋無色）に是正した（TCGdex SV6-038、実機指摘）。 2026-12-12: 公式カードDB 45729（SV6 038/101） でテラスタルのルール（ベンチにいるかぎり、ワザのダメージを受けない）を確認し、isTerastal: true を記録した。 2026-12-13照合（にげるコスト）: 公式カードDB 45729（SV6 変幻の仮面）のにげるは無色1個、TCGdex SV6-038 も1。D2 の「未記録＝0」を是正し1にした。",
    "actions": [
     "ogerpon-wellspring-mask-ex#a2",
     "ogerpon-wellspring-mask-ex#a1"
@@ -5537,7 +5537,7 @@
   {
    "definitionId": "ogerpon-cornerstone-mask-ex",
    "revision": 1,
-   "name": "オーガポンex（いしずえのめん）",
+   "name": "オーガポン いしずえのめんex",
    "category": "pokemon",
    "subCategory": null,
    "stage": "basic",
@@ -5619,7 +5619,7 @@
     "H"
    ],
    "regulationMarksNote": "2026-12-13 公式カードDB SV6-065（公式ID 45756）。代表リスト外だが採用率約56%のためBasic Box対面検証用に収集。公式名は「オーガポン いしずえのめんex」、定義名は既存のオーガポンex（みどりのめん）／（いどのめん）の表記に合わせた。テラスタルのルール（ベンチにいるかぎりワザのダメージを受けない）は公式本文で確認。",
-   "sourceNote": "2026-12-13 イワパレス対応で追加。",
+   "sourceNote": "2026-12-17 監査の修正（F05）: 名前を公式名に直した（公式カードDB 45756）。保存済みデッキの旧名「オーガポンex（いしずえのめん）」は、読み込み時に新しい名前へ寄せる。 2026-12-13 イワパレス対応で追加。",
    "isTerastal": true
   },
   {
@@ -6127,10 +6127,10 @@
    "verificationSources": [
     {
      "source": "official-card-db",
-     "cardId": "47252",
+     "cardId": "47108",
      "set": "SV9",
      "localId": "100",
-     "url": "https://www.pokemon-card.com/card-search/details.php/card/47252/regu/all",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/47108/regu/all",
      "fields": [
       "subCategory",
       "officialText"
@@ -6154,7 +6154,7 @@
     "I"
    ],
    "regulationMarksNote": "2026-12-13 公式カードDB SV9-100（公式ID 47252）。無色エネルギー1個ぶんのアイコンはTCGdexで補完。",
-   "sourceNote": "2026-12-13 イワパレス対応で追加。"
+   "sourceNote": "2026-12-17 監査の修正: 公式カードDBのカードIDを 47252 から 47108（SV9 100/100）に直した。47252 は同じカードの別の収録番号で、この記録の収録版ではなかった。以前の記録にある 47252 も 47108 と読み替える。 2026-12-13 イワパレス対応で追加。"
   },
   {
    "definitionId": "mist-energy",
@@ -9197,10 +9197,10 @@
    "verificationSources": [
     {
      "source": "official-card-db",
-     "cardId": "50062",
+     "cardId": "49654",
      "set": "M3",
      "localId": "021",
-     "url": "https://www.pokemon-card.com/card-search/details.php/card/50062/regu/all",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/49654/regu/all",
      "fields": [
       "hp",
       "types",
@@ -9238,7 +9238,7 @@
     "I"
    ],
    "regulationMarksNote": "2026-12-13 公式カードDB 50062（M3-021）で文面確認。レギュレーションIはTCGdex（二次情報にJ表記もあるが、M3収録のニャースex等と同様Iを採用）。",
-   "sourceNote": "2026-12-13 イルカマンex対応で追加。"
+   "sourceNote": "2026-12-17 監査の修正: 公式カードDBのカードIDを 50062 から 49654（M3 021/080）に直した。50062 は同じカードの別の収録番号で、この記録の収録版ではなかった。以前の記録にある 50062 も 49654 と読み替える。 2026-12-13 イルカマンex対応で追加。"
   },
   {
    "definitionId": "psyduck",
@@ -13699,10 +13699,10 @@
    "verificationSources": [
     {
      "source": "official-card-db",
-     "cardId": "45678",
+     "cardId": "45621",
      "set": "SV5a",
      "localId": "045",
-     "url": "https://www.pokemon-card.com/card-search/details.php/card/45678",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/45621",
      "fields": [
       "hp",
       "stage",
@@ -13733,7 +13733,7 @@
     "H"
    ],
    "regulationMarksNote": "2026-12-14 代表リストの収録版はSV5a 045/066。公式カードDB 45678（代表リストの収録版そのもの）で2進化・HP310・テラスタルのルール文（ベンチにいるかぎりワザのダメージを受けない）・しのびのやいば170／ぶんしんれんだの文面・サイド2枚・弱点×2・抵抗力なしを確認し isTerastal: true を記録した。アイコン項目（闘タイプ・超弱点・にげる1・コスト水／水無無）はTCGdex SV5a-045で補完。レギュレーションHはTCGdex SV5a-045。特性は無い（テラスタルはルール）。",
-   "sourceNote": "2026-12-14 ゲッコウガex／メガユキメノコex対応で追加。"
+   "sourceNote": "2026-12-17 監査の修正: 公式カードDBのカードIDを 45678 から 45621（SV5a 045/066）に直した。45678 は同じカードの別の収録番号で、この記録の収録版ではなかった。以前の記録にある 45678 も 45621 と読み替える。 2026-12-14 ゲッコウガex／メガユキメノコex対応で追加。"
   },
   {
    "definitionId": "snorunt",
@@ -17068,10 +17068,10 @@
    "verificationSources": [
     {
      "source": "official-card-db",
-     "cardId": "48500",
+     "cardId": "48353",
      "set": "M2",
      "localId": "013",
-     "url": "https://www.pokemon-card.com/card-search/details.php/card/48500",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/48353",
      "fields": [
       "hp",
       "stage",
@@ -17101,7 +17101,7 @@
     "I"
    ],
    "regulationMarksNote": "2026-12-14 代表リストの収録版はM2 013/080（公式デッキシートで確認）。公式カードDB 48500で2進化・HP360・ワザ「インフェルノX 90×」の文面・弱点×2・抵抗力なし・メガシンカexルール（サイド3枚）を確認した（抽出ではコレクションNo.が表示されず、013/080版そのものかは未確定）。アイコン項目（炎タイプ・水弱点・にげる2・コスト炎炎）・レギュレーションIはTCGdex M2-013で補完。進化元はリザード（二次情報）。TCGdex M2-013の evolveFrom は「メガリザードンYex」と記録されており誤りとみられるため採用しなかった。",
-   "sourceNote": "2026-12-14 メガリザードンXex／メガリザードンYex対応で追加。"
+   "sourceNote": "2026-12-17 監査の修正: 公式カードDBのカードIDを 48500 から 48353（M2 013/080）に直した。48500 は同じカードの別の収録番号で、この記録の収録版ではなかった。以前の記録にある 48500 も 48353 と読み替える。 2026-12-14 メガリザードンXex／メガリザードンYex対応で追加。"
   },
   {
    "definitionId": "mega-charizard-y-ex",
@@ -23456,11 +23456,11 @@
       "op": "choosePokemon",
       "bind": "targets",
       "target": {
-       "min": 0,
+       "min": 1,
        "max": 2,
        "owner": "self",
        "selection": "byActor",
-       "selectionRequirement": "optional",
+       "selectionRequirement": "mandatoryIfCandidates",
        "skipIfNoCandidates": true,
        "zone": "bench"
       }
@@ -23507,7 +23507,7 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "アプリ内に説明文はあるが、現行コードでは仮置き・効果なしとして処理される。AST化は効果の細部確定後に行う。 2026-12-10 公式照合（TCGdex SV7-089）で確定し、AST化・接続した。アプリ要約（ベンチの無色ポケモンに付ける）は公式と異なる（対象はベンチポケモン全般、使用条件は自分の場にテラスタルがいること）。テラスタル判定はエンジン側の既存データ（本体 PK の terastal 属性。現行デッキではオーガポンex（みどりのめん）のみ記録あり）に依存する。",
+   "sourceNote": "2026-12-17 監査の修正（F09・F10と同種）: 「2匹まで」は1匹以上を選ぶため、対象の下限を0から1にした。 アプリ内に説明文はあるが、現行コードでは仮置き・効果なしとして処理される。AST化は効果の細部確定後に行う。 2026-12-10 公式照合（TCGdex SV7-089）で確定し、AST化・接続した。アプリ要約（ベンチの無色ポケモンに付ける）は公式と異なる（対象はベンチポケモン全般、使用条件は自分の場にテラスタルがいること）。テラスタル判定はエンジン側の既存データ（本体 PK の terastal 属性。現行デッキではオーガポンex（みどりのめん）のみ記録あり）に依存する。",
    "declaration": {
     "kind": "exists",
     "target": {
@@ -23840,6 +23840,7 @@
        "kind": "upTo",
        "value": 3
       },
+      "minGroup": "net",
       "selectionRequirement": "optional",
       "skipIfNoCandidates": true
      },
@@ -23861,6 +23862,7 @@
        "kind": "upTo",
        "value": 3
       },
+      "minGroup": "net",
       "selectionRequirement": "optional",
       "skipIfNoCandidates": true
      },
@@ -23889,7 +23891,7 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "公式カードDB M4 073/083 と TCGdex M4-073 で公式テキストを確認（2026-12-12）。トラッシュから水ポケモンと基本水エネルギーをそれぞれ0〜3枚選び、公開して山札にもどし、山札を切る。旧プログラム（相手のベンチポケモンとの入れ替え）は実在しないカード名からの推測だったため差し替えた。"
+   "sourceNote": "2026-12-17 監査の修正（F09・F10と同種）: 水ポケモンと基本水エネルギーは、片方だけでもよいが、合わせて1枚以上を選ぶ（公式Q&Aで確認）。2つの選択に minGroup を付けた。 公式カードDB M4 073/083 と TCGdex M4-073 で公式テキストを確認（2026-12-12）。トラッシュから水ポケモンと基本水エネルギーをそれぞれ0〜3枚選び、公開して山札にもどし、山札を切る。旧プログラム（相手のベンチポケモンとの入れ替え）は実在しないカード名からの推測だったため差し替えた。"
   },
   {
    "id": "lillies-determination#a1",
@@ -29939,7 +29941,7 @@
    "sortOrder": 1,
    "kind": "energy_effect",
    "name": null,
-   "officialText": "このカードは、ポケモンについているかぎり、エネルギー1個ぶんとしてはたらく。このカードをつけているポケモンが使うワザの効果で、このカードがトラッシュされたなら、ワザのダメージや効果のあとに、もとのポケモンにつけなおす。",
+   "officialText": "このカードは、ポケモンについているかぎり、無色エネルギー1個ぶんとしてはたらく。このカードをつけているポケモンが使うワザの効果で、このカードがトラッシュされたなら、ワザのダメージや効果のあとに、もとのポケモンにつけなおす。",
    "officialTextStatus": "verified-official",
    "trigger": {
     "type": "continuous"
@@ -29947,7 +29949,7 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 ヤドキング対応で追加。energyProvision（無色1個）で宣言。つけなおし効果は #a2 に分離し未実装。",
+   "sourceNote": "2026-12-17 監査の修正（F06）: 文面に、公式ページのアイコンで示される「無色」の表記を補った（働きは変わらない）。 2026-12-13 ヤドキング対応で追加。energyProvision（無色1個）で宣言。つけなおし効果は #a2 に分離し未実装。",
    "continuousEffects": [
     {
      "kind": "modifier",
@@ -34798,7 +34800,14 @@
             "amount": 30,
             "target": "opponentActive",
             "defenderFilter": {
-             "isPokemonEx": true
+             "or": [
+              {
+               "isPokemonEx": true
+              },
+              {
+               "isPokemonV": true
+              }
+             ]
             }
            }
           },
@@ -34812,7 +34821,7 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3a（docs/engine-extension-3-design-2026-12-16.md）で宣言した: chooseOption（入れ替え／+30）と branch。ベンチがいなければ入れ替えは選べない。+30は addModifier（defenderFilter isPokemonEx）。「ポケモンV」はこのアプリのカードに無いため条件に入れていない。計算の順番は公式未確認の仮実装。以下は宣言前の記録: 2026-12-14 メガドリュウズex／メタング対応で追加。未実装（placeholder）。公式カードDB 49429 で文面を確認した。2つの効果から1つを選ぶ選択（chooseOption相当）がエンジンの対応opに無く、片方だけ宣言すると公式文面と異なるため宣言しなかった（タケシのスカウトの選択分岐と同じ課題）。入れ替え自体はポケモンいれかえと同じ形、ダメージ+30は addModifier の damage 継続効果で表せる見込みだが、対象条件（相手バトル場のポケモンex・V）と「この番」の期限の評価は未確認。拡張案: chooseOption op（選択肢ごとに steps）を追加し、エンジンで選択待ちとして解決する。現状は使っても何も起きない（過小）。"
+   "sourceNote": "2026-12-17 監査の修正（F08）: 「ポケモンex・V」のとおり、ポケモンVも+30の対象に入れた（カード定義の isPokemonV。収録カードにポケモンVはまだ無いので、テスト用の仮の定義で確かめた）。 2026-12-16 エンジン拡張 第3弾 3a（docs/engine-extension-3-design-2026-12-16.md）で宣言した: chooseOption（入れ替え／+30）と branch。ベンチがいなければ入れ替えは選べない。+30は addModifier（defenderFilter isPokemonEx）。「ポケモンV」はこのアプリのカードに無いため条件に入れていない。計算の順番は公式未確認の仮実装。以下は宣言前の記録: 2026-12-14 メガドリュウズex／メタング対応で追加。未実装（placeholder）。公式カードDB 49429 で文面を確認した。2つの効果から1つを選ぶ選択（chooseOption相当）がエンジンの対応opに無く、片方だけ宣言すると公式文面と異なるため宣言しなかった（タケシのスカウトの選択分岐と同じ課題）。入れ替え自体はポケモンいれかえと同じ形、ダメージ+30は addModifier の damage 継続効果で表せる見込みだが、対象条件（相手バトル場のポケモンex・V）と「この番」の期限の評価は未確認。拡張案: chooseOption op（選択肢ごとに steps）を追加し、エンジンで選択待ちとして解決する。現状は使っても何も起きない（過小）。"
   },
   {
    "id": "bulbasaur#a1",
@@ -37054,11 +37063,11 @@
       "op": "choosePokemon",
       "bind": "targets1",
       "target": {
-       "min": 0,
+       "min": 1,
        "max": 1,
        "owner": "self",
        "selection": "byActor",
-       "selectionRequirement": "optional",
+       "selectionRequirement": "mandatoryIfCandidates",
        "skipIfNoCandidates": true,
        "zone": "field",
        "filter": {
@@ -37173,7 +37182,7 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-16 エンジン拡張 第3弾 3c（docs/engine-extension-3-design-2026-12-16.md）でエンジンにつないだ: 手札から進化させたとき、使うかどうかを選べる。ふしぎなアメで進化したときも使える（仮実装、公式の裁定は未確認）。以下は接続前の記録: 2026-12-14 ブリジュラスex対応で追加。公式カードDB 46334 で文面を確認（鋼アイコンは公式本文抽出で欠落、TCGdex SV7a-037由来の二次情報で補完）。進化時誘発（on_evolve）＋「鋼ポケモン1匹選択→トラッシュの基本鋼エネルギー1枚選択→付着」を2回繰り返す形でAST宣言し、2枚を同じポケモンにも別々のポケモンにもつけられる分配を表した。任意使用（使わない／1枚で止める選択）は対象選択を0匹にすることで表す。エンジンの on_evolve 接続は未確認（ユンゲラー「サイコドロー」と同じ留保）。"
+   "sourceNote": "2026-12-17 監査の修正（F09・F10と同種）: 「2枚まで」は1枚以上をつけるため、1枚目のつけ先の下限を0から1にした（2枚目は、つけずに終えてよい）。 2026-12-16 エンジン拡張 第3弾 3c（docs/engine-extension-3-design-2026-12-16.md）でエンジンにつないだ: 手札から進化させたとき、使うかどうかを選べる。ふしぎなアメで進化したときも使える（仮実装、公式の裁定は未確認）。以下は接続前の記録: 2026-12-14 ブリジュラスex対応で追加。公式カードDB 46334 で文面を確認（鋼アイコンは公式本文抽出で欠落、TCGdex SV7a-037由来の二次情報で補完）。進化時誘発（on_evolve）＋「鋼ポケモン1匹選択→トラッシュの基本鋼エネルギー1枚選択→付着」を2回繰り返す形でAST宣言し、2枚を同じポケモンにも別々のポケモンにもつけられる分配を表した。任意使用（使わない／1枚で止める選択）は対象選択を0匹にすることで表す。エンジンの on_evolve 接続は未確認（ユンゲラー「サイコドロー」と同じ留保）。"
   },
   {
    "id": "archaludon-ex#a2",
@@ -41756,8 +41765,34 @@
    },
    "usageLimit": null,
    "effectProgram": null,
+   "continuousEffects": [
+    {
+     "kind": "prohibition",
+     "appliesTo": "$self",
+     "condition": {
+      "kind": "not",
+      "item": {
+       "kind": "countAtLeast",
+       "target": {
+        "owner": "self",
+        "selection": "auto",
+        "zone": "field",
+        "filter": {
+         "nameIncludes": "ロケット団の"
+        }
+       },
+       "value": 4
+      }
+     },
+     "modify": {
+      "field": "attackUsage",
+      "operation": "prohibit"
+     },
+     "duration": "whileSourceInPlay"
+    }
+   ],
    "effectStatus": "draft",
-   "sourceNote": "2026-12-15 ロケット団のミュウツーex対応で追加。未実装（placeholder）。公式カードDB 48585で文面を確認。条件自体は countAtLeast（target: 自分の場・filter nameIncludes「ロケット団の」・value 4）で書け、エンジンの declarationZoneCount もフィルタ付き件数を評価できるが、宣言要件の評価はトレーナーズ／特性のみでワザの使用可否には接続されておらず、継続効果 prohibition にもワザ使用禁止の field が無い（ロケット団のヤミカラス「いちゃもん」と同じ課題）。拡張案: ワザ行動の declaration を legalMoves で評価するか、prohibition に field: attackUse と条件（not(countAtLeast…))を追加してエンジンで接続する。現状は条件を満たさなくてもワザが使えてしまう（過大）。デッキの中心制約のため影響は大きい。"
+   "sourceNote": "2026-12-17 監査の修正（F11）で宣言した: 継続効果 prohibition / attackUsage（メガゴルーグex「きどうせいげん」と同じ形）。自分の場の「ロケット団のポケモン」が4匹以上（このポケモン自身を含む）でなければ、ワザを使えない。特性がなくなっているときは、この制限も働かない。以下は宣言前の記録: 2026-12-15 ロケット団のミュウツーex対応で追加。未実装（placeholder）。公式カードDB 48585で文面を確認。条件自体は countAtLeast（target: 自分の場・filter nameIncludes「ロケット団の」・value 4）で書け、エンジンの declarationZoneCount もフィルタ付き件数を評価できるが、宣言要件の評価はトレーナーズ／特性のみでワザの使用可否には接続されておらず、継続効果 prohibition にもワザ使用禁止の field が無い（ロケット団のヤミカラス「いちゃもん」と同じ課題）。拡張案: ワザ行動の declaration を legalMoves で評価するか、prohibition に field: attackUse と条件（not(countAtLeast…))を追加してエンジンで接続する。現状は条件を満たさなくてもワザが使えてしまう（過大）。デッキの中心制約のため影響は大きい。"
   },
   {
    "id": "team-rockets-mewtwo-ex#a2",
@@ -41787,12 +41822,49 @@
    ],
    "damage": {
     "base": 160,
-    "formula": null
+    "formula": {
+     "op": "addPerCount",
+     "per": 60,
+     "count": {
+      "kind": "variable",
+      "ref": "trashedCount"
+     }
+    }
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseCards",
+      "label": "イレイザーボール：ベンチポケモンからトラッシュするエネルギーを選ぶ（0枚でもよい）",
+      "bind": "trashed",
+      "bindCount": "trashedCount",
+      "from": {
+       "owner": "self",
+       "zone": "attached",
+       "attachedZone": "bench"
+      },
+      "filter": {
+       "category": "energy"
+      },
+      "count": {
+       "kind": "upTo",
+       "value": 2
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": true,
+      "phase": "beforeDamage"
+     },
+     {
+      "op": "discard",
+      "cards": "$trashed",
+      "phase": "beforeDamage"
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-15 ロケット団のミュウツーex対応で追加。未実装（placeholder）。追加効果のみ未実装。公式カードDB 48585で文面・160＋を確認、超超無コストはTCGdex M2a-063で補完。chooseCards（attached・upTo 2・bindCount）→discard→damage perBoundVariable の形自体はタケルライコex「きょくらいごう」にあるが、付着カードの対象を「自分のベンチポケモンについているもの」に限る指定が無い（attachedTo は source／束縛ポケモンのみ）ため、宣言するとバトル場のミュウツーex自身のエネルギーもトラッシュできて過大になる。拡張案: chooseCards.from に attachedZone（bench 等、付着先ポケモンのゾーン指定）を追加し、attachedItems で付着先を絞る。現状は基本ダメージ160のみ（過小）。デッキの主火力（最大280）のため影響は大きい。",
-   "additionalEffectStatus": "confirmed-official-placeholder"
+   "sourceNote": "2026-12-17 監査の修正（F12）で宣言した: ダメージの前に、自分のベンチポケモンについているエネルギーを0〜2枚選んでトラッシュし（from.attachedZone: bench）、枚数×60をダメージ式の variable で足す（160／220／280）。数えるのはカードの枚数で、2個ぶんのエネルギーも1枚。以下は宣言前の記録: 2026-12-15 ロケット団のミュウツーex対応で追加。未実装（placeholder）。追加効果のみ未実装。公式カードDB 48585で文面・160＋を確認、超超無コストはTCGdex M2a-063で補完。chooseCards（attached・upTo 2・bindCount）→discard→damage perBoundVariable の形自体はタケルライコex「きょくらいごう」にあるが、付着カードの対象を「自分のベンチポケモンについているもの」に限る指定が無い（attachedTo は source／束縛ポケモンのみ）ため、宣言するとバトル場のミュウツーex自身のエネルギーもトラッシュできて過大になる。拡張案: chooseCards.from に attachedZone（bench 等、付着先ポケモンのゾーン指定）を追加し、attachedItems で付着先を絞る。現状は基本ダメージ160のみ（過小）。デッキの主火力（最大280）のため影響は大きい。",
+   "additionalEffectStatus": "confirmed-official-ast-created"
   }
 ,
   {
@@ -42949,7 +43021,7 @@
   "usageLimit": null,
   "effectProgram": null,
   "effectStatus": "draft",
-  "sourceNote": "2026-12-16 ブルンゲルex対応で追加。公式カードDB 50371で文面を確認。継続効果（prohibition / attackUsage / prohibit、appliesTo: $self、condition: not(countAtLeast 手札10枚））で宣言した。ただしエンジンが特性由来の continuousEffects の attackUsage 禁止を収集・評価するかは未確認で、現状実行されない可能性がある。拡張案: ワザ使用可否判定で場のポケモンの特性由来 continuousEffects（condition評価込み）を収集する。デッキの中心機構のため影響は大きい。",
+  "sourceNote": "2026-12-17 監査の修正（F11）で、attackUsage の禁止をワザの使用条件と打点見積もりに接続した。この特性も働くようになった。以下は接続前の記録: 2026-12-16 ブルンゲルex対応で追加。公式カードDB 50371で文面を確認。継続効果（prohibition / attackUsage / prohibit、appliesTo: $self、condition: not(countAtLeast 手札10枚））で宣言した。ただしエンジンが特性由来の continuousEffects の attackUsage 禁止を収集・評価するかは未確認で、現状実行されない可能性がある。拡張案: ワザ使用可否判定で場のポケモンの特性由来 continuousEffects（condition評価込み）を収集する。デッキの中心機構のため影響は大きい。",
   "continuousEffects": [
    {
     "kind": "prohibition",
@@ -43428,7 +43500,7 @@
   "usageLimit": null,
   "effectProgram": null,
   "effectStatus": "draft",
-  "sourceNote": "2026-12-16 エンジン拡張 第2弾 2c（docs/engine-extension-2-design-2026-12-16.md）で宣言した: 継続効果 grantedAction の runProgram。手札のエネルギーを1枚トラッシュし、手札が自分の場の超ポケモンの数になるまで引く（draw の until に場から数える count を書けるようにした）。山札が0枚のときは使えないものとした（仮実装）。手札がすでにその数以上で1枚も引けないときも、トラッシュだけはできる（仮実装。裁定は未確認）。以下は宣言前の記録: 2026-12-16 ブルンゲルex対応で追加。未実装（placeholder）。公式カードDB 48709で文面を確認（［超］アイコンは公式本文抽出で欠落し二次情報複数件で補完）。スタジアムの grantedAction（自分の番ごとに1回、手札のエネルギー1枚トラッシュ→場の超ポケモンの数まで引く）をエンジンが表せないうえ、「手札がN枚になるように引く」drawUntil 相当の count 種別も無い（スパイクタウンジム／サーファーと同じ課題）。拡張案: grantedAction に discard→draw 系アクションを追加し、draw count kind untilHandSize（値に場のタイプ別ポケモン数を参照）を接続する。現状はドローが起きない（過小）。手札を10枚以上に保つ中心機構のため影響は大きい。",
+  "sourceNote": "2026-12-17 監査の修正（F07）: エネルギーを1枚トラッシュした後に1枚以上引ける場合（自分の場の超ポケモンの数が、トラッシュする前の手札の枚数以上）だけ使えるように、使う条件に countCompare を足した。 2026-12-16 エンジン拡張 第2弾 2c（docs/engine-extension-2-design-2026-12-16.md）で宣言した: 継続効果 grantedAction の runProgram。手札のエネルギーを1枚トラッシュし、手札が自分の場の超ポケモンの数になるまで引く（draw の until に場から数える count を書けるようにした）。山札が0枚のときは使えないものとした（仮実装）。手札がすでにその数以上で1枚も引けないときも、トラッシュだけはできる（仮実装。裁定は未確認）。以下は宣言前の記録: 2026-12-16 ブルンゲルex対応で追加。未実装（placeholder）。公式カードDB 48709で文面を確認（［超］アイコンは公式本文抽出で欠落し二次情報複数件で補完）。スタジアムの grantedAction（自分の番ごとに1回、手札のエネルギー1枚トラッシュ→場の超ポケモンの数まで引く）をエンジンが表せないうえ、「手札がN枚になるように引く」drawUntil 相当の count 種別も無い（スパイクタウンジム／サーファーと同じ課題）。拡張案: grantedAction に discard→draw 系アクションを追加し、draw count kind untilHandSize（値に場のタイプ別ポケモン数を参照）を接続する。現状はドローが起きない（過小）。手札を10枚以上に保つ中心機構のため影響は大きい。",
   "continuousEffects": [
    {
     "kind": "modifier",
@@ -43461,6 +43533,25 @@
           "zone": "deck"
          },
          "value": 1
+        },
+        {
+         "kind": "countCompare",
+         "left": {
+          "owner": "self",
+          "selection": "auto",
+          "zone": "field",
+          "filter": {
+           "types": [
+            "psychic"
+           ]
+          }
+         },
+         "comparison": "gte",
+         "right": {
+          "owner": "self",
+          "selection": "auto",
+          "zone": "hand"
+         }
         }
        ]
       },

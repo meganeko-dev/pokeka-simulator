@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { currentName } from "./helpers/card-names.mjs";
 import fs from "node:fs";
 import { validateCardSeedFile } from "../src/validator.mjs";
 
@@ -66,7 +67,7 @@ test("代表リスト60枚がすべて名前解決でき、ACE SPECはアンフ�
   assert.equal(deck.sourceRef.deckCode, "J8DG8x-3IlMrW-888cxY");
   let aceCount = 0;
   for (const c of deck.cards) {
-    const d = byName.get(c.name);
+    const d = byName.get(currentName(c.name));
     assert.ok(d, c.name);
     if (d.isAceSpec) aceCount += c.count;
   }

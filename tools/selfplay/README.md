@@ -7,7 +7,7 @@ CPU同士の対戦を、ブラウザを使わずに Node.js で回す。
 
 ```bash
 # デッキA と デッキB を、担当側と先攻後攻の4通りを1組として25組（100試合）回す
-node tools/selfplay/run.mjs --a dragapult-fire-v1 --b basicbox-v3 --pairs 25 --swap both \
+node tools/selfplay/run.mjs --a dragapult-fire-v2 --b basicbox-v3 --pairs 25 --swap both \
   --seed-start 10000 --seed-end 19999 --out selfplay-results/exp-001
 
 # 記録した試合を1つ回し直す（条件が記録時と違えば止まる。--force で続行）
@@ -24,6 +24,8 @@ node tools/selfplay/run.mjs --compare selfplay-results/x/games.jsonl selfplay-re
 # 片方が CLI 1.2.0 以前の記録（logHashNorm なし）なら、伏せない logHash で判定する
 node tools/selfplay/run.mjs --compare-logs before/games.jsonl after/games.jsonl
 ```
+
+評価の標準のドラパルトは `dragapult-fire-v2`（2026-12-17 決定）。`dragapult-fire-v1` は、過去の結果を再現するためだけに残している。
 
 ## 実験の要約（muse が読むためのファイル）
 
