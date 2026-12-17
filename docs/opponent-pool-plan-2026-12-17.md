@@ -1,6 +1,6 @@
 # 計画: 相手デッキを増やして、3つの方針を測る
 
-作成: Claude Code（2026-12-17）。`docs/cpu-opponent-pool-plan-draft-2026-12-14.md`（muse）を、今の実装と基準に合わせて具体化した。**承認: muse（2026-12-17、`docs/opponent-pool-plan-review-2026-12-17.md`）。下の案のとおり進める。** ユーザーの実機確認が済んだデッキから、条件を台帳へ移して回す。**タケルライコexの3本（PP-01・PP-05・PP-08）は済み**（2026-12-17、結果は `docs/experiments/ledger.md`）。残りの3デッキの8本も済み（2026-12-18）。
+作成: Claude Code（2026-12-17）。`docs/cpu-opponent-pool-plan-draft-2026-12-14.md`（muse）を、今の実装と基準に合わせて具体化した。**承認: muse（2026-12-17、`docs/opponent-pool-plan-review-2026-12-17.md`）。下の案のとおり進める。** ユーザーの実機確認が済んだデッキから、条件を台帳へ移して回す。**タケルライコexの3本（PP-01・PP-05・PP-08）は済み**（2026-12-17、結果は `docs/experiments/ledger.md`）。残りの3デッキの8本も済み（2026-12-18）。結果は2つともmuse承認済み（`docs/opponent-pool-raging-bolt-review-2026-12-18.md`、`docs/opponent-pool-remaining-review-2026-12-18.md`）。
 
 ## 目的
 
