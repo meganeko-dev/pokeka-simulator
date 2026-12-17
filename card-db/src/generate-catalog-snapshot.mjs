@@ -18,7 +18,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { validateCardSeedFile } from "./validator.mjs";
+import { identityName, validateCardSeedFile } from "./validator.mjs";
 import { computeContentHash } from "./content-hash.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -103,6 +103,10 @@ const catalogHash = sha256Hex(canonicalJson(
 // ---------- カード中身のハッシュ（宣言内容の特定用。catalog_hash とは別） ----------
 const contentHash = computeContentHash({ definitions, actions });
 
+// 同じ名前で中身が違うカード（variant あり）は、アプリの中で見分ける名前（識別名）を name に、公式の名前を officialName に入れる。
+// アプリはカードを name で引くため、識別名が重ならなければ互いに上書きしない（docs/same-name-cards-plan-2026-12-18.md）。
+const snapshotDefinitions = definitions.map((def) => (def.variant ? { ...def, name: identityName(def), officialName: def.name } : def));
+
 // ---------- スナップショット本体 ----------
 const snapshot = {
   releaseId: RELEASE_ID,
@@ -112,7 +116,7 @@ const snapshot = {
   seedId: seed.seedId,
   schemaVersion: seed.schemaVersion,
   printings: Object.fromEntries(definitions.map((def) => [def.definitionId, printingByDefinition.get(def.definitionId) ?? null])),
-  definitions,
+  definitions: snapshotDefinitions,
   actions,
 };
 

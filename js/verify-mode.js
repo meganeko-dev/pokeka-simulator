@@ -79,7 +79,7 @@ const verification = (() => {
         if (o.tool != null) p.tool = add(o.tool,'どうぐ');
         if (o.evo !== undefined) {
           p.evo = list(o.evo).map(n => add(n,'pokemon').name);
-          if (p.evo.some((n,i) => pk(p.evo[i+1] || p.name).evolvesFrom !== n)) warnings.push(p.name+'の進化元を確認');
+          if (p.evo.some((n,i) => pk(p.evo[i+1] || p.name).evolvesFrom !== officialCardName(n))) warnings.push(p.name+'の進化元を確認');
         }
         if (o.energies !== undefined) for (const n of list(o.energies)) {
           const c = add(n,'energy');

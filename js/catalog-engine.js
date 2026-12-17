@@ -496,7 +496,7 @@ window.evalCatalogDamageFormula=function(formula, base, attSide, defSide, atk){
 
 /* ---------- 継続効果の実効値計算（試作レジストリの考え方を接続） ---------- */
 function sidePokesArr(side){ var a=[]; if(side.active)a.push(side.active); return a.concat(side.bench); }
-function hasInField(side, name){ return sidePokesArr(side).some(function(p){return p.name===name}); }
+function hasInField(side, name){ return sidePokesArr(side).some(function(p){return officialCardName(p.name)===name}); }
 /* にげるコスト: add 合算 → setToZero があれば 0 → 0 未満にならない（設計書 7.1 の適用規則） */
 window.catalogRetreatCost=function(state, sideKey, poke){
   if(!poke)return 0;
@@ -1424,8 +1424,8 @@ function cardMatchesFilter(card, filter){
       var cat=def?def.category:(card.kind==='pokemon'?'pokemon':card.kind==='energy'?'energy':'trainer');
       if(cat!==v)return false;
     }
-    else if(key==='name'){ if(card.name!==v)return false; }
-    else if(key==='nameIncludes'){ if(card.name.indexOf(v)<0)return false; }
+    else if(key==='name'){ if(officialCardName(card.name)!==v)return false; }
+    else if(key==='nameIncludes'){ if(officialCardName(card.name).indexOf(v)<0)return false; }
     else if(key==='subCategory'){ if(!def||normSub(def.subCategory)!==normSub(v))return false; }
     else if(key==='types'){
       var ts=def&&def.category==='pokemon'?def.types.map(catType):[energyType(card.name)];
@@ -1461,8 +1461,8 @@ function pokeMatchesFilterImpl(p, filter, effectiveTypes, state){
     if(key==='hasDamage'){ if((p.dmg>0)!==v)return false; }
     else if(key==='category'){ if(v!=='pokemon')return false; }
     else if(key==='isTerastal'){ if(!!((def&&def.isTerastal)||pk(p.name).terastal)!==v)return false; }
-    else if(key==='nameIncludes'){ if(p.name.indexOf(v)<0)return false; }
-    else if(key==='name'){ if(p.name!==v)return false; }
+    else if(key==='nameIncludes'){ if(officialCardName(p.name).indexOf(v)<0)return false; }
+    else if(key==='name'){ if(officialCardName(p.name)!==v)return false; }
     else if(key==='isPokemonEx'){ if(!!(def&&def.isPokemonEx)!==v)return false; }
     else if(key==='isPokemonV'){ if(!!(def&&def.isPokemonV)!==v)return false; }
     else if(key==='and'){ if(!v.every(function(f){return pokeMatchesFilterImpl(p,f,effectiveTypes,state)}))return false; }
@@ -2021,12 +2021,12 @@ function cpuCardUseScore(ctx, card){
   if(kind==='pokemon'){
     var d=pk(card.name);
     if(d.evolvesFrom){
-      var hasBase=cpuFieldPokes(side).some(function(p){return p.name===d.evolvesFrom});
+      var hasBase=cpuFieldPokes(side).some(function(p){return officialCardName(p.name)===d.evolvesFrom});
       score+=hasBase?90:15;
       if(/ex/.test(card.name))score+=25;
     }else{
       score+=cpuBenchSpace(side, ctx.actorKey)>0?70:20;
-      var isBaseOf=Object.keys(PK).some(function(n){return PK[n].evolvesFrom===card.name});
+      var isBaseOf=Object.keys(PK).some(function(n){return PK[n].evolvesFrom===officialCardName(card.name)});
       if(isBaseOf)score+=25;
       if(/ex/.test(card.name))score+=10;
       if(card.name==='ニャースex')score+=20; /* おくのてキャッチでサポートを引ける */
@@ -2489,7 +2489,7 @@ function cpuChooseOptionAuto(ctx, step, ids){
     /* 場が2匹以上いて、場のポケモンから進化でき、まだ手札に無い進化ポケモンが山札にあれば進化ポケモン。なければたね。
        山札から選ぶ効果の途中なので、自分の山札を見てよい */
     var bsSide=actorSideOf(ctx), bsField=sidePokesArr(bsSide);
-    var evo=bsSide.deck.some(function(c){ var d=c.kind==='pokemon'&&pk(c.name); return d&&d.evolvesFrom&&bsField.some(function(p){return p.name===d.evolvesFrom})&&!bsSide.hand.some(function(h){return h.name===c.name}); });
+    var evo=bsSide.deck.some(function(c){ var d=c.kind==='pokemon'&&pk(c.name); return d&&d.evolvesFrom&&bsField.some(function(p){return officialCardName(p.name)===d.evolvesFrom})&&!bsSide.hand.some(function(h){return h.name===c.name}); });
     var basic=bsSide.deck.some(function(c){ return c.kind==='pokemon'&&isBasicPokemon(c.name); });
     return (evo&&(bsField.length>=2||!basic))||!basic?'evolution':'basic';
   }

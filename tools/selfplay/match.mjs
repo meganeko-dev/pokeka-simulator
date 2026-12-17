@@ -56,7 +56,7 @@ export const WRAPPERS = `
       var list=info.list, isPoke=function(n){ return !!window.PK[n]; };
       var relA=Object.keys(pr).some(function(n){ return isPoke(n)&&list[n]>=2; });
       var relB=Object.keys(list).some(function(n){ var d=window.PK[n]; if(!d||d.evolvesFrom)return false;
-        var ev=Object.keys(list).filter(function(m){ var e=window.PK[m]; return e&&e.evolvesFrom===n; });
+        var ev=Object.keys(list).filter(function(m){ var e=window.PK[m]; return e&&e.evolvesFrom===window.officialCardName(n); });
         return ev.length>0&&ev.every(function(m){ return (pr[m]||0)>=list[m]; }); });
       T.prizeRel[k]={relA:relA, relB:relB};
     });
