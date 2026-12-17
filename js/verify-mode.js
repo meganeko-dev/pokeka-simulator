@@ -118,7 +118,7 @@ const verification = (() => {
     catalogRefreshMaxHp(state);
     for (const side of [state.you,state.cpu]) {
       requireValue(side.prizes.length && [side.active,...side.bench].every(p => p.dmg < p.maxhp),
-        '第1段階では開始時点のきぜつ・サイド0枚は未対応です');
+        '開始時点のきぜつ・サイド0枚は未対応です');
     }
     return {state,tops,warnings};
   }
@@ -160,13 +160,17 @@ const verification = (() => {
   function menu() {
     el('modePill').textContent = '検証モード ｜ '+active.title;
     el('menuYou').textContent = active.checks.join(' ');
-    el('menuOpp').textContent = task ? '一覧へ戻って判定を選んでください。途中終了もできます。' : '対戦記録は保存されません。実機確認のチェックは一覧で付けられます。';
+    el('menuOpp').textContent = isFree ? '自由検証です。編集するには一覧へ戻ってください。' : task ? '一覧へ戻って判定を選んでください。途中終了もできます。' : '対戦記録は保存されません。実機確認のチェックは一覧で付けられます。';
   }
   function leave(home = false) {
     const finished = task;
     epoch++;
     if (active) {
       resetBattle();
+      if (isFree) {
+        for (const id of ['modePill','menuYou','menuOpp','logBody']) el(id)?.replaceChildren();
+      }
+      isFree = false;
       active = null;
       task = null;
       S = null;
@@ -178,6 +182,7 @@ const verification = (() => {
       el('verifyBadge').classList.add('hidden');
     }
     if (home) {
+      free?.clear();
       queue?.clear();
       completed.clear();
       el('verifyCount').textContent = '';
@@ -189,9 +194,13 @@ const verification = (() => {
 
   const items = window.VERIFY_QUEUE || [];
   const queue = enabled() && access && items.length ? createQueueUI(el('verifyQueue'),items,prepare,startQueue,access) : null;
+  // 自由検証の開始は入力検査を通した画面からのみ。公開 startScenario は組み込み専用。
+  const free = enabled() && access?.freeLibrary ? createFreeUI(access,definitions,prepare,
+    def=>startScenario(def,null,true)) : null;
+  let isFree = false;
   let task = null;
   function startQueue(item) { return startScenario(null,item); }
-  async function startScenario(def,item = null) {
+  async function startScenario(def,item = null,custom = false) {
     if (!enabled() || !access?.allowed()) return false;
     if (!active && !visible('screenVerify')) return false;
     let plan;
@@ -200,10 +209,11 @@ const verification = (() => {
         requireValue(items.includes(item) && item.kind === 'scenario','未登録のキューです');
         validateQueueItem(item,items);
         def = item.scenario;
-      } else {
+      } else if (!custom) {
         requireValue(definitions.includes(def) && definitions.filter(d=>d.id===def.id).length===1,'未登録または重複したIDです');
       }
       plan = prepare(def);
+      if (custom) plan.state.verify.source = 'free';
       if (item) {
         plan.state.verify.queueId = item.id;
         def = {...def,title:item.title,checks:[...item.steps,item.expected]};
@@ -223,13 +233,14 @@ const verification = (() => {
     }
     resetBattle();
     task = item;
+    isFree = custom;
     if (item) labels.btnBackHome2 = '一覧へ戻って結果を記録';
-    else labels.btnBackHome2 = 'シナリオ一覧へ';
+    else labels.btnBackHome2 = custom ? '自由検証へ戻る' : 'シナリオ一覧へ';
     active = def;
     mode = 'solo';
     battleCtx = {mode,myDeckId:'',oppDeckId:'',myVer:1,oppVer:1};
     S = plan.state;
-    S.matchId = S.seriesId = 'verify-'+(item ? 'queue-'+item.id : def.id)+'-'+Date.now();
+    S.matchId = S.seriesId = 'verify-'+(custom ? 'free' : item ? 'queue-'+item.id : def.id)+'-'+Date.now();
     seedRng(def.rngSeed);
     for (const key of ['you','cpu']) {
       shuffle(S[key].deck);
@@ -250,7 +261,7 @@ const verification = (() => {
     return true;
   }
 
-  function restart() { return active && startScenario(active,task); }
+  function restart() { return active && startScenario(active,task,isFree); }
 
   // 実機確認は明示的に記録する。開始・勝敗・自動テストではチェックしない。
   const completed = new Map();
@@ -329,6 +340,7 @@ const verification = (() => {
       container.append(row);
     }
     showScreen('screenVerify');
+    free?.open();
     queue?.open();
   }
 
@@ -344,6 +356,10 @@ const verification = (() => {
       : status === 'guest' ? '検証モードを使うにはログインしてください。'
       : 'このアカウントでは検証モードを利用できません。';
     el('verifyStatus').textContent = checking ? '利用許可を再確認中…' : '';
+    if (free) {
+      el('verifyFree').inert = !ok;
+      if (!checking && !ok) free.clear();
+    }
     if (queue) {
       el('verifyQueue').inert = !ok || queue.busy;
       if (!checking && !ok) queue.clear();

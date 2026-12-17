@@ -1413,6 +1413,15 @@ body:not(.verifying) .verifyActions{display:none}
 #verifyQueue .btn{margin:6px 8px 0 0}
 #verifyQueue textarea{width:100%;box-sizing:border-box;font-size:16px}
 #verifyQueue summary{cursor:pointer;padding:8px 0;font-weight:bold}
+#verifyFree{margin:16px 0;background:white;color:#183052;border:1px solid #c6d5e5;border-radius:14px;padding:14px;overflow-wrap:anywhere}
+#verifyFree summary{cursor:pointer;font-size:18px;font-weight:bold}
+#verifyFree .freeRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+#verifyFree :is(textarea,select,input){font-size:16px;background:#f8fafc;color:#183052;border:1px solid #b4c6d9;border-radius:8px;padding:10px;box-sizing:border-box;max-width:100%}
+#verifyFree select{flex:1;min-width:min(100%,200px)}
+#verifyFree :is(textarea,input){width:100%}
+#verifyFree textarea{font-family:monospace;resize:vertical}
+#verifyFree [role=status]{white-space:pre-line;color:#805000}
+#verifyFree [role=status][data-error=true]{color:#a52323}
 #verifyLogInfo{padding:0 14px;font-size:13px}
 </style>
 </head>
@@ -1422,6 +1431,40 @@ body:not(.verifying) .verifyActions{display:none}
   <button class="btn" type="button" id="verifyHome">← ホーム</button>
   <h1 class="rounded">シナリオ検証</h1>
   <p>自分の番から開始します。対戦履歴・勝率には反映されません。</p>
+  <details id="verifyFree">
+    <summary>自由検証　JSONから開始</summary>
+    <p>シナリオ定義を貼り付けるか、組み込みの例を読み込んで編集できます。保存先はこのブラウザだけです。</p>
+    <div class="freeRow">
+      <select id="freeExample" aria-label="組み込みの例"></select>
+      <button class="btn small" id="freeFill">例を読み込む</button>
+    </div>
+    <label for="freeInput">シナリオ定義（最大64 KiB）</label>
+    <textarea id="freeInput" rows="9" autocomplete="off" spellcheck="false" placeholder="ここにJSONを貼り付け"></textarea>
+    <div class="freeRow">
+      <button class="btn primary" id="freeStart">この場面から開始</button>
+      <button class="btn" id="freeCheck">定義を確認</button>
+      <button class="btn" id="freeSave">新規保存</button>
+      <button class="btn" id="freeCopy">JSONをコピー</button>
+    </div>
+    <div role="status" id="freeStatus"></div>
+    <h3>保存したシナリオ</h3>
+    <small id="freeUsage"></small>
+    <div class="freeRow">
+      <select id="freeSaved" aria-label="保存したシナリオ"></select>
+      <button class="btn small" id="freeLoad">読み込む</button>
+      <button class="btn small" id="freeDelete">削除</button>
+    </div>
+    <h3>キューへの登録を依頼</h3>
+    <p>公開できる内容か確認し、下書きをチャットで渡してください。自動登録やクラウドへの送信は行いません。</p>
+    <label>確認目的と補足した前提（任意）<input id="freePurpose" maxlength="500" autocomplete="off"></label>
+    <label>期待結果（任意）<input id="freeExpected" maxlength="500" autocomplete="off"></label>
+    <div class="freeRow"><button class="btn" id="freeDraft">キュー下書きを作成</button></div>
+    <div id="freeShare" hidden>
+      <label for="freeOutput">共有内容（手動コピー可）</label>
+      <textarea id="freeOutput" readonly rows="7"></textarea>
+      <button class="btn small" id="freeShareCopy">表示内容をコピー</button>
+    </div>
+  </details>
   <section id="verifyQueue"></section>
   <h2>組み込みシナリオ</h2><p>対戦記録は送信しません。</p>
   <p>チェックはこのブラウザでアカウント別に保存します。共有するには結果をコピーして、LLMやGitHubの確認表に貼り付けてください。</p>
@@ -5611,6 +5654,7 @@ showScreen('screenHome');
 <script src="js/verify-scenarios.js"></script>
 <script src="js/verify-queue.js"></script>
 <script src="js/verify-queue-ui.js"></script>
+<script src="js/verify-free.js"></script>
 <script src="js/verify-mode.js"></script>
 </body>
 </html>

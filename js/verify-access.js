@@ -79,6 +79,11 @@ function createVerifyAccess(client, currentUser, notify) {
       get status() { return status; },
       allowed,
       checkedAt, saveCheck,
+      freeLibrary() {
+        if (!allowed()) return null;
+        const user = owner, session = sessionGeneration;
+        return createFreeLibrary(user,()=>session === sessionGeneration && user === owner && allowed());
+      },
       queueResults() {
         if (!allowed()) return null;
         const user = owner, session = sessionGeneration;
