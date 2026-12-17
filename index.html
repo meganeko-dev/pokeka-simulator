@@ -1389,14 +1389,56 @@
     #screenBattle .board.setup #oppField,#screenBattle .board.setup #myField{grid-row:1/3;justify-content:center}
   }
 </style>
+<style>
+#verifyList{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr))}
+#verifyList article{background:white;color:#183052;border:1px solid #d5ddec;padding:18px;border-radius:16px;display:flex;flex-direction:column;gap:10px}
+#verifyProgress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+#verifyProgress strong{margin-right:auto}
+#verifyList .verifyCheck{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:700}
+#verifyList .verifyCheck input{width:22px;height:22px;accent-color:#087452;margin:0}
+#verifyList article.checked{background:#f3fcf7;border-color:#55a98d}
+#verifyList article.checked label{color:#056346}
+#verifyList h2,#verifyList p{margin:0}
+#verifyList h2{font-size:17px}
+#verifyList p,#verifyNotice{font-size:14px;line-height:1.6}
+#verifyList small{color:#90500a;margin-bottom:auto}
+#verifyBadge{flex-shrink:0;font-size:12px;padding:4px 8px}
+body.verifying :is(#btnDl,#btnShowText,#btnImportPkg,#logSaveInfo,#dlNote){display:none!important}
+body:not(.verifying) #verifyLogInfo{display:none}
+body:not(.verifying) .verifyActions{display:none}
+.verifyActions{display:flex;gap:10px;margin-top:14px}
+#verifyQueue{display:grid;gap:12px;margin:16px 0;overflow-wrap:anywhere}
+#verifyQueue article{margin-bottom:12px;background:white;color:#183052;border:1px solid #d5ddec;padding:16px;border-radius:14px;line-height:1.6}
+#verifyQueue :is(p,ol){margin:6px 0}
+#verifyQueue .btn{margin:6px 8px 0 0}
+#verifyQueue textarea{width:100%;box-sizing:border-box;font-size:16px}
+#verifyQueue summary{cursor:pointer;padding:8px 0;font-weight:bold}
+#verifyLogInfo{padding:0 14px;font-size:13px}
+</style>
 </head>
 <body>
 
+<div class="screen hidden" id="screenVerify">
+  <button class="btn" type="button" id="verifyHome">← ホーム</button>
+  <h1 class="rounded">シナリオ検証</h1>
+  <p>自分の番から開始します。対戦履歴・勝率には反映されません。</p>
+  <section id="verifyQueue"></section>
+  <h2>組み込みシナリオ</h2><p>対戦記録は送信しません。</p>
+  <p>チェックはこのブラウザでアカウント別に保存します。共有するには結果をコピーして、LLMやGitHubの確認表に貼り付けてください。</p>
+  <div id="verifyProgress">
+    <strong id="verifyCount" aria-live="polite"></strong>
+    <button type="button" class="btn small" id="verifyCopy">確認結果をコピー</button>
+  </div>
+  <p id="verifyStatus" role="status"></p>
+  <div id="verifyList"></div>
+</div>
 <div class="screen" id="screenHome">
   <div class="home-hero">
     <h1 class="rounded">ポケカ 1人回しシミュレーター</h1>
     <p>デッキを選んで対戦を始めます。デッキはバージョン管理され、編集は新しいバージョンとして保存されます。勝率はバージョンごとに、決着したCPU戦だけで集計します。</p>
     <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn gold hidden" id="verifyEntry" type="button">検証モード</button>
+      <span id="verifyNotice" role="status" class="hidden"></span>
       <button class="btn" id="btnLogHistory" type="button" style="min-height:44px">対戦ログ履歴</button>
       <span class="pill" id="storageNote">保存先：このブラウザ（再読み込みしても残ります）</span>
     </div>
@@ -1543,6 +1585,7 @@
 <!-- BATTLE -->
 <div class="screen hidden" id="screenBattle" style="max-width:1180px">
   <div class="battlebar">
+    <button class="btn small gold hidden" id="verifyBadge" type="button" aria-label="検証モードの確認項目を表示">検証モード</button>
     <span class="pill turn" id="turnPill">ターン 1 ・ あなたの番</span>
     <div class="bbtns">
       <span class="oppturn-top hidden" id="oppTurnNote" role="status">相手の番です</span>
@@ -2132,7 +2175,7 @@ if(window.visualViewport)window.visualViewport.addEventListener('resize',fitBatt
 window.addEventListener('load',function(){ requestAnimationFrame(fitBattle); });
 if(document.fonts&&document.fonts.ready&&document.fonts.ready.then)document.fonts.ready.then(function(){ fitBattle(); });
 function showScreen(id){
- ['screenHome','screenDeck','screenCpuSelect','screenEditor','screenBattle','screenHistory'].forEach(function(x){var el=document.getElementById(x); if(el)el.classList.toggle('hidden',x!==id)});
+ ['screenVerify','screenHome','screenDeck','screenCpuSelect','screenEditor','screenBattle','screenHistory'].forEach(function(x){var el=document.getElementById(x); if(el)el.classList.toggle('hidden',x!==id)});
  document.body.classList.toggle('in-battle',id==='screenBattle');
  window.scrollTo(0,0);
  if(id==='screenBattle')requestAnimationFrame(fitBattle);
@@ -2291,6 +2334,7 @@ function lightenFullText(rec){
   }catch(e){ return rec.log||rec.fullText; }
 }
 function pushHistoryRecord(rec){
+  if(rec.verify||rec.matchPhase==='verify')return;
   if(!store.records)store.records=[];
   store.records.push(rec);
   while(store.records.length>HISTORY_LIMIT)store.records.shift();
@@ -2318,7 +2362,7 @@ function recordFileText(r){
   return head+(r.log||'')+(r.events?'\n\n# events-json\n'+JSON.stringify(r.events):'');
 }
 function saveMatchRecord(winner,finished){
-  if(!S||S.recordSaved)return; S.recordSaved=true;
+  if(!S||S.verify||S.recordSaved)return; S.recordSaved=true;
   /* 系列の記録：タイブレークで決着した場合は normal＋タイブレーク一連を1戦として、この1件だけを保存する
      （引き分けた normal マッチ自体は保存しない）。matchPhase と parentMatchId で系列を辿れるようにする */
   pushHistoryRecord(buildHistoryRecord(winner,finished));
@@ -2454,6 +2498,7 @@ function copyPlainText(txt,okMsg){
 }
 /* ---------- Battle start ---------- */
 function startSolo(){
+ if(S&&S.verify)return;
   var pr=store.practice[currentDeckId];
   var other=store.decks.find(function(x){return x.id!==currentDeckId});
   var oppId=pr?pr.oppDeckId:(other?other.id:currentDeckId);
@@ -2462,6 +2507,7 @@ function startSolo(){
   mode='solo'; newGame();
 }
 function startCpuBattle(){
+ if(S&&S.verify)return;
   var oppId=document.getElementById('cpuOppDeckSel').value;
   var oppVer=parseInt(document.getElementById('cpuOppVerSel').value,10)||1;
   battleCtx={mode:'cpu',myDeckId:currentDeckId,myVer:currentVer,oppDeckId:oppId,oppVer:oppVer};
@@ -2591,6 +2637,7 @@ function snapshotBoard(tag){
  }catch(e){}
 }
 function newGame(){
+ if(S&&S.verify)return;
  var seriesCtx=nextMatchCtx; nextMatchCtx=null;
  var keepSeries=!!(seriesCtx&&seriesCtx.preserveSeries);
  var myCards = expandCounts(getVersionCards(battleCtx.myDeckId,battleCtx.myVer));
@@ -3589,10 +3636,21 @@ function evaluateWinLoss(){
  return false;
 }
 function handleDraw(){
+ if(S.verify){
+   nextMatchCtx=null;
+   S.over=true;
+   var box=document.getElementById('winnerBox');
+   box.textContent='検証モード：引き分け（記録なし）';
+   box.classList.add('show');
+   addLog('sys',box.textContent);
+   snapshotBoard('gameEnd');
+   return;
+ }
  addLog('sys','勝敗条件が同数のため引き分け — タイブレークに入ります（準備を最初からやり直し、サイド6枚ずつ。相手より残りサイドが少なくなった側の勝ち）');
  toast('引き分けです。タイブレークに入ります');
  nextMatchCtx={preserveSeries:true,seriesId:S.seriesId,parentMatchId:S.matchId};
- setTimeout(function(){ if(nextMatchCtx)newGame(); },1500);
+ var scheduledMatch=nextMatchCtx;
+ setTimeout(function(){ if(nextMatchCtx===scheduledMatch)newGame(); },1500);
 }
 function checkDeckOutAtTurnStart(sideKey){
  var sd=sideOf(sideKey); if(sd.deck.length>0)return false;
@@ -4336,7 +4394,7 @@ function execCpuAttack(atkIdx){
 function prizesForKO(name){ return prizeValueOf(name); }
 /* 旧 checkKO は廃止：きぜつ処理は resolveKOCheckpoint（きぜつチェックポイント）に一本化した */
 function endGame(winner){
- if(S.over)return; S.over=true; var box=document.getElementById('winnerBox'); box.textContent='🏆 '+(winner==='自分'?'あなたの勝ち！':'相手の勝ち')+(S.matchPhase==='tiebreak'?'（タイブレーク決着）':'')+' — 完全プレイログは自動で保存されました（TOPの「対戦ログ履歴」からいつでも表示・コピーできます）'; box.classList.add('show');
+ if(S.over)return; S.over=true; var box=document.getElementById('winnerBox'); box.textContent='🏆 '+(winner==='自分'?'あなたの勝ち！':'相手の勝ち')+(S.matchPhase==='tiebreak'?'（タイブレーク決着）':'')+(S.verify?' — 検証モード（記録なし）':' — 完全プレイログは自動で保存されました（TOPの「対戦ログ履歴」からいつでも表示・コピーできます）'); box.classList.add('show');
  addLog('sys','対戦終了：'+winner+' の勝利'+(S.matchPhase==='tiebreak'?'（タイブレーク）':''));
  snapshotBoard('gameEnd');
  saveMatchRecord(winner==='自分'?'you':'opp', true);
@@ -5252,12 +5310,13 @@ function finishExPicker(chosen){
 }
 document.getElementById('exPickerOk').addEventListener('click',function(){ exDone=true; var chosen=exSel.slice(); exSel=[]; document.getElementById('exPicker').close(); var r=applyMove(S,{type:'resolvePending',player:'you',selection:chosen}); if(!r.ok)finishExPicker(chosen); });
 document.getElementById('exPickerNone').addEventListener('click',function(){ exDone=true; exSel=[]; document.getElementById('exPicker').close(); var r=applyMove(S,{type:'resolvePending',player:'you',selection:[]}); if(!r.ok)finishExPicker([]); });
-document.getElementById('exPicker').addEventListener('close',function(){ if(exDone){exDone=false;return} exSel=[]; finishExPicker([]); });
+document.getElementById('exPicker').addEventListener('close',function(){ if(exDone){exDone=false;return} if(this.open||!S||!S.pending||S.pending.purpose!=='cyrano')return; exSel=[]; finishExPicker([]); });
 /* ================= REPLAY: MatchSeriesExport（対戦系列単位の自己完結パッケージ） =================
    カード定義スナップショット＋ルールパラメータ＋デッキ（バージョン付きカード構成）＋RNGシード＋
    受け入れ済み手の列（moves）＋イベント列＋盤面スナップショット（必須記録）を内包する。
    空の端末に取り込めば、イベント列から同じ actions.txt をそのまま再現できる。 */
 function buildSeriesExport(){
+ if(S&&S.verify)return null;
  return { format:'MatchSeriesExport', version:1, exportedAt:new Date().toISOString(),
    seriesId:S?S.seriesId:null, matchId:S?S.matchId:null, matchPhase:S?S.matchPhase:null, parentMatchId:S?S.parentMatchId:null,
    mode:mode,
@@ -5313,10 +5372,12 @@ function notifyDownloaded(fname){
 }
 /* ダウンロードされる actions.txt の全文（「テキストで表示」と同一内容にするため共通化） */
 function buildActionsFileText(){
+ if(S&&S.verify)return '';
  var pkg=buildSeriesExport();
  return '# ポケカ1人回しシミュレーター 完全ログ（対戦系列の自己完結パッケージ：カード定義・ルールパラメータ・RNGシード・受け入れ済み手の列・盤面スナップショット・イベント列を同梱）\n# mode='+(mode==='cpu'?'CPU対戦':'1人回し')+' / decks='+battleCtx.myDeckId+' ver.'+battleCtx.myVer+' vs '+battleCtx.oppDeckId+' ver.'+battleCtx.oppVer+' / turns='+(S?S.turn:0)+' / actions='+actionNo+' / series='+pkg.seriesId+' / phase='+pkg.matchPhase+'\n'+logText()+'\n\n# match-series-export\n'+JSON.stringify(pkg);
 }
 function openTextView(){
+ if(S&&S.verify)return ;
  var dlg=document.getElementById('textDlg'); if(!dlg)return;
  document.getElementById('textDlgBody').value=buildActionsFileText();
  if(dlg.showModal){ if(!dlg.open)dlg.showModal(); } else { dlg.setAttribute('open',''); }
@@ -5385,7 +5446,8 @@ function buildLogPanel(){
   +'<button class="btn small" id="btnClearLog" type="button">表示クリア</button>'
   +'<input type="file" id="pkgFile" accept=".txt,.json,text/plain" class="hidden"></div>'
   +'<p id="dlNote" class="hidden" style="margin:0;padding:8px 14px;font-size:12.5px;font-weight:700;color:var(--accent);border-bottom:1px solid var(--line)"></p>'
-  +'<p style="margin:0;padding:8px 14px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line)">終了した対戦のログは、TOPの「対戦ログ履歴」に自動で保存されます（最新50件・この端末のブラウザ内のみ）。対戦途中でも、上のボタンからその時点までのログをコピー／表示できます。</p>'
+  +'<p style="margin:0;padding:8px 14px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line)" id="logSaveInfo">終了した対戦のログは、TOPの「対戦ログ履歴」に自動で保存されます（最新50件・この端末のブラウザ内のみ）。対戦途中でも、上のボタンからその時点までのログをコピー／表示できます。</p>'
+  +'<p id="verifyLogInfo">検証モードでは履歴を保存しません。途中の盤面から開始するため完全ログは出力できません。確認用ログはコピーできます。</p>'
   +'<div class="logfilters" id="logFilters">'
   +'<button class="chip on" data-f="all" type="button">すべて</button>'
   +'<button class="chip" data-f="draw" type="button">ドロー</button>'
@@ -5397,6 +5459,7 @@ function buildLogPanel(){
  document.getElementById('btnLogClose').addEventListener('click',closeLogPanel);
  document.getElementById('logScrim').addEventListener('click',closeLogPanel);
  document.getElementById('btnDl').addEventListener('click',function(){
+   if(S&&S.verify)return;
    var fname=actionsFileName(); downloadTextFile(fname,buildActionsFileText()); notifyDownloaded(fname);
  });
  document.getElementById('btnShowText').addEventListener('click',function(){ openTextView(); });
@@ -5438,6 +5501,7 @@ document.getElementById('historyPkgFile').addEventListener('change',function(){
 });
 document.getElementById('btnBackHome2').addEventListener('click',function(){
   closeBattleMenu();
+  if(S&&S.verify){ verification.leave(); return; }
   if(S&&!S.over&&!S.recordSaved){ S.recordSaved=true; pushHistoryRecord(buildHistoryRecord(null,false)); }
   renderDeckDetail(); showScreen('screenDeck');
 });
@@ -5491,9 +5555,12 @@ document.getElementById('btnSaveDeck').addEventListener('click',saveEditedDeck);
 function closeBattleMenu(){ var d=document.getElementById('battleMenu'); if(d&&d.open)d.close(); }
 document.getElementById('btnMenu').addEventListener('click',function(){
   var d=document.getElementById('battleMenu'); if(!d)return;
+  if(S&&S.verify)verification.menu();
+  else {
   var mp=document.getElementById('modePill'); if(mp)mp.textContent=(mode==='cpu'?'CPU対戦':'1人回し')+' ｜ '+deckName(battleCtx.myDeckId)+' ver.'+battleCtx.myVer+' vs '+deckName(battleCtx.oppDeckId)+' ver.'+battleCtx.oppVer;
   var myM=document.getElementById('menuYou'); if(myM)myM.textContent='あなた（YOU）：'+deckName(battleCtx.myDeckId)+' ver.'+battleCtx.myVer;
   var opM=document.getElementById('menuOpp'); if(opM)opM.textContent='相手（'+(mode==='cpu'?'CPU':'1人回し')+'）：'+deckName(battleCtx.oppDeckId)+' ver.'+battleCtx.oppVer;
+  }
   var mf=document.getElementById('menuFirst');
   if(mf)mf.textContent=S&&S.firstPlayer?('先攻：'+(S.firstPlayer==='you'?'あなた':'相手')+' ／ 後攻：'+(S.firstPlayer==='you'?'相手':'あなた')):'先攻・後攻：対戦準備で決定します';
   var mt=document.getElementById('menuTurn');
@@ -5504,7 +5571,7 @@ document.getElementById('btnMenu').addEventListener('click',function(){
 document.getElementById('menuClose').addEventListener('click',closeBattleMenu);
 document.getElementById('btnUndo').addEventListener('click',doUndo);
 document.getElementById('btnLogOpen').addEventListener('click',function(){closeBattleMenu();buildLogPanel();document.getElementById('logPanel').classList.add('open');document.getElementById('logScrim').classList.add('show');renderLog()});
-document.getElementById('btnNew').addEventListener('click',function(){closeBattleMenu();newGame()});
+document.getElementById('btnNew').addEventListener('click',function(){closeBattleMenu();if(S&&S.verify)verification.restart();else newGame()});
 document.getElementById('btnEnd').addEventListener('click',function(){ var r=applyMove(S,{type:'endTurn',player:'you'}); if(!r.ok)toast(r.reason); });
 /* トラッシュ置き場：タップでそのプレイヤーのトラッシュ内容をタイル一覧オーバーレイで表示（公開情報なので相手側も同じ） */
 function openTrashDialog(key){
@@ -5534,10 +5601,16 @@ showScreen('screenHome');
      js/config.js が未設定（空）の場合は何も起きず、従来どおりローカル動作する。 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js"></script>
+<script src="js/verify-results.js"></script>
+<script src="js/verify-access.js"></script>
 <script src="js/cloud-sync.js"></script>
 <script src="js/catalog-snapshot.js"></script>
 <script src="js/catalog-engine.js"></script>
 <script src="js/cpu-lookahead.js"></script>
 <script src="js/cpu-policy.js"></script>
+<script src="js/verify-scenarios.js"></script>
+<script src="js/verify-queue.js"></script>
+<script src="js/verify-queue-ui.js"></script>
+<script src="js/verify-mode.js"></script>
 </body>
 </html>
