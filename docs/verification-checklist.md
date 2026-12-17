@@ -38,5 +38,5 @@
 - [x] ハッサク (pool-hassel) — 2026-12-17T15:06:55.309Z
 - [ ] 2種類のリオルとメガルカリオZex (pool-riolu) — 未確認
 - [ ] メガルカリオZexの特性とワザ (pool-lucarioz) — 未確認
-- [ ] メタグロス「メタリックハンマー」 (pool-metagross) — 未確認
+- [ ] メタグロスのワザ (pool-metagross) — 未確認
 - [ ] メガルカリオZexを支えるトレーナーズ (pool-lucarioz-support) — 未確認

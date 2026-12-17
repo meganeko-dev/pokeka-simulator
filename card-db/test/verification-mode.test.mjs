@@ -346,6 +346,12 @@ test('メガルカリオZex：2種類のリオル、特性とワザ、メタグ�
     assert.equal(w.S.cpu.active.dmg, damage, String(supporter));
   }
 
+  await start('pool-metagross');
+  move('attack','はねかえす');
+  assert.equal(w.S.pending.responder,'cpu'); // 出すポケモンは相手が選ぶ（1人回しなので画面に出る）
+  pick('ニャースex');
+  assert.equal(w.S.cpu.active.name,'ニャースex');
+  assert.equal(w.S.cpu.bench.find(p=>p.name==='メガサメハダーex').dmg,60);
   for (const [picks,damage,left] of [[[0],150,4],[[1,2,3],300,1]]) { // 0番は「使わない」
     await start('pool-metagross');
     move('attack','メタリックハンマー');

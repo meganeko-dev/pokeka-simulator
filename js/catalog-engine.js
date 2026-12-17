@@ -1575,7 +1575,8 @@ function mustPickOne(ctx, step){
 }
 function requestSelection(ctx, spec){
   if(!spec.candidates.length){ spec.onPick([]); return false; }
-  if(!humanOperates(ctx.actorKey)){
+  var chooserKey=spec.chooser||ctx.actorKey; /* 「相手が選ぶ」効果（byOpponent）では、選ぶのは相手 */
+  if(!humanOperates(chooserKey)){
     var picked=spec.auto?spec.auto(spec.candidates):spec.candidates.slice(0,spec.max).map(function(c){return c.value});
     if(spec.mustPick&&!picked.length)picked=[spec.candidates[0].value]; /* 0枚は選べない */
     spec.onPick(picked);
@@ -1583,7 +1584,7 @@ function requestSelection(ctx, spec){
   }
   var cands=spec.candidates.slice(), min=spec.min;
   if(ctx.optionalDepth>0){ cands=[{value:'__decline__',label:'使わない（任意の効果）'}].concat(cands); if(!spec.exact)min=0; } /* exact: 決まった数を選ぶか、使わないか */
-  setPending({kind:'catalogPick', purpose:'catalog:'+ctx.actionId, responder:ctx.actorKey,
+  setPending({kind:'catalogPick', purpose:'catalog:'+ctx.actionId, responder:chooserKey,
     min:min, max:spec.max, candidates:cands, catalogLabel:spec.label||ctx.actionName,
     orderLabels:spec.ordered?catOrderLabels(spec.ordered, spec.max):null});
   catPendingSel={ctx:ctx, spec:spec};
@@ -2318,6 +2319,14 @@ function cpuSearchAuto(ctx, step, cands, maxN){
   }
   return ordered.slice(0, limit);
 }
+/* 相手が選ぶ効果で、選ぶ側がCPUのとき。自分のポケモンの中から、きぜつの後に次を選ぶときと同じ点数で選ぶ */
+function byOpponentAutoPick(chooserKey, cands, need){
+  var pokes=cands.map(function(c){ return resolvePokeRef(c.value); });
+  var scoreFn=function(bp){ return cpuPokeRemain(bp)+(cpuAttackDeficit(bp).deficit===0?200:0); };
+  var ix=window.cpuPromoteIndex?window.cpuPromoteIndex(chooserKey, pokes, 'catalogKO', scoreFn):0;
+  var order=[cands[ix<0?0:ix]].concat(cands.filter(function(c,i){ return i!==ix; }));
+  return order.slice(0, need).map(function(c){ return c.value; });
+}
 function cpuChoosePokemonAuto(ctx, step, cands, need){
   var t=step.target||{};
   var refs=cands.map(function(c){return c.value});
@@ -2761,12 +2770,16 @@ if(t2.selection==='auto'){ if(step.bind)ctx.vars[step.bind]=cands.map(resolvePok
 var need=Math.min(t2.max||1, cands.length);
 var minP=t2.min!=null?t2.min:need;
 /* accumulate: くり返して選んだポケモンを、重なりも残して1つのリストに集める（オイルマシンガン） */
+/* byOpponent（「バトル場に出すポケモンは相手が選ぶ」など）: 選ぶのは相手。相手がCPUなら、
+   きぜつの後に次のポケモンを選ぶときと同じ判断（方針の promote.catalogKO）で選ぶ */
+var chooser=t2.selection==='byOpponent'?oppKeyOf(ctx.actorKey):ctx.actorKey;
 var acc=step.accumulate?(ctx.vars[step.bind]||(ctx.vars[step.bind]=[])):null;
 /* 1枚ずつくり返す効果では、何枚目かと、途中でやめられることを見出しに出す */
 var share=sharing?'エネルギーをつけるポケモンを選ぶ（'+ctx.actionName+'・'+(ctx.shareNo=(ctx.shareNo||0)+1)+'枚目'+(t2.min?'':'。選ばずに決定すると終わり')+'）':null;
 return requestSelection(ctx,{label:share||step.label||('ポケモンを選ぶ（'+ctx.actionName+(acc?'・'+(acc.length+1)+'回目':'')+'）'), min:Math.min(minP,cands.length), max:need,
-candidates:cands.map(function(r){ var o=resolvePokeRef(r); return{value:r, label:(acc&&acc.indexOf(o)>=0?'［'+acc.filter(function(q){ return q===o; }).length+'回選択済み］':'')+(r.sideKey===ctx.actorKey?'自分':'相手')+'の '+r.name+'（HP残り'+(o?o.hp-o.dmg:'?')+'）'};}),
-auto:ctx.chooseTargetAuto?function(cc){return ctx.chooseTargetAuto(cc)}:function(cc){return cpuChoosePokemonAuto(ctx, step, cc, need)},
+candidates:cands.map(function(r){ var o=resolvePokeRef(r); return{value:r, label:(acc&&acc.indexOf(o)>=0?'［'+acc.filter(function(q){ return q===o; }).length+'回選択済み］':'')+(r.sideKey===chooser?'自分':'相手')+'の '+r.name+'（HP残り'+(o?o.hp-o.dmg:'?')+'）'};}),
+chooser:chooser,
+auto:chooser!==ctx.actorKey?function(cc){ return byOpponentAutoPick(chooser, cc, need); }:ctx.chooseTargetAuto?function(cc){return ctx.chooseTargetAuto(cc)}:function(cc){return cpuChoosePokemonAuto(ctx, step, cc, need)},
 onPick:function(sel){ if(sharing&&!sel.length)endSharing(ctx); var got=sel.map(resolvePokeRef).filter(Boolean); if(acc)got.forEach(function(p){ acc.push(p); }); else if(step.bind)ctx.vars[step.bind]=got;}})?CAT_SUSPEND:null;
 }
 case 'switchActive':{
