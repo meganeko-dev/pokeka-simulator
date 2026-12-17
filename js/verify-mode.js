@@ -344,7 +344,10 @@ const verification = (() => {
       : status === 'guest' ? '検証モードを使うにはログインしてください。'
       : 'このアカウントでは検証モードを利用できません。';
     el('verifyStatus').textContent = checking ? '利用許可を再確認中…' : '';
-    if (queue) el('verifyQueue').inert = !ok;
+    if (queue) {
+      el('verifyQueue').inert = !ok || queue.busy;
+      if (!checking && !ok) queue.clear();
+    }
     el('verifyList').inert = !ok;
     el('verifyCopy').disabled = !ok;
     if (!checking && !ok && (active || visible('screenVerify'))) leave(true);

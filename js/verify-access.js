@@ -83,7 +83,8 @@ function createVerifyAccess(client, currentUser, notify) {
         if (!allowed()) return null;
         const user = owner, session = sessionGeneration;
         const valid = () => session === sessionGeneration && user === owner && allowed();
-        return createQueueResults(user,valid,async()=>valid() && await check() && valid());
+        return createQueueResults(user,valid,async()=>valid() && await check() && valid(),
+          ()=>client.from('verify_queue_results'),()=>generation);
       },
       recheck: () => allowed() ? check() : Promise.resolve(false)
     })

@@ -22,6 +22,11 @@ function createQueueUI(root, items, prepare, start, access) {
     b.onclick = fn;
     return b;
   }
+  let busy = false;
+  function lock(value) {
+    busy = value;
+    root.inert = value || !access.allowed();
+  }
   let store, tasks, errors, panel, output;
   const current = s => s && s === store && access.allowed();
 
@@ -36,7 +41,7 @@ function createQueueUI(root, items, prepare, start, access) {
   function finish(item) {
     const s = store;
     if (!current(s)) return;
-    const task = tasks.find(t=>t.item === item);
+    const task = tasks?.find(t=>t.item === item);
     if (!task) return;
     const memo = node('textarea');
     memo.placeholder = '問題があれば実際の挙動を記入（個人情報・秘密情報は入力しない）';
@@ -45,13 +50,13 @@ function createQueueUI(root, items, prepare, start, access) {
     const message = node('p');
     message.role = 'alert';
     async function record(status) {
-      panel.inert = true;
-      const form = panel;
+      if (!current(s) || busy) return;
+      lock(true);
       try {
         if (await s.save(item,task.hash,status,memo.value) && current(s)) render();
       } catch(e) {
         message.textContent = e.message;
-      } finally { form.inert = false; }
+      } finally { if (s===store) lock(false); }
     }
     panel.replaceChildren(node('strong',item.title),node('p','期待結果　'+item.expected),memo,message,
       button('問題なし',()=>record('ok')),button('問題あり',()=>record('ng')),
@@ -66,7 +71,8 @@ function createQueueUI(root, items, prepare, start, access) {
     const summary = node('summary');
     done.append(summary);
     const lines = [];
-    for (const {item,hash,info} of tasks) {
+    const order = t => s.status(t.item,t.hash)==='pending' ? 0 : 1;
+    for (const {item,hash,info} of tasks.slice().sort((a,b)=>order(a)-order(b))) {
       const status = s.status(item,hash);
       totals[status]++;
       const row = node('article');
@@ -99,14 +105,25 @@ function createQueueUI(root, items, prepare, start, access) {
     output.rows = 7;
     output.setAttribute('aria-label','共有用テキスト（手動コピー可）');
     const actions = node('div');
+    actions.append(button('再送・再取得',async()=>{
+      if (!current(s)) return;
+      lock(true);
+      try {
+        await s.retry();
+        if (current(s)) render();
+      } finally { if (s===store) lock(false); }
+    }));
     actions.append(button('キュー結果をコピー',()=>share(['## キュー実機確認',counts,s.notice,...lines].join('\n'))));
     root.replaceChildren(node('h2','実機確認キュー'),node('strong',counts),
+      node('p','判定とメモは本人用の結果表に同期します。対戦履歴には入りません。'),
       node('p',s.notice),actions,output,panel,...errors.map(e=>node('p',e)),list,done);
   }
   async function open() {
     const s = store = access.queueResults();
     if (!s) return;
     root.replaceChildren(node('p','キューを確認中…'));
+    await s.refresh();
+    if (s!==store) return;
     const valid = [], invalid = [];
     for (const item of items) {
       try {
@@ -117,14 +134,23 @@ function createQueueUI(root, items, prepare, start, access) {
         invalid.push((item?.id || '項目')+'　'+e.message);
       }
     }
-    if (!current(s)) return;
+    if (s!==store) return;
     tasks = valid;
     errors = invalid;
-    render();
+    if (current(s)) render();
+    else if (access.status==='checking') {
+      const resume = () => {
+        if (access.status==='checking') return;
+        window.removeEventListener('verify-access',resume);
+        if (current(s)) render();
+      };
+      window.addEventListener('verify-access',resume);
+    }
   }
   function clear() {
+    busy = false;
     store = panel = output = null;
     root.replaceChildren();
   }
-  return {open,clear,finish};
+  return {open,clear,finish,get busy(){return busy;}};
 }
