@@ -1392,6 +1392,12 @@
 <style>
 #verifyList{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr))}
 #verifyList article{background:white;color:#183052;border:1px solid #d5ddec;padding:18px;border-radius:16px;display:flex;flex-direction:column;gap:10px}
+#verifyProgress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+#verifyProgress strong{margin-right:auto}
+#verifyList .verifyCheck{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:700}
+#verifyList .verifyCheck input{width:22px;height:22px;accent-color:#087452;margin:0}
+#verifyList article.checked{background:#f3fcf7;border-color:#55a98d}
+#verifyList article.checked label{color:#056346}
 #verifyList h2,#verifyList p{margin:0}
 #verifyList h2{font-size:17px}
 #verifyList p,#verifyNotice{font-size:14px;line-height:1.6}
@@ -1410,6 +1416,11 @@ body:not(.verifying) .verifyActions{display:none}
   <button class="btn" type="button" id="verifyHome">← ホーム</button>
   <h1 class="rounded">シナリオ検証</h1>
   <p>自分の番から開始します。対戦履歴・勝率・クラウドには保存されません。</p>
+  <p>チェックはこのブラウザでアカウント別に保存します。共有するには結果をコピーして、LLMやGitHubの確認表に貼り付けてください。</p>
+  <div id="verifyProgress">
+    <strong id="verifyCount" aria-live="polite"></strong>
+    <button type="button" class="btn small" id="verifyCopy">確認結果をコピー</button>
+  </div>
   <p id="verifyStatus" role="status"></p>
   <div id="verifyList"></div>
 </div>

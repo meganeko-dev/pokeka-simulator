@@ -160,7 +160,7 @@ const verification = (() => {
   function menu() {
     el('modePill').textContent = '検証モード ｜ '+active.title;
     el('menuYou').textContent = active.checks.join(' ');
-    el('menuOpp').textContent = '検証結果は保存されません。';
+    el('menuOpp').textContent = '対戦記録は保存されません。実機確認のチェックは一覧で付けられます。';
   }
   function leave(home = false) {
     epoch++;
@@ -175,7 +175,11 @@ const verification = (() => {
       document.body.classList.remove('verifying');
       el('verifyBadge').classList.add('hidden');
     }
-    if (home) el('verifyList').replaceChildren();
+    if (home) {
+      completed.clear();
+      el('verifyCount').textContent = '';
+      el('verifyList').replaceChildren();
+    }
     showScreen(!home && access?.allowed() ? 'screenVerify' : 'screenHome');
   }
 
@@ -226,9 +230,61 @@ const verification = (() => {
 
   function restart() { return active && startScenario(active); }
 
+  // 実機確認は明示的に記録する。開始・勝敗・自動テストではチェックしない。
+  const completed = new Map();
+  function progress() {
+    return '実機確認済み '+completed.size+' / '+definitions.length+'件';
+  }
+  function copyChecks() {
+    if (!access?.allowed() || !visible('screenVerify')) return;
+    const lines = ['## シナリオ検証（人による実機確認）','',progress(),'',
+      'カード定義 `'+CATALOG_SNAPSHOT.contentHash+'`', ''];
+    for (const d of definitions) {
+      const date = completed.get(d.id);
+      lines.push('- ['+(date ? 'x' : ' ')+'] ' + d.title+' ('+d.id+') — '+(date || '未確認'));
+    }
+    copyPlainText(lines.join('\n'),'確認結果をMarkdownでコピーしました');
+  }
+
+  function checkControl(def,row,disabled) {
+    const label = document.createElement('label');
+    label.className = 'verifyCheck';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.disabled = disabled;
+    input.setAttribute('aria-label',def.title+'の実機確認済み');
+    const status = document.createElement('span');
+    label.append(input,status);
+    function paint(date) {
+      if (date) completed.set(def.id,date);
+      else completed.delete(def.id);
+      input.checked = !!date;
+      row.classList.toggle('checked',!!date);
+      status.textContent = date ? '確認済み · '+new Date(date).toLocaleDateString('ja-JP') : '実機確認済みにする';
+      el('verifyCount').textContent = progress();
+    }
+    paint(disabled ? null : access.checkedAt(def));
+    input.onchange = () => {
+      if (!access.allowed() || !visible('screenVerify')) {
+        paint(completed.get(def.id));
+        return;
+      }
+      const date = input.checked ? new Date().toISOString() : null;
+      try {
+        access.saveCheck(def,date);
+        paint(date);
+      } catch {
+        paint(completed.get(def.id));
+        toast('確認結果を保存できませんでした。ブラウザの保存設定をご確認ください。');
+      }
+    };
+    return label;
+  }
+
   function listScenarios() {
     if (!enabled() || !access?.allowed()) return;
     const container = el('verifyList');
+    completed.clear();
     container.replaceChildren();
     for (const def of definitions) {
       const row = document.createElement('article');
@@ -247,7 +303,7 @@ const verification = (() => {
         note.textContent = error.message;
         button.disabled = true;
       }
-      row.append(title,description,note,button);
+      row.append(title,description,note,checkControl(def,row,button.disabled),button);
       container.append(row);
     }
     showScreen('screenVerify');
@@ -266,11 +322,13 @@ const verification = (() => {
       : 'このアカウントでは検証モードを利用できません。';
     el('verifyStatus').textContent = checking ? '利用許可を再確認中…' : '';
     el('verifyList').inert = !ok;
+    el('verifyCopy').disabled = !ok;
     if (!checking && !ok && (active || visible('screenVerify'))) leave(true);
   }
 
   if (enabled()) {
     el('verifyEntry').onclick = listScenarios;
+    el('verifyCopy').onclick = copyChecks;
     el('verifyHome').onclick = () => leave(true);
     el('verifyBadge').onclick = () => el('btnMenu').click();
     window.addEventListener('verify-access',update);

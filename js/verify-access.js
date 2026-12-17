@@ -53,11 +53,30 @@ function createVerifyAccess(client, currentUser, notify) {
     }
   }
 
+  // 同一ブラウザ内で本人ごとに分離。ユーザー識別子は一覧やコピーに渡さない。
+  const checkKey = def => 'pokeka_verify_checks_v1:'+owner+':'+def.id;
+  const revision = def => JSON.stringify([CATALOG_SNAPSHOT.contentHash,def]);
+  function checkedAt(def) {
+    if (!allowed()) return null;
+    try {
+      const saved = JSON.parse(localStorage.getItem(checkKey(def)));
+      if (saved?.revision === revision(def) && typeof saved.date === 'string' &&
+          new Date(saved.date).toISOString() === saved.date) return saved.date;
+    } catch (_) { /* 未保存・破損・読み取り不可は未確認 */ }
+    return null;
+  }
+  function saveCheck(def,date) {
+    if (!allowed()) throw new Error('検証モードの利用許可がありません');
+    if (date === null) localStorage.removeItem(checkKey(def));
+    else localStorage.setItem(checkKey(def),JSON.stringify({revision:revision(def),date}));
+  }
+
   return {
     changed,
     view: Object.freeze({
       get status() { return status; },
       allowed,
+      checkedAt, saveCheck,
       recheck: () => allowed() ? check() : Promise.resolve(false)
     })
   };

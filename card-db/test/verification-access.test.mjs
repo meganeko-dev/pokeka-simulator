@@ -125,3 +125,40 @@ test('クラウド送信は記録自身の検証属性で拒否し、通常対�
   w.pushHistoryRecord({matchPhase:'normal',log:'normal'});
   assert.deepEqual(sent,[['matches','normal']]);
 });
+
+test('実機確認の記録は本人・シナリオ・カード定義別。ログアウト後は読み書きできない',async()=>{
+  const {view,change,ctx,requests} = fixture();
+  const storage = new Map();
+  ctx.CATALOG_SNAPSHOT = {contentHash:'v1'};
+  ctx.localStorage = {
+    getItem:key=>storage.get(key)??null,
+    setItem:(key,value)=>storage.set(key,value),
+    removeItem:key=>storage.delete(key)
+  };
+  const login = async subject => {
+    await change(subject);
+    requests.at(-1).allow();
+    await flush();
+  };
+  const def = {id:'search',checks:['シアノ']};
+  const date = new Date().toISOString();
+  const first = crypto.randomUUID();
+  await login(first);
+  assert.equal(view.checkedAt(def),null);
+  view.saveCheck(def,date);
+  assert.equal(view.checkedAt(def),date);
+  assert.equal(view.checkedAt({...def,checks:['更新']}),null);
+  ctx.CATALOG_SNAPSHOT.contentHash = 'v2';
+  assert.equal(view.checkedAt(def),null);
+  ctx.CATALOG_SNAPSHOT.contentHash = 'v1';
+  await change(null);
+  assert.equal(view.checkedAt(def),null);
+  assert.throws(()=>view.saveCheck(def,null));
+  await login(crypto.randomUUID());
+  assert.equal(view.checkedAt(def),null);
+  await login(first);
+  assert.equal(view.checkedAt(def),date);
+  view.saveCheck(def,null);
+  assert.equal(view.checkedAt(def),null);
+  assert.equal(storage.size,0);
+});
