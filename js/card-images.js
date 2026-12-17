@@ -28,7 +28,15 @@
    2026-12-17追補6: 残り68種を公式詳細ページから逐次取得し、名前・収録番号の一致を
    確認できた33種を追加した。286/321種に画像がある。残り35種の内訳は、公式詳細ページの
    抽出テキストに画像URLが含まれなかったもの26種、公式詳細ページを特定できなかった
-   もの8種、収録番号が定義と一致しなかったもの1種（トサキント）。 */
+   もの8種、収録番号が定義と一致しなかったもの1種（トサキント）。
+   2026-12-17追補7: 残り35種を公式詳細ページを実際に開いて確認し、名前・収録番号の
+   一致を確認できた27種を追加した。313/321種に画像がある。残り8種は、記録した
+   公式カードIDがSR等の別収録版を指していたもの7種（メガスターミーex、カミツオロチex、
+   Nのダルマッカ、Nのヒヒダルマ、メガドリュウズex、メガリザードンYex、メガリザードンXex）と、
+   記録番号SV6-028が公式に実在しなかったトサキント1種。
+   2026-12-17追補8: 残り8種の正しい収録版を公式検索で特定して追加し、321/321種
+   すべてに画像がある。トサキントはSV6-026（HP50・うずしお10、SV8a-028と同文）。
+   記録番号SV6-028は誤り。 */
 window.CARD_IMAGE_BASE={
  "メガガルーラex":"https://www.pokemon-card.com/assets/images/card_images/large/M1S/048466_P_MGARURAEX.jpg" /* M1S-080 公式 */,
  "ニャースex":"https://www.pokemon-card.com/assets/images/card_images/large/M3/049694_P_NIXYASUEX.jpg" /* M3-061 公式 */,
@@ -315,7 +323,42 @@ window.CARD_IMAGE_BASE={
  "リグレー":"https://www.pokemon-card.com/assets/images/card_images/large/SV11B/048126_P_RIGURE.jpg" /* SV11B-043 公式 */,
  "ガチグマ アカツキex":"https://www.pokemon-card.com/assets/images/card_images/large/MC/049341_P_GACHIGUMAAKATSUKIEX.jpg" /* MC-625 公式 */,
  "サーファー":"https://www.pokemon-card.com/assets/images/card_images/large/SV7a/046290_T_SAFUA.jpg" /* SV7a-061 公式 */,
- "ハリテヤマ":"https://www.pokemon-card.com/assets/images/card_images/large/M-P/050779_P_HARITEYAMA.jpg" /* M-P-167 公式 */
+ "ハリテヤマ":"https://www.pokemon-card.com/assets/images/card_images/large/M-P/050779_P_HARITEYAMA.jpg" /* M-P-167 公式 */,
+ "メガルカリオZex":"https://www.pokemon-card.com/assets/images/card_images/large/M7/050912_P_MRUKARIOZETTOIEKKUSU.jpg" /* M7-057 公式 */,
+ "Nのゾロア":"https://www.pokemon-card.com/assets/images/card_images/large/MC/049185_P_NNOZOROA.jpg" /* MC-469 公式 */,
+ "マンキー":"https://www.pokemon-card.com/assets/images/card_images/large/SV8/046400_P_MANKI.jpg" /* SV8-060 公式 */,
+ "メガサーナイトex":"https://www.pokemon-card.com/assets/images/card_images/large/M2a/049986_P_MSANAITOEX.jpg" /* M2a-226 公式 */,
+ "ミミロル":"https://www.pokemon-card.com/assets/images/card_images/large/M2/048411_P_MIMIRORU.jpg" /* M2-071 公式 */,
+ "サボネア":"https://www.pokemon-card.com/assets/images/card_images/large/M6/050342_P_SABONEA.jpg" /* M6-004 公式 */,
+ "フシギソウ":"https://www.pokemon-card.com/assets/images/card_images/large/M1L/047735_P_FUSHIGISOU.jpg" /* M1L-002 公式 */,
+ "シロナのロゼリア":"https://www.pokemon-card.com/assets/images/card_images/large/SV9a/047299_P_SHIRONANOROZERIA.jpg" /* SV9a-004 公式 */,
+ "ノクタス":"https://www.pokemon-card.com/assets/images/card_images/large/M6/050343_P_NOKUTASU.jpg" /* M6-005 公式 */,
+ "キバニア":"https://www.pokemon-card.com/assets/images/card_images/large/M2/048390_P_KIBANIA.jpg" /* M2-050 公式 */,
+ "ラルトス":"https://www.pokemon-card.com/assets/images/card_images/large/M1S/047836_P_RARUTOSU.jpg" /* M1S-040 公式 */,
+ "オリーニョ":"https://www.pokemon-card.com/assets/images/card_images/large/MEM/050458_P_ORINIXYO.jpg" /* MEM-007 公式 */,
+ "メガフシギバナex":"https://www.pokemon-card.com/assets/images/card_images/large/M1L/047736_P_MFUSHIGIBANAEX.jpg" /* M1L-003 公式 */,
+ "ユキワラシ":"https://www.pokemon-card.com/assets/images/card_images/large/M2a/048557_P_YUKIWARASHI.jpg" /* M2a-035 公式 */,
+ "パモット":"https://www.pokemon-card.com/assets/images/card_images/large/M2/048373_P_PAMOTTO.jpg" /* M2-033 公式 */,
+ "ミニーブ":"https://www.pokemon-card.com/assets/images/card_images/large/MEM/050457_P_MINIBU.jpg" /* MEM-006 公式 */,
+ "ロケット団のタマンチュラ":"https://www.pokemon-card.com/assets/images/card_images/large/M2a/048537_P_ROKETTODANNOTAMANCHIXYURA.jpg" /* M2a-015 公式 */,
+ "ケロマツ":"https://www.pokemon-card.com/assets/images/card_images/large/M4/050104_P_KEROMATSU.jpg" /* M4-020 公式 */,
+ "エンペルトex":"https://www.pokemon-card.com/assets/images/card_images/large/M2/048398_P_ENPERUTOEX.jpg" /* M2-058 公式 */,
+ "ヤンヤンマ":"https://www.pokemon-card.com/assets/images/card_images/large/M7/050859_P_YANYANMA.jpg" /* M7-004 公式 */,
+ "シガロコ":"https://www.pokemon-card.com/assets/images/card_images/large/SV8a/046674_P_SHIGAROKO.jpg" /* SV8a-013 公式 */,
+ "イワパレス":"https://www.pokemon-card.com/assets/images/card_images/large/SV9a/047303_P_IWAPARESU.jpg" /* SV9a-008 公式 */,
+ "ヒトカゲ":"https://www.pokemon-card.com/assets/images/card_images/large/M2/048351_P_HITOKAGE.jpg" /* M2-011 公式 */,
+ "リザード":"https://www.pokemon-card.com/assets/images/card_images/large/M2/048352_P_RIZADO.jpg" /* M2-012 公式 */,
+ "ネオアッパーエネルギー":"https://www.pokemon-card.com/assets/images/card_images/large/SV5K/045217_E_NEOAPPAENERUGI.jpg" /* SV5K-071 公式 */,
+ "ヒトモシ":"https://www.pokemon-card.com/assets/images/card_images/large/M5/050253_P_HITOMOSHI.jpg" /* M5-034 公式 */,
+ "ヒトデマン":"https://www.pokemon-card.com/assets/images/card_images/large/M3/049653_P_HITODEMAN.jpg" /* M3-020 公式 */,
+ "メガスターミーex":"https://www.pokemon-card.com/assets/images/card_images/large/M3/049654_P_MSUTAMIEX.jpg" /* M3-021 公式 */,
+ "カミツオロチex":"https://www.pokemon-card.com/assets/images/card_images/large/SV7/045951_P_KAMITSUOROCHIEX.jpg" /* SV7-012 公式 */,
+ "Nのダルマッカ":"https://www.pokemon-card.com/assets/images/card_images/large/M2a/048549_P_NNODARUMAKKA.jpg" /* M2a-027 公式 */,
+ "Nのヒヒダルマ":"https://www.pokemon-card.com/assets/images/card_images/large/M2a/048550_P_NNOHIHIDARUMA.jpg" /* M2a-028 公式 */,
+ "メガドリュウズex":"https://www.pokemon-card.com/assets/images/card_images/large/M5/050282_P_MDORIXYUUZUEX.jpg" /* M5-063 公式 */,
+ "メガリザードンYex":"https://www.pokemon-card.com/assets/images/card_images/large/MC/048801_P_MRIZADONYEX.jpg" /* MC-085 公式 */,
+ "メガリザードンXex":"https://www.pokemon-card.com/assets/images/card_images/large/M2/048353_P_MRIZADONXEX.jpg" /* M2-013 公式 */,
+ "トサキント":"https://www.pokemon-card.com/assets/images/card_images/large/SV6/045717_P_TOSAKINTO.jpg" /* SV6-026 公式 */
 };
 /* 保存済みデッキ等に残る旧名からのエイリアス */
 window.CARD_IMAGE_ALIAS={'ケイコウオ':'ナミイルカ','ノココッチ（進化）':'ノココッチ','スイッチ':'ポケモンいれかえ'};
