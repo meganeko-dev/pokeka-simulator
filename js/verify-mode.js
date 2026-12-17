@@ -160,9 +160,10 @@ const verification = (() => {
   function menu() {
     el('modePill').textContent = '検証モード ｜ '+active.title;
     el('menuYou').textContent = active.checks.join(' ');
-    el('menuOpp').textContent = '対戦記録は保存されません。実機確認のチェックは一覧で付けられます。';
+    el('menuOpp').textContent = task ? '一覧へ戻って判定を選んでください。途中終了もできます。' : '対戦記録は保存されません。実機確認のチェックは一覧で付けられます。';
   }
   function leave(home = false) {
+    const finished = task;
     epoch++;
     if (active) {
       resetBattle();
@@ -183,6 +184,7 @@ const verification = (() => {
       el('verifyList').replaceChildren();
     }
     showScreen(!home && access?.allowed() ? 'screenVerify' : 'screenHome');
+    if (!home && finished && access?.allowed()) queue?.finish(finished);
   }
 
   const items = window.VERIFY_QUEUE || [];
@@ -221,6 +223,8 @@ const verification = (() => {
     }
     resetBattle();
     task = item;
+    if (item) labels.btnBackHome2 = '一覧へ戻って結果を記録';
+    else labels.btnBackHome2 = 'シナリオ一覧へ';
     active = def;
     mode = 'solo';
     battleCtx = {mode,myDeckId:'',oppDeckId:'',myVer:1,oppVer:1};

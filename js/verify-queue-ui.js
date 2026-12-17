@@ -22,24 +22,109 @@ function createQueueUI(root, items, prepare, start, access) {
     b.onclick = fn;
     return b;
   }
+  let store, tasks, errors, panel, output;
+  const current = s => s && s === store && access.allowed();
+
+  function share(text) {
+    if (!current(store)) return;
+    output.value = text;
+    output.hidden = false;
+    output.focus();
+    output.select();
+    copyPlainText(text,'コピーしました。共有前にメモの内容をご確認ください。');
+  }
+  function finish(item) {
+    const s = store;
+    if (!current(s)) return;
+    const task = tasks.find(t=>t.item === item);
+    if (!task) return;
+    const memo = node('textarea');
+    memo.placeholder = '問題があれば実際の挙動を記入（個人情報・秘密情報は入力しない）';
+    memo.maxLength = 2000;
+    memo.setAttribute('aria-label','確認メモ');
+    const message = node('p');
+    message.role = 'alert';
+    async function record(status) {
+      panel.inert = true;
+      const form = panel;
+      try {
+        if (await s.save(item,task.hash,status,memo.value) && current(s)) render();
+      } catch(e) {
+        message.textContent = e.message;
+      } finally { form.inert = false; }
+    }
+    panel.replaceChildren(node('strong',item.title),node('p','期待結果　'+item.expected),memo,message,
+      button('問題なし',()=>record('ok')),button('問題あり',()=>record('ng')),
+      button('記録せず終了',()=>panel.replaceChildren()));
+    panel.scrollIntoView({block:'nearest'});
+  }
   function render() {
-    root.replaceChildren(node('h2','実機確認キュー'));
-    for (const item of items) {
+    const s = store;
+    if (!current(s)) return;
+    const totals = {pending:0,ng:0,ok:0,unknown:0};
+    const list = node('div'), done = node('details');
+    const summary = node('summary');
+    done.append(summary);
+    const lines = [];
+    for (const {item,hash,info} of tasks) {
+      const status = s.status(item,hash);
+      totals[status]++;
       const row = node('article');
-      root.append(row);
+      (status==='ok'?done:list).append(row);
+      const title = s.labels[status]+' ｜ '+item.title+' ('+item.id+')';
+      row.append(node('strong',title),node('p',item.purpose));
+      const steps = node('ol');
+      item.steps.forEach(step=>steps.append(node('li',step)));
+      row.append(steps,node('p','期待結果　'+item.expected));
+      if (info.length) row.append(node('small',info.join(' ／ ')));
+      if (item.kind==='scenario') row.append(button('キューから開始',()=>start(item)));
+      else row.append(button('確認結果を記録',()=>finish(item)));
+      row.append(button('手順をコピー',()=>share([title,...item.steps,item.expected].join('\n'))));
+      lines.push('',title,'版 '+item.checkVersion+' ／ 定義 '+hash,'関連 '+item.related.join('、'));
+      const history = node('details');
+      const rows = s.history(item);
+      history.append(node('summary','実行履歴（'+rows.length+'件）'));
+      for (const r of rows) {
+        const line = (hash===r.definition_hash?'':'旧定義 ｜ ')+s.describe(r);
+        history.append(node('p',line));
+        lines.push('- '+line);
+      }
+      if (rows.length) row.append(history);
+    }
+    const counts = Object.keys(totals).map(k=>s.labels[k]+' '+totals[k]+'件').join(' ／ ');
+    summary.textContent = '完了した項目（'+totals.ok+'件）';
+    panel = node('div');
+    output = node('textarea');
+    output.hidden = output.readOnly = true;
+    output.rows = 7;
+    output.setAttribute('aria-label','共有用テキスト（手動コピー可）');
+    const actions = node('div');
+    actions.append(button('キュー結果をコピー',()=>share(['## キュー実機確認',counts,s.notice,...lines].join('\n'))));
+    root.replaceChildren(node('h2','実機確認キュー'),node('strong',counts),
+      node('p',s.notice),actions,output,panel,...errors.map(e=>node('p',e)),list,done);
+  }
+  async function open() {
+    const s = store = access.queueResults();
+    if (!s) return;
+    root.replaceChildren(node('p','キューを確認中…'));
+    const valid = [], invalid = [];
+    for (const item of items) {
       try {
         validateQueueItem(item,items);
         const info = item.kind === 'scenario' ? prepare(item.scenario).warnings : [];
-        row.append(node('strong',item.title),node('p',item.purpose));
-        const steps = node('ol');
-        item.steps.forEach(step=>steps.append(node('li',step)));
-        row.append(steps,node('p','期待結果　'+item.expected));
-        if (info.length) row.append(node('small',info.join(' ／ ')));
-        if (item.kind === 'scenario') row.append(button('キューから開始',()=>start(item)));
-      } catch (e) {
-        row.append(node('p',(item?.id || '項目')+'　'+e.message));
+        valid.push({item,info,hash:await queueHash(item,CATALOG_SNAPSHOT.contentHash)});
+      } catch(e) {
+        invalid.push((item?.id || '項目')+'　'+e.message);
       }
     }
+    if (!current(s)) return;
+    tasks = valid;
+    errors = invalid;
+    render();
   }
-  return {open:render, clear:()=>root.replaceChildren()};
+  function clear() {
+    store = panel = output = null;
+    root.replaceChildren();
+  }
+  return {open,clear,finish};
 }

@@ -1,6 +1,7 @@
 // 認証情報は cloud-sync 内に留める。画面には状態と再確認だけを公開する。
 function createVerifyAccess(client, currentUser, notify) {
   let generation = 0;
+  let sessionGeneration = 0;
   let owner = null;
   let status = 'checking';
   const enabled = () => new URLSearchParams(location.search).get('verify') === '1';
@@ -44,6 +45,7 @@ function createVerifyAccess(client, currentUser, notify) {
     const id = currentUser();
     if (owner !== id || recovery || !id) {
       ++generation;
+      ++sessionGeneration;
       owner = null;
       publish(recovery ? 'denied' : id ? 'changed' : 'guest');
     }
@@ -77,6 +79,12 @@ function createVerifyAccess(client, currentUser, notify) {
       get status() { return status; },
       allowed,
       checkedAt, saveCheck,
+      queueResults() {
+        if (!allowed()) return null;
+        const user = owner, session = sessionGeneration;
+        const valid = () => session === sessionGeneration && user === owner && allowed();
+        return createQueueResults(user,valid,async()=>valid() && await check() && valid());
+      },
       recheck: () => allowed() ? check() : Promise.resolve(false)
     })
   };
