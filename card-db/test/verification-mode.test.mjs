@@ -38,14 +38,33 @@ function setup(queue = false) {
     const selection = indices.map(i=>p.candidates[i].value);
     assert.ok(w.applyMove(w.S,{type:'resolvePending',player:p.responder,selection}).ok);
   }
-  return {w,ctrl,start,move,select};
+  // 選べる候補をカード名（またはポケモン名）で選ぶ
+  function pick(...labels) {
+    const used = new Set();
+    select(...labels.map(label => {
+      const i = w.S.pending.candidates.findIndex((c,j)=>!used.has(j) && !c.disabled && c.label.includes(label));
+      assert.ok(i>=0,label);
+      used.add(i);
+      return i;
+    }));
+  }
+  // 相手の番（自動）を進める。選択待ちか、自分の番になったら止まる（相手のサイドも画面で人が選ぶ）
+  function opponentTurn() {
+    for(let i=0;i<200 && w.S.phase==='相手の番' && !w.S.pending;i++) {
+      assert.ok(ctrl.queue.length);
+      ctrl.queue.shift()();
+    }
+  }
+  const can = (type,name) => w.legalMoves(w.S,'you').some(m=>m.legal && m.type===type &&
+    (!name || (type==='attack' ? m.attackName : m.cardName)===name));
+  return {w,ctrl,start,move,select,pick,opponentTurn,can};
 }
 
 test('全定義をデッキなしで開始・再開始。乱数、山札、定義、初期化を照合', async()=>{
   const {w,start} = setup();
   w.store.decks = [];
   const raw = JSON.stringify(w.VERIFY_SCENARIOS);
-  assert.equal(w.VERIFY_SCENARIOS.length,7);
+  assert.equal(w.VERIFY_SCENARIOS.length,18);
   for (const def of w.VERIFY_SCENARIOS) {
     await start(def.id);
     const first = JSON.stringify(w.S.you);
@@ -191,6 +210,116 @@ test('勝敗・undo・未決着・再開始で保存と完全ログを抑止。�
   w.S = {seriesId:'normal',matchId:'normal'};
   w.handleDraw();
   assert.equal(w.nextMatchCtx.parentMatchId,'normal');
+});
+
+// 相手デッキを増やす計画の実機確認の盤面（docs/opponent-pool-device-check-2026-12-17.md）
+test('タケルライコex：きょくらいごうの枚数、ブラッドムーンのコストと次の番、ツールスクラッパー',async()=>{
+  const {w,start,move,select,pick,opponentTurn,can} = setup();
+  for (const n of [0,3,4]) {
+    await start('pool-bolt');
+    move('attack','きょくらいごう');
+    select(...Array(n).keys());
+    assert.equal(w.S.you.trash.length,n);
+    assert.equal(w.S.cpu.active.dmg,n*70);
+  }
+  await start('pool-bloodmoon');
+  assert.equal(w.S.you.active.energies.length,3);
+  move('attack','ブラッドムーン');
+  assert.equal(w.S.cpu.active.dmg,240);
+  opponentTurn();
+  assert.equal(w.S.phase,'自分の番');
+  assert.equal(w.S.you.active.name,'ガチグマ アカツキex');
+  assert.equal(can('attack'),false);
+  await start('pool-bloodmoon');
+  w.S.cpu.prizes = w.S.you.prizes.slice(); // 相手がサイドを取っていなければ足りない
+  assert.equal(can('attack'),false);
+  await start('pool-scrapper');
+  move('playTrainer','ツールスクラッパー');
+  assert.equal(w.S.pending.max,2);
+  pick('自分の メガガルーラ','相手の メガガルーラ');
+  assert.deepEqual(names(w.S.you.trash),['ツールスクラッパー','ふうせん']);
+  assert.deepEqual(names(w.S.cpu.trash),['ヒーローマント']);
+  assert.equal(w.S.cpu.bench[0].tool.name,'ふうせん');
+});
+
+test('メガサメハダーex：よくばるキバの2枚、ハングリージョーの120と270、連携',async()=>{
+  const {w,start,move,pick} = setup();
+  await start('pool-sharpedo-bite');
+  move('attack','よくばるキバ');
+  assert.equal(w.S.cpu.active.dmg,70);
+  assert.deepEqual(names(w.S.you.hand),['ポケパッド','ハイパーボール']);
+  await start('pool-sharpedo-bite');
+  move('attack','ハングリージョー');
+  assert.equal(w.S.cpu.active.dmg,120);
+  await start('pool-sharpedo-combo');
+  move('useAbility','シャリタツ');
+  assert.deepEqual(names(w.S.pending.candidates.filter(c=>!c.disabled).map(c=>c.value)),['ロケット団のラムダ']);
+  pick('ロケット団のラムダ');
+  move('playTrainer','ロケット団のラムダ'); pick('くさりもち');
+  move('useAbility','ストリンダー'); pick('基本悪エネルギー'); pick('メガサメハダーex');
+  move('useAbility','モモワロウex'); pick('メガサメハダーex');
+  const a = w.S.you.active;
+  assert.deepEqual([a.name,a.dmg,a.energies.length,Array.from(a.conditions)],['メガサメハダーex',20,2,['poisoned']]);
+  move('attack','ハングリージョー');
+  assert.equal(w.S.cpu.active.dmg,270);
+});
+
+test('メガドリュウズex：メタルメーカー、サーチ3種、ほりくずす、マキシマムドリル',async()=>{
+  const {w,start,move,pick,select} = setup();
+  await start('pool-excadrill-setup');
+  move('useAbility','メタング');
+  pick('基本鋼エネルギー','基本鋼エネルギー'); pick('ゲノセクトex'); pick('メタング');
+  move('useAbility','ゲノセクトex'); pick('メガドリュウズex','メタグロス');
+  move('playTrainer','プレシャスキャリー'); pick('モグリュー','ダンバル');
+  move('playTrainer','ロケット団のレシーバー'); pick('ロケット団のラムダ');
+  assert.equal(w.S.you.active.energies.length,1);
+  assert.deepEqual(names(w.S.you.bench),['メタング','モグリュー','ダンバル']);
+  assert.equal(w.S.you.bench[0].energies.length,1);
+  assert.deepEqual(names(w.S.you.hand).sort(),['メガドリュウズex','メタグロス','ロケット団のラムダ'].sort());
+  await start('pool-excadrill-attack');
+  move('attack','ほりくずす');
+  assert.equal(w.S.cpu.active.dmg,90);
+  assert.deepEqual(names(w.S.cpu.trash),['ポケパッド','ハイパーボール']);
+  await start('pool-excadrill-attack');
+  move('attack','マキシマムドリル');
+  assert.equal(w.S.pending.min,3); // HP330がちょうどきぜつし、サイドを3枚取る
+  select(0,1,2);
+  assert.equal(w.S.you.prizes.length,3);
+});
+
+test('ストリンダー：なかまをよぶ、バッドアッパー、デスピリオド、ファクトリー、ハッサク',async()=>{
+  const {w,start,move,pick,select,opponentTurn,can} = setup();
+  await start('pool-toxel');
+  move('attack','なかまをよぶ'); pick('エレズン','マシマシラ');
+  assert.deepEqual(names(w.S.you.bench),['メガガルーラex','エレズン','マシマシラ']);
+  await start('pool-absol');
+  move('useAbility','ストリンダー'); pick('基本悪エネルギー'); pick('アラブルタケ');
+  assert.deepEqual([w.S.you.bench[1].dmg,w.S.you.bench[1].energies.length],[20,1]);
+  move('attack','デスピリオド');
+  assert.equal(w.S.cpu.active,null);
+  select(0,1,2);
+  assert.equal(w.S.you.prizes.length,3);
+  await start('pool-factory');
+  move('playTrainer','ロケット団のファクトリー');
+  assert.equal(can('useGrantedAction'),false);
+  move('playTrainer','ロケット団のラムダ'); pick('ポケパッド');
+  move('useGrantedAction');
+  assert.equal(w.S.you.hand.length,3);
+  assert.equal(can('useGrantedAction'),false);
+  await start('pool-hassel');
+  assert.equal(can('playTrainer','ハッサク'),false);
+  move('endTurn');
+  opponentTurn();
+  assert.equal(w.S.pending.responder,'cpu'); select(0); // 相手が取るサイド
+  assert.equal(w.S.pending.responder,'you'); pick('メガガルーラex');
+  opponentTurn();
+  assert.equal(w.S.phase,'自分の番');
+  assert.ok(names(w.S.you.trash).includes('エレズン'));
+  const size = w.S.you.hand.length;
+  move('playTrainer','ハッサク');
+  assert.deepEqual([w.S.pending.candidates.length,w.S.pending.max],[8,3]);
+  select(0,1,2);
+  assert.equal(w.S.you.hand.length,size-1+3);
 });
 
 // 全出所共通。新規の確認対象に前提チェックがなければ登録テストを失敗させる。

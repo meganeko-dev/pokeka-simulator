@@ -4018,7 +4018,7 @@ function grantedActionLimitState(side, entry){
   if(limit){
     if(limit.period!=='turn'||limit.scope!=='player'||limit.max!==1)return {ok:false, why:'未対応の付与アクション使用制限です'};
     if(side.__grantedActionUsed&&side.__grantedActionUsed[entry.act.id]===side.ownTurns){
-      return {ok:false, why:'この番はすでにスタジアムの付与アクションを使っています'};
+      return {ok:false, why:'この番はすでにこのスタジアムの効果を使っています'};
     }
   }
   return {ok:true, why:''};
@@ -4198,44 +4198,67 @@ function grantedActionText(actionId){
   var act=CAT_ACTION_BY_ID[actionId];
   return String((act&&act.officialText)||'').split('スタジアムは、自分の番に1枚')[0];
 }
-/* バトル場ポケモンのコマンドシートに、付与アクションの行を追加する */
-var __origRenderCmdSheetTB=renderCmdSheet;
-window.renderCmdSheet=function(){
-  var r=__origRenderCmdSheetTB();
-  try{
-    if(typeof sheetOpen==='undefined'||!sheetOpen||typeof S==='undefined'||!S||S.over)return r;
-    if(typeof boardSel==='undefined'||!boardSel||boardSel.zone!=='active')return r;
-    var p=getBoardPoke(boardSel);
-    if(!p)return r;
-    var moves=legalMoves(S,'you').filter(function(m){return m.type==='useGrantedAction'&&m.legal});
-    if(!moves.length)return r;
-    var box=document.getElementById('sheetCmds');
-    if(!box)return r;
-    var h='<div class="cmdsec">スタジアムの付与アクション</div>';
+/* スタジアムの効果は、スタジアムをタップして開くメニューから使う。
+   boardSel の zone を 'stadium' にして、ポケモンと同じコマンドシートを使い回す */
+function stadiumActionMoves(){
+  if(typeof S==='undefined'||!S||S.over||!S.setupComplete||!S.stadium||S.phase!=='自分の番')return [];
+  return legalMoves(S,'you').filter(function(m){return m.type==='useGrantedAction'});
+}
+/* スタジアムの緑枠の判定（今使える効果があるか） */
+window.stadiumActionReady=function(){
+  return stadiumActionMoves().some(function(m){return m.legal});
+};
+window.openStadiumSheet=function(){
+  if(typeof S==='undefined'||!S||!S.stadium||!S.setupComplete||S.over||attachMode||S.pending)return;
+  if(S.phase!=='自分の番'){toast('コマンドは自分の番にだけ表示できます');return}
+  boardSel={zone:'stadium',idx:-1};
+  selHand=-1; renderAll(); openCmdSheet();
+};
+function renderStadiumSheet(){
+  var def=CAT_DEF_BY_NAME[S.stadium];
+  var moves=stadiumActionMoves(), h='<div class="cmdsec">スタジアムの効果</div>';
+  var usable=moves.filter(function(m){return m.legal});
+  document.getElementById('sheetName').textContent=S.stadium;
+  document.getElementById('sheetSub').textContent='スタジアム'+(S.stadiumOwner==='you'?'・自分が出したカード':S.stadiumOwner==='cpu'?'・相手が出したカード':'');
+  if(!moves.length){
+    var text=((def&&defActions(def))||[]).map(function(a){return grantedActionText(a.id)}).filter(Boolean).join('');
+    h+=cmdRowHTML({title:'タップして使う効果はありません',desc:esc(text),ok:false});
+  }else if(moves[0].action==='runProgram'){
     moves.forEach(function(m){
-      var target=S.you.bench[m.targetIdx];
-      if(m.action==='runProgram')h+=cmdRowHTML({title:m.stadiumName+'の効果を使う',
-        desc:grantedActionText(m.actionId)+(m.__endTurnAfter?'（使うと自分の番が終わります）':''),
-        ok:true, act:'grantedAction', idx:m.targetIdx});
-      else if(target)h+=cmdRowHTML({title:m.stadiumName+'：'+target.name+' と入れ替える',
+      h+=cmdRowHTML({title:'効果を使う',
+        desc:esc(grantedActionText(m.actionId))+(m.__endTurnAfter?'（使うと自分の番が終わります）':''),
+        ok:m.legal, reason:m.reason, act:'grantedAction', idx:m.targetIdx});
+    });
+  }else if(!usable.length){
+    h+=cmdRowHTML({title:'効果を使う',desc:esc(grantedActionText(moves[0].actionId)),ok:false,reason:moves[0].reason});
+  }else{
+    usable.forEach(function(m){
+      h+=cmdRowHTML({title:m.targetName+' と入れ替える',
         desc:'スタジアムの効果で、自分の番に1回だけ入れ替えます（にげるの使用回数とは別です）',
         ok:true, act:'grantedAction', idx:m.targetIdx});
     });
-    box.innerHTML+=h;
-    box.querySelectorAll('[data-cmd="grantedAction"]').forEach(function(b){
-      b.addEventListener('click',function(){
-        var idx=parseInt(b.getAttribute('data-i'),10);
-        var m=legalMoves(S,'you').find(function(x){return x.type==='useGrantedAction'&&x.targetIdx===idx&&x.legal});
-        closeCmdSheet();
-        if(m){
-          var rr=applyMove(S,{type:'useGrantedAction',player:'you',action:m.action,targetIdx:m.targetIdx});
-          if(!rr.ok)toast(rr.reason);
-        }
-        renderAll();
-      });
+  }
+  var box=document.getElementById('sheetCmds');
+  box.innerHTML=h;
+  box.querySelectorAll('[data-cmd="grantedAction"]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var idx=parseInt(b.getAttribute('data-i'),10);
+      var m=legalMoves(S,'you').find(function(x){return x.type==='useGrantedAction'&&x.targetIdx===idx&&x.legal});
+      closeCmdSheet(); boardSel=null;
+      if(m){
+        var rr=applyMove(S,{type:'useGrantedAction',player:'you',action:m.action,targetIdx:m.targetIdx});
+        if(!rr.ok)toast(rr.reason);
+      }
+      renderAll();
     });
-  }catch(e){}
-  return r;
+  });
+}
+var __origRenderCmdSheetTB=renderCmdSheet;
+window.renderCmdSheet=function(){
+  if(typeof boardSel==='undefined'||!boardSel||boardSel.zone!=='stadium')return __origRenderCmdSheetTB();
+  if(!sheetOpen)return;
+  if(!S||S.over||!S.stadium){closeCmdSheet();return}
+  renderStadiumSheet();
 };
 /* ================= 課題8(a): ワザ追加効果の実行順序（公式順序への是正） =================
    公式のワザ解決順（上級プレイヤー用ルールガイド Ver.3.4 A-01「ワザを使う
