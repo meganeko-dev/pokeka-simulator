@@ -89,6 +89,7 @@ window.CARD_IMAGE_BASE={
  "リーリエのしんじゅ":"https://www.pokemon-card.com/assets/images/card_images/large/SV9/047101_T_RIRIENOSHINJIXYU.jpg" /* SV9-093 公式（2026-12-12 環境上位デッキ対応） */,
  "ジャミングタワー":"https://www.pokemon-card.com/assets/images/card_images/large/SV6/045791_T_JIXYAMINGUTAWA.jpg" /* SV6-100 公式（2026-12-12 環境上位デッキ対応） */,
  "リオル":"https://www.pokemon-card.com/assets/images/card_images/large/M1L/047761_P_RIORU.jpg" /* M1L-028 公式（2026-12-12 メガルカリオex対応） */,
+ "リオル（SVM-064）":"https://www.pokemon-card.com/assets/images/card_images/large/SVM/046518_P_RIORU.jpg" /* SVM-064 公式 */,
  "メガルカリオex":"https://www.pokemon-card.com/assets/images/card_images/large/M1L/047762_P_MRUKARIOEX.jpg" /* M1L-029 公式（2026-12-12 メガルカリオex対応） */,
  "ソルロック":"https://www.pokemon-card.com/assets/images/card_images/large/M1L/047760_P_SORUROKKU.jpg" /* M1L-027 公式（2026-12-12 メガルカリオex対応） */,
  "ルナトーン":"https://www.pokemon-card.com/assets/images/card_images/large/M1L/047759_P_RUNATON.jpg" /* M1L-026 公式（2026-12-12 メガルカリオex対応） */,

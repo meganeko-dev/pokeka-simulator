@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { validateCardSeedFile } from "../src/validator.mjs";
+import { identityName, validateCardSeedFile } from "../src/validator.mjs";
 
 /* 2026-12-16 ダイゴのメタグロスex対応で追加した6種の宣言を確認する
    （代表リスト: 2026-12-05シティリーグ GIRAFULLなんば店 ベスト4 りんパパ選手、
@@ -70,7 +70,7 @@ test("代表リスト60枚・ACE SPEC1枚・全カード名がseedで引ける",
   assert.equal(deck.estimated, false);
   assert.equal(deck.sourceRef.deckCode, "xx8D48-1LRRmN-xJ8G8c");
   assert.equal(deck.cards.reduce((n, c) => n + c.count, 0), 60);
-  const byName = new Map(seed.definitions.map((d) => [d.name, d]));
+  const byName = new Map(seed.definitions.map((d) => [identityName(d), d]));
   let ace = 0;
   for (const c of deck.cards) {
     const d = byName.get(c.name);

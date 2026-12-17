@@ -20847,6 +20847,68 @@
    ],
    "regulationMarksNote": "2026-12-16 代表リストでは収録版の明示なし（ポケモンのどうぐ欄）。公式カードDB 45786（SV6 095/101）でどうぐ分類と文面を確認した。レギュレーションHは二次情報複数件の一致で補完。ACE SPECではない（isAceSpec: false / deckLimit: null）。",
    "sourceNote": "2026-12-16 ピッピフーディン（しんじゅ型）対応で追加。詳細は docs/card-collection-alakazam-shinju-2026-12-16.md。"
+  },
+  {
+   "definitionId": "riolu-svm064",
+   "revision": 1,
+   "name": "リオル",
+   "variant": "SVM-064",
+   "category": "pokemon",
+   "subCategory": null,
+   "stage": "basic",
+   "hp": 70,
+   "types": [
+    "fighting"
+   ],
+   "evolvesFrom": null,
+   "retreatCost": 1,
+   "prizeValue": 1,
+   "weakness": {
+    "type": "psychic",
+    "modifier": "x2"
+   },
+   "resistance": null,
+   "isPokemonEx": false,
+   "isBasicPokemon": true,
+   "isAceSpec": false,
+   "deckLimit": null,
+   "implementationStatus": "draft",
+   "fieldStatus": {
+    "hp": "confirmed-official",
+    "types": "confirmed-official",
+    "weakness": "confirmed-official",
+    "resistance": "confirmed-official",
+    "stage": "confirmed-official",
+    "evolvesFrom": "confirmed-official",
+    "retreatCost": "confirmed-official",
+    "ability": "confirmed-official",
+    "attackAdditionalEffects": "confirmed-official",
+    "prizeValue": "confirmed-rule"
+   },
+   "actions": [
+    "riolu-svm064#a1"
+   ],
+   "verificationSources": [
+    {
+     "source": "official-card-db",
+     "cardId": "46518",
+     "set": "SVM",
+     "localId": "064",
+     "url": "https://www.pokemon-card.com/card-search/details.php/card/46518/regu/all",
+     "fields": [
+      "hp",
+      "types",
+      "stage",
+      "retreatCost",
+      "attackText",
+      "weakness",
+      "resistance"
+     ]
+    }
+   ],
+   "regulationMarks": [],
+   "regulationMarksNote": "未確認。公式カードDB 46518 の本文ではレギュレーションマークを確認できなかった（2026-12-18、docs/same-name-cards-plan-review-2026-12-18.md の回答4）。",
+   "sourceNote": "2026-12-18 メガルカリオZex対応で追加。同じ名前の M1L-028（riolu）とは中身が違うため、variant で見分ける（docs/same-name-cards-plan-2026-12-18.md）。公式カードDB 46518 でHP・タイプ・ワザ・弱点・抵抗力・にげるを確認。"
   }
  ],
  "actions": [
@@ -44262,6 +44324,45 @@
    "effectProgram": null,
    "effectStatus": "draft",
    "sourceNote": "2026-12-16 ピッピフーディン（しんじゅ型）対応で追加。未実装（placeholder）。公式カードDB 45786で文面を確認。validatorには on_damaged トリガーがあるが、エンジンに被ダメージ時の誘発解決が無く、付着先がバトル場である条件と「ワザを使ったポケモン」の参照、そこから相手ベンチへのエネルギー付け替え（moveEnergyの付け替え元・先の選択）も表せない（スパイクエネルギーと同じ課題）。公式Q&Aでは、ベンチが2匹以上いても付け替えない選択はできず、ワザを使ったポケモンが入れ替わった場合は新しいバトルポケモンへは付け替えられない。拡張案: on_damaged誘発解決（きぜつ判定前・$attacker参照・$hostのzone条件）を追加し、moveEnergyで付け替え元エネルギーの選択と相手ベンチへの付け先選択を接続する。現状はエネルギーが動かない（過小）。"
+  },
+  {
+   "id": "riolu-svm064#a1",
+   "revision": 1,
+   "definitionId": "riolu-svm064",
+   "sortOrder": 1,
+   "kind": "attack",
+   "name": "でんこうせっか",
+   "officialText": "コインを1回投げオモテなら、20ダメージ追加。",
+   "officialTextStatus": "verified-official",
+   "trigger": {
+    "type": "attack"
+   },
+   "usageLimit": null,
+   "costs": [
+    {
+     "kind": "energy",
+     "energy": {
+      "count": 1,
+      "types": [
+       "fighting"
+      ]
+     }
+    }
+   ],
+   "damage": {
+    "base": 10,
+    "formula": {
+     "op": "coinFlipTimes",
+     "flips": 1,
+     "perHeads": 20
+    }
+   },
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": []
+   },
+   "effectStatus": "draft",
+   "sourceNote": "2026-12-18 メガルカリオZex対応で追加。公式カードDB 46518 で文面を確認。"
   }
  ]
 }
