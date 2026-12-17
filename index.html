@@ -1407,6 +1407,12 @@ body.verifying :is(#btnDl,#btnShowText,#btnImportPkg,#logSaveInfo,#dlNote){displ
 body:not(.verifying) #verifyLogInfo{display:none}
 body:not(.verifying) .verifyActions{display:none}
 .verifyActions{display:flex;gap:10px;margin-top:14px}
+#verifyQueue{display:grid;gap:12px;margin:16px 0;overflow-wrap:anywhere}
+#verifyQueue article{margin-bottom:12px;background:white;color:#183052;border:1px solid #d5ddec;padding:16px;border-radius:14px;line-height:1.6}
+#verifyQueue :is(p,ol){margin:6px 0}
+#verifyQueue .btn{margin:6px 8px 0 0}
+#verifyQueue textarea{width:100%;box-sizing:border-box;font-size:16px}
+#verifyQueue summary{cursor:pointer;padding:8px 0;font-weight:bold}
 #verifyLogInfo{padding:0 14px;font-size:13px}
 </style>
 </head>
@@ -1415,7 +1421,9 @@ body:not(.verifying) .verifyActions{display:none}
 <div class="screen hidden" id="screenVerify">
   <button class="btn" type="button" id="verifyHome">← ホーム</button>
   <h1 class="rounded">シナリオ検証</h1>
-  <p>自分の番から開始します。対戦履歴・勝率・クラウドには保存されません。</p>
+  <p>自分の番から開始します。対戦履歴・勝率には反映されません。</p>
+  <section id="verifyQueue"></section>
+  <h2>組み込みシナリオ</h2><p>対戦記録は送信しません。</p>
   <p>チェックはこのブラウザでアカウント別に保存します。共有するには結果をコピーして、LLMやGitHubの確認表に貼り付けてください。</p>
   <div id="verifyProgress">
     <strong id="verifyCount" aria-live="polite"></strong>
@@ -5593,6 +5601,7 @@ showScreen('screenHome');
      js/config.js が未設定（空）の場合は何も起きず、従来どおりローカル動作する。 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js"></script>
+<script src="js/verify-results.js"></script>
 <script src="js/verify-access.js"></script>
 <script src="js/cloud-sync.js"></script>
 <script src="js/catalog-snapshot.js"></script>
@@ -5600,6 +5609,8 @@ showScreen('screenHome');
 <script src="js/cpu-lookahead.js"></script>
 <script src="js/cpu-policy.js"></script>
 <script src="js/verify-scenarios.js"></script>
+<script src="js/verify-queue.js"></script>
+<script src="js/verify-queue-ui.js"></script>
 <script src="js/verify-mode.js"></script>
 </body>
 </html>
