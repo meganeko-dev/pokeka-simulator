@@ -1,4 +1,4 @@
-// 組み込み定義を検査してから新しい盤面に変換する。検査中は S と乱数を変更しない。
+// 出所を確認した定義を検査してから新しい盤面に変換する。検査中は S と乱数を変更しない。
 const verification = (() => {
   const definitions = window.VERIFY_SCENARIOS;
   const el = id => document.getElementById(id);
@@ -37,8 +37,8 @@ const verification = (() => {
     fields(def,['schemaVersion','id','title','checks','mode','phase','turn','firstPlayer','rngSeed','stadium','stadiumOwner','you','cpu']);
     requireValue(def.schemaVersion === 1 && def.mode === 'solo' && def.phase === 'you' &&
       ['you','cpu'].includes(def.firstPlayer), '未対応のバージョン・モード・番です');
-    requireValue(typeof def.id === 'string' && def.id && definitions.filter(d => d.id === def.id).length === 1,
-      'IDが空または重複しています');
+    requireValue(typeof def.id === 'string' && def.id.trim(),
+      'IDが空です');
     requireValue(list(def.checks).length && [def.title,...def.checks].every(t => typeof t === 'string' && t.trim()), 'タイトルと確認項目が必要です');
     count(def.turn,1);
     count(def.rngSeed,1,0xffffffff);
@@ -167,6 +167,7 @@ const verification = (() => {
     if (active) {
       resetBattle();
       active = null;
+      task = null;
       S = null;
       mode = previous.mode;
       battleCtx = previous.battleCtx;
@@ -176,6 +177,7 @@ const verification = (() => {
       el('verifyBadge').classList.add('hidden');
     }
     if (home) {
+      queue?.clear();
       completed.clear();
       el('verifyCount').textContent = '';
       el('verifyList').replaceChildren();
@@ -183,12 +185,27 @@ const verification = (() => {
     showScreen(!home && access?.allowed() ? 'screenVerify' : 'screenHome');
   }
 
-  async function startScenario(def) {
-    if (!enabled() || !access?.allowed() || !definitions.includes(def)) return false;
+  const items = window.VERIFY_QUEUE || [];
+  const queue = enabled() && access && items.length ? createQueueUI(el('verifyQueue'),items,prepare,startQueue,access) : null;
+  let task = null;
+  function startQueue(item) { return startScenario(null,item); }
+  async function startScenario(def,item = null) {
+    if (!enabled() || !access?.allowed()) return false;
     if (!active && !visible('screenVerify')) return false;
     let plan;
     try {
+      if (item) {
+        requireValue(items.includes(item) && item.kind === 'scenario','未登録のキューです');
+        validateQueueItem(item,items);
+        def = item.scenario;
+      } else {
+        requireValue(definitions.includes(def) && definitions.filter(d=>d.id===def.id).length===1,'未登録または重複したIDです');
+      }
       plan = prepare(def);
+      if (item) {
+        plan.state.verify.queueId = item.id;
+        def = {...def,title:item.title,checks:[...item.steps,item.expected]};
+      }
     } catch (error) {
       if (active) toast(error.message);
       else el('verifyStatus').textContent = error.message;
@@ -203,11 +220,12 @@ const verification = (() => {
       for (const id of Object.keys(labels)) previous[id] = el(id).textContent;
     }
     resetBattle();
+    task = item;
     active = def;
     mode = 'solo';
     battleCtx = {mode,myDeckId:'',oppDeckId:'',myVer:1,oppVer:1};
     S = plan.state;
-    S.matchId = S.seriesId = 'verify-'+def.id+'-'+Date.now();
+    S.matchId = S.seriesId = 'verify-'+(item ? 'queue-'+item.id : def.id)+'-'+Date.now();
     seedRng(def.rngSeed);
     for (const key of ['you','cpu']) {
       shuffle(S[key].deck);
@@ -228,7 +246,7 @@ const verification = (() => {
     return true;
   }
 
-  function restart() { return active && startScenario(active); }
+  function restart() { return active && startScenario(active,task); }
 
   // 実機確認は明示的に記録する。開始・勝敗・自動テストではチェックしない。
   const completed = new Map();
@@ -307,6 +325,7 @@ const verification = (() => {
       container.append(row);
     }
     showScreen('screenVerify');
+    queue?.open();
   }
 
   function update() {
@@ -321,6 +340,7 @@ const verification = (() => {
       : status === 'guest' ? '検証モードを使うにはログインしてください。'
       : 'このアカウントでは検証モードを利用できません。';
     el('verifyStatus').textContent = checking ? '利用許可を再確認中…' : '';
+    if (queue) el('verifyQueue').inert = !ok;
     el('verifyList').inert = !ok;
     el('verifyCopy').disabled = !ok;
     if (!checking && !ok && (active || visible('screenVerify'))) leave(true);
@@ -352,6 +372,6 @@ const verification = (() => {
     });
     observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
   }
-  return {startScenario,menu,restart,leave};
+  return {startScenario:def=>startScenario(def),startQueue,menu,restart,leave};
 })();
 window.startScenario = verification.startScenario;
