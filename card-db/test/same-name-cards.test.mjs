@@ -92,3 +92,13 @@ test("選択画面: 2種類のリオルを読み分ける", () => {
   const { win } = board([SVM], ["コライドンex"]), read = (label) => win.candidateCardName({ label, value: 0 });
   assert.deepEqual([SVM, `自分の ${SVM}`, `${SVM}（HP残り 70）`, M1L, "リオル（HP残り 80）"].map(read), [SVM, SVM, SVM, M1L, M1L]);
 });
+
+test("テキスト貼り付け: 名前の末尾の x を枚数の記号と読み違えない", () => {
+  const { win } = board([SVM], ["コライドンex"]);
+  for (const [line, name, count] of [["メガルカリオZex 2", "メガルカリオZex", 2], ["メガルカリオZex ×2", "メガルカリオZex", 2], ["メガルカリオZex×2", "メガルカリオZex", 2],
+    ["ダンバル x4", "ダンバル", 4], ["ダンバルx4", "ダンバル", 4], ["4 ダンバル", "ダンバル", 4], ["2 メガルカリオZex", "メガルカリオZex", 2]]) {
+    win.editing = { counts: {} };
+    assert.deepEqual(Array.from(win.parseTextList(line).warns), [], line);
+    assert.deepEqual({ ...win.editing.counts }, { [name]: count }, line);
+  }
+});

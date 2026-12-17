@@ -2592,11 +2592,13 @@ function parseTextList(txt){
   var added=0,warns=[];
   txt.split(/\n/).forEach(function(line){
     line=line.trim(); if(!line)return;
-    var m=line.match(/^(.+?)\s*[×xX]\s*(\d+)$/)||line.match(/^(.+?)\s+(\d+)$/)||line.match(/^(\d+)\s+(.+)$/);
-    if(!m){warns.push('解釈できませんでした：'+line);return;}
-    var name,count;
-    if(/^\d+$/.test(m[1])){count=parseInt(m[1],10);name=m[2].trim();}else{name=m[1].trim();count=parseInt(m[2],10);}
-    name=normalizeCardName(name);
+    /* 「メガルカリオZex 2」の末尾の x は名前の一部。読み方が2通りあるときは、登録済みのカード名になる方を選ぶ */
+    var reads=[[/^(.+?)\s*[×xX]\s*(\d+)$/,1,2],[/^(.+?)\s+(\d+)$/,1,2],[/^(\d+)\s+(.+)$/,2,1]].map(function(f){ /* [形, 名前の位置, 枚数の位置] */
+      var m=line.match(f[0]); return m?{name:normalizeCardName(m[f[1]].trim()),count:parseInt(m[f[2]],10)}:null;
+    }).filter(Boolean);
+    if(!reads.length){warns.push('解釈できませんでした：'+line);return;}
+    var known=reads.filter(function(r){ return CATALOG.some(function(c){return c.name===r.name}); })[0]||reads[0];
+    var name=known.name,count=known.count;
     var hit=CATALOG.find(function(c){return c.name===name});
     if(!hit){warns.push('内蔵データにないカード名です：'+name+'（そのまま追加します。同名カードが複数ある場合は収録版の確認が必要です）');}
     var others=otherVersionNames(name);
