@@ -317,12 +317,17 @@ test("BB-01（promote.leadFirst）: ラティアスexとメガガルーラexが�
   assert.throws(() => pol("bb-01-kangaskhan-lead", "dragapult-fire-v2", "basicbox-v3"), /basicbox-v3 用/);
 });
 
-test("デッキ別の既定: Basic Box（basicbox-v3 の60枚ちょうど）にだけ BB-01 の繰り上げが入る", () => {
+test("デッキ別の既定: Basic Box（basicbox-v3 の60枚ちょうど）にだけ BB-01・BB-03 が入る", () => {
   // 画面の対戦（CPU_POLICIES なし）: newGame で各側のデッキを見て決める。board() は you=ドラパルトv1、cpu=Basic Box
   const b = board(null);
   const lf = (k) => JSON.parse(runIn(b.win, `JSON.stringify(cpuPolicyFor('${k}').promote.leadFirst)`));
   assert.deepEqual(lf("cpu"), { name: "メガガルーラex", whenOnField: ["ラティアスex"], paths: ["attackKO"], exceptKo: ["メガガルーラex"] });
   assert.equal(lf("you"), null, "ドラパルト側には入らない");
+  const pf = (k, path) => JSON.parse(runIn(b.win, `JSON.stringify(cpuPolicyFor('${k}').${path})`));
+  assert.equal(pf("cpu", "searchPriority").bonus, 1000);
+  assert.equal(pf("cpu", "retreat.leadSwap").name, "メガガルーラex");
+  assert.equal(pf("you", "searchPriority"), null);
+  assert.equal(pf("you", "retreat.leadSwap"), null);
   assert.equal(runIn(b.win, "cpuPolicyFor('cpu').id"), "baseline+basicbox-v3");
   // 1枚でも違えば当てない
   const entry = (cards) => JSON.parse(runIn(b.win, `JSON.stringify(cpuDeckDefaultEntry(${JSON.stringify(cards)}))`));
@@ -337,11 +342,13 @@ test("デッキ別の既定: Basic Box（basicbox-v3 の60枚ちょうど）に�
   // 自己対戦の解決: 既定の次に重ね、方針ファイルで外せる
   const e = entry(BOX.cards);
   const r1 = resolvePolicy("baseline", BASE, { deck: "basicbox-v3", deckDefault: e });
-  assert.deepEqual(r1.rulesApplied, ["basicbox-v3:D-BB01"]);
+  assert.deepEqual(r1.rulesApplied, ["basicbox-v3:D-BB01", "basicbox-v3:D-BB03-1", "basicbox-v3:D-BB03-2"]);
   assert.deepEqual(r1.resolved.promote.leadFirst, e.rules[0].value);
   const bb = resolvePolicy("bb-01-kangaskhan-lead", BASE, { deck: "basicbox-v3", deckDefault: e });
   const strip = (x) => { const o = JSON.parse(JSON.stringify(x.resolved)); delete o.id; return o; };
   assert.deepEqual(strip(bb), strip(r1), "BB-01 の方針ファイルは、デッキ別の既定と同じ内容に解決される");
+  const b3 = resolvePolicy("bb-03-kangaskhan-latias-early", BASE, { deck: "basicbox-v3", deckDefault: e });
+  assert.deepEqual(strip(b3), strip(r1), "BB-03 の方針ファイルも、デッキ別の既定と同じ内容に解決される");
   const no = resolvePolicy("no-kangaskhan-lead", BASE, { deck: "basicbox-v3", deckDefault: e });
   assert.equal(no.resolved.promote.leadFirst, null);
   assert.deepEqual(resolvePolicy("baseline", BASE, { deck: "raging-bolt-v1", deckDefault: null }).rulesApplied, []);

@@ -104,10 +104,14 @@
      - 自己対戦: 方針を解決するとき（tools/selfplay/policy.mjs）に、既定の次・方針ファイルの規則の前に重ねる。 */
   var DECK_DEFAULTS=[
     {id:'basicbox-v3', name:'Basic Box（採用リスト）',
-     source:'BB-01・BB-01R（採用 2026-12-18、museレビュー docs/basicbox-bb-01-review-2026-12-18.md）',
+     source:'BB-01・BB-01R（採用 2026-12-18、museレビュー docs/basicbox-bb-01-review-2026-12-18.md）、BB-03・BB-03R（採用 2026-12-19、docs/basicbox-bb-03-review-2026-12-18.md）',
      cards:{"アカマツ":4,"アンフェアスタンプ":1,"エネルギーつけかえ":4,"オーガポン いどのめんex":1,"オーガポン みどりのめんex":2,"カプ・コケコex":1,"ガラスのラッパ":1,"キチキギスex":1,"コライドンex":1,"シアノ":2,"スペシャルレッドカード":1,"ゼロの大空洞":3,"タケルライコex":1,"テツノイサハex":1,"ニャースex":3,"ハイパーボール":4,"パオジアン":1,"ファイアローex":1,"ボスの指令":2,"メガガルーラex":4,"ラティアスex":2,"リーリエのピッピex":2,"基本水エネルギー":1,"基本草エネルギー":6,"基本超エネルギー":3,"基本闘エネルギー":2,"基本雷エネルギー":2,"夜のタンカ":2,"暗号マニアの解読":1},
      rules:[{id:'D-BB01', target:'promote.leadFirst',
-       value:{name:'メガガルーラex', whenOnField:['ラティアスex'], paths:['attackKO'], exceptKo:['メガガルーラex']}}]}
+       value:{name:'メガガルーラex', whenOnField:['ラティアスex'], paths:['attackKO'], exceptKo:['メガガルーラex']}},
+      {id:'D-BB03-1', target:'searchPriority',
+       value:{names:['メガガルーラex','ラティアスex'], untilOwnTurn:2, bonus:1000}},
+      {id:'D-BB03-2', target:'retreat.leadSwap',
+       value:{name:'メガガルーラex', whenOnField:['ラティアスex'], untilOwnTurn:2, ability:'おつかいダッシュ', minDeck:3}}]}
   ];
   window.CPU_DECK_DEFAULTS=DECK_DEFAULTS;
   /* cards: [{name, count}]（デッキの書き方）または [{name}]（1枚ずつ）。一致した項目の rules を返す（なければ空） */
