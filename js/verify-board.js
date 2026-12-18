@@ -209,7 +209,12 @@ const verifyBoard = (() => {
         flags:{attachedTurn:d.attachedTurn,supporterUsed:d.supporterUsed,stadiumUsed:d.stadiumUsed}};
     }
     function reject() {
-      if (reasons.size) throw Error('自由検証に変換できません。保存地点からの再開をご利用ください。\n・'+[...reasons].join('\n・'));
+      if (reasons.size) throw Error([
+        'この盤面は自由検証への変換対象外です。',
+        '保存した盤面はそのまま残っています。「この盤面から再開」で引き続き検証できます。',
+        '変換対象外の理由',
+        ...[...reasons].map(reason=>'・'+reason)
+      ].join('\n'));
     }
     reject();
     // prepare は山札上部を別に返す。空の deckRest は乱数を消費しない。
@@ -240,10 +245,10 @@ const verifyBoard = (() => {
       return canonical(v);
     }
     const labels = {
-      prizeInfo:'サイドの記憶・内訳',turnActions:'にげる・ワザ・ドローの状態',attackBanFor:'ワザ禁止',
+      prizeInfo:'サイドの中身の推定記録',turnActions:'にげる・ワザ・ドローの状態',attackBanFor:'ワザ禁止',
       otsukaiUsed:'場全体の特性使用制限',stadiumPartner:'2枚組のスタジアム',
       catalogItemBan:'グッズ使用禁止',__damageMods:'ダメージ修正',conditions:'特殊状態',
-      supportersPlayed:'使用したサポートの履歴',usedOncePerGame:'対戦中1回の使用履歴',
+      supportersPlayed:'サポートの使用履歴',usedOncePerGame:'対戦中1回の使用履歴',
       __abilityNameUsed:'同名特性の使用制限',__habUsed:'手札の特性使用履歴',
       __handAbilityUsedTurn:'手札の特性使用履歴',__grantedActionUsed:'場の効果の使用履歴',
       koNames:'きぜつしたポケモン名',koDuringOpponentTurnAtOwnTurns:'きぜつ履歴',

@@ -349,7 +349,11 @@ test('B-2 ロケット団のラムダ使用後はサポート名を省略せず�
     }
     const pick=w.S.pending.candidates.find(c=>c.label.includes('ポケパッド'));
     assert.ok(w.applyMove(w.S,{type:'resolvePending',player:'you',selection:[pick.value]}).ok);
-    assert.match(await transfer(draft),/サポートの履歴/);
+    const message=await transfer(draft);
+    assert.match(message,/自由検証への変換対象外/);
+    assert.match(message,/保存した盤面はそのまま残っています/);
+    assert.match(message,/この盤面から再開/);
+    assert.match(message,/サポートの使用履歴/);
     assert.equal(el('freeInput').value,'');
     assert.equal(el('freeOutput').value,'');
   }
