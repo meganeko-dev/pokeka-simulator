@@ -52,7 +52,11 @@
        2026-12-13: G-L09 の保留出しを既定にした（P3-02・P3-03 をユーザーが採用。
        docs/experiments/ledger.md）。それまでの既定は attackKO:'front'、catalogKO:'scored'
        （方針 promote-front-scored で再現できる） */
-    promote:{attackKO:'retreatZeroHold', catalogKO:'retreatZeroHold', holdFallback:null},
+    promote:{attackKO:'retreatZeroHold', catalogKO:'retreatZeroHold', holdFallback:null, leadFirst:null},
+    /* promote.leadFirst（2026-12-18、Basic Box行動計画 BB-01。docs/basicbox-play-plan-ab-plan-2026-12-18.md）。
+       null なら使わない（既定）。{name, whenOnField:[名前…], paths:['attackKO'], exceptKo:[名前…]} のとき、
+       経路が paths のどれかで、きぜつしたポケモンが exceptKo に入っておらず、whenOnField の全部と name が
+       ベンチ（バトル場が空いた後の自分の場）にいれば、mode より先に name を出す */
     /* にげる・入れ替え（段 switch の cpuSwitchDecision）。2026-12-13、指針の後半（G-L09 後半）。
        mode: 'baseline'（今の判断）/ 'holdSwap'（保留出しの直後の番だけ swapWhen と targetOrder で判断）。
        swapWhen: 'attackerReady'（攻撃できる入れ替え先がいれば）/ 'always'（いなければ残りHPが最大のもの）/ 'never'。
@@ -227,9 +231,15 @@
   window.cpuAttackerBonus=function(playerKey, name, kind){ return cpuAttackerBonus(cpuPolicyFor(playerKey), name, kind); };
   /* 保留出しで、にげるコスト0のポケモンがいないときの経路ごとの選び方（G-L09 を既定にする前の既定） */
   var PROMOTE_FALLBACK={attackKO:'front', catalogKO:'scored'};
-  window.cpuPromoteIndex=function(playerKey, bench, path, scoreFn){
+  window.cpuPromoteIndex=function(playerKey, bench, path, scoreFn, info){
     if(!bench.length)return -1;
     var pol=cpuPolicyFor(playerKey), pr=pol.promote||{};
+    var lf=pr.leadFirst;
+    if(lf&&lf.name&&(lf.paths||['attackKO']).indexOf(path)>=0&&!(info&&info.koName&&(lf.exceptKo||[]).indexOf(info.koName)>=0)){
+      var names=bench.map(function(bp){ return bp&&bp.name; });
+      var li=names.indexOf(lf.name);
+      if(li>=0&&(lf.whenOnField||[]).every(function(n){ return names.indexOf(n)>=0; }))return li;
+    }
     var mode=pr[path]||BASELINE.promote[path];
     function byMode(md){
       if(md==='scored'&&scoreFn)return pickScored(bench, function(bp){ return scoreFn(bp)+cpuAttackerBonus(pol, bp.name, 'promote'); });

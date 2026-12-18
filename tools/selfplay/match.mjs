@@ -60,7 +60,15 @@ export const WRAPPERS = `
         return ev.length>0&&ev.every(function(m){ return (pr[m]||0)>=list[m]; }); });
       T.prizeRel[k]={relA:relA, relB:relB};
     });
+    /* 起動型特性を使ったカードの名前（CLI 1.12.0）。適用の前に見る */
+    var abName=null;
+    if(mv&&mv.type==='useAbility'&&st&&st.matchId!=='lookahead'&&mv.player&&st[mv.player]){ var as=st[mv.player]; var ap=mv.zone==='active'?as.active:as.bench[mv.idx]; abName=ap&&ap.name; }
     var r=am.apply(this, arguments);
+    if(abName&&r&&r.ok&&T.abilityUses&&T.abilityUses[mv.player]){ var au=T.abilityUses[mv.player]; au[abName]=(au[abName]||0)+1; }
+    if(r&&r.ok&&mv&&mv.type==='attack'&&st&&st.matchId!=='lookahead'&&mv.player&&T.promoToAttack&&T.promoToAttack[mv.player]){
+      var own=(st[mv.player]&&st[mv.player].ownTurns)||0;
+      T.promoToAttack[mv.player].forEach(function(q){ if(q.d==null)q.d=own-q.at; });
+    }
     if(heldRet&&r&&r.ok&&T.switches[heldRet])T.switches[heldRet].heldRetreats++;
     if(atkName&&r&&r.ok&&T.firstAttacker&&T.firstAttacker[mv.player]==null)T.firstAttacker[mv.player]=atkName;
     /* 最初の攻撃の番（CLI 1.8.0、P3-05）。攻撃した側の何番目の自分の番か（ownTurns） */
@@ -105,19 +113,22 @@ export const WRAPPERS = `
   T.lookPromotions={you:{}, cpu:{}};
   if(typeof window.cpuPromoteIndex==='function'){
     var cpi=window.cpuPromoteIndex;
-    window.cpuPromoteIndex=function(pk, bench, path, scoreFn){
+    window.cpuPromoteIndex=function(pk, bench, path, scoreFn, info){
       var r=cpi.apply(this, arguments);
       if(!real()&&bench&&bench.length&&T.lookPromotions[pk]){
         var sv=window.CPU_POLICIES, bl=r;
-        try{ window.CPU_POLICIES=window.__spPromoRef||null; bl=cpi(pk, bench, path, scoreFn); } finally { window.CPU_POLICIES=sv; }
+        try{ window.CPU_POLICIES=window.__spPromoRef||null; bl=cpi(pk, bench, path, scoreFn, info); } finally { window.CPU_POLICIES=sv; }
         var lo=T.lookPromotions[pk], le=lo[path]||(lo[path]={n:0, diffFromBaseline:0});
         le.n++; if(bl!==r)le.diffFromBaseline++;
       }
       if(real()&&bench&&bench.length&&T.promotions[pk]){
         var saved=window.CPU_POLICIES, base=r;
-        try{ window.CPU_POLICIES=window.__spPromoRef||null; base=cpi(pk, bench, path, scoreFn); } finally { window.CPU_POLICIES=saved; }
+        try{ window.CPU_POLICIES=window.__spPromoRef||null; base=cpi(pk, bench, path, scoreFn, info); } finally { window.CPU_POLICIES=saved; }
         var o=T.promotions[pk], e=o[path]||(o[path]={n:0, multi:0, diffFromBaseline:0});
         e.n++; if(bench.length>1)e.multi++; if(base!==r)e.diffFromBaseline++;
+        /* CLI 1.12.0: 繰り上げから、その側の次の攻撃までの自分の番の数（BB-01 の過程指標）。攻撃しなければ d は null のまま */
+        var ps=window.S&&window.S[pk];
+        if(ps&&T.promoToAttack[pk]){ T.promoToAttack[pk].push({path:path, name:bench[r]&&bench[r].name, diff:base!==r, at:ps.ownTurns||0, d:null}); }
       }
       return r;
     };
@@ -152,6 +163,8 @@ export const WRAPPERS = `
      呼び直して求める（閉じていて攻撃が合法なときだけ呼び直す）。先読みの中のロールアウトは段の判断を直接呼ぶので、
      この外側を通らない（制約は先読みより外側でだけ効く） */
   T.firstAttack={you:null, cpu:null};
+  T.promoToAttack={you:[], cpu:[]};
+  T.abilityUses={you:{}, cpu:{}};
   T.firstAttacker={you:null, cpu:null};
   /* G-L08（CLI 1.10.0）: 判断に関わるカードがサイドにあったか。準備が終わった最初の実際の手の時点で、実際のサイドから数える。
      記録だけで、判断には使わない（CPUの判断は S.prizeInfo の記憶だけを読む）。
@@ -400,6 +413,8 @@ export function playMatch(cfg) {
   out.gate = T.gate;
   out.firstAttack = T.firstAttack;
   out.firstAttacker = T.firstAttacker;
+  out.promoToAttack = T.promoToAttack;
+  out.abilityUses = T.abilityUses;
   out.attaches = T.attaches;
   out.prizeCheck = (function(){ var o={}; ['you','cpu'].forEach(function(k){
     var info=win.S&&win.S.prizeInfo&&win.S.prizeInfo[k];

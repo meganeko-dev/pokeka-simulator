@@ -3637,7 +3637,7 @@ function processKOQueue(context){
        renderAll(); return false;
      }
      /* 自動側の繰り上げ: 方針の promote.attackKO（既定 'front' はベンチの先頭） */
-     var pIx=window.cpuPromoteIndex?window.cpuPromoteIndex(item.sideKey,koSide.bench,'attackKO',function(bp){return cpuRemain(bp)+(cpuDeficit(bp,S,item.sideKey).deficit===0?200:0)}):0;
+     var pIx=window.cpuPromoteIndex?window.cpuPromoteIndex(item.sideKey,koSide.bench,'attackKO',function(bp){return cpuRemain(bp)+(cpuDeficit(bp,S,item.sideKey).deficit===0?200:0)},{koName:item.koName}):0;
      if(window.cpuNoteHeldPromotion)window.cpuNoteHeldPromotion(item.sideKey,koSide.bench[pIx],'attackKO',koSide.ownTurns);
      var nb=koSide.bench.splice(pIx,1)[0]; koSide.active=nb; item.promoted=true;
      addLog(item.sideKey,(item.sideKey==='cpu'?'相手':'自分')+' ベンチから '+nb.name+' をバトル場に出した','public');
