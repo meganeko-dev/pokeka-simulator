@@ -2310,10 +2310,13 @@ function cpuSearchAuto(ctx, step, cands, maxN){
     items=cpuSortByScore(ctx, items, function(it){return cpuCardUseScore(ctx, it)}).filter(function(it){ return (pcN[it.name]=(pcN[it.name]||0)+1)<=2; });
   }
   var ordered=cpuSortByScore(ctx, items, function(it){return cpuCardUseScore(ctx, it)});
+  /* BB-03 前半（方針 searchPriority）。既定では何もしない */
+  var spBonus=window.cpuSearchPriorityBonus?window.cpuSearchPriorityBonus(S, ctx.actorKey, ordered, function(it){return it&&it.name}, function(it){return cpuCardUseScore(ctx, it)}, limit):null;
+  if(spBonus)ordered=cpuSortByScore(ctx, ordered, function(it){ return cpuCardUseScore(ctx, it)+spBonus(it); });
   /* G-L08 例A・B（方針 prizeCheck.use が真のときだけ項が付く。山札の枚数はサーチで見えている） */
   if(window.cpuPrizeOrder){
     var dc={}; side.deck.forEach(function(cd){ dc[cd.name]=(dc[cd.name]||0)+1; });
-    ordered=cpuPrizeOrder(S, ctx.actorKey, ordered, function(it){return cpuCardUseScore(ctx, it)},
+    ordered=cpuPrizeOrder(S, ctx.actorKey, ordered, function(it){return cpuCardUseScore(ctx, it)+(spBonus?spBonus(it):0)},
       function(it){return it&&it.name?cpuPrizeAdj(S, ctx.actorKey, it.name, 'search', dc[it.name]):0}, limit);
   }
   return ordered.slice(0, limit);

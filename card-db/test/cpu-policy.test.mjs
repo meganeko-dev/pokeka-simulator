@@ -65,6 +65,8 @@ test("既定の方針: 段の並びは段に分ける前の cpuChooseAction の�
   // G-L09 の保留出しを既定にした（2026-12-13、P3-02・P3-03 の採用）
   assert.deepEqual(BASE.promote, { attackKO: "retreatZeroHold", catalogKO: "retreatZeroHold", holdFallback: null, leadFirst: null });
   assert.equal(BASE.retreat.leaveActive, null);
+  assert.equal(BASE.retreat.leadSwap, null);
+  assert.equal(BASE.searchPriority, null);
   assert.equal(BASE.setupBenchMax, 5);
 });
 
@@ -363,6 +365,47 @@ test("BB-02（retreat.leaveActive）: バトル場がメガガルーラexで、�
   assert.deepEqual(dec(b1), dec(b0), "バトル場がメガガルーラexでなければ当てない（既定と同じ判断）");
 });
 
+test("BB-03（retreat.leadSwap）: 序盤、ラティアスexが場にいれば、ベンチのメガガルーラexを前に出す。ダッシュを使った番や3番目の番からは出さない", () => {
+  const BB = pol("bb-03-kangaskhan-latias-early", "basicbox-v3", "dragapult-fire-v2");
+  const b0 = board("cpu", { cpu: BASE }), b1 = board("cpu", { cpu: BB.resolved });
+  const setUp = (b) => runIn(b.win, `(function(){var s=S.cpu; s.active=mkPoke('ニャースex',1); s.bench.splice(0); s.bench.push(mkPoke('ラティアスex',1), mkPoke('メガガルーラex',1)); s.ownTurns=2; S.otsukaiUsed=false; delete s.__abilityNameUsed; S.you.active=mkPoke('ドラメシヤ',1); })()`);
+  const dec = (b) => JSON.parse(runIn(b.win, "(function(){var v=projectView(S,'cpu');var d=cpuSwitchDecision(v,'cpu',legalMoves(v,'cpu'));return JSON.stringify(d?{idx:d.idx,name:d.p.name}:null)})()"));
+  setUp(b0); setUp(b1);
+  assert.deepEqual(dec(b1), { idx: 1, name: "メガガルーラex" });
+  assert.notDeepEqual(dec(b0), { idx: 1, name: "メガガルーラex" }, "既定では出さない");
+  runIn(b1.win, "S.cpu.__abilityNameUsed={'おつかいダッシュ':S.cpu.ownTurns}");
+  assert.equal(dec(b1), dec(b0) && null, "この番ダッシュを使っていれば出さない");
+  setUp(b1); runIn(b1.win, "S.cpu.ownTurns=3");
+  assert.equal(dec(b1), null, "3番目の番からは出さない");
+  setUp(b1); runIn(b1.win, "S.cpu.bench.splice(0,1)");
+  assert.equal(dec(b1), null, "ラティアスexがいなければ出さない");
+});
+
+test("BB-03（searchPriority）: 序盤のサーチ先で、場にも手札にもないメガガルーラexとラティアスexを先に選ぶ（同じ名前は1枚）", () => {
+  const BB = pol("bb-03-kangaskhan-latias-early", "basicbox-v3", "dragapult-fire-v2");
+  const pick = (policy, ownTurns, handNames = []) => {
+    const b = board("cpu", { cpu: policy });
+    return JSON.parse(runIn(b.win, `(function(){var s=S.cpu; s.ownTurns=${ownTurns}; s.active=mkPoke('ニャースex',1); s.bench.splice(0); s.supporterUsed=false;
+      s.hand=[{name:'シアノ',kind:'trainer'}].concat(${JSON.stringify(handNames)}.map(function(n){return {name:n,kind:'pokemon'}}));
+      var names=['タケルライコex','メガガルーラex','メガガルーラex','ラティアスex','オーガポン みどりのめんex','基本草エネルギー','基本草エネルギー','基本草エネルギー'];
+      s.deck=names.map(function(n){return {name:n,kind:/エネルギー/.test(n)?'energy':'pokemon'}});
+      var before=s.hand.map(function(c){return c.name});
+      var m=legalMoves(S,'cpu').find(function(x){return x.type==='playTrainer'&&x.cardName==='シアノ'&&x.legal});
+      applyMove(S,m);
+      var got=s.hand.map(function(c){return c.name}).filter(function(n){var k=before.indexOf(n); if(k>=0){before.splice(k,1); return false;} return true;});
+      return JSON.stringify({picked:got.sort(), trace:CPU_TRACE.searchPriority.cpu});})()`));
+  };
+  const t1 = pick(BB.resolved, 1), b1 = pick(BASE, 1);
+  assert.ok(t1.picked.includes("メガガルーラex") && t1.picked.includes("ラティアスex"), JSON.stringify(t1));
+  assert.equal(t1.trace.applied, 1);
+  assert.deepEqual(pick(BB.resolved, 3).picked, pick(BASE, 3).picked, "3番目の番からは既定と同じ");
+  assert.equal(pick(BB.resolved, 3).trace.applied, 0);
+  // 既定で選ばれないものがあるなら、それは処置で入れ替わっている
+  if (!(b1.picked.includes("メガガルーラex") && b1.picked.includes("ラティアスex"))) assert.ok(t1.trace.changed >= 1);
+  const inHand = pick(BB.resolved, 1, ["メガガルーラex", "ラティアスex"]);
+  assert.deepEqual(inHand.picked, pick(BASE, 1, ["メガガルーラex", "ラティアスex"]).picked, "手札にあれば加点しない（既定と同じ）");
+});
+
 test("保留出しの印（指針の後半）: 保留出しで出たポケモンに印が付き、直後の番だけ activeHeldPromotion が真。にげると消える", () => {
   const b = board("cpu");
   const cond = `{metric:'activeHeldPromotion', eq:true}`;
@@ -405,8 +448,8 @@ function swDecision(b, key) {
 
 test("holdSwap: 保留出しの直後の番だけ、攻撃できる入れ替え先がいれば入れ替える（引いたエネルギーをつけた後の盤面で判断が変わる）", () => {
   const HB = pol("hold-swap-box", "basicbox-v3", "dragapult-fire-v1").resolved;
-  assert.deepEqual(HB.retreat, { mode: "holdSwap", swapWhen: "attackerReady", targetOrder: "koFirst", holdExceptions: [], leaveActive: null });
-  assert.deepEqual(BASE.retreat, { mode: "baseline", swapWhen: "attackerReady", targetOrder: "maxDamage", holdExceptions: [], leaveActive: null });
+  assert.deepEqual(HB.retreat, { mode: "holdSwap", swapWhen: "attackerReady", targetOrder: "koFirst", holdExceptions: [], leaveActive: null, leadSwap: null });
+  assert.deepEqual(BASE.retreat, { mode: "baseline", swapWhen: "attackerReady", targetOrder: "maxDamage", holdExceptions: [], leaveActive: null, leadSwap: null });
   const b = board("cpu");
   // 基本箱（cpu）: バトル場は保留出しで出たカプ・コケコex（ワザは使えるが相手をきぜつさせられない）。ベンチのメガガルーラexはエネルギーなし
   runIn(b.win, `S.you.active=mkPoke('ドラパルトex',1); S.you.active.dmg=100; S.cpu.hand=[];

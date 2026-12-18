@@ -431,6 +431,7 @@ export function playMatch(cfg) {
   out.firstAttacker = T.firstAttacker;
   out.promoToAttack = T.promoToAttack;
   out.activeTurns = T.activeTurns;
+  out.searchPriority = win.CPU_TRACE ? JSON.parse(JSON.stringify(win.CPU_TRACE.searchPriority)) : null;
   out.koPrizes = T.koPrizes;
   out.abilityUses = T.abilityUses;
   out.attaches = T.attaches;

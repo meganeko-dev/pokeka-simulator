@@ -63,7 +63,14 @@
        targetOrder: 'maxDamage'（推定ダメージ最大。今の選び方）/ 'koFirst'（相手をきぜつさせられるものを優先）。
        holdExceptions: バトル場がこの名前のときは、入れ替え先で相手をきぜつさせられるときだけ入れ替える。
        先読みの「にげてから続ける」には当てない。仕様は docs/cpu-retreat-rule-spec-2026-12-13.md */
-    retreat:{mode:'baseline', swapWhen:'attackerReady', targetOrder:'maxDamage', holdExceptions:[], leaveActive:null},
+    retreat:{mode:'baseline', swapWhen:'attackerReady', targetOrder:'maxDamage', holdExceptions:[], leaveActive:null, leadSwap:null},
+    /* retreat.leadSwap（2026-12-18、BB-03 の後半）。null なら使わない（既定）。{name, whenOnField:[名前…], untilOwnTurn, ability, minDeck} のとき、
+       自分の番の数が untilOwnTurn 以下で、name がベンチにいてバトル場にいない、whenOnField が全部自分の場にいる、
+       この番まだ ability（おつかいダッシュ）を使っておらず山札が minDeck 枚以上なら、name をバトル場に出す入れ替えをする */
+    /* searchPriority（2026-12-18、BB-03 の前半）。null なら使わない（既定）。{names:[名前…], untilOwnTurn, bonus} のとき、
+       自分の番の数が untilOwnTurn 以下なら、山札のサーチ先の選択（ハイパーボール・シアノの専用処理と、効果プログラムのサーチ cpuSearchAuto。index.html の cpuSearchPriorityBonus）で、自分の場にも手札にもない names のカードに
+       bonus を足す（同じ名前は1枚だけ） */
+    searchPriority:null,
     /* retreat.leaveActive（2026-12-18、Basic Box行動計画 BB-02）。null なら使わない（既定）。{names:[名前…]} のとき、
        バトル場がそのどれかで、ベンチにワザを使えて推定ダメージが0より大きいポケモンがいれば入れ替える
        （入れ替え先の選び方は今の判断と同じ）。段 switch は特性の段より後なので、おつかいダッシュを使った後になる */
@@ -139,6 +146,10 @@
       if(deckPolicies[k])deckPolicies[k].id='baseline+'+e.id;
     });
   };
+
+  /* 判断が変わった回数の記録（自己対戦の集計用。実際の対戦の状態だけ数える）。newGame で 0 に戻す */
+  window.CPU_TRACE={searchPriority:{you:{applied:0, changed:0}, cpu:{applied:0, changed:0}}};
+  window.cpuResetTrace=function(){ window.CPU_TRACE={searchPriority:{you:{applied:0, changed:0}, cpu:{applied:0, changed:0}}}; };
 
   function cpuPolicyFor(playerKey){
     var ps=window.CPU_POLICIES;

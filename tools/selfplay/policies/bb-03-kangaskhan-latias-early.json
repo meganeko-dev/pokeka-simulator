@@ -1,0 +1,30 @@
+{
+ "id": "bb-03-kangaskhan-latias-early",
+ "extends": "baseline",
+ "description": "BB-03（docs/basicbox-play-plan-ab-plan-2026-12-18.md）: Basic Box の自分の2番目の番まで、(1) 山札のサーチ先で、場にも手札にもないメガガルーラexとラティアスexを先に選ぶ、(2) メガガルーラexがベンチにいてラティアスexが場にいれば、おつかいダッシュを使う前にメガガルーラexをバトル場に出す。対照は BB-01 入り・BB-02 なしの既定。条件は docs/experiments/ledger.md「BB-03」",
+ "scope": { "deck": "basicbox-v3" },
+ "rules": [
+  {
+   "id": "R-BB03-1",
+   "source": "BB-03（ユーザーの行動計画 2026-12-18、museの実験案）",
+   "kind": "param",
+   "level": "deck",
+   "target": "searchPriority",
+   "value": { "names": ["メガガルーラex", "ラティアスex"], "untilOwnTurn": 2, "bonus": 1000 },
+   "condition": null,
+   "exceptions": [],
+   "note": "bonus 1000 は今のサーチ先の点数（100前後）より十分大きく、指定のカードを必ず先にする。同じ名前は1枚だけ。手札にもあるときは当てない"
+  },
+  {
+   "id": "R-BB03-2",
+   "source": "BB-03（ユーザーの行動計画 2026-12-18、museの実験案）",
+   "kind": "param",
+   "level": "deck",
+   "target": "retreat.leadSwap",
+   "value": { "name": "メガガルーラex", "whenOnField": ["ラティアスex"], "untilOwnTurn": 2, "ability": "おつかいダッシュ", "minDeck": 3 },
+   "condition": null,
+   "exceptions": [],
+   "note": "この番おつかいダッシュを使っていて、または山札が3枚未満（既定の abilityMinDeck）なら出さない。入れ替えは段 switch で行い、出した後の手で特性の段がダッシュを使う"
+  }
+ ]
+}
