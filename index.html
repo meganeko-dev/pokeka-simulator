@@ -1416,6 +1416,15 @@ body:not(.verifying) .verifyActions{display:none}
 #verifyQueue .btn{margin:6px 8px 0 0}
 #verifyQueue textarea{width:100%;box-sizing:border-box;font-size:16px}
 #verifyQueue summary{cursor:pointer;padding:8px 0;font-weight:bold}
+#boardShelf{margin:16px 0;padding:14px;border-radius:14px;background:white;color:#183052;overflow-wrap:anywhere}
+#boardShelf summary{cursor:pointer;font-weight:bold;font-size:18px}
+#boardShelf article{border-top:1px solid #c6d5e5;padding:12px 0}
+#boardShelf small{display:block;margin:8px 0;line-height:1.5}
+#boardShelf button{margin:4px 8px 0 0;min-height:44px}
+#boardEditor{padding:12px 0}
+#boardTitle{width:100%;box-sizing:border-box;font-size:16px;padding:10px;border:1px solid #b4c6d9;border-radius:8px;margin:8px 0}
+#boardNote,#boardMessage{overflow-wrap:anywhere;line-height:1.5}
+#boardSaveArea[hidden],body:not(.verifying) #boardSaveArea{display:none}
 #verifyFree{margin:16px 0;background:white;color:#183052;border:1px solid #c6d5e5;border-radius:14px;padding:14px;overflow-wrap:anywhere}
 #verifyFree summary{cursor:pointer;font-size:18px;font-weight:bold}
 #verifyFree .freeRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
@@ -1434,6 +1443,13 @@ body:not(.verifying) .verifyActions{display:none}
   <button class="btn" type="button" id="verifyHome">← ホーム</button>
   <h1 class="rounded">シナリオ検証</h1>
   <p>自分の番から開始します。対戦履歴・勝率には反映されません。</p>
+  <details id="boardShelf" hidden>
+    <summary>保存した盤面</summary>
+    <small>このブラウザの利用者別保存です。共有端末では保存内容の秘匿は保証できません。</small>
+    <small id="boardUsage"></small>
+    <div role="status" id="boardMessage"></div>
+    <div id="boardList"></div>
+  </details>
   <details id="verifyFree">
     <summary>自由検証　JSONから開始</summary>
     <p>シナリオ定義を貼り付けるか、組み込みの例を読み込んで編集できます。保存先はこのブラウザだけです。</p>
@@ -1731,6 +1747,15 @@ body:not(.verifying) .verifyActions{display:none}
   <div class="stuck" id="stuckBox"></div>
   <div class="opts">
     <button class="btn" id="btnLogOpen" type="button">ログ／保存</button>
+    <div id="boardSaveArea" hidden>
+      <button type="button" class="btn" id="boardOpen">現在の盤面を保存</button>
+      <div id="boardEditor" hidden>
+        <label>保存タイトル<input id="boardTitle" maxlength="120" autocomplete="off"></label>
+        <button class="btn primary" type="button" id="boardSave">保存する</button>
+        <button class="btn" type="button" id="boardCancel">やめる</button>
+      </div>
+      <div id="boardNote" role="status"></div>
+    </div>
     <button class="btn" id="btnNew" type="button">新しい対戦（シャッフル）</button>
     <button class="btn" id="btnBackHome2" type="button">デッキ画面へ</button>
   </div>
@@ -5666,6 +5691,7 @@ showScreen('screenHome');
 <script src="js/verify-queue.js"></script>
 <script src="js/verify-queue-ui.js"></script>
 <script src="js/verify-free.js"></script>
+<script src="js/verify-board.js"></script>
 <script src="js/verify-mode.js"></script>
 </body>
 </html>

@@ -158,6 +158,7 @@ const verification = (() => {
 
   const labels = {btnNew:'最初からやり直す',btnBackHome2:'シナリオ一覧へ',btnLogOpen:'検証ログ'};
   function menu() {
+    boards?.menu();
     el('modePill').textContent = '検証モード ｜ '+active.title;
     el('menuYou').textContent = active.checks.join(' ');
     el('menuOpp').textContent = isFree ? '自由検証です。編集するには一覧へ戻ってください。' : task ? '一覧へ戻って判定を選んでください。途中終了もできます。' : '対戦記録は保存されません。実機確認のチェックは一覧で付けられます。';
@@ -165,11 +166,13 @@ const verification = (() => {
   function leave(home = false) {
     const finished = task;
     epoch++;
+    boards?.reset();
     if (active) {
       resetBattle();
-      if (isFree) {
+      if (isFree || savedBoard) {
         for (const id of ['modePill','menuYou','menuOpp','logBody']) el(id)?.replaceChildren();
       }
+      savedBoard = null;
       isFree = false;
       active = null;
       task = null;
@@ -182,6 +185,7 @@ const verification = (() => {
       el('verifyBadge').classList.add('hidden');
     }
     if (home) {
+      boards?.clear();
       free?.clear();
       queue?.clear();
       completed.clear();
@@ -189,6 +193,7 @@ const verification = (() => {
       el('verifyList').replaceChildren();
     }
     showScreen(!home && access?.allowed() ? 'screenVerify' : 'screenHome');
+    if (!home) boards?.open();
     if (!home && finished && access?.allowed()) queue?.finish(finished);
   }
 
@@ -197,22 +202,30 @@ const verification = (() => {
   // 自由検証の開始は入力検査を通した画面からのみ。公開 startScenario は組み込み専用。
   const free = enabled() && access?.freeLibrary ? createFreeUI(access,definitions,prepare,
     def=>startScenario(def,null,true)) : null;
+  const boards = enabled() && access?.boardLibrary ? createBoardUI(access,
+    raw=>startScenario(null,null,false,raw)) : null;
+  let savedBoard = null;
   let isFree = false;
   let task = null;
   function startQueue(item) { return startScenario(null,item); }
-  async function startScenario(def,item = null,custom = false) {
+  async function startScenario(def,item = null,custom = false,raw = null) {
     if (!enabled() || !access?.allowed()) return false;
     if (!active && !visible('screenVerify')) return false;
     let plan;
     try {
-      if (item) {
+      if (raw !== null) {
+        const {data,state,changed} = verifyBoard.read(raw);
+        if (changed && !confirm('カード定義が保存時と異なります。効果や結果が変わる場合があります。再開しますか？')) return false;
+        def = {id:'board',title:data.title,checks:['保存地点から再開しました。対戦記録には残りません。']};
+        plan = {state,warnings:changed?['保存時からカード定義が変更されています。']:[]};
+      } else if (item) {
         requireValue(items.includes(item) && item.kind === 'scenario','未登録のキューです');
         validateQueueItem(item,items);
         def = item.scenario;
       } else if (!custom) {
         requireValue(definitions.includes(def) && definitions.filter(d=>d.id===def.id).length===1,'未登録または重複したIDです');
       }
-      plan = prepare(def);
+      if (!plan) plan = prepare(def);
       if (custom) plan.state.verify.source = 'free';
       if (item) {
         plan.state.verify.queueId = item.id;
@@ -232,19 +245,26 @@ const verification = (() => {
       for (const id of Object.keys(labels)) previous[id] = el(id).textContent;
     }
     resetBattle();
+    savedBoard = raw;
+    labels.btnNew = raw ? '保存地点からやり直す' : '最初からやり直す';
     task = item;
     isFree = custom;
     if (item) labels.btnBackHome2 = '一覧へ戻って結果を記録';
-    else labels.btnBackHome2 = custom ? '自由検証へ戻る' : 'シナリオ一覧へ';
+    else labels.btnBackHome2 = raw ? '保存した盤面へ戻る' : custom ? '自由検証へ戻る' : 'シナリオ一覧へ';
     active = def;
     mode = 'solo';
     battleCtx = {mode,myDeckId:'',oppDeckId:'',myVer:1,oppVer:1};
     S = plan.state;
     S.matchId = S.seriesId = 'verify-'+(custom ? 'free' : item ? 'queue-'+item.id : def.id)+'-'+Date.now();
-    seedRng(def.rngSeed);
-    for (const key of ['you','cpu']) {
-      shuffle(S[key].deck);
-      S[key].deck.push(...plan.tops[key].reverse());
+    if (raw) {
+      // seedRng(0) は 1 になるため、検査済みの現在値を直接戻す。
+      _rngState = S.rngState;
+    } else {
+      seedRng(def.rngSeed);
+      for (const key of ['you','cpu']) {
+        shuffle(S[key].deck);
+        S[key].deck.push(...plan.tops[key].reverse());
+      }
     }
     catalogRefreshMaxHp(S);
     addLog('sys','検証モード：'+def.title);
@@ -261,7 +281,7 @@ const verification = (() => {
     return true;
   }
 
-  function restart() { return active && startScenario(active,task,isFree); }
+  function restart() { return active && startScenario(active,task,isFree,savedBoard); }
 
   // 実機確認は明示的に記録する。開始・勝敗・自動テストではチェックしない。
   const completed = new Map();
@@ -340,6 +360,7 @@ const verification = (() => {
       container.append(row);
     }
     showScreen('screenVerify');
+    boards?.open();
     free?.open();
     queue?.open();
   }
@@ -356,6 +377,7 @@ const verification = (() => {
       : status === 'guest' ? '検証モードを使うにはログインしてください。'
       : 'このアカウントでは検証モードを利用できません。';
     el('verifyStatus').textContent = checking ? '利用許可を再確認中…' : '';
+    boards?.permission(ok,checking);
     if (free) {
       el('verifyFree').inert = !ok;
       if (!checking && !ok) free.clear();
@@ -389,6 +411,11 @@ const verification = (() => {
           button.textContent = text;
           button.onclick = fn;
           actions.append(button);
+        }
+        if (boards) {
+          const note = document.createElement('small');
+          note.textContent = '選択中は盤面を保存できません。';
+          actions.append(note);
         }
         dialog.querySelector('.dlg-in').append(actions);
       }
