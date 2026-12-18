@@ -1523,6 +1523,18 @@ PP-01では、タケルライコexのデッキにもリーリエのピッピex�
 
 - 判断のしかた: 2対面とも BB-03 と同じ向きで区間が0を含まなければ、Basic Box のデッキ別の既定に入れる提案をmuseとユーザーに出す。向きが逆か区間が0を含めば、既定は変えず「差が確かめられない」と記録する。
 
+**結果**（2026-12-18。4本とも失敗・引き分け0。処置の2本は開始直後に方針名を確かめた。勝率は Basic Box のもの）
+
+| 実験 | 処置 | 対照 | 差（処置−対照） | 95%区間 | 判断が変わった試合 |
+|---|---:|---:|---:|---|---:|
+| BB-03RD（ドラパルトv2） | 42.05% | 37.82% | +4.23ポイント | ［+2.72, +5.73］ | 2,432/4,000（60.8%） |
+| BB-03RS（メガサメハダーex） | 45.40% | 41.03% | +4.38ポイント | ［+2.86, +5.89］ | 2,441/4,000（61.0%） |
+
+- BB-03（+3.18［+1.66, +4.69］、+5.45［+4.01, +6.89］）と同じ向きで、2対面とも区間が0を含まない。
+- 過程指標も BB-03 と同じ形: おつかいダッシュ 2.97（2.24）、2.14（1.55）。ガルーラがバトル場で番を始めた回数 3.11（2.53）、2.66（2.11）。最初の攻撃の番 2.86（2.72）、2.82（2.66）。
+- 記録した判断のしかたに従い、BB-03 の2つの処置（サーチ優先と序盤の入れ替え）を Basic Box のデッキ別の既定に入れる提案を出す（範囲は測った2対面、CPU実装どうし）。採否はmuseとユーザー。
+- 要約ファイル: `docs/experiments/bb-03d-ver-summary.json`、`bb-03s-ver-summary.json`、`bb-03rd-ver-summary.json`、`bb-03rs-ver-summary.json`。
+
 | 実験ID | 日付 | 目的 | シード範囲 | デッキA | デッキB | 方針A/B | 先読みA/B | 試合数 | エンジンのコミット | 未コミットの変更 | カタログのハッシュ | カード中身のハッシュ | 結果の置き場所 | 結論として採用 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | p3-01-cand-ctrl | 2026-12-13 | P3-01 候補選び 対照（基本箱=既定） | 60000〜60499 | basicbox-v3 | dragapult-fire-v1 | baseline@6debd782/baseline@6debd782 | on/on | 1000 | 574155d | なし | 20fa6871cb40 | 中身ハッシュ不明 | selfplay-results/p3-01-cand-ctrl | 採用（既定維持の根拠。適用範囲はCPU実装どうしの基本箱対ドラパルト。2026-12-13 ユーザー決定、`docs/p3-01-review-2026-12-13.md`） |
@@ -1632,3 +1644,7 @@ PP-01では、タケルライコexのデッキにもリーリエのピッピex�
 | bb-03s-treat | 2026-12-18 | BB-03S 処置（Basic Box=序盤のガルーラとラティアスex、相手メガサメハダーex） | 609000〜609999 | basicbox-v3 | mega-sharpedo-v1 | bb-03-kangaskhan-latias-early@c8afeaaa/baseline@5390ccbc | on/on | 4000 | 9679882 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/bb-03s-treat | 未 |
 | bb-03d-ctrl | 2026-12-18 | BB-03D 対照（両側=既定、相手ドラパルトv2） | 608000〜608999 | basicbox-v3 | dragapult-fire-v2 | baseline@e310442a/baseline@5390ccbc | on/on | 4000 | 9679882 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/bb-03d-ctrl | 未 |
 | bb-03d-treat | 2026-12-18 | BB-03D 処置（Basic Box=序盤のガルーラとラティアスex、相手ドラパルトv2） | 608000〜608999 | basicbox-v3 | dragapult-fire-v2 | bb-03-kangaskhan-latias-early@c8afeaaa/baseline@5390ccbc | on/on | 4000 | 9679882 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/bb-03d-treat | 未 |
+| bb-03rs-ctrl | 2026-12-18 | BB-03RS 対照（両側=既定、相手メガサメハダーex） | 611000〜611999 | basicbox-v3 | mega-sharpedo-v1 | baseline@e310442a/baseline@5390ccbc | on/on | 4000 | c10c7b4 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/bb-03rs-ctrl | 未 |
+| bb-03rs-treat | 2026-12-18 | BB-03RS 処置（Basic Box=序盤のガルーラとラティアスex、相手メガサメハダーex） | 611000〜611999 | basicbox-v3 | mega-sharpedo-v1 | bb-03-kangaskhan-latias-early@c8afeaaa/baseline@5390ccbc | on/on | 4000 | c10c7b4 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/bb-03rs-treat | 未 |
+| bb-03rd-ctrl | 2026-12-18 | BB-03RD 対照（両側=既定、相手ドラパルトv2） | 610000〜610999 | basicbox-v3 | dragapult-fire-v2 | baseline@e310442a/baseline@5390ccbc | on/on | 4000 | c10c7b4 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/bb-03rd-ctrl | 未 |
+| bb-03rd-treat | 2026-12-18 | BB-03RD 処置（Basic Box=序盤のガルーラとラティアスex、相手ドラパルトv2） | 610000〜610999 | basicbox-v3 | dragapult-fire-v2 | bb-03-kangaskhan-latias-early@c8afeaaa/baseline@5390ccbc | on/on | 4000 | c10c7b4 | なし | d5834f7f51c0 | 1679eec7c302 | selfplay-results/bb-03rd-treat | 未 |
