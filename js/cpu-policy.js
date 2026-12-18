@@ -84,6 +84,11 @@
                   先頭の経路では、優先度のあるポケモンがいればその中で最大のもの、同じなら並びが前のもの） */
     attackerPriority:{'リーリエのピッピex':1}, /* P3-06A 採用（2026-12-14、docs/p3-06-review-2026-12-14.md）。全デッキ共通 */
     attackerPriorityBonus:{attach:60, 'switch':300, promote:200},
+    /* attackerPriorityEarly（2026-12-19、DP-01）。null なら使わない（既定）。
+       {map:{カード名:優先度}, kinds:['attach' など], whileOppLacks:[名前…]} のとき、相手の場（バトル場とベンチ）に
+       whileOppLacks のどれもいない間は、kinds の判断で attackerPriority の代わりに map を使う
+       （map にない attackerPriority のカード、たとえばピッピexの加点はその間はなくなる）。相手の場にいるときは今のまま */
+    attackerPriorityEarly:null,
     /* G-L08 サイド落ち確認（2026-12-14、docs/cpu-prize-check-gatea-review-2026-12-14.md）。use が真のときだけ、
        サーチで確定したサイドの記憶を、サーチ先の選び方とベンチに出す順に使う（例A・Bだけ）。既定は使わない。
        lastCopyBonus: 例A（山札に残る最後の1枚で、ほかの写しがサイド）の加点。cpuCardUseScore の尺度（進化先で進化元が場にいる90、たね70）
@@ -152,8 +157,9 @@
   };
 
   /* 判断が変わった回数の記録（自己対戦の集計用。実際の対戦の状態だけ数える）。newGame で 0 に戻す */
-  window.CPU_TRACE={searchPriority:{you:{applied:0, changed:0}, cpu:{applied:0, changed:0}}};
-  window.cpuResetTrace=function(){ window.CPU_TRACE={searchPriority:{you:{applied:0, changed:0}, cpu:{applied:0, changed:0}}}; };
+  function emptyTrace(){ var z=function(){ return {you:{applied:0, changed:0}, cpu:{applied:0, changed:0}}; }; return {searchPriority:z(), attackerEarly:z()}; }
+  window.CPU_TRACE=emptyTrace();
+  window.cpuResetTrace=function(){ window.CPU_TRACE=emptyTrace(); };
 
   function cpuPolicyFor(playerKey){
     var ps=window.CPU_POLICIES;
@@ -291,13 +297,24 @@
     return bestIx;
   }
   /* 攻撃者の順序の加点（attackerPriority × attackerPriorityBonus[kind]） */
-  function cpuAttackerBonus(pol, name, kind){
-    var ap=pol&&pol.attackerPriority; if(!ap)return 0;
+  function attackerEarly(pol, view, key){
+    var e=pol&&pol.attackerPriorityEarly; if(!e||!view||!key)return null;
+    var opp=view[key==='you'?'cpu':'you']; if(!opp)return null;
+    var on=[opp.active].concat(opp.bench||[]).some(function(p){ return p&&(e.whileOppLacks||[]).indexOf(p.name)>=0; });
+    return on?null:e;
+  }
+  /* view・key を渡したときだけ attackerPriorityEarly を見る（渡さなければ今までどおり） */
+  function cpuAttackerBonus(pol, name, kind, view, key){
+    var ap=pol&&pol.attackerPriority;
+    var e=attackerEarly(pol, view, key);
+    if(e&&(e.kinds||[]).indexOf(kind)>=0)ap=e.map;
+    if(!ap)return 0;
     var v=ap[name]; if(!v)return 0;
     var b=pol.attackerPriorityBonus||BASELINE.attackerPriorityBonus;
     return v*(b[kind]||0);
   }
-  window.cpuAttackerBonus=function(playerKey, name, kind){ return cpuAttackerBonus(cpuPolicyFor(playerKey), name, kind); };
+  window.cpuAttackerBonus=function(playerKey, name, kind, view){ return cpuAttackerBonus(cpuPolicyFor(playerKey), name, kind, view, playerKey); };
+  window.cpuAttackerEarlyActive=function(playerKey, view, kind){ var e=attackerEarly(cpuPolicyFor(playerKey), view, playerKey); return !!(e&&(e.kinds||[]).indexOf(kind)>=0); };
   /* 保留出しで、にげるコスト0のポケモンがいないときの経路ごとの選び方（G-L09 を既定にする前の既定） */
   var PROMOTE_FALLBACK={attackKO:'front', catalogKO:'scored'};
   window.cpuPromoteIndex=function(playerKey, bench, path, scoreFn, info){

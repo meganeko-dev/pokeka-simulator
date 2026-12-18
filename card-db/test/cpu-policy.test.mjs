@@ -317,6 +317,32 @@ test("BB-01（promote.leadFirst）: ラティアスexとメガガルーラexが�
   assert.throws(() => pol("bb-01-kangaskhan-lead", "dragapult-fire-v2", "basicbox-v3"), /basicbox-v3 用/);
 });
 
+test("DP-01（attackerPriorityEarly）: 相手の場にドラパルトexがいない間、手貼りの攻撃者の順序を差し替える。出たら今のピッピ先行に戻る", () => {
+  assert.equal(BASE.attackerPriorityEarly, null, "既定は使わない");
+  const DP = pol("dp-01-dragapult-first-attacker", "basicbox-v3", "dragapult-fire-v2").resolved;
+  assert.deepEqual(DP.attackerPriorityEarly.kinds, ["attach"]);
+  const at = board("cpu");
+  runIn(at.win, `S.you.active=mkPoke('ドラメシヤ',1); S.you.bench=[];
+    S.cpu.active=mkPoke('ニャースex',1); S.cpu.bench=[mkPoke('キチキギスex',1),mkPoke('リーリエのピッピex',1)];
+    S.cpu.hand=[{name:'基本超エネルギー',kind:'energy'}]; S.cpu.attachedTurn=false; CPU_LOOKAHEAD.players={you:false,cpu:false};`);
+  const target = () => { const m = choose(at, "cpu"); assert.equal(m && m.type, "attachEnergy", JSON.stringify(m)); return m.target.zone + m.target.idx; };
+  const trace = () => JSON.parse(runIn(at.win, "JSON.stringify(CPU_TRACE.attackerEarly.cpu)"));
+  runIn(at.win, "window.CPU_POLICIES={cpu:CPU_POLICY_BASELINE}; cpuResetTrace();");
+  assert.equal(target(), "bench1", "対照（ピッピ先行）: ピッピexにつける");
+  assert.deepEqual(trace(), { applied: 0, changed: 0 });
+  runIn(at.win, "window.CPU_POLICIES={cpu:" + JSON.stringify(DP) + "};");
+  assert.equal(target(), "bench0", "処置: ドラパルトexがいない間はキチキギスexにつける");
+  assert.deepEqual(trace(), { applied: 1, changed: 1 });
+  runIn(at.win, "S.you.bench=[mkPoke('ドラパルトex',1)];");
+  assert.equal(target(), "bench1", "相手のベンチにドラパルトexが出たら、ピッピ先行に戻る");
+  assert.deepEqual(trace(), { applied: 1, changed: 1 });
+  // 入れ替え先・繰り上げは view を渡さないので今のまま
+  assert.equal(runIn(at.win, "cpuAttackerBonus('cpu','リーリエのピッピex','promote')"), 200);
+  runIn(at.win, "S.you.bench=[];");
+  assert.equal(runIn(at.win, "cpuAttackerBonus('cpu','リーリエのピッピex','attach',S)"), 0, "その間、手貼りのピッピexの加点はなくなる");
+  assert.equal(runIn(at.win, "cpuAttackerBonus('cpu','オーガポン いどのめんex','attach',S)"), 60);
+});
+
 test("デッキ別の既定: Basic Box（basicbox-v3 の60枚ちょうど）にだけ BB-01・BB-03 が入る", () => {
   // 画面の対戦（CPU_POLICIES なし）: newGame で各側のデッキを見て決める。board() は you=ドラパルトv1、cpu=Basic Box
   const b = board(null);

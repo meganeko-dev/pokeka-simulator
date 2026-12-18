@@ -5158,7 +5158,8 @@ var CPU_PHASES={
    var playerKey=c.playerKey,side=c.side,w=c.pol.attachWeights;
    var attaches=c.ofType('attachEnergy');
    if(!(attaches.length&&cpuFieldOf(side).length))return null;
-   var bestAttach=null,bestAttachScore=-1e9;
+   var bestAttach=null,bestAttachScore=-1e9,base0=null,base0Score=-1e9; /* base0: attackerPriorityEarly を使わないときの選択（記録用） */
+   var early=window.cpuAttackerEarlyActive?window.cpuAttackerEarlyActive(playerKey,c.view,'attach'):false;
    attaches.forEach(function(mm){
      var card=side.hand[mm.handIndex]; if(!card)return;
      var t=energyType(card.name);
@@ -5177,7 +5178,9 @@ var CPU_PHASES={
        if(def.deficit===0)sc+=x.zone==='active'?w.readyActive:w.readyBench;
        sc+=prizeValueOf(x.p.name)*w.prizeValue;
        if(cpuRemain(x.p)<=w.lowHpThreshold)sc-=w.lowHpPenalty;
-       if(window.cpuAttackerBonus)sc+=window.cpuAttackerBonus(playerKey,x.p.name,'attach'); /* 攻撃者の順序（既定は加点なし） */
+       var sc0=sc+(window.cpuAttackerBonus?window.cpuAttackerBonus(playerKey,x.p.name,'attach'):0);
+       if(window.cpuAttackerBonus)sc+=window.cpuAttackerBonus(playerKey,x.p.name,'attach',c.view); /* 攻撃者の順序（既定は加点なし。DP-01 の attackerPriorityEarly は view を見る） */
+       if(early&&sc0>base0Score){ base0Score=sc0; base0={handIndex:mm.handIndex,zone:x.zone,idx:x.idx}; }
        if(sc>bestAttachScore){
          bestAttachScore=sc;
          bestAttach={type:'attachEnergy',player:playerKey,handIndex:mm.handIndex,cardName:mm.cardName,
@@ -5185,6 +5188,10 @@ var CPU_PHASES={
        }
      });
    });
+   if(early&&c.view&&c.view.matchId!=='lookahead'&&window.CPU_TRACE&&window.CPU_TRACE.attackerEarly&&window.CPU_TRACE.attackerEarly[playerKey]){
+     var tr=window.CPU_TRACE.attackerEarly[playerKey]; tr.applied++;
+     if(bestAttach&&base0&&(bestAttach.handIndex!==base0.handIndex||bestAttach.target.zone!==base0.zone||bestAttach.target.idx!==base0.idx))tr.changed++;
+   }
    return bestAttach;
  },
  /* 6. ボスの指令／引きずり出しグッズ */
