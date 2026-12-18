@@ -46,6 +46,9 @@ const verifyBoard = (() => {
     ownTurns:int,koDuringOpponentTurnAtOwnTurns:maybe(int)
   },{
     koByAttackDamageDuringOpponentTurnAtOwnTurns:maybe(int),
+    // 番が変わっても過去の記録が残る。使用条件はエンジンが at と ownTurns で判定する。
+    supportersPlayed:shape({at:int,list:a=>list(n=>name(n,'trainer') &&
+      CATALOG_DEF_BY_NAME[n].subCategory==='サポート')(a) && a.length>0}),
     koNames:shape({at:int,list:list(shape({name:pokemon,cause:maybe(text)}))}),
     usedOncePerGame:map(flag),__abilityNameUsed:map(int),__habUsed:map(int),__grantedActionUsed:map(int)
   });
@@ -98,6 +101,8 @@ const verifyBoard = (() => {
       if (!object(d)) continue;
       for (const zone of ['deck','hand','prizes','trash']) each(d[zone],record);
       each(d.koNames?.list,record);
+      if (Array.isArray(d.supportersPlayed?.list))
+        d.supportersPlayed.list=d.supportersPlayed.list.map(rename);
       function unit(p) {
         if (!object(p)) return;
         record(p);
@@ -148,6 +153,7 @@ const verifyBoard = (() => {
       '最大HPの変更またはきぜつ状態のため再開できません。');
     for (const k of ['you','cpu']) {
       const d = state[k];
+      check(!d.supportersPlayed || d.supportersPlayed.at<=d.ownTurns,'サポートを使った番が不正です。');
       check(d.bench.length<=catalogBenchLimit(state,k),'ベンチの整理が必要です。');
       check(d.bench.every(p=>(!p.conditions.length||p.keepConditionsOnBench)&&
         !p.__attackMods&&!p.__damageReductions&&!p.__replacements));

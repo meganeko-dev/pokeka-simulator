@@ -199,3 +199,47 @@ test('ごうきんビルドのエネルギー分配、カースドボムのサ�
     }else assert.equal(state.you.prizes.length,1);
   }
 });
+
+test('ラムダ使用後に保存・再開しても、ファクトリーで2枚引けるのは1回だけ',async()=>{
+  const {w,start,menuSave,storage,el}=setup();
+  await start(w.VERIFY_SCENARIOS.find(d=>d.id==='pool-factory'));
+  const find=(type,name)=>w.legalMoves(w.S,'you').find(m=>m.type===type&&m.legal&&(!name||m.cardName===name));
+  const play=m=>assert.ok(w.applyMove(w.S,m).ok);
+  play(find('playTrainer','ロケット団のファクトリー'));
+  assert.equal(find('useGrantedAction'),undefined);
+  play(find('playTrainer','ロケット団のラムダ'));
+  const choice=w.S.pending.candidates.find(c=>!c.disabled&&c.label.includes('ポケパッド'));
+  play({type:'resolvePending',player:'you',selection:[choice.value]});
+  assert.ok(find('useGrantedAction'));
+  const before=JSON.stringify(w.S.you.supportersPlayed);
+  await menuSave();
+  assert.equal(storage.size,1,el('boardNote').textContent);
+  runIn(w,'verification.leave()');
+  await el('boardList').children[0].children[2].onclick();
+  assert.equal(JSON.stringify(w.S.you.supportersPlayed),before);
+  assert.ok(w.S.you.supporterUsed);
+  const size=w.S.you.hand.length;
+  play(find('useGrantedAction'));
+  assert.equal(w.S.you.hand.length,size+2);
+  assert.equal(find('useGrantedAction'),undefined);
+});
+
+test('相手の過去のサポート名も保持し、旧名は正規化、異種カードや不正な番数は拒否',async()=>{
+  const {w,start,save,codec}=setup();
+  await start();
+  w.S.cpu.supportersPlayed={at:w.S.cpu.ownTurns-1,list:['シアノ']};
+  const raw=save();
+  const data=JSON.parse(raw);
+  const played=data.state.cpu.supportersPlayed;
+  assert.deepEqual(played,{at:w.S.cpu.ownTurns-1,list:['シアノ']});
+  w.CARD_NAME_ALIASES['テスト用旧名']='シアノ';
+  played.list=['テスト用旧名'];
+  assert.equal(codec.read(JSON.stringify(data)).state.cpu.supportersPlayed.list[0],'シアノ');
+  for(const invalid of [[],['ポケパッド'],['ケーシィ'],['未登録']]){
+    played.list=invalid;
+    assert.throws(()=>codec.read(JSON.stringify(data)));
+  }
+  played.list=['シアノ'];
+  played.at=w.S.cpu.ownTurns+1;
+  assert.throws(()=>codec.read(JSON.stringify(data)));
+});
