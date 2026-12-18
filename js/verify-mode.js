@@ -203,7 +203,11 @@ const verification = (() => {
   const free = enabled() && access?.freeLibrary ? createFreeUI(access,definitions,prepare,
     def=>startScenario(def,null,true)) : null;
   const boards = enabled() && access?.boardLibrary ? createBoardUI(access,
-    raw=>startScenario(null,null,false,raw)) : null;
+    raw=>startScenario(null,null,false,raw),free && ((raw,draft)=>{
+      const {def,changed} = verifyBoard.convert(raw,prepare);
+      if (changed && !confirm('保存時とカード定義が異なります。現在の定義で取り込みますか？')) return;
+      free.importBoard(def,draft);
+    })) : null;
   let savedBoard = null;
   let isFree = false;
   let task = null;

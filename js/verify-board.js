@@ -181,7 +181,95 @@ const verifyBoard = (() => {
     read(raw);
     return raw;
   }
-  return {read,capture,encode};
+  // B-2。保存形式のメタ情報・タイトルは持ち出さず、公開用の定義だけを新規構築する。
+  function convert(raw, prepare) {
+    const {data,changed} = read(raw);
+    const s = data.state;
+    const reasons = new Set();
+    const names = cards => cards.map(c=>c.name);
+    const def = {
+      schemaVersion:1,id:'draft',title:s.you.active.name+' 対 '+s.cpu.active.name+'（ターン'+s.turn+'）',
+      checks:['自分の番から開始し、盤面と試したい操作の結果を確認する。'],
+      mode:'solo',phase:'you',turn:s.turn,firstPlayer:s.firstPlayer,
+      stadium:s.stadium,stadiumOwner:s.stadiumOwner,rngSeed:s.rngState
+    };
+    if (!s.rngState) reasons.add('乱数状態が0のため同じ乱数系列を指定できません');
+    for (const key of ['you','cpu']) {
+      const d = s[key], who = key==='you'?'自分':'相手';
+      if (!int(d.ownTurns,1,600)) reasons.add(who+'の番数が範囲外です');
+      function unit(p) {
+        const offset = d.ownTurns-p.enteredTurn;
+        if (!int(offset,0,d.ownTurns-1)) reasons.add(who+'の'+p.name+'が場に出た番を表せません');
+        return {name:p.name,enteredTurnOffset:offset,dmg:p.dmg,abilityUsed:p.abilityUsed,
+          energies:names(p.energies),tool:p.tool?.name??null,evo:p.evo||[]};
+      }
+      def[key] = {ownTurns:d.ownTurns,active:unit(d.active),bench:d.bench.map(unit),
+        hand:names(d.hand),trash:names(d.trash),prizes:names(d.prizes),
+        deckTop:names(d.deck).reverse(),deckRest:{},
+        flags:{attachedTurn:d.attachedTurn,supporterUsed:d.supporterUsed,stadiumUsed:d.stadiumUsed}};
+    }
+    function reject() {
+      if (reasons.size) throw Error([
+        'この盤面は自由検証への変換対象外です。',
+        '保存した盤面はそのまま残っています。「この盤面から再開」で引き続き検証できます。',
+        '変換対象外の理由',
+        ...[...reasons].map(reason=>'・'+reason)
+      ].join('\n'));
+    }
+    reject();
+    // prepare は山札上部を別に返す。空の deckRest は乱数を消費しない。
+    // S や大域乱数を変更せず、実際の開始直後と同じ山札・現在値を組み立てる。
+    const plan = prepare(parseFreeScenario(JSON.stringify(def)));
+    for (const k of ['you','cpu']) plan.state[k].deck.push(...plan.tops[k].reverse());
+    plan.state.rngState = def.rngSeed;
+    const rebuilt = JSON.parse(capture(plan.state));
+
+    // 初期シードの履歴だけは比較対象外。現在の乱数状態と全配列の順序は比較する。
+    function canonical(v) {
+      if (Array.isArray(v)) return v.map(canonical);
+      if (!object(v)) return v;
+      return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));
+    }
+    function comparable(state) {
+      const {rngSeed,...v} = state;
+      v.stadiumPartner ??= null;
+      for (const k of ['catalogAfterKO','catalogAttackDiscards','catalogDeferredFinish']) delete v[k]; // 検査済みの空キュー
+      for (const d of [v.you,v.cpu]) {
+        for (const p of [d.active,...d.bench]) {
+          p.evo ??= [];
+          p.tool ??= null;
+          if (p.tool) p.tool.kind='trainer';
+          for (const e of p.energies) delete e.kind; // 検査済みの energy のみ
+        }
+      }
+      return canonical(v);
+    }
+    const labels = {
+      prizeInfo:'サイドの中身の推定記録',turnActions:'にげる・ワザ・ドローの状態',attackBanFor:'ワザ禁止',
+      otsukaiUsed:'場全体の特性使用制限',stadiumPartner:'2枚組のスタジアム',
+      catalogItemBan:'グッズ使用禁止',__damageMods:'ダメージ修正',conditions:'特殊状態',
+      supportersPlayed:'サポートの使用履歴',usedOncePerGame:'対戦中1回の使用履歴',
+      __abilityNameUsed:'同名特性の使用制限',__habUsed:'手札の特性使用履歴',
+      __handAbilityUsedTurn:'手札の特性使用履歴',__grantedActionUsed:'場の効果の使用履歴',
+      koNames:'きぜつしたポケモン名',koDuringOpponentTurnAtOwnTurns:'きぜつ履歴',
+      koByAttackDamageDuringOpponentTurnAtOwnTurns:'ワザによるきぜつ履歴',
+      enteredTurn:'場に出た番',rngState:'乱数状態',__attackMods:'ワザのダメージ修正',
+      __damageReductions:'ダメージ軽減',__replacements:'予防効果',noRetreat:'にげる禁止'
+    };
+    function compare(a,b,who='') {
+      for (const k of new Set([...Object.keys(a),...Object.keys(b)])) {
+        const x=a[k], y=b[k];
+        if (JSON.stringify(x)===JSON.stringify(y)) continue;
+        if (!labels[k] && x && y && typeof x==='object' && typeof y==='object')
+          compare(x,y,k==='you'?'自分の':k==='cpu'?'相手の':who);
+        else reasons.add(who+(labels[k]||'一時効果または未対応の状態')+'を再現できません');
+      }
+    }
+    compare(comparable(s),comparable(rebuilt));
+    reject();
+    return {def,changed};
+  }
+  return {read,capture,encode,convert};
 })();
 
 function boardSummary(raw) {
@@ -190,7 +278,7 @@ function boardSummary(raw) {
     ' ／ ターン'+state.turn+'・'+state.phase+' ／ '+data.source.title};
 }
 
-function createBoardUI(access,start) {
+function createBoardUI(access,start,transfer) {
   const el = id => document.getElementById(id);
   const note = el('boardNote'), editor = el('boardEditor'), title = el('boardTitle');
   const shelf = el('boardShelf'), list = el('boardList'), message = el('boardMessage');
@@ -244,6 +332,7 @@ function createBoardUI(access,start) {
     } catch(e) {
       if (ticket===generation) target.textContent = e.name==='QuotaExceededError' ?
         '端末の空き容量が不足しています。' : e.message;
+      if (ticket===generation && target===message) message.scrollIntoView?.({block:'nearest'});
     } finally {
       if (ticket===generation && target.textContent==='利用許可を確認中…') target.textContent='';
       busy = false;
@@ -296,11 +385,17 @@ function createBoardUI(access,start) {
         row.append(heading,detail);
         try {
           detail.textContent = boardSummary(raw).detail;
-          row.append(button('この盤面から再開',()=>action(message,async(book,authorize)=>{
+          const perform = fn => ()=>action(message,async(book,authorize)=>{
             if (!await authorize()) return;
             if (book.read(entry.id)!==raw) throw Error('保存内容が変わりました。一覧を開き直してください。');
-            await start(raw);
-          })));
+            await fn(raw);
+          });
+          row.append(button('この盤面から再開',perform(start)));
+          if (transfer) {
+            for (const [label,draft] of [['自由検証へ取り込む',false],['キュー下書きを作成',true]]) {
+              row.append(button(label,perform(value=>transfer(value,draft))));
+            }
+          }
         } catch (e) { detail.textContent = e.message; }
         row.append(button('削除',()=>{
           if (!confirm('「'+entry.title+'」を削除しますか？')) return;
