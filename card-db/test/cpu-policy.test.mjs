@@ -300,7 +300,7 @@ test("G-L09 は既定: 方針の指定なしでも保留出しをし、いなけ
 test("BB-01（promote.leadFirst）: ラティアスexとメガガルーラexがベンチにいれば、ワザなどのきぜつの後はメガガルーラexを先に出す", () => {
   const BB = pol("bb-01-kangaskhan-lead", "basicbox-v3", "dragapult-fire-v2");
   assert.deepEqual(BB.rulesApplied, ["R-BB01-1"]);
-  const b0 = board(null), b1 = board(null, { cpu: BB.resolved });
+  const b0 = board(null, { cpu: BASE }), b1 = board(null, { cpu: BB.resolved }); // b0: デッキ別の既定を入れない素の既定
   const set = (b, names) => { runIn(b.win, "S.cpu.active=null; S.cpu.bench.splice(0)"); b.S.cpu.bench.push(...names.map((n) => b.win.mkPoke(n, 1))); };
   const ix = (b, path, info) => runIn(b.win, `cpuPromoteIndex('cpu', S.cpu.bench, '${path}', function(bp){return bp.hp-bp.dmg}, ${JSON.stringify(info || null)})`);
   for (const b of [b0, b1]) set(b, ["ニャースex", "ラティアスex", "メガガルーラex"]);
@@ -312,6 +312,36 @@ test("BB-01（promote.leadFirst）: ラティアスexとメガガルーラexが�
   for (const b of [b0, b1]) set(b, ["ニャースex", "メガガルーラex"]);
   assert.equal(ix(b1, "attackKO", { koName: "タケルライコex" }), ix(b0, "attackKO", { koName: "タケルライコex" }), "ラティアスexがいなければ当てない");
   assert.throws(() => pol("bb-01-kangaskhan-lead", "dragapult-fire-v2", "basicbox-v3"), /basicbox-v3 用/);
+});
+
+test("デッキ別の既定: Basic Box（basicbox-v3 の60枚ちょうど）にだけ BB-01 の繰り上げが入る", () => {
+  // 画面の対戦（CPU_POLICIES なし）: newGame で各側のデッキを見て決める。board() は you=ドラパルトv1、cpu=Basic Box
+  const b = board(null);
+  const lf = (k) => JSON.parse(runIn(b.win, `JSON.stringify(cpuPolicyFor('${k}').promote.leadFirst)`));
+  assert.deepEqual(lf("cpu"), { name: "メガガルーラex", whenOnField: ["ラティアスex"], paths: ["attackKO"], exceptKo: ["メガガルーラex"] });
+  assert.equal(lf("you"), null, "ドラパルト側には入らない");
+  assert.equal(runIn(b.win, "cpuPolicyFor('cpu').id"), "baseline+basicbox-v3");
+  // 1枚でも違えば当てない
+  const entry = (cards) => JSON.parse(runIn(b.win, `JSON.stringify(cpuDeckDefaultEntry(${JSON.stringify(cards)}))`));
+  assert.equal(entry(BOX.cards).id, "basicbox-v3");
+  const edited = BOX.cards.map((c) => (c.name === "ハイパーボール" ? { ...c, count: c.count - 1 } : c)).concat([{ kind: "trainer", name: "ネストボール", count: 1 }]);
+  assert.equal(entry(edited), null);
+  for (const id of ["raging-bolt-v1", "charizard-v1", "gardevoir-v1", "mega-rayquaza-v1", "mega-starmie-v1", "slowking-v1", "dragapult-fire-v2", "mega-sharpedo-v1"])
+    assert.equal(entry(deck(id).cards), null, id + "（ラティアスexとメガガルーラexを使うデッキを含め、ほかのデッキには入らない）");
+  // 方針ファイルの CPU_POLICIES が置かれていれば、そちらを使う
+  runIn(b.win, "window.CPU_POLICIES={cpu:CPU_POLICY_BASELINE}");
+  assert.equal(lf("cpu"), null);
+  // 自己対戦の解決: 既定の次に重ね、方針ファイルで外せる
+  const e = entry(BOX.cards);
+  const r1 = resolvePolicy("baseline", BASE, { deck: "basicbox-v3", deckDefault: e });
+  assert.deepEqual(r1.rulesApplied, ["basicbox-v3:D-BB01"]);
+  assert.deepEqual(r1.resolved.promote.leadFirst, e.rules[0].value);
+  const bb = resolvePolicy("bb-01-kangaskhan-lead", BASE, { deck: "basicbox-v3", deckDefault: e });
+  const strip = (x) => { const o = JSON.parse(JSON.stringify(x.resolved)); delete o.id; return o; };
+  assert.deepEqual(strip(bb), strip(r1), "BB-01 の方針ファイルは、デッキ別の既定と同じ内容に解決される");
+  const no = resolvePolicy("no-kangaskhan-lead", BASE, { deck: "basicbox-v3", deckDefault: e });
+  assert.equal(no.resolved.promote.leadFirst, null);
+  assert.deepEqual(resolvePolicy("baseline", BASE, { deck: "raging-bolt-v1", deckDefault: null }).rulesApplied, []);
 });
 
 test("保留出しの印（指針の後半）: 保留出しで出たポケモンに印が付き、直後の番だけ activeHeldPromotion が真。にげると消える", () => {

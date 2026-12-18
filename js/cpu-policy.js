@@ -86,9 +86,60 @@
   };
   window.CPU_POLICY_BASELINE=BASELINE;
 
+  /* ---------- デッキ別の既定（2026-12-18、docs/basicbox-bb-01-review-2026-12-18.md） ----------
+     測ったデッキだけに当てる既定の上書き。デッキは60枚の中身（カード名を読み替えた後の名前ごとの枚数）が
+     cards とちょうど同じときだけ一致とみなす（1枚でも違えば当てない。測っていないリストの動きを変えないため）。
+     rules は方針ファイルの param 規則と同じ形（target は既定の方針の項目、value はその値）。
+     - 画面の対戦（window.CPU_POLICIES なし）: newGame で各側のデッキに一致する項目を探し、既定に重ねて使う。
+     - 自己対戦: 方針を解決するとき（tools/selfplay/policy.mjs）に、既定の次・方針ファイルの規則の前に重ねる。 */
+  var DECK_DEFAULTS=[
+    {id:'basicbox-v3', name:'Basic Box（採用リスト）',
+     source:'BB-01・BB-01R（採用 2026-12-18、museレビュー docs/basicbox-bb-01-review-2026-12-18.md）',
+     cards:{"アカマツ":4,"アンフェアスタンプ":1,"エネルギーつけかえ":4,"オーガポン いどのめんex":1,"オーガポン みどりのめんex":2,"カプ・コケコex":1,"ガラスのラッパ":1,"キチキギスex":1,"コライドンex":1,"シアノ":2,"スペシャルレッドカード":1,"ゼロの大空洞":3,"タケルライコex":1,"テツノイサハex":1,"ニャースex":3,"ハイパーボール":4,"パオジアン":1,"ファイアローex":1,"ボスの指令":2,"メガガルーラex":4,"ラティアスex":2,"リーリエのピッピex":2,"基本水エネルギー":1,"基本草エネルギー":6,"基本超エネルギー":3,"基本闘エネルギー":2,"基本雷エネルギー":2,"夜のタンカ":2,"暗号マニアの解読":1},
+     rules:[{id:'D-BB01', target:'promote.leadFirst',
+       value:{name:'メガガルーラex', whenOnField:['ラティアスex'], paths:['attackKO'], exceptKo:['メガガルーラex']}}]}
+  ];
+  window.CPU_DECK_DEFAULTS=DECK_DEFAULTS;
+  /* cards: [{name, count}]（デッキの書き方）または [{name}]（1枚ずつ）。一致した項目の rules を返す（なければ空） */
+  function deckCounts(cards){
+    var o={};
+    (cards||[]).forEach(function(c){
+      var n=(typeof normalizeCardName==='function')?normalizeCardName(c.name):c.name;
+      o[n]=(o[n]||0)+(c.count==null?1:c.count);
+    });
+    return o;
+  }
+  function sameCounts(a, b){
+    var ka=Object.keys(a), kb=Object.keys(b);
+    return ka.length===kb.length&&ka.every(function(k){ return a[k]===b[k]; });
+  }
+  window.cpuDeckDefaultEntry=function(cards){
+    var c=deckCounts(cards);
+    for(var i=0;i<DECK_DEFAULTS.length;i++)if(sameCounts(c, DECK_DEFAULTS[i].cards))return DECK_DEFAULTS[i];
+    return null;
+  };
+  function applyRules(base, rules){
+    var o=JSON.parse(JSON.stringify(base));
+    (rules||[]).forEach(function(r){
+      var ks=r.target.split('.'), x=o;
+      for(var i=0;i<ks.length-1;i++){ if(x[ks[i]]==null||typeof x[ks[i]]!=='object')x[ks[i]]={}; x=x[ks[i]]; }
+      x[ks[ks.length-1]]=JSON.parse(JSON.stringify(r.value));
+    });
+    return o;
+  }
+  /* 画面の対戦で使う、各側のデッキ別の既定（newGame で決める）。一致しなければ null（既定のまま） */
+  var deckPolicies={you:null, cpu:null};
+  window.cpuSetDeckDefaults=function(cardsBySide){
+    ['you','cpu'].forEach(function(k){
+      var e=window.cpuDeckDefaultEntry(cardsBySide[k]);
+      deckPolicies[k]=e?applyRules(BASELINE, e.rules):null;
+      if(deckPolicies[k])deckPolicies[k].id='baseline+'+e.id;
+    });
+  };
+
   function cpuPolicyFor(playerKey){
     var ps=window.CPU_POLICIES;
-    return (ps&&ps[playerKey])||BASELINE;
+    return (ps&&ps[playerKey])||deckPolicies[playerKey]||BASELINE;
   }
   window.cpuPolicyFor=cpuPolicyFor;
 

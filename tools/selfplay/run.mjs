@@ -56,8 +56,13 @@ function engineBaselinePolicy(loaded) {
   const { win } = createEngine(loaded);
   return JSON.parse(runIn(win, "JSON.stringify(window.CPU_POLICY_BASELINE)"));
 }
+// デッキ別の既定（js/cpu-policy.js の CPU_DECK_DEFAULTS）のうち、このデッキの60枚に一致する項目。なければ null
+function engineDeckDefault(loaded, deckId) {
+  const { win } = createEngine(loaded);
+  return JSON.parse(runIn(win, "JSON.stringify(window.cpuDeckDefaultEntry?window.cpuDeckDefaultEntry(" + JSON.stringify(loadDeck(deckId).cards) + "):null)"));
+}
 function loadPolicy(id, loaded, deck, vsDeck) {
-  try { return resolvePolicy(id, engineBaselinePolicy(loaded), { deck, vsDeck }); }
+  try { return resolvePolicy(id, engineBaselinePolicy(loaded), { deck, vsDeck, deckDefault: engineDeckDefault(loaded, deck) }); }
   catch (e) { die(e.message); }
 }
 

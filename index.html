@@ -2704,6 +2704,7 @@ function newGame(){
  /* G-L08 サイド落ち確認（2026-12-14、docs/cpu-prize-check-gatea-review-2026-12-14.md）: 自分の60枚のリスト（本人が知っている正当な情報）と、
     サーチで山札全体を見たときに確定したサイドの中身の記憶。盤面（S.you/S.cpu）の外に置き、ビューには自分の分だけ写す */
  S.prizeInfo={you:newPrizeInfo(myCards), cpu:newPrizeInfo(oppCards)};
+ if(window.cpuSetDeckDefaults)window.cpuSetDeckDefaults({you:myCards, cpu:oppCards}); /* デッキ別の既定（js/cpu-policy.js） */
  if(keepSeries){ addLog('sys','タイブレーク開始（親マッチ '+seriesCtx.parentMatchId+'）— 準備を最初からやり直します。サイドは6枚ずつ、盤面・手札は引き継ぎません'); }
  else { logLines=[];actionNo=0;boardSnapshots=[]; }
  selHand=-1;attachMode=false;boardSel=null;closeCmdSheet();
