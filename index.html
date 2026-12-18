@@ -4696,6 +4696,8 @@ function cpuSwitchDecision(view,playerKey,legal){
    return null;
  }
  if(!best||(best.est<=0&&best.raw<=0))return null;
+ /* BB-02（retreat.leaveActive）: 判断の材料はほかと同じ（攻撃できるベンチ）。入れ替え先は下の pickT と同じ選び方 */
+ var leave=rp.leaveActive&&(rp.leaveActive.names||[]).indexOf(side.active.name)>=0&&cands.length>0;
  /* 攻撃者の順序（attackerPriority）: 入れ替えるかどうかは今の best で決め、入れ替え先だけ推定ダメージ＋加点で選ぶ。既定は加点なし */
  var pickT=function(){
    if(!window.cpuAttackerBonus)return best;
@@ -4706,6 +4708,7 @@ function cpuSwitchDecision(view,playerKey,legal){
    });
    return t;
  };
+ if(leave)return pickT();
  if(!opts.length)return pickT(); /* バトル場がワザを使えない */
  if(!activeKo&&best.ko&&cpuRemain(side.active)<=60)return pickT();
  if(cpuRemain(side.active)<=30&&best.est>=activeEst&&prizeValueOf(side.active.name)>=2)return pickT();

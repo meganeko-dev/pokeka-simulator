@@ -60,6 +60,10 @@ export const WRAPPERS = `
         return ev.length>0&&ev.every(function(m){ return (pr[m]||0)>=list[m]; }); });
       T.prizeRel[k]={relA:relA, relB:relB};
     });
+    if(mv&&mv.player&&st&&st.matchId!=='lookahead'&&st.setupComplete&&T.activeTurns&&T.activeTurns[mv.player]&&st[mv.player]){
+      var ow=st[mv.player].ownTurns||0;
+      if(ow!==T.lastOwnTurn[mv.player]&&st[mv.player].active&&((mv.player==='you')===(st.phase==='自分の番'))){ T.lastOwnTurn[mv.player]=ow; var an=st[mv.player].active.name, at=T.activeTurns[mv.player]; at[an]=(at[an]||0)+1; }
+    }
     /* 起動型特性を使ったカードの名前（CLI 1.12.0）。適用の前に見る */
     var abName=null;
     if(mv&&mv.type==='useAbility'&&st&&st.matchId!=='lookahead'&&mv.player&&st[mv.player]){ var as=st[mv.player]; var ap=mv.zone==='active'?as.active:as.bench[mv.idx]; abName=ap&&ap.name; }
@@ -108,6 +112,14 @@ export const WRAPPERS = `
      CLI 1.6.0: --promo-ref を付けたときは、既定の代わりにその方針（window.__spPromoRef）で呼び直す。
      項目名は diffFromBaseline のまま（比べた相手は meta.json の promoRef に記録） */
   T.promotions={you:{}, cpu:{}};
+  if(typeof window.catalogPrizesForKO==='function'){
+    var cpk=window.catalogPrizesForKO;
+    window.catalogPrizesForKO=function(ko, cause, sideKey){
+      var n=cpk.apply(this, arguments);
+      if(real()&&ko&&T.koPrizes&&T.koPrizes[sideKey]){ var kp=T.koPrizes[sideKey]; kp[ko.name]=(kp[ko.name]||0)+n; }
+      return n;
+    };
+  }
   /* 先読みの仮の盤面での繰り上げ（CLI 1.5.0）。先読みは相手の繰り上げも、その相手の方針で予想する。
      処置の方針が相手の先読みを通じて相手の判断を変える経路を数える */
   T.lookPromotions={you:{}, cpu:{}};
@@ -164,6 +176,10 @@ export const WRAPPERS = `
      この外側を通らない（制約は先読みより外側でだけ効く） */
   T.firstAttack={you:null, cpu:null};
   T.promoToAttack={you:[], cpu:[]};
+  /* CLI 1.13.0（BB-02 の過程指標）: 自分の番の最初の手のときにバトル場にいたポケモン（名前ごとの番の数）と、
+     きぜつしたポケモンごとに相手に取られたサイドの枚数（取れる枚数で頭打ちする前の値） */
+  T.activeTurns={you:{}, cpu:{}}; T.lastOwnTurn={you:-1, cpu:-1};
+  T.koPrizes={you:{}, cpu:{}};
   T.abilityUses={you:{}, cpu:{}};
   T.firstAttacker={you:null, cpu:null};
   /* G-L08（CLI 1.10.0）: 判断に関わるカードがサイドにあったか。準備が終わった最初の実際の手の時点で、実際のサイドから数える。
@@ -414,6 +430,8 @@ export function playMatch(cfg) {
   out.firstAttack = T.firstAttack;
   out.firstAttacker = T.firstAttacker;
   out.promoToAttack = T.promoToAttack;
+  out.activeTurns = T.activeTurns;
+  out.koPrizes = T.koPrizes;
   out.abilityUses = T.abilityUses;
   out.attaches = T.attaches;
   out.prizeCheck = (function(){ var o={}; ['you','cpu'].forEach(function(k){

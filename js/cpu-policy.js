@@ -63,7 +63,10 @@
        targetOrder: 'maxDamage'（推定ダメージ最大。今の選び方）/ 'koFirst'（相手をきぜつさせられるものを優先）。
        holdExceptions: バトル場がこの名前のときは、入れ替え先で相手をきぜつさせられるときだけ入れ替える。
        先読みの「にげてから続ける」には当てない。仕様は docs/cpu-retreat-rule-spec-2026-12-13.md */
-    retreat:{mode:'baseline', swapWhen:'attackerReady', targetOrder:'maxDamage', holdExceptions:[]},
+    retreat:{mode:'baseline', swapWhen:'attackerReady', targetOrder:'maxDamage', holdExceptions:[], leaveActive:null},
+    /* retreat.leaveActive（2026-12-18、Basic Box行動計画 BB-02）。null なら使わない（既定）。{names:[名前…]} のとき、
+       バトル場がそのどれかで、ベンチにワザを使えて推定ダメージが0より大きいポケモンがいれば入れ替える
+       （入れ替え先の選び方は今の判断と同じ）。段 switch は特性の段より後なので、おつかいダッシュを使った後になる */
     /* 攻撃者の順序の近似（2026-12-14、docs/cpu-attacker-priority-design-2026-12-13.md）。
        attackerPriority: カード名 → 優先度（0〜1）。空なら加点なし。
        attackerPriorityBonus: 優先度1のときの加点の大きさ。判断ごとに今の点数の尺度に合わせる。
