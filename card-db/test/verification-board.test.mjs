@@ -4,19 +4,20 @@ import fs from 'node:fs';
 import {createEngine,loadSources,runIn} from '../../tools/selfplay/engine-host.mjs';
 
 const sources = loadSources();
-function setup() {
+function setup(withFree=false) {
   const {win:w,ctrl} = createEngine(sources);
   w.location.search = '?verify=1';
   const dom = new Map(), storage = new Map();
   const el = id => {
     if (!dom.has(id)) dom.set(id,{classList:{contains:()=>false,add(){},remove(){},toggle(){}},
+      value:"",dataset:{},add(){},focus(){},select(){},scrollIntoView(){},
       addEventListener(){},replaceChildren(){this.children=[]},children:[],append(...v){this.children.push(...v)},
       close(){this.open=false}});
     return dom.get(id);
   };
   const dummy=w.document;
   w.document = new Proxy(w.document,{get:(t,k)=>({
-    getElementById:id=>/^(board|battleMenu|screenVerify)/.test(id)?el(id):dummy.getElementById(id),
+    getElementById:id=>/^(board|battleMenu|screenVerify|free|verify)/.test(id)?el(id):dummy.getElementById(id),
     querySelector:()=>null,
     createElement:tag=>new Proxy(el(Symbol()),{get:(t,k)=>k in t?t[k]:dummy.createElement(tag)[k]})
   })[k] || t[k]});
@@ -27,7 +28,14 @@ function setup() {
   let allowed=true;
   const makeLib=()=>w.createVerifyLibrary('board:',()=>allowed,w.boardSummary,true);
   w.POKEKA_VERIFY_ACCESS={allowed:()=>allowed,recheck:async()=>allowed,boardLibrary:makeLib};
+  if(withFree){
+    w.Option=class {};
+    w.DOMException=DOMException;
+    w.POKEKA_VERIFY_ACCESS.freeLibrary=()=>w.createFreeLibrary('fixture',()=>allowed);
+    w.POKEKA_VERIFY_ACCESS.checkedAt=()=>null;
+  }
   runIn(w,fs.readFileSync(new URL('../../js/verify-mode.js',import.meta.url),'utf8'));
+  if(withFree) el("verifyEntry").onclick();
   const start = async (d=w.VERIFY_SCENARIOS[0])=>assert.ok(await w.startScenario(d));
   const codec=runIn(w,'verifyBoard');
   const save=()=>codec.encode(codec.capture(w.S),
@@ -242,4 +250,143 @@ test('相手の過去のサポート名も保持し、旧名は正規化、異�
   played.list=['シアノ'];
   played.at=w.S.cpu.ownTurns+1;
   assert.throws(()=>codec.read(JSON.stringify(data)));
+});
+
+function conversionFixture(){
+  const fixture=setup(true);
+  const {w,el,makeLib,save}=fixture;
+  const transfer=async(draft=false,raw=save(),removed=false)=>{
+    const library=makeLib();
+    const id=library.save(raw);
+    runIn(w,'verification.leave()');
+    const row=el('boardList').children.at(-1);
+    const button=row.children.find(b=>b.textContent===(draft?'キュー下書きを作成':'自由検証へ取り込む'));
+    assert.ok(button,row.children[1].textContent);
+    const rng=w._rngState;
+    await button.onclick();
+    assert.equal(w._rngState,rng);
+    assert.equal(library.read(id),removed?null:raw);
+    return el('boardMessage').textContent;
+  };
+  return {...fixture,transfer};
+}
+
+test('B-2 組み込み全件を保存し自由検証へ。実際の開始後の山札・合法手・乱数系列が一致',async()=>{
+  const {w,el,start,transfer}=conversionFixture();
+  for(const def of w.VERIFY_SCENARIOS){
+    await start(def);
+    w.rng();
+    const seed=w.S.rngState;
+    const moves=()=>['you','cpu'].map(k=>JSON.stringify(w.legalMoves(w.S,k)));
+    const before=moves();
+    const decks=['you','cpu'].map(k=>Array.from(w.S[k].deck,c=>c.name));
+    assert.equal(await transfer(),'',def.id+' '+el('boardMessage').textContent);
+    const input=JSON.parse(el('freeInput').value);
+    assert.equal(input.rngSeed,seed);
+    for(const [i,k] of ['you','cpu'].entries()){
+      assert.deepEqual(input[k].deckTop,decks[i].slice().reverse());
+      assert.deepEqual(input[k].deckRest,{});
+    }
+    await el('freeStart').onclick();
+    assert.equal(w.S.verify.source,'free');
+    assert.equal(w._rngState,seed);
+    assert.deepEqual(moves(),before);
+    assert.equal(w.rng(),((seed*1664525+1013904223)>>>0)/4294967296);
+  }
+});
+
+test('B-2 進化・ドロー後から下書きを作る。識別情報や前の入力を含めず、公開も保存もしない',async()=>{
+  const {w,start,transfer,el,storage}=conversionFixture();
+  await start();
+  const id=w.S.matchId;
+  w.S.verify.title='非公開の元タイトル';
+  const evolve=w.legalMoves(w.S,'you').find(m=>m.type==='evolve'&&m.legal);
+  assert.ok(w.applyMove(w.S,evolve).ok);
+  assert.ok(w.applyMove(w.S,{type:'resolvePending',player:'you',selection:[w.S.pending.candidates[1].value]}).ok);
+  el('freePurpose').value='前の目的';
+  el('freeExpected').value='前の期待';
+  assert.equal(await transfer(true),'');
+  const raw=el('freeOutput').value, draft=JSON.parse(raw);
+  assert.equal(draft.scenario.id,'draft');
+  assert.deepEqual(draft.scenario,JSON.parse(el('freeInput').value));
+  assert.deepEqual(draft.scenario.you.hand,['基本超エネルギー','ハイパーボール']);
+  assert.equal(draft.scenario.you.active.enteredTurnOffset,0);
+  assert.equal(draft.scenario.you.active.name,'ユンゲラー');
+  assert.ok(draft.steps.length && draft.warnings.length && draft.purpose && draft.expected);
+  assert.equal(storage.size,1);
+  for(const key of [id,'非公開の元タイトル','確認用','前の目的','前の期待','fixture',...storage.keys()])
+    assert.ok(!raw.includes(key));
+});
+
+test('B-2 表現できない使用履歴・サイド記憶・特殊状態・一時効果を列挙し、既存の入力を維持',async()=>{
+  const {w,start,transfer,el}=conversionFixture();
+  await start();
+  w.S.prizeInfo.you.memo={names:{基本草エネルギー:6},n:6,atOwnTurns:3};
+  w.S.you.active.conditions=['poisoned'];
+  w.S.you.active.noRetreat=true;
+  w.S.cpu.usedOncePerGame={test:true};
+  w.S.you.__abilityNameUsed={test:3};
+  w.S.you.koNames={at:2,list:[{name:'ケーシィ',cause:null}]};
+  w.S.catalogItemBan={side:'you',stage:1};
+  w.S.turnActions.retreated=true;
+  w.S.__damageMods=[{ownerKey:'you',ownAtSet:3,filter:{types:['fighting']},
+    value:{amount:30,target:'opponentActive'},source:'確認用'}];
+  el('freeInput').value='編集中';
+  const reason=await transfer(true);
+  for (const label of ['サイド','特殊状態','にげる禁止','対戦中1回','同名特性','きぜつ','グッズ','ドロー','ダメージ修正'])
+    assert.ok(reason.includes(label),reason);
+  assert.equal(el('freeInput').value,'編集中');
+  assert.equal(el('freeOutput').value,'');
+});
+
+test('B-2 ロケット団のラムダ使用後はサポート名を省略せず、取り込みも下書きも拒否',async()=>{
+  const {w,start,transfer,el}=conversionFixture();
+  for(const draft of [false,true]){
+    await start(w.VERIFY_SCENARIOS.find(d=>d.id==='pool-factory'));
+    for (const name of ['ロケット団のファクトリー','ロケット団のラムダ']){
+      const move=w.legalMoves(w.S,'you').find(m=>m.legal&&m.type==='playTrainer'&&m.cardName===name);
+      assert.ok(w.applyMove(w.S,move).ok);
+    }
+    const pick=w.S.pending.candidates.find(c=>c.label.includes('ポケパッド'));
+    assert.ok(w.applyMove(w.S,{type:'resolvePending',player:'you',selection:[pick.value]}).ok);
+    assert.match(await transfer(draft),/サポートの履歴/);
+    assert.equal(el('freeInput').value,'');
+    assert.equal(el('freeOutput').value,'');
+  }
+});
+
+test('B-2 乱数0・範囲外の番・進化時点・2枚組スタジアムを拒否し、保存地点は再開可能',async()=>{
+  const {w,start,transfer,el}=conversionFixture();
+  for(const [patch,reason] of [
+    [s=>s.rngState=0,/乱数状態が0/],
+    [s=>s.cpu.ownTurns=601,/番数/],
+    [s=>s.you.active.enteredTurn=0,/場に出た番/],
+    [s=>Object.assign(s,{stadium:'伝説の溶岩洞（左）',stadiumPartner:'伝説の溶岩洞（右）',stadiumOwner:'you'}),/2枚組/]
+  ]){
+    await start();
+    patch(w.S);
+    assert.match(await transfer(),reason);
+    await el('boardList').children.at(-1).children[2].onclick();
+    assert.equal(w.S.verify.source,'board');
+  }
+});
+
+test('B-2 置換キャンセル・許可失効・再確認中の保存変更では取り込まない',async()=>{
+  for(const mode of ['cancel','deny','changed']){
+    const {w,start,el,transfer,storage}=conversionFixture();
+    await start();
+    el('freeInput').value='入力中';
+    w.confirm=()=>mode!=='cancel';
+    let checks=0;
+    w.POKEKA_VERIFY_ACCESS.recheck=async()=>{
+      checks++;
+      if(mode==='changed')storage.clear();
+      return mode!=='deny';
+    };
+    const message=await transfer(true,undefined,mode==='changed');
+    if(mode==='changed')assert.match(message,/変わりました/);
+    assert.equal(checks,1);
+    assert.equal(el('freeInput').value,'入力中');
+    assert.equal(el('freeOutput').value,'');
+  }
 });
