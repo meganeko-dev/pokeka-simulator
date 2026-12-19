@@ -1,0 +1,191 @@
+{
+ "tool": "decision-env/coverage",
+ "matchup": "heavy",
+ "decks": [
+  "crustle-v1",
+  "basicbox-v3"
+ ],
+ "lookahead": false,
+ "seedStart": 9100,
+ "seedEnd": 9124,
+ "pairs": 25,
+ "games": 100,
+ "commit": "b8643bc4b49ed25f86ccd307bda6b391db290293",
+ "dirty": false,
+ "sourceHash": "97b868661ff6e7ed11206240f10939607b1b112fbcc78f632202ee2b0756edf5",
+ "catalogHash": "d5834f7f51c077c0af4cf1bed13cf26bcff43872fbac4e1c0aad8677c20c1685",
+ "contentHash": "1679eec7c302e44658d3fff1da4b5c824dcca4c3893c540d6cae1abee4a83092",
+ "node": "v24.22.1",
+ "wallMs": 35918,
+ "envFailures": 0,
+ "plainFailures": 0,
+ "logMismatches": 0,
+ "substitutions": 0,
+ "submitted": 9513,
+ "rejected": 0,
+ "tally": {
+  "setupActive": {
+   "reached": 200,
+   "presented": 110,
+   "single": 90,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "setupBench": {
+   "reached": 200,
+   "presented": 110,
+   "single": 0,
+   "empty": 90,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "action": {
+   "reached": 6600,
+   "presented": 6477,
+   "single": 123,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "search": {
+   "reached": 1293,
+   "presented": 1293,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "choosePokemon": {
+   "reached": 414,
+   "presented": 393,
+   "single": 21,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "evolveTarget": {
+   "reached": 166,
+   "presented": 73,
+   "single": 93,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "lookTop": {
+   "reached": 173,
+   "presented": 163,
+   "single": 0,
+   "empty": 10,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "chooseCards": {
+   "reached": 197,
+   "presented": 183,
+   "single": 14,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "prizePosition:activeKO": {
+   "reached": 332,
+   "presented": 0,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 332,
+   "teacherIllegal": 0
+  },
+  "promote:attackKO": {
+   "reached": 335,
+   "presented": 314,
+   "single": 21,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "retreatPayment": {
+   "reached": 15,
+   "presented": 5,
+   "single": 10,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "benchOverflow": {
+   "reached": 26,
+   "presented": 26,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "extraDraw": {
+   "reached": 68,
+   "presented": 68,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "prizePosition:benchKO": {
+   "reached": 1,
+   "presented": 0,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 1,
+   "teacherIllegal": 0
+  }
+ },
+ "notes": {
+  "orderedMulti": 21
+ },
+ "virtual": {},
+ "sources": {
+  "search": {
+   "アカマツ": 496,
+   "ミアレシティ": 63,
+   "トウコ": 208,
+   "ロケット団のラムダ": 188,
+   "なかよしポフィン": 78,
+   "おくのてキャッチ": 189,
+   "ぴょんぴょんチャージ": 39,
+   "暗号マニアの解読": 21,
+   "かぎづめハント": 11
+  },
+  "choosePokemon": {
+   "アカマツ": 238,
+   "エネルギーつけかえ": 45,
+   "ぴょんぴょんチャージ": 38,
+   "ポケモンいれかえ": 15,
+   "ボスの指令": 37,
+   "ガラスのラッパ": 23,
+   "クルーエルアロー": 18
+  },
+  "lookTop": {
+   "ポケギア3.0": 173
+  },
+  "chooseCards": {
+   "エネルギーつけかえ": 45,
+   "プリズムタワー": 40,
+   "夜のタンカ": 56,
+   "ラピッドバーニア": 14,
+   "ガラスのラッパ": 42
+  }
+ },
+ "actionMoves": {
+  "useAbility": 747,
+  "playTrainer": 2073,
+  "attachEnergy": 1098,
+  "endTurn(auto)": 123,
+  "endTurn": 439,
+  "evolve": 166,
+  "attachTool": 114,
+  "playBasic": 816,
+  "useGrantedAction": 104,
+  "attack": 853,
+  "useHandAbility": 17,
+  "retreat": 50
+ },
+ "legacy": {}
+}

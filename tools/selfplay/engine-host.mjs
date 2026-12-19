@@ -33,13 +33,59 @@ export function loadSources(root = repoRoot()) {
   const snapshot = sources.find((s) => s.filename === "js/catalog-snapshot.js").code;
   const m = snapshot.match(/catalog_hash:\s*([0-9a-f]{64})/);
   const c = snapshot.match(/content_hash:\s*([0-9a-f]{64})/);
+  const sourceHash = sha256(sources.map((s) => s.filename + "\n" + s.code).join("\n"));
   return {
     root,
     scripts,
     catalogHash: m ? m[1] : null,
     contentHash: c ? c[1] : null,
-    sourceHash: sha256(sources.map((s) => s.filename + "\n" + s.code).join("\n")),
+    sourceHash,
+    catalogSnapshotSha256: sha256(snapshot),
+    // スナップショットハッシュの覚え置き。プロセス（loadSources 1回）に1つ。
+    // null にすると覚え置きなし（ブラウザと同じく毎回計算する）。
+    snapshotHashMemo: createSnapshotHashMemo(),
   };
+}
+
+export const SNAPSHOT_HASH_MEMO_LIMIT = 256;
+const SNAPSHOT_HASH_KEY_MAX = 64 * 1024;
+const SNAPSHOT_HASH_VALUE = /^[0-9a-f]{64}$/;
+
+/**
+ * スナップショットハッシュの覚え置き（docs/cpu-ml-snapshot-hash-cache-proposal-2026-12-19.md）。
+ * - Map はホストが持ち、vm には検査つきの関数 lookup(key, compute) だけを渡す。
+ *   vm の中から、消す・全部を読む・別のキーに書くことはできない。
+ *   （vm は安全の境界ではない。ここで防ぐのは、エンジンのコードからの取り違えと書き換え）
+ * - キーは文字列で 64 KiB 以下。値は 64 文字の小文字16進。違えば覚えずに計算値を返す。
+ * - 上限 256 組。超えたら、いちばん長く使っていない組を捨てる（LRU）。
+ */
+export function createSnapshotHashMemo(limit = SNAPSHOT_HASH_MEMO_LIMIT) {
+  const map = new Map();
+  const stats = { hits: 0, misses: 0, rejected: 0, evicted: 0 };
+  let warned = false;
+  const warnOnce = (msg) => { if (!warned) { warned = true; console.warn("[snapshot-hash-memo] " + msg); } };
+  function lookup(key, compute) {
+    if (typeof key !== "string" || key.length > SNAPSHOT_HASH_KEY_MAX) {
+      stats.rejected++; warnOnce("キーが文字列でないか長すぎるため、覚えずに計算する");
+      return compute();
+    }
+    if (map.has(key)) {
+      const v = map.get(key);
+      map.delete(key); map.set(key, v); // 使った順を更新
+      stats.hits++;
+      return v;
+    }
+    const v = compute();
+    if (typeof v !== "string" || !SNAPSHOT_HASH_VALUE.test(v)) {
+      stats.rejected++; warnOnce("値が64文字の16進でないため、覚えない");
+      return v;
+    }
+    stats.misses++;
+    map.set(key, v);
+    while (map.size > limit) { map.delete(map.keys().next().value); stats.evicted++; }
+    return v;
+  }
+  return { lookup, size: () => map.size, stats: () => ({ ...stats }), limit };
 }
 
 /** 記録のカード中身のハッシュ。CLI 1.10.0 以前の記録には無い。後から推定はせず「不明」とする。 */
@@ -135,6 +181,11 @@ export function createEngine(loaded) {
   win.self = win;
   win.globalThis = win;
   win.document = new Proxy({}, { get: (t, k) => (k === "readyState" ? "complete" : dummy()) });
+  if (loaded.snapshotHashMemo) {
+    win.__snapshotHashMemo = loaded.snapshotHashMemo.lookup;
+    win.__catalogSnapshotSha256 = loaded.catalogSnapshotSha256;
+    win.__engineSourceHash = loaded.sourceHash;
+  }
   vm.createContext(win);
   for (const s of loaded.scripts) s.runInContext(win);
   return { win, ctrl };

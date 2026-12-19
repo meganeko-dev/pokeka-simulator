@@ -189,7 +189,8 @@
   /* エネルギー手貼りの候補: 手札のエネルギー（名前ごとに1枚）× 自分の場のポケモン */
   function attachCandidates(view, legal, me, heur, blocked){
     var side=view[me], seen={}, out=[heur];
-    legal.forEach(function(m){
+    /* 手札の順ではなく定義ID の順に並べる（ロールアウトの値が同じときに先の方を選ぶため。WP-1B 軸13） */
+    (window.cpuStableHandOrder?window.cpuStableHandOrder(legal):legal).forEach(function(m){
       if(m.type!=='attachEnergy'||!m.legal||blocked[cpuMoveSig(m)])return;
       var card=side.hand[m.handIndex]; if(!card||seen[card.name])return;
       seen[card.name]=true;

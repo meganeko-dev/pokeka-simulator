@@ -1,0 +1,218 @@
+{
+ "tool": "decision-env/coverage",
+ "matchup": "main",
+ "decks": [
+  "dragapult-fire-v2",
+  "basicbox-v3"
+ ],
+ "lookahead": true,
+ "seedStart": 9100,
+ "seedEnd": 9124,
+ "pairs": 25,
+ "games": 100,
+ "commit": "b8643bc4b49ed25f86ccd307bda6b391db290293",
+ "dirty": false,
+ "sourceHash": "97b868661ff6e7ed11206240f10939607b1b112fbcc78f632202ee2b0756edf5",
+ "catalogHash": "d5834f7f51c077c0af4cf1bed13cf26bcff43872fbac4e1c0aad8677c20c1685",
+ "contentHash": "1679eec7c302e44658d3fff1da4b5c824dcca4c3893c540d6cae1abee4a83092",
+ "node": "v24.22.1",
+ "wallMs": 80432,
+ "envFailures": 0,
+ "plainFailures": 0,
+ "logMismatches": 0,
+ "substitutions": 0,
+ "submitted": 13203,
+ "rejected": 0,
+ "tally": {
+  "setupActive": {
+   "reached": 200,
+   "presented": 136,
+   "single": 64,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "setupBench": {
+   "reached": 200,
+   "presented": 136,
+   "single": 0,
+   "empty": 64,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "action": {
+   "reached": 8067,
+   "presented": 7962,
+   "single": 105,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "search": {
+   "reached": 1340,
+   "presented": 1340,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "choosePokemon": {
+   "reached": 1644,
+   "presented": 1561,
+   "single": 83,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "retreatPayment": {
+   "reached": 148,
+   "presented": 33,
+   "single": 115,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "evolveTarget": {
+   "reached": 514,
+   "presented": 198,
+   "single": 316,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "lookTop": {
+   "reached": 437,
+   "presented": 437,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "chooseCards": {
+   "reached": 479,
+   "presented": 417,
+   "single": 62,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "prizePosition:activeKO": {
+   "reached": 468,
+   "presented": 0,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 468,
+   "teacherIllegal": 0
+  },
+  "prizePosition:benchKO": {
+   "reached": 38,
+   "presented": 0,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 38,
+   "teacherIllegal": 0
+  },
+  "promote:attackKO": {
+   "reached": 475,
+   "presented": 458,
+   "single": 17,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "chooseNumber": {
+   "reached": 91,
+   "presented": 91,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "promote:catalogKO": {
+   "reached": 25,
+   "presented": 25,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "extraDraw": {
+   "reached": 50,
+   "presented": 48,
+   "single": 2,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "benchOverflow": {
+   "reached": 29,
+   "presented": 29,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  }
+ },
+ "notes": {
+  "orderedMulti": 33,
+  "actionRejected": 42
+ },
+ "virtual": {
+  "retreatPayment": 9107,
+  "chooseCards": 5446,
+  "choosePokemon": 23288,
+  "prizePosition": 9843,
+  "promote": 9267,
+  "chooseNumber": 351,
+  "benchOverflow": 231,
+  "search": 285
+ },
+ "sources": {
+  "search": {
+   "ポケパッド": 135,
+   "おくのてキャッチ": 276,
+   "アカマツ": 758,
+   "なかよしポフィン": 130,
+   "暗号マニアの解読": 33,
+   "かぎづめハント": 8
+  },
+  "choosePokemon": {
+   "アカマツ": 364,
+   "ファントムダイブ": 876,
+   "ボスの指令": 72,
+   "エネルギーつけかえ": 97,
+   "アドレナブレイン": 182,
+   "メイのはげまし": 17,
+   "ガラスのラッパ": 23,
+   "クルーエルアロー": 13
+  },
+  "lookTop": {
+   "ていさつしれい": 437
+  },
+  "chooseCards": {
+   "クラッシュハンマー": 110,
+   "夜のタンカ": 194,
+   "エネルギーつけかえ": 97,
+   "ラピッドバーニア": 18,
+   "メイのはげまし": 17,
+   "ガラスのラッパ": 40,
+   "きょくらいごう": 3
+  },
+  "chooseNumber": {
+   "アドレナブレイン": 91
+  }
+ },
+ "actionMoves": {
+  "playTrainer": 2324,
+  "playBasic": 1171,
+  "attachEnergy": 1098,
+  "endTurn": 436,
+  "retreat": 332,
+  "attack": 993,
+  "evolve": 514,
+  "useAbility": 1072,
+  "endTurn(auto)": 105,
+  "useHandAbility": 22
+ },
+ "legacy": {}
+}

@@ -64,7 +64,6 @@ test("既定の方針: 段の並びは段に分ける前の cpuChooseAction の�
   assert.equal(BASE.chooseFirst, "first");
   // G-L09 の保留出しを既定にした（2026-12-13、P3-02・P3-03 の採用）
   assert.deepEqual(BASE.promote, { attackKO: "retreatZeroHold", catalogKO: "retreatZeroHold", holdFallback: null, leadFirst: null });
-  assert.equal(BASE.retreat.leaveActive, null);
   assert.equal(BASE.retreat.leadSwap, null);
   assert.equal(BASE.searchPriority, null);
   assert.equal(BASE.setupBenchMax, 5);
@@ -317,32 +316,6 @@ test("BB-01（promote.leadFirst）: ラティアスexとメガガルーラexが�
   assert.throws(() => pol("bb-01-kangaskhan-lead", "dragapult-fire-v2", "basicbox-v3"), /basicbox-v3 用/);
 });
 
-test("DP-01（attackerPriorityEarly）: 相手の場にドラパルトexがいない間、手貼りの攻撃者の順序を差し替える。出たら今のピッピ先行に戻る", () => {
-  assert.equal(BASE.attackerPriorityEarly, null, "既定は使わない");
-  const DP = pol("dp-01-dragapult-first-attacker", "basicbox-v3", "dragapult-fire-v2").resolved;
-  assert.deepEqual(DP.attackerPriorityEarly.kinds, ["attach"]);
-  const at = board("cpu");
-  runIn(at.win, `S.you.active=mkPoke('ドラメシヤ',1); S.you.bench=[];
-    S.cpu.active=mkPoke('ニャースex',1); S.cpu.bench=[mkPoke('キチキギスex',1),mkPoke('リーリエのピッピex',1)];
-    S.cpu.hand=[{name:'基本超エネルギー',kind:'energy'}]; S.cpu.attachedTurn=false; CPU_LOOKAHEAD.players={you:false,cpu:false};`);
-  const target = () => { const m = choose(at, "cpu"); assert.equal(m && m.type, "attachEnergy", JSON.stringify(m)); return m.target.zone + m.target.idx; };
-  const trace = () => JSON.parse(runIn(at.win, "JSON.stringify(CPU_TRACE.attackerEarly.cpu)"));
-  runIn(at.win, "window.CPU_POLICIES={cpu:CPU_POLICY_BASELINE}; cpuResetTrace();");
-  assert.equal(target(), "bench1", "対照（ピッピ先行）: ピッピexにつける");
-  assert.deepEqual(trace(), { applied: 0, changed: 0 });
-  runIn(at.win, "window.CPU_POLICIES={cpu:" + JSON.stringify(DP) + "};");
-  assert.equal(target(), "bench0", "処置: ドラパルトexがいない間はキチキギスexにつける");
-  assert.deepEqual(trace(), { applied: 1, changed: 1 });
-  runIn(at.win, "S.you.bench=[mkPoke('ドラパルトex',1)];");
-  assert.equal(target(), "bench1", "相手のベンチにドラパルトexが出たら、ピッピ先行に戻る");
-  assert.deepEqual(trace(), { applied: 1, changed: 1 });
-  // 入れ替え先・繰り上げは view を渡さないので今のまま
-  assert.equal(runIn(at.win, "cpuAttackerBonus('cpu','リーリエのピッピex','promote')"), 200);
-  runIn(at.win, "S.you.bench=[];");
-  assert.equal(runIn(at.win, "cpuAttackerBonus('cpu','リーリエのピッピex','attach',S)"), 0, "その間、手貼りのピッピexの加点はなくなる");
-  assert.equal(runIn(at.win, "cpuAttackerBonus('cpu','オーガポン いどのめんex','attach',S)"), 60);
-});
-
 test("デッキ別の既定: Basic Box（basicbox-v3 の60枚ちょうど）にだけ BB-01・BB-03 が入る", () => {
   // 画面の対戦（CPU_POLICIES なし）: newGame で各側のデッキを見て決める。board() は you=ドラパルトv1、cpu=Basic Box
   const b = board(null);
@@ -378,24 +351,6 @@ test("デッキ別の既定: Basic Box（basicbox-v3 の60枚ちょうど）に�
   const no = resolvePolicy("no-kangaskhan-lead", BASE, { deck: "basicbox-v3", deckDefault: e });
   assert.equal(no.resolved.promote.leadFirst, null);
   assert.deepEqual(resolvePolicy("baseline", BASE, { deck: "raging-bolt-v1", deckDefault: null }).rulesApplied, []);
-});
-
-test("BB-02（retreat.leaveActive）: バトル場がメガガルーラexで、ベンチにワザを使えるポケモンがいれば入れ替える", () => {
-  const BB = pol("bb-02-kangaskhan-leave", "basicbox-v3", "dragapult-fire-v2");
-  const b0 = board("cpu", { cpu: BASE }), b1 = board("cpu", { cpu: BB.resolved });
-  const setUp = (b, benchReady) => {
-    runIn(b.win, `(function(){var s=S.cpu; s.active=mkPoke('メガガルーラex',1); s.active.energies=['基本草エネルギー','基本草エネルギー','基本草エネルギー','基本草エネルギー']; s.bench.splice(0);
-      var r=mkPoke('タケルライコex',1); ${benchReady ? "r.energies=['基本雷エネルギー','基本闘エネルギー'];" : ""} s.bench.push(r, mkPoke('ニャースex',1));
-      S.you.active=mkPoke('ドラメシヤ',1); })()`);
-  };
-  const dec = (b) => JSON.parse(runIn(b.win, "(function(){var v=projectView(S,'cpu');var d=cpuSwitchDecision(v,'cpu',legalMoves(v,'cpu'));return JSON.stringify(d?{idx:d.idx,name:d.p.name}:null)})()"));
-  setUp(b0, true); setUp(b1, true);
-  assert.deepEqual(dec(b1), { idx: 0, name: "タケルライコex" }, "処置: 攻撃できるタケルライコexへ入れ替える");
-  assert.equal(dec(b0), null, "既定: メガガルーラexがワザを使えるので入れ替えない");
-  setUp(b1, false);
-  assert.equal(dec(b1), null, "攻撃できるポケモンがいなければ入れ替えない");
-  for (const b of [b0, b1]) { setUp(b, true); runIn(b.win, "S.cpu.active=mkPoke('ニャースex',1); S.cpu.active.energies=['基本草エネルギー','基本草エネルギー','基本草エネルギー']"); }
-  assert.deepEqual(dec(b1), dec(b0), "バトル場がメガガルーラexでなければ当てない（既定と同じ判断）");
 });
 
 test("BB-03（retreat.leadSwap）: 序盤、ラティアスexが場にいれば、ベンチのメガガルーラexを前に出す。ダッシュを使った番や3番目の番からは出さない", () => {
@@ -481,8 +436,8 @@ function swDecision(b, key) {
 
 test("holdSwap: 保留出しの直後の番だけ、攻撃できる入れ替え先がいれば入れ替える（引いたエネルギーをつけた後の盤面で判断が変わる）", () => {
   const HB = pol("hold-swap-box", "basicbox-v3", "dragapult-fire-v1").resolved;
-  assert.deepEqual(HB.retreat, { mode: "holdSwap", swapWhen: "attackerReady", targetOrder: "koFirst", holdExceptions: [], leaveActive: null, leadSwap: null });
-  assert.deepEqual(BASE.retreat, { mode: "baseline", swapWhen: "attackerReady", targetOrder: "maxDamage", holdExceptions: [], leaveActive: null, leadSwap: null });
+  assert.deepEqual(HB.retreat, { mode: "holdSwap", swapWhen: "attackerReady", targetOrder: "koFirst", holdExceptions: [], leadSwap: null });
+  assert.deepEqual(BASE.retreat, { mode: "baseline", swapWhen: "attackerReady", targetOrder: "maxDamage", holdExceptions: [], leadSwap: null });
   const b = board("cpu");
   // 基本箱（cpu）: バトル場は保留出しで出たカプ・コケコex（ワザは使えるが相手をきぜつさせられない）。ベンチのメガガルーラexはエネルギーなし
   runIn(b.win, `S.you.active=mkPoke('ドラパルトex',1); S.you.active.dmg=100; S.cpu.hand=[];

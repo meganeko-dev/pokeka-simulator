@@ -1,0 +1,138 @@
+{
+ "charizard-v1|off": {
+  "games": 40,
+  "sameAsPlain": 40,
+  "subs": 0,
+  "fail": 0,
+  "byCard": {
+   "ハイパーボール|handCost|reached": 169,
+   "ハイパーボール|handCost|presented": 169,
+   "ハイパーボール|handCost|asked": 169,
+   "ハイパーボール|search|reached": 169,
+   "ハイパーボール|search|presented": 167,
+   "ハイパーボール|search|asked": 167,
+   "シアノ|search|reached": 86,
+   "シアノ|search|presented": 85,
+   "シアノ|search|asked": 85,
+   "ハイパーボール|search|auto:empty": 2,
+   "シアノ|search|auto:empty": 1,
+   "ふしぎなアメ|chooseCards|reached": 9,
+   "ふしぎなアメ|chooseCards|auto:single": 7,
+   "ふしぎなアメ|choosePokemon|reached": 9,
+   "ふしぎなアメ|choosePokemon|auto:single": 8,
+   "ふしぎなアメ|chooseCards|presented": 2,
+   "ふしぎなアメ|chooseCards|asked": 2,
+   "ふしぎなアメ|choosePokemon|presented": 1,
+   "ふしぎなアメ|choosePokemon|asked": 1
+  },
+  "legacy": {
+   "エネルギー回収": 20,
+   "ひふきやろう": 17
+  },
+  "randGames": 40,
+  "randDiffers": 2,
+  "randFail": 0,
+  "randSubs": 0
+ },
+ "charizard-v1|on": {
+  "games": 40,
+  "sameAsPlain": 40,
+  "subs": 0,
+  "fail": 0,
+  "byCard": {
+   "ハイパーボール|handCost|reached": 153,
+   "ハイパーボール|handCost|presented": 153,
+   "ハイパーボール|handCost|asked": 153,
+   "ハイパーボール|search|reached": 153,
+   "ハイパーボール|search|presented": 150,
+   "ハイパーボール|search|asked": 150,
+   "シアノ|search|reached": 87,
+   "シアノ|search|presented": 87,
+   "シアノ|search|asked": 87,
+   "ハイパーボール|search|auto:empty": 3,
+   "ふしぎなアメ|chooseCards|reached": 8,
+   "ふしぎなアメ|chooseCards|auto:single": 7,
+   "ふしぎなアメ|choosePokemon|reached": 8,
+   "ふしぎなアメ|choosePokemon|auto:single": 7,
+   "ふしぎなアメ|choosePokemon|presented": 1,
+   "ふしぎなアメ|choosePokemon|asked": 1,
+   "ふしぎなアメ|chooseCards|presented": 1,
+   "ふしぎなアメ|chooseCards|asked": 1
+  },
+  "legacy": {
+   "ひふきやろう": 16,
+   "エネルギー回収": 17
+  },
+  "randGames": 40,
+  "randDiffers": 2,
+  "randFail": 0,
+  "randSubs": 0
+ },
+ "gardevoir-v1|off": {
+  "games": 40,
+  "sameAsPlain": 40,
+  "subs": 0,
+  "fail": 0,
+  "byCard": {
+   "ハイパーボール|handCost|reached": 142,
+   "ハイパーボール|handCost|presented": 142,
+   "ハイパーボール|handCost|asked": 142,
+   "ハイパーボール|search|reached": 142,
+   "ハイパーボール|search|presented": 142,
+   "ハイパーボール|search|asked": 142,
+   "シアノ|search|reached": 42,
+   "シアノ|search|presented": 41,
+   "シアノ|search|asked": 41,
+   "シアノ|search|auto:empty": 1,
+   "ふしぎなアメ|chooseCards|reached": 12,
+   "ふしぎなアメ|chooseCards|auto:single": 12,
+   "ふしぎなアメ|choosePokemon|reached": 12,
+   "ふしぎなアメ|choosePokemon|auto:single": 7,
+   "ふしぎなアメ|choosePokemon|presented": 5,
+   "ふしぎなアメ|choosePokemon|asked": 5
+  },
+  "legacy": {
+   "ワンダーパッチ": 46,
+   "AZの安らぎ": 16,
+   "アクロマの執念": 18
+  },
+  "randGames": 40,
+  "randDiffers": 4,
+  "randFail": 0,
+  "randSubs": 0
+ },
+ "gardevoir-v1|on": {
+  "games": 40,
+  "sameAsPlain": 40,
+  "subs": 0,
+  "fail": 0,
+  "byCard": {
+   "ハイパーボール|handCost|reached": 144,
+   "ハイパーボール|handCost|presented": 144,
+   "ハイパーボール|handCost|asked": 144,
+   "ハイパーボール|search|reached": 144,
+   "ハイパーボール|search|presented": 141,
+   "ハイパーボール|search|asked": 141,
+   "シアノ|search|reached": 46,
+   "シアノ|search|presented": 44,
+   "シアノ|search|asked": 44,
+   "シアノ|search|auto:empty": 2,
+   "ハイパーボール|search|auto:empty": 3,
+   "ふしぎなアメ|chooseCards|reached": 15,
+   "ふしぎなアメ|chooseCards|auto:single": 15,
+   "ふしぎなアメ|choosePokemon|reached": 15,
+   "ふしぎなアメ|choosePokemon|presented": 8,
+   "ふしぎなアメ|choosePokemon|asked": 8,
+   "ふしぎなアメ|choosePokemon|auto:single": 7
+  },
+  "legacy": {
+   "ワンダーパッチ": 46,
+   "AZの安らぎ": 18,
+   "アクロマの執念": 18
+  },
+  "randGames": 40,
+  "randDiffers": 4,
+  "randFail": 0,
+  "randSubs": 0
+ }
+}

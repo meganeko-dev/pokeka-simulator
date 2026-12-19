@@ -27,7 +27,7 @@ export const DEFAULT_LIMITS = {
 
 const REASON_ORDER = ["prizes", "noPokemon", "deckOut", "tiebreakPrizes"];
 
-class StopMatch extends Error {
+export class StopMatch extends Error {
   constructor(reason, detail) { super(reason + (detail ? ": " + detail : "")); this.reason = reason; this.detail = detail; }
 }
 
@@ -101,11 +101,10 @@ export const WRAPPERS = `
     if(real()){ var c=conds(); T.drawn={you:list(c.you), cpu:list(c.cpu), matchPhase:S.matchPhase}; }
     return hd.apply(this, arguments);
   };
-  /* 古いトレーナー処理（カタログで処理できなかったとき）に入った回数（第15.5節） */
-  if(typeof __origApplyTrainer==='function'){
-    var ot=__origApplyTrainer;
-    __origApplyTrainer=function(name, who){ if(real()){ T.legacy[name]=(T.legacy[name]||0)+1; } return ot.apply(this, arguments); };
-  }
+  /* 古いトレーナー処理（カタログで処理できなかったとき）に入った回数（第15.5節）。
+     WP-1B B5: 以前は js/catalog-engine.js の関数の中の変数（__origApplyTrainer）を外から包もうとしていて、
+     その変数は外から見えないので、一度も数えていなかった。エンジンの口（__legacyTrainerTap）で数える */
+  window.__legacyTrainerTap=function(name, who){ if(real()){ T.legacy[name]=(T.legacy[name]||0)+1; } };
   /* きぜつ後の繰り上げ（CLI 1.4.0、P3-02）。経路（attackKO / catalogKO）ごとに、回数と、ベンチに
      2匹以上いた回数、既定の方針（CPU_POLICY_BASELINE）なら違うポケモンを選んでいた回数を数える。
      既定の方針の選択は、同じ引数で方針だけ外して呼び直して求める（盤面も乱数も変えない）。
@@ -260,6 +259,8 @@ export function playMatch(cfg) {
   const limits = { ...DEFAULT_LIMITS, ...(cfg.limits || {}) };
   const t0 = Date.now();
   const { win, ctrl } = createEngine(cfg.loaded);
+  // 判断環境（tools/decision-env、WP-1B B1）が影の記録を付けるための口。無ければ何もしない
+  if (cfg.onEngine) cfg.onEngine(win, ctrl);
   installSetupHelpers(win);
   runIn(win, WRAPPERS, "selfplay-wrappers.js");
   const T = win.__spTrace;
@@ -308,6 +309,7 @@ export function playMatch(cfg) {
       ctrl.timerCalls++;
       if (ctrl.timerCalls > limits.timerLimit) throw new StopMatch("timerLimit");
       f();
+      if (cfg.onPump) cfg.onPump(win); // 判断環境のループ検出（WP-1B B1）。無ければ何もしない
       if (T.drawn) return; // 引き分け: 残りの処理は捨ててタイブレークへ（下の startSegment）
     }
     checkTime();
@@ -432,7 +434,6 @@ export function playMatch(cfg) {
   out.promoToAttack = T.promoToAttack;
   out.activeTurns = T.activeTurns;
   out.searchPriority = win.CPU_TRACE ? JSON.parse(JSON.stringify(win.CPU_TRACE.searchPriority)) : null;
-  out.attackerEarly = win.CPU_TRACE && win.CPU_TRACE.attackerEarly ? JSON.parse(JSON.stringify(win.CPU_TRACE.attackerEarly)) : null;
   out.koPrizes = T.koPrizes;
   out.abilityUses = T.abilityUses;
   out.attaches = T.attaches;

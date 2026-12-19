@@ -1,0 +1,196 @@
+{
+ "tool": "decision-env/effect-pairs",
+ "seeds": [
+  9320,
+  9339
+ ],
+ "perGame": 30,
+ "results": {
+  "main-off": {
+   "points": 551,
+   "restoredSame": true,
+   "byKind": {
+    "search": 242,
+    "choosePokemon": 143,
+    "lookTop": 93,
+    "chooseCards": 59,
+    "chooseNumber": 11,
+    "promote": 3
+   },
+   "teacherRecomputeDiffers": 0,
+   "axis2": {
+    "n": 444,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis5": {
+    "n": 537,
+    "idsDiffer": 0
+   },
+   "axis7": {
+    "n": 242,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis13": {
+    "n": 287,
+    "teacherDiffers": 0
+   },
+   "examples": []
+  },
+  "main-on": {
+   "points": 574,
+   "restoredSame": true,
+   "byKind": {
+    "search": 228,
+    "choosePokemon": 178,
+    "lookTop": 89,
+    "chooseCards": 67,
+    "chooseNumber": 11,
+    "promote": 1
+   },
+   "teacherRecomputeDiffers": 0,
+   "axis2": {
+    "n": 473,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis5": {
+    "n": 562,
+    "idsDiffer": 0
+   },
+   "axis7": {
+    "n": 228,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis13": {
+    "n": 286,
+    "teacherDiffers": 0
+   },
+   "examples": []
+  },
+  "light-off": {
+   "points": 496,
+   "restoredSame": true,
+   "byKind": {
+    "search": 269,
+    "choosePokemon": 178,
+    "chooseCards": 21,
+    "chooseNumber": 25,
+    "lookTop": 3
+   },
+   "teacherRecomputeDiffers": 0,
+   "axis2": {
+    "n": 468,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis5": {
+    "n": 471,
+    "idsDiffer": 0
+   },
+   "axis7": {
+    "n": 269,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis13": {
+    "n": 278,
+    "teacherDiffers": 0
+   },
+   "examples": []
+  },
+  "light-on": {
+   "points": 496,
+   "restoredSame": true,
+   "byKind": {
+    "search": 269,
+    "choosePokemon": 178,
+    "chooseCards": 21,
+    "chooseNumber": 23,
+    "lookTop": 5
+   },
+   "teacherRecomputeDiffers": 0,
+   "axis2": {
+    "n": 468,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis5": {
+    "n": 473,
+    "idsDiffer": 0
+   },
+   "axis7": {
+    "n": 269,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis13": {
+    "n": 274,
+    "teacherDiffers": 0
+   },
+   "examples": []
+  },
+  "heavy-off": {
+   "points": 436,
+   "restoredSame": true,
+   "byKind": {
+    "search": 286,
+    "choosePokemon": 92,
+    "chooseCards": 35,
+    "lookTop": 23
+   },
+   "teacherRecomputeDiffers": 0,
+   "axis2": {
+    "n": 413,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis5": {
+    "n": 436,
+    "idsDiffer": 0
+   },
+   "axis7": {
+    "n": 286,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis13": {
+    "n": 302,
+    "teacherDiffers": 0
+   },
+   "examples": []
+  },
+  "heavy-on": {
+   "points": 438,
+   "restoredSame": true,
+   "byKind": {
+    "search": 282,
+    "choosePokemon": 92,
+    "lookTop": 30,
+    "chooseCards": 34
+   },
+   "teacherRecomputeDiffers": 0,
+   "axis2": {
+    "n": 408,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis5": {
+    "n": 438,
+    "idsDiffer": 0
+   },
+   "axis7": {
+    "n": 282,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis13": {
+    "n": 292,
+    "teacherDiffers": 0
+   },
+   "examples": []
+  }
+ }
+}

@@ -29,7 +29,11 @@ function parseFreeScenario(text) {
 
 // IDは保存のたびに発行。入力の id とブラウザ内の保存キーを分離する。
 function createFreeLibrary(owner,valid) {
-  const prefix = 'pokeka_verify_free_v1:'+owner+':';
+  return createVerifyLibrary('pokeka_verify_free_v1:'+owner+':',valid,parseFreeScenario);
+}
+
+// 保存枠と読み込み検査は形式別、利用者の照合・件数・容量の扱いは共通。
+function createVerifyLibrary(prefix,valid,parse,board=false) {
   function check() {
     if (!valid()) throw Error('利用許可を確認できません。');
   }
@@ -50,17 +54,17 @@ function createFreeLibrary(owner,valid) {
       bytes += freeBytes(text);
       let title;
       try {
-        const def = parseFreeScenario(text);
+        const def = parse(text);
         if (typeof def.title === 'string') title = def.title;
       } catch { /* 壊れた保存も選んで削除できる */ }
-      entries.push({id:k.slice(prefix.length),title:title || '読み込めない定義'});
+      entries.push({id:k.slice(prefix.length),title:title || (board?'読み込めない盤面':'読み込めない定義')});
     }
     return {entries,bytes};
   }
   function save(text) {
     const {entries,bytes} = list();
     if (entries.length >= FREE_SLOTS || bytes+freeBytes(text)>FREE_CAPACITY)
-      throw Error('保存上限です。不要なシナリオを削除してください。');
+      throw Error(board?'保存上限です。不要な盤面を削除してください。':'保存上限です。不要なシナリオを削除してください。');
     const id = crypto.randomUUID();
     localStorage.setItem(key(id),text);
     return id;
@@ -175,12 +179,28 @@ function createFreeUI(access,examples,prepare,start) {
     const {def} = inspect(input.value,'共有前に個人情報がないか確認してください。');
     share(JSON.stringify(def),true);
   });
-  action('freeDraft',()=>{
+  function showDraft() {
     const {def,warnings} = inspect(input.value,'手順と期待結果、公開してよい内容かを確認してください。');
     share(JSON.stringify(freeQueueDraft(def,warnings,purpose.value,expected.value),null,2),false);
-  });
+  }
+  action('freeDraft',showDraft);
+  function importBoard(def,draft) {
+    if (!library || !access.allowed()) return;
+    if ([input,purpose,expected,output].some(field=>field.value.trim()) &&
+        !confirm('自由検証の入力・目的・期待結果・共有内容を置き換えますか？')) return;
+    resetShare();
+    purpose.value = expected.value = '';
+    const pretty = JSON.stringify(def,null,2);
+    input.value = freeBytes(pretty)<=FREE_BYTES ? pretty : JSON.stringify(def);
+    root.open = true;
+    if (draft) showDraft();
+    else {
+      inspect(input.value,'保存した盤面を取り込みました。山札順と乱数系列を維持しています。');
+      root.scrollIntoView({block:'start'});
+    }
+  }
   el('freeShareCopy').onclick = ()=>{
     if (library && access.allowed() && output.value) share(output.value,true);
   };
-  return {open,clear};
+  return {open,clear,importBoard};
 }

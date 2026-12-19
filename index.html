@@ -682,7 +682,7 @@
   .mtile .cardface{border:2.5px solid #d6d3c8;box-shadow:0 3px 9px rgba(20,40,25,.12)}
   .mtile .tilefoot{height:18px;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:var(--ink)}
   /* 選択ダイアログ: カード画像のみの3カラム（1段3列）。画像なしは同寸テキストタイル */
-  #exPicker,#catalogDlg,#pendingDlg,#picker{max-width:min(640px,94vw)}
+  #catalogDlg,#pendingDlg,#picker{max-width:min(640px,94vw)}
   .dlg-in .opts{display:block;max-height:60vh;overflow:auto}
   .dlg-in .opts>.btn{display:flex;width:100%;margin-bottom:8px;align-items:center;gap:10px;text-align:left}
   .selgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:2px}
@@ -1416,6 +1416,16 @@ body:not(.verifying) .verifyActions{display:none}
 #verifyQueue .btn{margin:6px 8px 0 0}
 #verifyQueue textarea{width:100%;box-sizing:border-box;font-size:16px}
 #verifyQueue summary{cursor:pointer;padding:8px 0;font-weight:bold}
+#boardShelf{margin:16px 0;padding:14px;border-radius:14px;background:white;color:#183052;overflow-wrap:anywhere}
+#boardShelf summary{cursor:pointer;font-weight:bold;font-size:18px}
+#boardMessage{white-space:pre-line;color:#8c3500}
+#boardShelf article{border-top:1px solid #c6d5e5;padding:12px 0}
+#boardShelf small{display:block;margin:8px 0;line-height:1.5}
+#boardShelf button{margin:4px 8px 0 0;min-height:44px}
+#boardEditor{padding:12px 0}
+#boardTitle{width:100%;box-sizing:border-box;font-size:16px;padding:10px;border:1px solid #b4c6d9;border-radius:8px;margin:8px 0}
+#boardNote,#boardMessage{overflow-wrap:anywhere;line-height:1.5}
+#boardSaveArea[hidden],body:not(.verifying) #boardSaveArea{display:none}
 #verifyFree{margin:16px 0;background:white;color:#183052;border:1px solid #c6d5e5;border-radius:14px;padding:14px;overflow-wrap:anywhere}
 #verifyFree summary{cursor:pointer;font-size:18px;font-weight:bold}
 #verifyFree .freeRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
@@ -1434,6 +1444,13 @@ body:not(.verifying) .verifyActions{display:none}
   <button class="btn" type="button" id="verifyHome">← ホーム</button>
   <h1 class="rounded">シナリオ検証</h1>
   <p>自分の番から開始します。対戦履歴・勝率には反映されません。</p>
+  <details id="boardShelf" hidden>
+    <summary>保存した盤面</summary>
+    <small>このブラウザの利用者別保存です。共有端末では保存内容の秘匿は保証できません。</small>
+    <small id="boardUsage"></small>
+    <div role="status" id="boardMessage"></div>
+    <div id="boardList"></div>
+  </details>
   <details id="verifyFree">
     <summary>自由検証　JSONから開始</summary>
     <p>シナリオ定義を貼り付けるか、組み込みの例を読み込んで編集できます。保存先はこのブラウザだけです。</p>
@@ -1689,16 +1706,6 @@ body:not(.verifying) .verifyActions{display:none}
   <div style="margin-top:14px;text-align:right"><button class="btn" id="pickerClose" type="button">キャンセル</button></div>
 </div></dialog>
 
-<dialog id="exPicker"><div class="dlg-in">
-  <h3 class="rounded">シアノ：exポケモンを選ぶ</h3>
-  <p style="margin:0;color:var(--muted);font-size:13px">自分の山札から好きなexポケモンを3枚まで選んで手札に加えます。カードをタップで選択／解除し、「決定」で確定します（0枚でも可）。選んだ後は山札をシャッフルします。</p>
-  <div class="opts" id="exPickerOpts"></div>
-  <p id="exPickerCount" style="font-weight:800;margin:10px 0 0"></p>
-  <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
-    <button class="btn" id="exPickerNone" type="button">選ばない（0枚）</button>
-    <button class="btn primary" id="exPickerOk" type="button">決定</button>
-  </div>
-</div></dialog>
 
 
 <dialog id="coinDlg"><div class="dlg-in">
@@ -1731,6 +1738,15 @@ body:not(.verifying) .verifyActions{display:none}
   <div class="stuck" id="stuckBox"></div>
   <div class="opts">
     <button class="btn" id="btnLogOpen" type="button">ログ／保存</button>
+    <div id="boardSaveArea" hidden>
+      <button type="button" class="btn" id="boardOpen">現在の盤面を保存</button>
+      <div id="boardEditor" hidden>
+        <label>保存タイトル<input id="boardTitle" maxlength="120" autocomplete="off"></label>
+        <button class="btn primary" type="button" id="boardSave">保存する</button>
+        <button class="btn" type="button" id="boardCancel">やめる</button>
+      </div>
+      <div id="boardNote" role="status"></div>
+    </div>
     <button class="btn" id="btnNew" type="button">新しい対戦（シャッフル）</button>
     <button class="btn" id="btnBackHome2" type="button">デッキ画面へ</button>
   </div>
@@ -2859,7 +2875,9 @@ function doOwnMulligan(){
  addLog('sys','準備 マリガン（自分）：手札を公開する：'+S.you.hand.map(function(c){return c.name}).join('、'));
  redrawSeven(S.you,'自分');
  var allow=Math.max(0,st.mulliganYou-st.mulliganCpu-st.extraCpu);
- if(allow>0){ st.extraCpu+=allow; addLog('sys','準備 追加ドロー（相手）：自分のマリガンにより '+allow+' 枚引く（自動）'); drawCards(S.cpu,'相手',allow,'マリガン追加ドロー'); }
+ var nX=allow; /* WP-1B B4: 外の方策は 0〜上限から選べる（残りは次のマリガンのときに引ける） */
+ if(window.__decisionTap){ var extX=window.__decisionTap({kind:'extraDraw', actor:'cpu', max:allow, chosenN:allow}); if(extX&&extX.override)nX=extX.value; }
+ if(nX>0){ st.extraCpu+=nX; addLog('sys','準備 追加ドロー（相手）：自分のマリガンにより '+nX+' 枚引く（自動）'); drawCards(S.cpu,'相手',nX,'マリガン追加ドロー'); }
  checkMulliganStep();
 }
 function doCpuMulliganAuto(){
@@ -2908,14 +2926,23 @@ function cpuPlaceSide(key){
  var c=sideOf(key), who=key==='cpu'?'相手':'自分', pol=cpuPolicyFor(key);
  var basics=c.hand.filter(function(x){return x.kind==='pokemon'&&isBasicPokemon(x.name)});
  if(!basics.length)return false;
- basics.sort(function(a,b){return cpuActiveScore(b.name,key)-cpuActiveScore(a.name,key)});
+ /* 点数が同じたねは、手札の順ではなくカード定義ID の順にする（同じ定義どうしは手札の順のまま）。
+    手札の並びだけで、バトル場に出すたねやベンチに置く順が変わっていた（WP-1B B4 の状態の組の試験 軸5・13） */
+ var defKey=function(n){ return (window.catalogDefinitionId&&window.catalogDefinitionId(n))||('name:'+n); };
+ var handPos=basics.map(function(x,i){ return {x:x,s:cpuActiveScore(x.name,key),k:defKey(x.name),i:i}; });
+ handPos.sort(function(a,b){ return (b.s-a.s)||(a.k<b.k?-1:a.k>b.k?1:a.i-b.i); });
+ basics=handPos.map(function(o){ return o.x; });
  var first=basics[0];
+ /* WP-1B B4: 外の方策はバトル場（たねのどれか）とベンチ（0匹から上限まで、1匹ずつ）を選べる */
+ if(window.__decisionTap){ var extA=window.__decisionTap({kind:'setupActive', actor:key, cands:basics, chosenIdx:0}); if(extA&&extA.override){ first=extA.value; basics.splice(basics.indexOf(first),1); basics.unshift(first); } }
  c.hand.splice(c.hand.indexOf(first),1);
  var p=mkPoke(first.name,1); c.active=p;
  /* 準備で裏向きに置かれたポケモンの正体は、公開（対戦開始）まで相手ビュー・公開ログに渡さない */
  addLog('sys','準備 配置（'+who+'）：バトル場に '+first.name+' を置いた','private:'+key);
  var benchMax=Math.min(5,pol.setupBenchMax);
- basics.slice(1).forEach(function(card){
+ var benchCards=basics.slice(1);
+ if(window.__decisionTap){ var nbB=c.bench.length, pickB=[]; basics.slice(1).forEach(function(cd){ if(nbB>=benchMax)return; pickB.push(cd); nbB++; }); var extB=window.__decisionTap({kind:'setupBench', actor:key, cands:basics.slice(1), chosen:pickB, benchMax:benchMax, benchLimit:5-c.bench.length}); if(extB&&extB.override){ benchCards=Array.from(extB.values); benchMax=5; } }
+ benchCards.forEach(function(card){
    if(c.bench.length>=benchMax)return;
    c.hand.splice(c.hand.indexOf(card),1);
    var bp=mkPoke(card.name,1); c.bench.push(bp);
@@ -3313,6 +3340,16 @@ function executeMove(move,legal){
 /* 自動操作側（CPU／自己対戦の自動側）の Move 実行。
    人間側の UI 経路（pendingSelection での対象選択等）とは別に、
    対象まで確定した Move をそのまま実行する。 */
+/* 自動側の進化で、相手を指定しないときの相手の順（先頭を使う）。判断環境（WP-1B B2）も教師の相手を決めるのに使う */
+function autoEvolveTargets(c,cardName){
+ var tgts=evolveTargets(c,cardName);
+ tgts.sort(function(a,b){
+   var sa=(a.zone==='active'?100:0)+a.p.energies.length*20+a.p.dmg/5;
+   var sb=(b.zone==='active'?100:0)+b.p.energies.length*20+b.p.dmg/5;
+   return sb-sa;
+ });
+ return tgts;
+}
 function execAutoMove(move){
  var sideKey=move.player, c=sideOfKey(S,sideKey), who=sideKey==='cpu'?'相手':'自分';
  if(!c)return;
@@ -3327,18 +3364,15 @@ function execAutoMove(move){
  }
  if(move.type==='evolve'){
    pushUndo(); var card2=c.hand.splice(move.handIndex,1)[0]; if(!card2)return; var d=pk(card2.name);
-   var tgts=evolveTargets(c,card2.name);
+   var tgts=autoEvolveTargets(c,card2.name);
    if(move.target)tgts=tgts.filter(function(x){return sameSpot(x,move.target)});
-   tgts.sort(function(a,b){
-     var sa=(a.zone==='active'?100:0)+a.p.energies.length*20+a.p.dmg/5;
-     var sb=(b.zone==='active'?100:0)+b.p.energies.length*20+b.p.dmg/5;
-     return sb-sa;
-   });
+   if(!move.target)if(window.__decisionTap)window.__decisionTap({kind:'evolveTarget', actor:sideKey, cands:tgts, chosenIdx:0});
    var tgt=tgts[0];
    if(tgt){var kd=tgt.p.dmg,ke=tgt.p.energies;evolvePokeInto(tgt.p,card2.name);tgt.p.maxhp=pk(card2.name).hp;tgt.p.hp=pk(card2.name).hp;tgt.p.dmg=kd;tgt.p.energies=ke;tgt.p.abilityUsed=false;tgt.p.enteredTurn=c.ownTurns;tgt.p.conditions=[];addLog(sideKey,who+' '+d.evolvesFrom+' を '+card2.name+' に進化（特殊状態は回復）')}
    return;
  }
  if(move.type==='attachEnergy'){
+   if(!move.target)if(window.__decisionTap)window.__decisionTap({kind:'note', note:'attachNoTarget', actor:sideKey});
    var tgt2=(move.target&&move.target.zone==='bench')?c.bench[move.target.idx]:c.active;
    if(tgt2&&c.hand[move.handIndex]&&!window.catalogCanAttachEnergy(c.hand[move.handIndex].name,tgt2))return;
    pushUndo(); var en=c.hand.splice(move.handIndex,1)[0]; if(!en)return;
@@ -3380,9 +3414,13 @@ function execAutoMove(move){
  if(move.type==='retreat'){
    if(!c.active||!c.bench.length)return;
    var bi=(move.benchIndex!=null&&c.bench[move.benchIndex])?move.benchIndex:0;
+   if(move.benchIndex==null)if(window.__decisionTap)window.__decisionTap({kind:'note', note:'retreatNoBenchIndex', actor:sideKey});
    pushUndo();
+   /* にげるコストは、にげる前の場で決める（にげる先をベンチから外す前）。外した後に計算すると、にげる先が
+      コストを変える効果の持ち主のとき（ラティアスex のスカイライン）、にげられるかの判定（legalMoves）と
+      支払いのコストが食い違い、払えるエネルギーが無いのにコストが残っていた */
+   var rcost=window.catalogRetreatCost?window.catalogRetreatCost(S,sideKey,c.active):0;
    var incoming=c.bench.splice(bi,1)[0], old=c.active;
-   var rcost=window.catalogRetreatCost?window.catalogRetreatCost(S,sideKey,old):0;
    payRetreatCost(old,c,rcost);
    if(rcost)addLog(sideKey,who+' にげるコストとして '+old.name+' のエネルギーを '+rcost+' 個トラッシュ（にげるコスト）');
    if(window.cpuClearHeldPromotion)window.cpuClearHeldPromotion(old);
@@ -3451,36 +3489,6 @@ function completePending(selection){
    if(window.catalogPayHandCostAndRun)window.catalogPayHandCostAndRun(ccName,ccWho,ccIdx);
    renderAll(); return;
  }
- if(p.kind==='searchSelect'&&p.purpose==='rareCandyCard'){
-   var rcName=(selection||[])[0]; if(rcName&&typeof rcName==='object')rcName=rcName.value;
-   var rcT=(p.options||[]).filter(function(o){return o.cardName===rcName});
-   if(!rcT.length){ clearPending(); renderAll(); return; }
-   setPending({kind:'searchSelect',purpose:'rareCandyTarget',responder:p.responder,min:1,max:1,options:rcT,
-     candidates:rcT.map(function(o,i){return {value:i,label:o.targetName,note:(o.zone==='active'?'バトル場':'ベンチ'+(o.idx+1))}})});
-   renderAll(); return;
- }
- if(p.kind==='searchSelect'&&p.purpose==='rareCandyTarget'){
-   var rcI=(selection||[])[0]; if(rcI&&typeof rcI==='object')rcI=rcI.value;
-   var rcO=(p.options||[])[rcI]; var rcWho=p.responder;
-   clearPending(); if(rcO)doRareCandy(rcWho,rcO); renderAll(); return;
- }
- if(p.kind==='costDiscard'&&p.purpose==='hyperBall'){
-   var idxs=(selection||[]).slice().sort(function(a,b){return b-a});
-   var hbNames=[];
-   idxs.forEach(function(ix){ if(S.you.hand[ix]){ var hc=S.you.hand.splice(ix,1)[0]; S.you.trash.push(hc); hbNames.push(hc.name); } });
-   addLog('you','自分 ハイパーボールのコスト：手札'+hbNames.length+'枚（'+hbNames.join('、')+'）をトラッシュ（効果によるトラッシュ）');
-   var pokeIdxs=[]; S.you.deck.forEach(function(dc,ix2){ if(dc.kind==='pokemon')pokeIdxs.push(ix2); });
-   if(!pokeIdxs.length){ addLog('you','自分 ハイパーボール：山札にポケモンがなかった'); clearPending(); renderAll(); return; }
-   setPending({kind:'searchSelect',purpose:'hyperBall',responder:'you',min:0,max:1,resume:'hyperBallDone',
-     candidates:pokeIdxs.map(function(ix3){return {value:ix3,label:S.you.deck[ix3].name}})});
-   renderAll(); return;
- }
- if(p.kind==='searchSelect'&&p.purpose==='hyperBall'){
-   if(selection&&selection.length){ var di=selection[0]; var got=S.you.deck.splice(di,1)[0]; if(got){S.you.hand.push(got);addLog('you','自分 ハイパーボールで '+got.name+' を手札に加えた','public');} }
-   else addLog('you','自分 ハイパーボールで選んだポケモンは0枚');
-   shuffle(S.you.deck); clearPending(); renderAll(); updateStuck(); return;
- }
- if(p.kind==='searchSelect'&&p.purpose==='cyrano'){ clearPending(); finishExPicker(selection||[]); return; }
  clearPending(); renderAll();
 }
 function resumeKOQueue(){ if(S&&S.koQueue.length)processKOQueue(S.koQueue[0].context); }
@@ -3549,11 +3557,21 @@ function cpuPrizeAdj(st, key, name, kind, deckCount){
 }
 window.cpuPrizeAdj=cpuPrizeAdj;
 /* 項を足して並べ、足さない並びと先頭 k 枚が違えば「判断が変わった」と数える（記録用。実際の状態の prizeInfo に数える） */
-function cpuPrizeOrder(st, key, items, baseScore, adjOf, k){
- var base=items.map(function(it,i){return {it:it,i:i,s:baseScore(it)}});
- var o0=base.slice().sort(function(a,b){return b.s-a.s||a.i-b.i});
+/* 同点は、カード定義ID の順で決める（山札・手札の並びに依らない）。同じ定義どうしだけ、渡された順のまま。
+   items はカード、{c:カード}、手（cardName）のどれか。
+   opt.keepInputTies が真なら、同点は渡された順のまま（呼ぶ側がもう山札・手札の並びに依らない順に並べているとき。
+   カタログの山札サーチは cpuSortByScore で同点を名前の順にしてから渡す） */
+function cpuPrizeTieKey(it){
+ var n=it&&(it.c&&it.c.name||it.cardName||it.name); if(typeof n!=='string')return '';
+ return (window.catalogDefinitionId&&window.catalogDefinitionId(n))||('name:'+n);
+}
+function cpuPrizeOrder(st, key, items, baseScore, adjOf, k, opt){
+ var keep=!!(opt&&opt.keepInputTies);
+ var base=items.map(function(it,i){return {it:it,i:i,s:baseScore(it),t:keep?'':cpuPrizeTieKey(it)}});
+ var cmp=function(a,b){return (b.s-a.s)||(a.t<b.t?-1:a.t>b.t?1:0)||(a.i-b.i)};
+ var o0=base.slice().sort(cmp);
  var anyAdj=false;
- var o1=base.map(function(x){ var a=adjOf(x.it); if(a)anyAdj=true; return {it:x.it,i:x.i,s:x.s+a}; }).sort(function(a,b){return b.s-a.s||a.i-b.i});
+ var o1=base.map(function(x){ var a=adjOf(x.it); if(a)anyAdj=true; return {it:x.it,i:x.i,s:x.s+a,t:x.t}; }).sort(cmp);
  var info=st&&st.prizeInfo&&st.prizeInfo[key];
  if(anyAdj&&info&&st.matchId!=='lookahead'){
    info.stats.applied++;
@@ -3647,6 +3665,7 @@ function processKOQueue(context){
      }
      var view=projectView(S,takerKey); /* CPUはビュー内の位置IDだけから選ぶ（中身は知らない） */
      var positions=view[takerKey].prizes.map(function(pp){return pp.prizePos}).slice(0,item.prizeCount);
+     if(window.__decisionTap){ var extZ=window.__decisionTap({kind:'prizePosition', actor:takerKey, path:'activeKO', nPrizes:taker.prizes.length, chosen:positions}); if(extZ&&extZ.override)positions=Array.from(extZ.values); } /* WP-1B B4: 位置が分かるときだけ外の方策が選ぶ */
      takePrizesAtPositions(takerKey,positions); item.prizesTaken=true;
    }
    if(!koSide.active&&koSide.bench.length&&!item.promoted){
@@ -3663,6 +3682,7 @@ function processKOQueue(context){
      }
      /* 自動側の繰り上げ: 方針の promote.attackKO（既定 'front' はベンチの先頭） */
      var pIx=window.cpuPromoteIndex?window.cpuPromoteIndex(item.sideKey,koSide.bench,'attackKO',function(bp){return cpuRemain(bp)+(cpuDeficit(bp,S,item.sideKey).deficit===0?200:0)},{koName:item.koName}):0;
+     if(window.__decisionTap){ var extK=window.__decisionTap({kind:'promote', actor:item.sideKey, path:'attackKO', cands:koSide.bench, chosenIdx:pIx, koName:item.koName}); if(extK&&extK.override)pIx=extK.value; } /* WP-1B B4 */
      if(window.cpuNoteHeldPromotion)window.cpuNoteHeldPromotion(item.sideKey,koSide.bench[pIx],'attackKO',koSide.ownTurns);
      var nb=koSide.bench.splice(pIx,1)[0]; koSide.active=nb; item.promoted=true;
      addLog(item.sideKey,(item.sideKey==='cpu'?'相手':'自分')+' ベンチから '+nb.name+' をバトル場に出した','public');
@@ -3743,14 +3763,12 @@ function pendingDlgTitle(p){
  if(p.kind==='prize')return 'サイドを取る：位置を選ぶ（'+(p.koName||'')+' のきぜつ）';
  if(p.kind==='promote')return 'バトル場に出すポケモンを選ぶ';
  if(p.kind==='costDiscard')return 'コスト：トラッシュする手札を選ぶ'+(p.cardName?'（'+p.cardName+'）':'');
- if(p.kind==='searchSelect'&&p.purpose==='rareCandyCard')return 'ふしぎなアメ：進化させる2進化ポケモンを選ぶ';
- if(p.kind==='searchSelect'&&p.purpose==='rareCandyTarget')return 'ふしぎなアメ：進化させるたねポケモンを選ぶ';
- if(p.kind==='searchSelect')return p.purpose==='hyperBall'?'ハイパーボール：山札からポケモンを選ぶ':'カードを選ぶ';
+ if(p.kind==='searchSelect')return 'カードを選ぶ';
  return '選択してください';
 }
 function showPendingUI(){
  var dlg=document.getElementById('pendingDlg');
- if(!S||!S.pending||['prize','promote','costDiscard','searchSelect'].indexOf(S.pending.kind)<0||S.pending.purpose==='cyrano'||!humanOperates(S.pending.responder)||!S.setupComplete){
+ if(!S||!S.pending||['prize','promote','costDiscard','searchSelect'].indexOf(S.pending.kind)<0||!humanOperates(S.pending.responder)||!S.setupComplete){
    if(dlg&&dlg.open)dlg.close(); pendingUiId=null; return;
  }
  buildPendingDlg(); dlg=document.getElementById('pendingDlg');
@@ -4122,9 +4140,10 @@ function startRetreat(){
  if(S.turnActions.retreated){toast('この番はもうにげています');return}
  openPicker('にげる：ベンチと入れ替え','バトル場に出すポケモンを選んでください',y.bench.map(function(p,i){return {label:p.name+'（HP残り '+(p.hp-p.dmg)+'）',value:i}}),function(v){
    pushUndo();
+   /* 段階C接続: カタログのにげるコスト（継続効果適用後）分のエネルギーをトラッシュする。
+      コストは、にげる前の場（にげる先をベンチから外す前）で決める */
+   var rcost=window.catalogRetreatCost?window.catalogRetreatCost(S,'you',y.active):0;
    var t=y.bench.splice(v,1)[0]; var old=y.active;
-   /* 段階C接続: カタログのにげるコスト（継続効果適用後）分のエネルギーをトラッシュする */
-   var rcost=window.catalogRetreatCost?window.catalogRetreatCost(S,'you',old):0;
    payRetreatCost(old,y,rcost);
    if(rcost)addLog('you','自分 にげるコストとして '+old.name+' のエネルギーを '+rcost+' 個トラッシュ（にげるコスト）');
    if(window.cpuClearHeldPromotion)window.cpuClearHeldPromotion(old);
@@ -4297,69 +4316,10 @@ function placeStadium(side,sideKey,card){
  addLog(sideKey,(sideKey==='cpu'?'相手':'自分')+' スタジアム「'+stadiumDisplayName(card.name)+'」を出した'+(partner?'（'+card.name+'と'+partner+'を組み合わせた）':''));
 }
 function applyTrainer(name,whoKey){
- if(name==='ふしぎなアメ'){
-   var rcOpts=rareCandyOptions(S,whoKey);
-   if(!rcOpts.length){ addLog(whoKey,(whoKey==='cpu'?'相手':'自分')+' ふしぎなアメ：進化できるポケモンがいなかった'); return; }
-   if(humanOperates(whoKey)&&__autoTrainerSide!==whoKey){
-     var cardNames=[]; rcOpts.forEach(function(o){ if(cardNames.indexOf(o.cardName)<0)cardNames.push(o.cardName); });
-     setPending({kind:'searchSelect',purpose:'rareCandyCard',responder:whoKey,min:1,max:1,options:rcOpts,
-       candidates:cardNames.map(function(n){return {value:n,label:n}})});
-     return;
-   }
-   /* 自動側: ex・バトル場・付いているエネルギーの多い対象を優先する */
-   rcOpts.sort(function(a,b){
-     function sc(o){ var sd=sideOf(whoKey), t=o.zone==='active'?sd.active:sd.bench[o.idx]; return (/ex$/.test(o.cardName)?50:0)+(o.zone==='active'?30:0)+(t?t.energies.length*15:0); }
-     return sc(b)-sc(a);
-   });
-   doRareCandy(whoKey,rcOpts[0]); return;
- }
  name=normalizeCardName(name);
  var side=whoKey==='you'?S.you:S.cpu, opp=whoKey==='you'?S.cpu:S.you, who=whoKey==='you'?'自分':'相手';
- if(name==='ハイパーボール'){
-   if(whoKey==='you'&&__autoTrainerSide!=='you'){
-     /* コストのトラッシュは自動で捨てず、pendingSelection（costDiscard）で選ばせる。
-        支払い後にサーチ対象も pendingSelection（searchSelect）で選ぶ（completePending が再開する） */
-     setPending({kind:'costDiscard',purpose:'hyperBall',responder:'you',min:2,max:2,resume:'hyperBallSearch',
-       candidates:side.hand.map(function(hc,i){return {value:i,label:hc.name}})});
-     addLog('you','自分 ハイパーボール：コストとしてトラッシュする手札を2枚選んでください');
-     return;
-   }
-   /* 自動側: コストは有用度の低い手札から捨て、サーチ対象も有用度で選ぶ */
-   var viewHB=projectView(S,whoKey);
-   var costIdx=side.hand.map(function(hc,i){return {i:i,s:cpuHandCardUseScore(viewHB,whoKey,hc)}})
-     .sort(function(a,b){return a.s-b.s}).slice(0,2).map(function(x){return x.i}).sort(function(a,b){return b-a});
-   var trashedNames=[];
-   costIdx.forEach(function(ix){ trashedNames.push(side.hand[ix].name); side.trash.push(side.hand.splice(ix,1)[0]); });
-   addLog(whoKey,who+' ハイパーボールのコスト：手札'+trashedNames.length+'枚（'+trashedNames.join('、')+'）をトラッシュ（効果によるトラッシュ）');
-   cpuNotePrizeMemo(S, whoKey); /* G-L08: 山札全体を見た時点 */
-   var pokeCands=[], dcHB={};
-   side.deck.forEach(function(c){ dcHB[c.name]=(dcHB[c.name]||0)+1; });
-   side.deck.forEach(function(c,ix){ if(c.kind==='pokemon')pokeCands.push({ix:ix,c:c}); });
-   var spHB=cpuSearchPriorityBonus(S, whoKey, pokeCands, function(x){return x.c.name}, function(x){return cpuHandCardUseScore(viewHB,whoKey,x.c)}, 1);
-   pokeCands=cpuPrizeOrder(S, whoKey, pokeCands, function(x){return cpuHandCardUseScore(viewHB,whoKey,x.c)+(spHB?spHB(x):0)},
-     function(x){return cpuPrizeAdj(S, whoKey, x.c.name, 'search', dcHB[x.c.name])}, 1);
-   if(pokeCands.length){var got=side.deck.splice(pokeCands[0].ix,1)[0];side.hand.push(got);addLog(whoKey,who+' ハイパーボールで '+got.name+' を手札に加えた');shuffle(side.deck)}
-   return;
- }
  if(name==='アカマツ'){
    var cnt=0; for(var e=0;e<side.deck.length&&cnt<2;){ if(side.deck[e].kind==='energy'){var en=side.deck.splice(e,1)[0]; var tgt=side.active||side.bench[0]; if(tgt){tgt.energies.push(makeAttachedEnergy(en));addLog(whoKey,who+' アカマツ：'+en.name+' を '+(tgt.name)+' につけた');cnt++} else {side.hand.push(en);cnt++} } else e++; }
-   shuffle(side.deck); return;
- }
- if(name==='シアノ'){
-   if(whoKey==='you'&&__autoTrainerSide!=='you'){ openExPicker(side); return; }
-   var viewCY=projectView(S,whoKey);
-   cpuNotePrizeMemo(S, whoKey); /* G-L08: 山札全体を見た時点 */
-   var exCands=[], dcCY={};
-   side.deck.forEach(function(c){ dcCY[c.name]=(dcCY[c.name]||0)+1; });
-   side.deck.forEach(function(c,ix){ if(c.kind==='pokemon'&&/ex/.test(c.name))exCands.push({ix:ix,c:c}); });
-   var spCY=cpuSearchPriorityBonus(S, whoKey, exCands, function(x){return x.c.name}, function(x){return cpuHandCardUseScore(viewCY,whoKey,x.c)}, 3);
-   exCands=cpuPrizeOrder(S, whoKey, exCands, function(x){return cpuHandCardUseScore(viewCY,whoKey,x.c)+(spCY?spCY(x):0)},
-     function(x){return cpuPrizeAdj(S, whoKey, x.c.name, 'search', dcCY[x.c.name])}, 3);
-   var takeCY=exCands.slice(0,3).map(function(x){return x.ix}).sort(function(a,b){return b-a});
-   var gotNames=[];
-   takeCY.forEach(function(ix){ var cc=side.deck.splice(ix,1)[0]; side.hand.push(cc); gotNames.push(cc.name); });
-   if(gotNames.length)addLog(whoKey,who+' シアノで '+gotNames.join('、')+' を手札に加えた');
-   else addLog(whoKey,who+' シアノ：山札にexポケモンがなかった');
    shuffle(side.deck); return;
  }
  if(name==='リーリエの決心'){ var oldL=side.hand.splice(0); side.deck=shuffle(side.deck.concat(oldL)); addLog(whoKey,who+' リーリエの決心：手札'+oldL.length+'枚を山札にもどして切った'); drawCards(side,who, side.prizes.length===6?8:6,'リーリエの決心'); return; }
@@ -4397,7 +4357,7 @@ function attackCostOf(state,sideKey,p,atk){
 }
 /* にげるコストの支払い。2個ぶんのエネルギーは1枚で2個ぶん払える（選ぶカードは catalogRetreatPayment） */
 function payRetreatCost(p,side,cost){
- if(cost>0)window.catalogRetreatPayment(S,p,cost).forEach(function(rec){
+ if(cost>0)(function(pay){ var who=side===S.you?'you':'cpu'; if(window.__decisionTap&&!humanOperates(who)){ var extR=window.__decisionTap({kind:'retreatPayment', actor:who, poke:p, cands:p.energies, chosen:pay, cost:cost}); if(extR&&extR.override)pay=Array.from(extR.values); } return pay; })(window.catalogRetreatPayment(S,p,cost)).forEach(function(rec){ /* WP-1B B4: 払い方が2通り以上なら外の方策が選ぶ */
    p.energies.splice(p.energies.indexOf(rec),1); side.trash.push({name:attachedEnergyName(rec),kind:'energy'});
  });
 }
@@ -4731,8 +4691,6 @@ function cpuSwitchDecision(view,playerKey,legal){
    return null;
  }
  if(!best||(best.est<=0&&best.raw<=0))return null;
- /* BB-02（retreat.leaveActive）: 判断の材料はほかと同じ（攻撃できるベンチ）。入れ替え先は下の pickT と同じ選び方 */
- var leave=rp.leaveActive&&(rp.leaveActive.names||[]).indexOf(side.active.name)>=0&&cands.length>0;
  /* 攻撃者の順序（attackerPriority）: 入れ替えるかどうかは今の best で決め、入れ替え先だけ推定ダメージ＋加点で選ぶ。既定は加点なし */
  var pickT=function(){
    if(!window.cpuAttackerBonus)return best;
@@ -4743,7 +4701,6 @@ function cpuSwitchDecision(view,playerKey,legal){
    });
    return t;
  };
- if(leave)return pickT();
  if(!opts.length)return pickT(); /* バトル場がワザを使えない */
  if(!activeKo&&best.ko&&cpuRemain(side.active)<=60)return pickT();
  if(cpuRemain(side.active)<=30&&best.est>=activeEst&&prizeValueOf(side.active.name)>=2)return pickT();
@@ -5158,8 +5115,7 @@ var CPU_PHASES={
    var playerKey=c.playerKey,side=c.side,w=c.pol.attachWeights;
    var attaches=c.ofType('attachEnergy');
    if(!(attaches.length&&cpuFieldOf(side).length))return null;
-   var bestAttach=null,bestAttachScore=-1e9,base0=null,base0Score=-1e9; /* base0: attackerPriorityEarly を使わないときの選択（記録用） */
-   var early=window.cpuAttackerEarlyActive?window.cpuAttackerEarlyActive(playerKey,c.view,'attach'):false;
+   var bestAttach=null,bestAttachScore=-1e9;
    attaches.forEach(function(mm){
      var card=side.hand[mm.handIndex]; if(!card)return;
      var t=energyType(card.name);
@@ -5178,9 +5134,7 @@ var CPU_PHASES={
        if(def.deficit===0)sc+=x.zone==='active'?w.readyActive:w.readyBench;
        sc+=prizeValueOf(x.p.name)*w.prizeValue;
        if(cpuRemain(x.p)<=w.lowHpThreshold)sc-=w.lowHpPenalty;
-       var sc0=sc+(window.cpuAttackerBonus?window.cpuAttackerBonus(playerKey,x.p.name,'attach'):0);
-       if(window.cpuAttackerBonus)sc+=window.cpuAttackerBonus(playerKey,x.p.name,'attach',c.view); /* 攻撃者の順序（既定は加点なし。DP-01 の attackerPriorityEarly は view を見る） */
-       if(early&&sc0>base0Score){ base0Score=sc0; base0={handIndex:mm.handIndex,zone:x.zone,idx:x.idx}; }
+       if(window.cpuAttackerBonus)sc+=window.cpuAttackerBonus(playerKey,x.p.name,'attach'); /* 攻撃者の順序（既定は加点なし） */
        if(sc>bestAttachScore){
          bestAttachScore=sc;
          bestAttach={type:'attachEnergy',player:playerKey,handIndex:mm.handIndex,cardName:mm.cardName,
@@ -5188,10 +5142,6 @@ var CPU_PHASES={
        }
      });
    });
-   if(early&&c.view&&c.view.matchId!=='lookahead'&&window.CPU_TRACE&&window.CPU_TRACE.attackerEarly&&window.CPU_TRACE.attackerEarly[playerKey]){
-     var tr=window.CPU_TRACE.attackerEarly[playerKey]; tr.applied++;
-     if(bestAttach&&base0&&(bestAttach.handIndex!==base0.handIndex||bestAttach.target.zone!==base0.zone||bestAttach.target.idx!==base0.idx))tr.changed++;
-   }
    return bestAttach;
  },
  /* 6. ボスの指令／引きずり出しグッズ */
@@ -5263,9 +5213,23 @@ function cpuPhaseRoleMatch(name,role,wantRole,pol){
  var r=window.cpuCardRole?window.cpuCardRole(name,pol):'other';
  return role===wantRole?r===wantRole:r!==wantRole;
 }
+/* 手札から使う手の並びを、手札の順ではなくカード定義ID の順にする（同じ定義どうしは手札の順のまま）。
+   各段は候補の並びの先頭や、点数が同じときの先の方を選ぶので、手札の並びだけで選ぶカードが変わっていた
+   （WP-1B B2 の状態の組の試験 軸13。教師の同点の処理を安定順にする）。手札以外の手（特性、ワザ、にげるなど）の位置は変えない */
+function cpuStableHandOrder(moves){
+ var slots=[], hand=[];
+ moves.forEach(function(m,i){ if(m.handIndex!=null){ slots.push(i); hand.push(m); } });
+ if(hand.length<2)return moves;
+ var key=function(m){ var n=m.cardName||''; return (window.catalogDefinitionId&&window.catalogDefinitionId(n))||('name:'+n); };
+ var keyed=hand.map(function(m,i){ return {m:m,k:key(m),i:i}; });
+ keyed.sort(function(a,b){ return a.k<b.k?-1:a.k>b.k?1:a.i-b.i; });
+ var out=moves.slice();
+ slots.forEach(function(pos,j){ out[pos]=keyed[j].m; });
+ return out;
+}
 function cpuChooseAction(view,legal,playerKey,blocked){
  var side=view[playerKey], opp=view[cpuOppKey(playerKey)];
- var moves=legal.filter(function(m){return m.legal&&!blocked[cpuMoveSig(m)]});
+ var moves=cpuStableHandOrder(legal.filter(function(m){return m.legal&&!blocked[cpuMoveSig(m)]}));
  var ctx={view:view,legal:legal,playerKey:playerKey,side:side,opp:opp,moves:moves,pol:cpuPolicyFor(playerKey),
    ofType:function(t){ return moves.filter(function(m){return m.type===t}); },
    trainerMoves:function(kind){ return moves.filter(function(m){return m.type==='playTrainer'&&m.trainerKind===kind}); }};
@@ -5343,10 +5307,13 @@ function cpuRunTurn(playerKey,opts){
      var view=projectView(S,playerKey);
      var legal=legalMoves(view,playerKey);
      var mv=cpuChooseAction(view,legal,playerKey,blocked);
+     /* WP-1B 番の行動の口（B1 影の記録、B2 外の選択）。返り値に override があれば、その手（null は番の終わり）を実行する */
+     if(window.__decisionTap){ var ext=window.__decisionTap({kind:'action', actor:playerKey, legal:legal, chosen:mv, attempt:attempts, blocked:blocked}); if(ext&&ext.override)mv=ext.move; }
      if(!mv){ stage='finish'; break; }
      mv.auto=true;
      var r=applyMove(S,mv);
-     if(!r.ok){ blocked[cpuMoveSig(mv)]=true; continue; }
+     if(!r.ok){ if(window.__decisionTap)window.__decisionTap({kind:'note', note:'actionRejected', actor:playerKey, chosen:mv}); blocked[cpuMoveSig(mv)]=true; continue; }
+     if(window.__decisionTap)window.__decisionTap({kind:'actionApplied', actor:playerKey, move:mv});
      actions++;
      if(mv.type==='attack'||mv.__endTurnAfter)stage='finish';
      break;
@@ -5375,42 +5342,6 @@ document.getElementById('pendHintCancel').addEventListener('click',function(){
 });
 /* コイン決定とマリガン／追加ドローのモーダルは、選択が終わるまで Esc で閉じない */
 ['coinDlg','setupDlg'].forEach(function(id){ var d=document.getElementById(id); if(d)d.addEventListener('cancel',function(e){e.preventDefault()}); });
-/* ================= CYRANO EX PICKER ================= */
-var exSel=[], exDone=false;
-function openExPicker(side){
- var dlg=document.getElementById('exPicker'); var box=document.getElementById('exPickerOpts');
- var exCards=side.deck.filter(function(c){return c.kind==='pokemon'&&/ex/.test(c.name)});
- exSel=[]; exDone=false;
- /* サーチの対象選択も pendingSelection としてエンジンが保持する（使う側は山札全体を見て、選んだカードだけを相手に公開する） */
- setPending({kind:'searchSelect',purpose:'cyrano',responder:'you',min:0,max:3,resume:'cyranoDone',
-   candidates:exCards.map(function(c){return {value:c.name,label:c.name}})});
- renderAll();
- function refresh(){
-   document.getElementById('exPickerCount').textContent='選択中：'+exSel.length+' / 3 枚（山札のexポケモンは '+exCards.length+' 枚）';
-   if(!exCards.length){ box.innerHTML='<p style="color:var(--muted);margin:0">山札にexポケモンがありません。</p>'; return; }
-   renderCardSelectionGrid(box,exCards.map(function(c){return {value:c,label:c.name}}),{
-     isSelected:function(cand){ return exSel.indexOf(cand.value)>=0; },
-     onToggle:function(cand){
-       var c=cand.value, ix=exSel.indexOf(c);
-       if(ix>=0)exSel.splice(ix,1);
-       else{ if(exSel.length>=3){toast('選べるのは3枚までです');return} exSel.push(c); }
-       refresh();
-     }
-   });
- }
- refresh();
- dlg.showModal();
-}
-function finishExPicker(chosen){
- var side=S.you;
- clearPending();
- chosen.forEach(function(c){ var ix=side.deck.indexOf(c); if(ix>=0){ side.deck.splice(ix,1); side.hand.push(c); addLog('you','自分 シアノで '+c.name+' を手札に加えた','public'); } });
- if(!chosen.length)addLog('you','自分 シアノで選んだexポケモンは0枚');
- shuffle(side.deck); renderAll(); updateStuck();
-}
-document.getElementById('exPickerOk').addEventListener('click',function(){ exDone=true; var chosen=exSel.slice(); exSel=[]; document.getElementById('exPicker').close(); var r=applyMove(S,{type:'resolvePending',player:'you',selection:chosen}); if(!r.ok)finishExPicker(chosen); });
-document.getElementById('exPickerNone').addEventListener('click',function(){ exDone=true; exSel=[]; document.getElementById('exPicker').close(); var r=applyMove(S,{type:'resolvePending',player:'you',selection:[]}); if(!r.ok)finishExPicker([]); });
-document.getElementById('exPicker').addEventListener('close',function(){ if(exDone){exDone=false;return} if(this.open||!S||!S.pending||S.pending.purpose!=='cyrano')return; exSel=[]; finishExPicker([]); });
 /* ================= REPLAY: MatchSeriesExport（対戦系列単位の自己完結パッケージ） =================
    カード定義スナップショット＋ルールパラメータ＋デッキ（バージョン付きカード構成）＋RNGシード＋
    受け入れ済み手の列（moves）＋イベント列＋盤面スナップショット（必須記録）を内包する。
@@ -5712,6 +5643,7 @@ showScreen('screenHome');
 <script src="js/verify-queue.js"></script>
 <script src="js/verify-queue-ui.js"></script>
 <script src="js/verify-free.js"></script>
+<script src="js/verify-board.js"></script>
 <script src="js/verify-mode.js"></script>
 </body>
 </html>

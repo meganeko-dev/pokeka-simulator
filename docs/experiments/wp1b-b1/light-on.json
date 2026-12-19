@@ -1,0 +1,211 @@
+{
+ "tool": "decision-env/coverage",
+ "matchup": "light",
+ "decks": [
+  "mega-sharpedo-v1",
+  "basicbox-v3"
+ ],
+ "lookahead": true,
+ "seedStart": 9100,
+ "seedEnd": 9124,
+ "pairs": 25,
+ "games": 100,
+ "commit": "b8643bc4b49ed25f86ccd307bda6b391db290293",
+ "dirty": false,
+ "sourceHash": "97b868661ff6e7ed11206240f10939607b1b112fbcc78f632202ee2b0756edf5",
+ "catalogHash": "d5834f7f51c077c0af4cf1bed13cf26bcff43872fbac4e1c0aad8677c20c1685",
+ "contentHash": "1679eec7c302e44658d3fff1da4b5c824dcca4c3893c540d6cae1abee4a83092",
+ "node": "v24.22.1",
+ "wallMs": 59396,
+ "envFailures": 0,
+ "plainFailures": 0,
+ "logMismatches": 0,
+ "substitutions": 0,
+ "submitted": 10627,
+ "rejected": 0,
+ "tally": {
+  "setupActive": {
+   "reached": 200,
+   "presented": 132,
+   "single": 68,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "setupBench": {
+   "reached": 200,
+   "presented": 132,
+   "single": 0,
+   "empty": 68,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "action": {
+   "reached": 6565,
+   "presented": 6461,
+   "single": 104,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "search": {
+   "reached": 1470,
+   "presented": 1470,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "choosePokemon": {
+   "reached": 1306,
+   "presented": 1164,
+   "single": 142,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "retreatPayment": {
+   "reached": 82,
+   "presented": 16,
+   "single": 65,
+   "empty": 1,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "evolveTarget": {
+   "reached": 319,
+   "presented": 112,
+   "single": 207,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "prizePosition:activeKO": {
+   "reached": 413,
+   "presented": 0,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 413,
+   "teacherIllegal": 0
+  },
+  "promote:attackKO": {
+   "reached": 419,
+   "presented": 400,
+   "single": 19,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "chooseCards": {
+   "reached": 177,
+   "presented": 159,
+   "single": 18,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "chooseNumber": {
+   "reached": 214,
+   "presented": 214,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "benchOverflow": {
+   "reached": 23,
+   "presented": 23,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "extraDraw": {
+   "reached": 22,
+   "presented": 22,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "lookTop": {
+   "reached": 34,
+   "presented": 29,
+   "single": 0,
+   "empty": 5,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "prizePosition:benchKO": {
+   "reached": 20,
+   "presented": 0,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 20,
+   "teacherIllegal": 0
+  }
+ },
+ "notes": {
+  "orderedMulti": 31
+ },
+ "virtual": {
+  "retreatPayment": 4095,
+  "choosePokemon": 4530,
+  "prizePosition": 6843,
+  "promote": 6756,
+  "chooseCards": 1629,
+  "lookTop": 696,
+  "benchOverflow": 27,
+  "search": 33,
+  "chooseNumber": 18
+ },
+ "sources": {
+  "search": {
+   "アカマツ": 495,
+   "ポケパッド": 192,
+   "おくのてキャッチ": 195,
+   "バッドアッパー": 389,
+   "暗号マニアの解読": 31,
+   "なかよしポフィン": 113,
+   "ロケット団のラムダ": 45,
+   "なかまをよぶ": 6,
+   "かぎづめハント": 4
+  },
+  "choosePokemon": {
+   "アカマツ": 244,
+   "しはいのくさり": 114,
+   "バッドアッパー": 389,
+   "ボスの指令": 44,
+   "アドレナブレイン": 428,
+   "エネルギーつけかえ": 43,
+   "ガラスのラッパ": 19,
+   "クルーエルアロー": 25
+  },
+  "chooseCards": {
+   "ラピッドバーニア": 20,
+   "夜のタンカ": 80,
+   "エネルギーつけかえ": 43,
+   "ガラスのラッパ": 34
+  },
+  "chooseNumber": {
+   "アドレナブレイン": 214
+  },
+  "lookTop": {
+   "きゃくよせ": 34
+  }
+ },
+ "actionMoves": {
+  "playTrainer": 1632,
+  "attachEnergy": 798,
+  "endTurn": 482,
+  "retreat": 189,
+  "attack": 776,
+  "evolve": 319,
+  "playBasic": 917,
+  "useAbility": 1148,
+  "endTurn(auto)": 104,
+  "attachTool": 173,
+  "useHandAbility": 27
+ },
+ "legacy": {}
+}
