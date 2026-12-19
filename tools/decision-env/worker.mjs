@@ -12,6 +12,7 @@ import { LoopDetector } from "./loop-detector.mjs";
 import { toDecision } from "./shadow.mjs";
 import { EntityIds, buildActionCandidates, teacherCandidateId, expectationOf } from "./action-candidates.mjs";
 import { buildEffectDecision, isPortedEffect } from "./effect-candidates.mjs";
+import { legacyReached } from "./kinds.mjs";
 
 const ch = childChannel(workerData.buffers);
 const loaded = loadSources(workerData.root);
@@ -288,6 +289,10 @@ function runOne(job) {
       if (stop) throw new StopMatch("loopDetected", stop.reason + ": " + stop.detail);
     },
   });
+  // 旧トレーナー処理（L-01〜L-05）に入ったら、その試合は失敗にする（仕様書 第1.4節。WP-1B B5 で L-01〜L-04 を
+  // カタログへ移したので、どれも通常は到達しない）。対戦はそのまま最後まで進めてあるので、結果の記録だけを変える
+  const legacyHit = legacyReached(out.legacyTrainer);
+  if (legacyHit.length && out.status === "ok") { out.status = "failed"; out.failure = { reason: "legacyTrainerReached", detail: legacyHit.join(",") }; }
   return {
     out: {
       matchId: out.matchId, seed: out.seed, status: out.status, failure: out.failure || null, winner: out.winner, primary: out.primary,

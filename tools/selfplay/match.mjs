@@ -89,11 +89,10 @@ export const WRAPPERS = `
     if(real()){ var c=conds(); T.drawn={you:list(c.you), cpu:list(c.cpu), matchPhase:S.matchPhase}; }
     return hd.apply(this, arguments);
   };
-  /* 古いトレーナー処理（カタログで処理できなかったとき）に入った回数（第15.5節） */
-  if(typeof __origApplyTrainer==='function'){
-    var ot=__origApplyTrainer;
-    __origApplyTrainer=function(name, who){ if(real()){ T.legacy[name]=(T.legacy[name]||0)+1; } return ot.apply(this, arguments); };
-  }
+  /* 古いトレーナー処理（カタログで処理できなかったとき）に入った回数（第15.5節）。
+     WP-1B B5: 以前は js/catalog-engine.js の関数の中の変数（__origApplyTrainer）を外から包もうとしていて、
+     その変数は外から見えないので、一度も数えていなかった。エンジンの口（__legacyTrainerTap）で数える */
+  window.__legacyTrainerTap=function(name, who){ if(real()){ T.legacy[name]=(T.legacy[name]||0)+1; } };
   /* きぜつ後の繰り上げ（CLI 1.4.0、P3-02）。経路（attackKO / catalogKO）ごとに、回数と、ベンチに
      2匹以上いた回数、既定の方針（CPU_POLICY_BASELINE）なら違うポケモンを選んでいた回数を数える。
      既定の方針の選択は、同じ引数で方針だけ外して呼び直して求める（盤面も乱数も変えない）。

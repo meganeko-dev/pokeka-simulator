@@ -28,8 +28,13 @@ export const EFFECT_KINDS = ["search", "lookTop", "chooseCards", "energyUnits", 
 export const SETUP_KO_KINDS = ["firstPlayer", "extraDraw", "setupActive", "setupBench", "prizePosition", "benchOverflow", "retreatPayment"];
 
 /** B3・B4 で口を付けた記録か（promote は E-16 の catalogKO と、B4 の K-03 の attackKO） */
+// WP-1B B5（移行のコミット）: 旧処理から移したカードの選択は、まだ影の記録のまま。判断の口は次のコミットで付ける
+// （仕様書: 移すことと判断の口とを、同じコミットに入れない）
+export const B5_HOLD = ["ハイパーボール", "シアノ", "ふしぎなアメ"];
+const heldB5 = (rec) => B5_HOLD.includes(rec.cardName || (rec.ctx && rec.ctx.actionName));
 export function isPortedEffect(rec) {
   if (!rec) return false;
+  if (heldB5(rec)) return false;
   if (SETUP_KO_KINDS.includes(rec.kind)) return true;
   if (!EFFECT_KINDS.includes(rec.kind)) return false;
   if (rec.kind === "promote") return rec.path === "catalogKO" || rec.path === "attackKO";
