@@ -937,8 +937,31 @@ function normalizeAttachedEnergies(p){
   p.energies=p.energies.map(normalizeAttachedEnergyRecord);
   return p.energies;
 }
+/* スタジアムの継続効果による特殊状態の予防・回復（お祭り会場「エネルギーがついているおたがいのポケモン全員は、
+   特殊状態にならず、受けている特殊状態は、すべて回復する」）。seed の宣言（kind: prohibition / appliesTo: 場の TargetSpec /
+   modify.field: specialConditions / operation: preventAndRemove）を持つスタジアムが場にあり、ポケモンが
+   appliesTo.filter（お祭り会場は minAttachedEnergy: 1）に合うかで判定する */
+function stadiumConditionProtection(p){
+  if(typeof S==='undefined'||!S||!S.stadium)return null;
+  var def=CAT_DEF_BY_NAME[S.stadium];
+  if(!def)return null;
+  var acts=CAT_ACTIONS_BY_DEF[def.definitionId]||[];
+  for(var ai=0;ai<acts.length;ai++){
+    var effs=acts[ai].continuousEffects||[];
+    for(var ei=0;ei<effs.length;ei++){
+      var eff=effs[ei], mod=eff.modify||{}, at=eff.appliesTo;
+      if(eff.kind!=='prohibition'||!at||typeof at!=='object'||at.zone!=='field'||mod.field!=='specialConditions'||mod.operation!=='preventAndRemove')continue;
+      if(at.owner!=='both'){ var pl=locatePoke(p); var rel=pl?(pl.sideKey===S.stadiumOwner?'self':'opponent'):null; if(rel!==at.owner)continue; }
+      if(at.filter&&!pokeMatchesFilter(p, at.filter, S))continue;
+      return {record:{name:S.stadium}, definition:def, action:acts[ai], effect:eff, stadium:true};
+    }
+  }
+  return null;
+}
 function specialConditionProtection(p){
   if(!p)return null;
+  var stProt=stadiumConditionProtection(p);
+  if(stProt)return stProt;
   var records=normalizeAttachedEnergies(p);
   var hostDef=CAT_DEF_BY_NAME[p.name];
   var hostTypes=hostDef?(hostDef.types||[]).map(catType):[pk(p.name).type];
@@ -1372,7 +1395,7 @@ window.drawCards=function(side, who, n, why){
    盤面ポケモンはオブジェクト同一性で追跡する（エンジン本体と同じ前提）。 */
 var CAT_SUSPEND={suspend:true};
 var catPendingSel=null, catRunCtx=null;
-var SUPPORTED_OPS=['rareCandyCard','rareCandyTarget','draw','searchDeck','revealCards','moveCards','shuffleDeck','discard',
+var SUPPORTED_OPS=['rareCandyCard','rareCandyTarget','evolveSource','draw','searchDeck','revealCards','moveCards','shuffleDeck','discard',
   'chooseCards','attachEnergy','choosePokemon','chooseTarget','switchActive',
   'placeDamageCounters','damage','heal','chooseNumber','coinFlip','if','forEach',
   'repeat','optional','addModifier','lookAtDeck','moveEnergy',
@@ -1422,7 +1445,7 @@ function basicEnergyCardName(type){
 function normSub(sub){ return sub==='basic'?'基本エネルギー':sub==='ポケモンのどうぐ'?'どうぐ':sub; }
 /* 2つのフィルタ照合が扱うキー。知らないキーは黙って無視せず、キーごとに1回だけ警告する
    （照合されない条件は「一致」と同じに働くため。card-db/test/cpu-policy-filter-keys.test.mjs で種データと照合する） */
-var CAT_CARD_FILTER_KEYS=['category','name','nameIncludes','subCategory','types','isPokemonEx','isPokemonV','isTerastal','isBasicPokemon','hpAtMost','hasAbility','isMegaEvolutionEx','isRuleBox','and','or','not'];
+var CAT_CARD_FILTER_KEYS=['category','name','nameIncludes','subCategory','types','isPokemonEx','isPokemonV','isTerastal','isBasicPokemon','hpAtMost','hasAbility','isMegaEvolutionEx','isRuleBox','evolvesFrom','evolvesFromSource','and','or','not'];
 var CAT_POKE_FILTER_KEYS=['category','isTerastal','hasDamage','nameIncludes','name','isPokemonEx','isPokemonV','and','or','types','isBasicPokemon','hpAtMost','minAttachedEnergy','stage','hasAbility','isMegaEvolutionEx','isRuleBox','hasCondition','not'];
 window.CAT_FILTER_KEYS={card:CAT_CARD_FILTER_KEYS.slice(), poke:CAT_POKE_FILTER_KEYS.slice()};
 var catFilterWarned={};
@@ -1468,6 +1491,10 @@ function cardMatchesFilter(card, filter){
     else if(key==='hasAbility'){ if(!defHasAbility(def, v))return false; }
     else if(key==='isMegaEvolutionEx'){ if(defIsMegaEx(def)!==v)return false; }
     else if(key==='isRuleBox'){ if(defIsRuleBox(def)!==v)return false; }
+    else if(key==='evolvesFromSource'){ return false; } /* searchDeck が発生源の名前の evolvesFrom に置き換える。置き換えられないまま来たら、何にも一致しない */
+    else if(key==='evolvesFrom'){ /* このポケモンから進化するカード（かくせい。evolvesFromSource を置き換えた値） */
+      var efr=def&&def.category==='pokemon'?def.evolvesFrom:((card.kind==='pokemon'&&typeof pk==='function'&&pk(card.name))?pk(card.name).evolvesFrom:null);
+      if(!efr||efr!==v)return false; }
     else if(key==='and'){ if(!v.every(function(f){return cardMatchesFilter(card,f)}))return false; }
     else if(key==='or'){ if(!v.some(function(f){return cardMatchesFilter(card,f)}))return false; }
     else if(key==='not'){ if(cardMatchesFilter(card,v))return false; }
@@ -2637,9 +2664,32 @@ function energyLeftToShare(ctx){
    同じ点なら選択肢の並び（手札の順 → 場の順）の先 */
 function rareCandyScore(sideKey, o){ var sd=sideOfKey(S, sideKey), t=o.zone==='active'?sd.active:sd.bench[o.idx]; return (/ex$/.test(o.cardName)?50:0)+(o.zone==='active'?30:0)+(t?t.energies.length*15:0); }
 function rareCandyBest(sideKey, opts){ var best=null, bs=-1e9; opts.forEach(function(o){ var v=rareCandyScore(sideKey, o); if(v>bs){ bs=v; best=o; } }); return best; }
+/* フィルタの evolvesFromSource: true を、効果の発生源（ワザを使ったポケモン）の名前の evolvesFrom に置き換える（かくせい）。
+   発生源が無ければ、何にも一致しない名前にする */
+function resolveSourceFilter(f, ctx){
+if(!f||typeof f!=='object')return f;
+if(Array.isArray(f))return f.map(function(x){ return resolveSourceFilter(x, ctx); });
+var o={};
+for(var k in f){ if(k==='evolvesFromSource'&&f[k]===true)o.evolvesFrom=(ctx&&ctx.sourcePoke&&ctx.sourcePoke.name)||'\u0000'; else o[k]=resolveSourceFilter(f[k], ctx); }
+return o;
+}
 function execStep(ctx, step){
 var side=actorSideOf(ctx);
 switch(step.op){
+case 'evolveSource':{
+/* 山札から選んだカードを、効果の発生源のポケモンにのせて進化させる（イシズマイ「かくせい」）。
+   ふつうの進化と同じく、ダメカン・エネルギー・どうぐは引き継ぎ、特殊状態は回復する。手札から出す進化ではないので、
+   「手札から出して進化させたとき」の特性（on_evolve）は使わない。この番にもう一度進化はできない（enteredTurn） */
+var esrc=ctx.sourcePoke, eCard=(resolveBound(ctx, step.cards)||[])[0];
+if(!esrc||!locatePoke(esrc)||!eCard){ if(esrc&&!eCard)addLog(ctx.actorKey, sideLabel(ctx.actorKey)+' '+ctx.actionName+'：進化させるカードを選ばなかった'); return null; }
+var ecd=itemAsCard(eCard), end=pk(ecd.name), efrom=esrc.name;
+if(!end||end.evolvesFrom!==efrom){ addLog(ctx.actorKey, sideLabel(ctx.actorKey)+' '+ctx.actionName+'：'+ecd.name+' は '+efrom+' から進化しない'); return null; }
+removeItem(ctx, eCard);
+evolvePokeInto(esrc, ecd.name); esrc.maxhp=end.hp; esrc.hp=end.hp; esrc.abilityUsed=false; esrc.enteredTurn=side.ownTurns; esrc.conditions=[];
+if(esrc.paralyzedAtOwnTurns!=null)delete esrc.paralyzedAtOwnTurns;
+addLog(ctx.actorKey, sideLabel(ctx.actorKey)+' '+ctx.actionName+'：'+efrom+' を山札の '+ecd.name+' に進化（特殊状態は回復）');
+return null;
+}
 case 'rareCandyCard':{
 var rcOpts=rareCandyOptions(S, ctx.actorKey);
 ctx.vars.rcOpts=rcOpts; ctx.vars.rcOpt=null;
@@ -2668,7 +2718,8 @@ if(n>0)drawCards(sideOfKey(S,key), sideLabel(key), n, ctx.actionName+'');
 return null;
 }
 case 'searchDeck':{
-var pool=side.deck.filter(function(cd){return cardMatchesFilter(cd, step.filter)});
+var sdFilter=resolveSourceFilter(step.filter, ctx);
+var pool=side.deck.filter(function(cd){return cardMatchesFilter(cd, sdFilter)});
 if(step.excludeTypesOf){
 /* v1.2.9: 束縛済みリストのカードとタイプが重なる候補を除外する
    （例: アカマツ「それぞれちがうタイプの基本エネルギー」） */

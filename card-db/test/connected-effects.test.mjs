@@ -25,7 +25,7 @@ const CONTINUOUS = [
   "battle-colosseum#a1", "patrat#a1", // ダメカンの配置・のせ替えの禁止
   "jellicent-ex#a1", // グッズ・どうぐの禁止
   "iron-thorns-ex#a1", "flutter-mane#a1", // ポケモンが相手の特性をなくす
-  "festival-grounds#a1", // スタジアムが特殊状態を防ぐ
+  // festival-grounds#a1（スタジアムが特殊状態を防ぐ）は 2026-12-20 につないだ
 ];
 // 宣言を読む処理があることを確かめた継続効果。この一覧は手で分類する（働きをまとめて調べる方法が無いため）。
 // 新しい宣言は、どちらかの一覧に入れるまで失敗する
@@ -41,7 +41,9 @@ const CONTINUOUS_CONNECTED = ["latias-ex#a1", "lillies-clefairy-ex#a1", "pecharu
   // 第3弾 3b の特殊エネルギー（extension-3b-energy.test.mjs で確かめている）
   "grow-grass-energy#a1", "team-rockets-energy#a2", "legacy-energy#a2",
   // ワザを使える条件（card-audit-fixes.test.mjs で確かめている）
-  "team-rockets-mewtwo-ex#a1", "mega-golurk-ex#a1"];
+  "team-rockets-mewtwo-ex#a1", "mega-golurk-ex#a1",
+  // スタジアムによる特殊状態の予防（crustle-evolve-festival.test.mjs で確かめている）
+  "festival-grounds#a1"];
 
 const defOf = (a) => SEED.definitions.find((d) => d.definitionId === a.definitionId);
 const hasProgram = (a) => !!(a && a.effectProgram && (a.effectProgram.steps || []).length);

@@ -27425,10 +27425,36 @@
     "base": 0,
     "formula": null
    },
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "searchDeck",
+      "bind": "evolution",
+      "count": {
+       "kind": "upTo",
+       "value": 1
+      },
+      "filter": {
+       "category": "pokemon",
+       "evolvesFromSource": true
+      },
+      "selectionRequirement": "optional",
+      "skipIfNoCandidates": false
+     },
+     {
+      "op": "evolveSource",
+      "cards": "$evolution"
+     },
+     {
+      "op": "shuffleDeck",
+      "owner": "self"
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "additionalEffectStatus": "confirmed-official-unimplemented",
-   "sourceNote": "2026-12-13 イワパレス対応で追加。未実装（placeholder）。山札から進化カードをのせて進化させる操作（evolve相当）が現行AST語彙・エンジンに無い。ふしぎなアメのエンジン組み込み進化とは別経路のため、進化プリミティブの一般化が必要。"
+   "additionalEffectStatus": "confirmed-official-ast-created",
+   "sourceNote": "2026-12-13 イワパレス対応で追加。2026-12-20 実装: searchDeck（filter.evolvesFromSource: true ＝ワザを使ったポケモンから進化するカード、1枚まで）→ evolveSource（発生源にのせて進化。ダメカン・エネルギー・どうぐは引き継ぎ、特殊状態は回復）→ shuffleDeck。山札から特定のカードを探す効果なので、見つからない・選ばないこともできる（なかよしポフィン等と同じ扱い）。公式サイトのカード検索（公式ID 49847）の文面と照合。"
   },
   {
    "id": "crustle#a1",
@@ -28122,14 +28148,17 @@
    "usageLimit": null,
    "effectProgram": null,
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 イワパレス対応で追加。継続効果（prohibition / specialConditions / preventAndRemove、おたがいの場）で宣言。ただし「エネルギーがついている」という対象条件はフィルタ語彙に無く未表現（宣言上は全ポケモンが対象になる）。エンジンの特殊状態予防は $host（バブル水エネルギー）経由のみ接続されており、スタジアム経由は未接続のため現状は実行されない。接続時はエネルギー付着条件の表現が前提。",
+   "sourceNote": "2026-12-13 イワパレス対応で追加。継続効果（prohibition / specialConditions / preventAndRemove、おたがいの場）で宣言。2026-12-20 実装: 「エネルギーがついている」を appliesTo.filter.minAttachedEnergy: 1 で表し、エンジンの特殊状態の予防（specialConditionProtection）がスタジアムの宣言も読むようにした。場にある間、エネルギーがついているポケモンは特殊状態にならず、受けている特殊状態は行動の区切りで回復する。公式サイトのカード検索（公式ID 45790）の文面と照合。",
    "continuousEffects": [
     {
      "kind": "prohibition",
      "appliesTo": {
       "owner": "both",
       "selection": "auto",
-      "zone": "field"
+      "zone": "field",
+      "filter": {
+       "minAttachedEnergy": 1
+      }
      },
      "modify": {
       "field": "specialConditions",

@@ -49,10 +49,11 @@ test("イワパレス: 草・HP150・にげる3、しんぴのいしやどはex�
   assert.equal(attack.damage.ignoreWeaknessResistance, undefined); // 弱点・抵抗力は計算する
 });
 
-test("イシズマイ「かくせい」は未実装、ルリリはコストなしで山札からベンチへ付ける", () => {
+test("イシズマイ「かくせい」は山札から進化するカードを選んで進化させる宣言、ルリリはコストなしで山札からベンチへ付ける", () => {
   assert.equal(def("dwebble").hp, 70);
   assert.equal(def("dwebble").retreatCost, 2);
-  assert.equal(act("dwebble#a1").effectProgram, null);
+  assert.deepEqual(act("dwebble#a1").effectProgram.steps.map((s) => s.op), ["searchDeck", "evolveSource", "shuffleDeck"]);
+  assert.equal(act("dwebble#a1").effectProgram.steps[0].filter.evolvesFromSource, true);
   const az = def("azurill");
   assert.equal(az.hp, 30);
   assert.deepEqual(az.types, ["colorless"]);
