@@ -1601,6 +1601,7 @@ function requestSelection(ctx, spec){
   if(!humanOperates(ctx.actorKey)){
     var picked=spec.auto?spec.auto(spec.candidates):spec.candidates.slice(0,spec.max).map(function(c){return c.value});
     if(spec.mustPick&&!picked.length)picked=[spec.candidates[0].value]; /* 0枚は選べない */
+    if(window.__decisionTap)window.__decisionTap({kind:spec.decisionKind||'select', actor:ctx.actorKey, ctx:ctx, spec:spec, chosenValues:picked}); /* WP-1B B1 影の記録 */
     spec.onPick(picked);
     return false;
   }
@@ -1759,6 +1760,7 @@ function processMightyChangeQueue(){
     }
     /* CPU: 誘発したら常に使う（修正依頼1）。山札にイルカマンexが残っているかは知り得ない情報なので見ない。
        山札に無ければ、山札を確認して切るだけで入れ替えは起きない（不発） */
+    if(window.__decisionTap)window.__decisionTap({kind:'mightyChange', actor:item.sideKey, actionId:ab.id, actionName:ab.name, chosen:'use'});
     item.poke.abilityUsed=true;
     clog(sideLabel(item.sideKey)+' 特性「'+ab.name+'」（'+item.poke.name+'）を使った'); /* 不発でも使ったことは公開される */
     runCatalogProgram({actorKey:item.sideKey, actionId:ab.id, actionName:ab.name, sourcePoke:item.poke, mcConditions:item.conditions},
@@ -2563,7 +2565,7 @@ function chooseEnergyUnits(ctx, step, pool){
   var sizes=pool.map(itemUnits).sort(function(a,b){return b-a}), minC=0, n=0;
   while(minC<sizes.length&&n<need)n+=sizes[minC++];
   var optional=step.selectionRequirement==='optional', prev=step.__got||[];
-  return requestSelection(ctx,{label:(step.label||'エネルギーを選ぶ（'+ctx.actionName+'）')+'：あと'+Math.min(need,all)+'個ぶん', min:optional?0:minC, max:Math.min(need, pool.length), exact:step.selectionRequirement==='mandatoryExact',
+  return requestSelection(ctx,{decisionKind:'energyUnits', label:(step.label||'エネルギーを選ぶ（'+ctx.actionName+'）')+'：あと'+Math.min(need,all)+'個ぶん', min:optional?0:minC, max:Math.min(need, pool.length), exact:step.selectionRequirement==='mandatoryExact',
     /* 「2個ぶん」は、幅の狭い選択欄でも切れないように先頭に出す */
     candidates:pool.map(function(it){return {value:it, label:(itemUnits(it)>1?'【'+itemUnits(it)+'個ぶん】':'')+itemLabel(it)}}),
     auto:function(cands){ return takeUnits(cpuChooseCardsAuto(ctx, step, cands, pool.length), need); },
@@ -2631,7 +2633,7 @@ if(!pool.length||maxN<=0){ if(step.bind)ctx.vars[step.bind]=[]; return null;}
 if(ctx.onEvolve&&onlyOneName(pool, step)){ ctx.vars[step.bind]=pool.slice(0, maxN); return null; }
 var minN=(step.count.kind==='fixed'&&step.selectionRequirement!=='optional')?maxN:0;
 var selSpec=catSelectionSpec(ctx, step, '山札から選ぶ（'+ctx.actionName+'）', maxN);
-return requestSelection(ctx,{label:selSpec.label, ordered:selSpec.ordered, min:minN, max:maxN,
+return requestSelection(ctx,{decisionKind:'search', label:selSpec.label, ordered:selSpec.ordered, min:minN, max:maxN,
 candidates:pool.map(function(cd){return{value:cd, label:cd.name}}),
 auto:function(cands){return cpuSearchAuto(ctx, step, cands, maxN)},
 onPick:function(sel){ if(step.bind)ctx.vars[step.bind]=sel;}})?CAT_SUSPEND:null;
@@ -2648,7 +2650,7 @@ var fits=top.filter(function(cd){ return !!step.pick&&cardMatchesFilter(cd, pick
 var maxL=Math.min(step.pick?countVal(pick.count, ctx):0, fits.length);
 var free=step.selectionRequirement==='optional'||(pick.count&&pick.count.kind!=='fixed'); /* 選ばなくてもよい */
 var minL=Math.min(free?(pick.min||0):maxL, maxL);
-return requestSelection(ctx,{label:'山札の上から '+top.length+' 枚を見て、'+(fits.length?maxL+' 枚'+(minL<maxL?'まで':'')+(pick.to==='hand'?(minL<maxL?'手札に加える':'を手札に加える'):(minL<maxL?'選ぶ':'を選ぶ')):'選べるカードがありません')+'（'+ctx.actionName+'）',
+return requestSelection(ctx,{decisionKind:'lookTop', label:'山札の上から '+top.length+' 枚を見て、'+(fits.length?maxL+' 枚'+(minL<maxL?'まで':'')+(pick.to==='hand'?(minL<maxL?'手札に加える':'を手札に加える'):(minL<maxL?'選ぶ':'を選ぶ')):'選べるカードがありません')+'（'+ctx.actionName+'）',
 min:minL, max:maxL,
 candidates:top.map(function(cd){return{value:cd, label:cd.name, cardName:cd.name, disabled:fits.indexOf(cd)<0}}), /* 選べないカードも見せる */
 auto:function(){ return cpuLookAutoPick(ctx, step, fits, minL, maxL); },
@@ -2754,7 +2756,7 @@ if(exactC&&ctx.optionalDepth>0&&pool2.length<step.count.value){ declineOptional(
 var mustC=mustPickOne(ctx, step);
 var minC=mustC?1:step.selectionRequirement==='optional'||step.count.kind==='upTo'||step.count.kind==='any'?0:Math.min(countVal(step.count, ctx), pool2.length);
 var selSpecC=catSelectionSpec(ctx, step, step.label||('カードを選ぶ（'+ctx.actionName+'）'), maxC);
-return requestSelection(ctx,{label:selSpecC.label, ordered:selSpecC.ordered, min:minC, max:maxC, exact:exactC, mustPick:mustC,
+return requestSelection(ctx,{decisionKind:'chooseCards', label:selSpecC.label, ordered:selSpecC.ordered, min:minC, max:maxC, exact:exactC, mustPick:mustC,
 candidates:pool2.map(function(it){return{value:it, label:(step.from&&step.from.owner==='both'?sideLabel(ownerKeyOfItem(ctx, it))+'の ':'')+itemLabel(it)}}),
 /* 自動選択（CPU）: 案Bの方針で選ぶ（cpuChooseCardsAuto）。
    資源を移す任意選択は上限まで、付着エネルギーの消費・移動は必要分だけ */
@@ -2787,7 +2789,7 @@ var minP=t2.min!=null?t2.min:need;
 var acc=step.accumulate?(ctx.vars[step.bind]||(ctx.vars[step.bind]=[])):null;
 /* 1枚ずつくり返す効果では、何枚目かと、途中でやめられることを見出しに出す */
 var share=sharing?'エネルギーをつけるポケモンを選ぶ（'+ctx.actionName+'・'+(ctx.shareNo=(ctx.shareNo||0)+1)+'枚目'+(t2.min?'':'。選ばずに決定すると終わり')+'）':null;
-return requestSelection(ctx,{label:share||step.label||('ポケモンを選ぶ（'+ctx.actionName+(acc?'・'+(acc.length+1)+'回目':'')+'）'), min:Math.min(minP,cands.length), max:need,
+return requestSelection(ctx,{decisionKind:'choosePokemon', repeatIndex:acc?acc.length:null, label:share||step.label||('ポケモンを選ぶ（'+ctx.actionName+(acc?'・'+(acc.length+1)+'回目':'')+'）'), min:Math.min(minP,cands.length), max:need,
 candidates:cands.map(function(r){ var o=resolvePokeRef(r); return{value:r, label:(acc&&acc.indexOf(o)>=0?'［'+acc.filter(function(q){ return q===o; }).length+'回選択済み］':'')+(r.sideKey===ctx.actorKey?'自分':'相手')+'の '+r.name+'（HP残り'+(o?o.hp-o.dmg:'?')+'）'};}),
 auto:ctx.chooseTargetAuto?function(cc){return ctx.chooseTargetAuto(cc)}:function(cc){return cpuChoosePokemonAuto(ctx, step, cc, need)},
 onPick:function(sel){ if(sharing&&!sel.length)endSharing(ctx); var got=sel.map(resolvePokeRef).filter(Boolean); if(acc)got.forEach(function(p){ acc.push(p); }); else if(step.bind)ctx.vars[step.bind]=got;}})?CAT_SUSPEND:null;
@@ -2902,9 +2904,10 @@ var nAuto=maxN3;
 var srcArr=ctx.vars.sourcePokemon, dstArr=ctx.vars.destPokemon;
 if(Array.isArray(srcArr)&&srcArr.length&&srcArr[0])nAuto=Math.min(nAuto, Math.floor(window.cpuMovableDamage(srcArr[0])/10));
 if(Array.isArray(dstArr)&&dstArr.length&&dstArr[0])nAuto=Math.min(nAuto, Math.ceil(cpuPokeRemain(dstArr[0])/10));
+if(window.__decisionTap)window.__decisionTap({kind:'chooseNumber', actor:ctx.actorKey, ctx:ctx, min:minN3, max:maxN3, chosenN:Math.max(minN3, nAuto)});
 ctx.vars[step.bind]=Math.max(minN3, nAuto); return null;}
 var cands3=[]; for(var nv=minN3;nv<=maxN3;nv++)cands3.push({value:nv, label:String(nv)});
-return requestSelection(ctx,{label:'数を選ぶ（'+ctx.actionName+'）', min:1, max:1,
+return requestSelection(ctx,{decisionKind:'chooseNumber', label:'数を選ぶ（'+ctx.actionName+'）', min:1, max:1,
 candidates:cands3,
 auto:function(cc){return [cc[cc.length-1].value]},
 onPick:function(sel){ ctx.vars[step.bind]=sel[0];}})?CAT_SUSPEND:null;
@@ -2914,7 +2917,7 @@ case 'chooseOption':{
    requires の条件を満たさない選択肢は選べない。選べるものが1つも無ければ、何も起きない */
 var optsOk=step.options.filter(function(id){ return !(step.requires&&step.requires[id])||evalDeclaration(S, ctx.actorKey, step.requires[id], null, {source:ctx.sourcePoke||null}); });
 if(!optsOk.length){ ctx.vars[step.bind]=null; return null; }
-return requestSelection(ctx,{label:'使う効果を選ぶ（'+ctx.actionName+'）', min:1, max:1, exact:true,
+return requestSelection(ctx,{decisionKind:'chooseOption', label:'使う効果を選ぶ（'+ctx.actionName+'）', min:1, max:1, exact:true,
 candidates:step.options.map(function(id){ return {value:id, label:(step.labels&&step.labels[id])||id, disabled:optsOk.indexOf(id)<0}; }),
 auto:function(){ return [cpuChooseOptionAuto(ctx, step, optsOk)]; },
 onPick:function(sel){
@@ -2973,7 +2976,9 @@ if(cnt2>0)ctx.stack.push({steps:step.steps||[], i:0, kind:'repeat', data:{left:c
 return null;
 }
 case 'optional':{
-if(cpuDeclineOptional(ctx, step))return null;
+var optDecl=cpuDeclineOptional(ctx, step);
+if(window.__decisionTap&&!humanOperates(ctx.actorKey))window.__decisionTap({kind:'optional', actor:ctx.actorKey, ctx:ctx, chosen:optDecl?'decline':'use'});
+if(optDecl)return null;
 var optFrame={steps:step.steps||[], i:0, kind:'optional'};
 ctx.stack.push(optFrame);
 ctx.optionalDepth++;
@@ -2981,7 +2986,7 @@ ctx.optionalDepth++;
    使うかどうかを先に聞く */
 var first=(step.steps||[])[0], asks=['chooseCards','choosePokemon','chooseTarget','searchDeck','chooseNumber','chooseOption'];
 if(first&&(ctx.onEvolve||asks.indexOf(first.op)<0)&&humanOperates(ctx.actorKey)){
-return requestSelection(ctx,{label:'「'+ctx.actionName+'」の効果を使いますか', min:1, max:1, exact:true, candidates:[{value:'__use__', label:'使う'}],
+return requestSelection(ctx,{decisionKind:'optional', label:'「'+ctx.actionName+'」の効果を使いますか', min:1, max:1, exact:true, candidates:[{value:'__use__', label:'使う'}],
 onPick:function(sel){
 if(!sel.length){ declineOptional(ctx); return; }
 optFrame.kind='seq'; ctx.optionalDepth--; /* 使うと決めた後の選択に「使わない」は出さない */
@@ -3157,6 +3162,7 @@ return;
 var cview=projectView(S, whoKey);
 var cidx=cside.hand.map(function(hc,i){return {i:i, s:cpuHandCardUseScore(cview, whoKey, hc)}})
 .sort(function(a,b){return a.s-b.s}).slice(0,costN).map(function(x){return x.i});
+if(window.__decisionTap)window.__decisionTap({kind:'handCost', actor:whoKey, cardName:name, cands:cside.hand, chosenIdxs:cidx, n:costN});
 window.catalogPayHandCostAndRun(name, whoKey, cidx);
 return;
 }
@@ -3255,6 +3261,7 @@ candidates:sd.bench.map(function(bp,i){return{value:i, benchIndex:i, label:bp.na
 /* 選び方は方針の promote.catalogKO（js/cpu-policy.js。既定 'scored' はこの点数） */
 var scoreFnP=function(bp){ return cpuPokeRemain(bp)+(cpuAttackDeficit(bp).deficit===0?200:0); };
 var bestIx=window.cpuPromoteIndex?window.cpuPromoteIndex(playerKey, sd.bench, 'catalogKO', scoreFnP):0;
+if(window.__decisionTap)window.__decisionTap({kind:'promote', actor:playerKey, path:'catalogKO', cands:sd.bench, chosenIdx:bestIx});
 if(window.cpuNoteHeldPromotion)window.cpuNoteHeldPromotion(playerKey, sd.bench[bestIx], 'catalogKO', sd.ownTurns);
 var promoted=sd.bench.splice(bestIx,1)[0];
 sd.active=promoted;
@@ -3308,7 +3315,7 @@ if(!ab||!ab.trigger||ab.trigger.type!=='on_evolve'||S.over||S.pending||abilityNe
 var prog=ab.effectProgram&&ab.effectProgram.steps;
 if(!prog||programSupport(prog).length||!onEvolveUseful(sideKey, prog))return;
 var ctx={actorKey:sideKey, actionId:ab.id, actionName:ab.name, sourcePoke:poke, onEvolve:true};
-if(!humanOperates(sideKey)&&!cpuUseOnEvolve(ctx, prog))return;
+if(!humanOperates(sideKey)){ var useOE=cpuUseOnEvolve(ctx, prog); if(window.__decisionTap)window.__decisionTap({kind:'optional', subtype:'onEvolve', actor:sideKey, ctx:ctx, chosen:useOE?'use':'decline'}); if(!useOE)return; }
 addLog(sideKey, sideLabel(sideKey)+' 特性「'+ab.name+'」（'+poke.name+'）'+(humanOperates(sideKey)?'が使える':'を使った'));
 runCatalogProgram(ctx, [{op:'optional', steps:prog}], function(){ window.catalogSettleKO(); renderAll(); });
 }
@@ -3465,6 +3472,7 @@ return;
 }
 var view=projectView(S,takerKey); /* CPUはビュー内の位置IDだけから選ぶ（中身は知らない） */
 var positions=view[takerKey].prizes.map(function(pp){return pp.prizePos}).slice(0,count);
+if(window.__decisionTap)window.__decisionTap({kind:'prizePosition', actor:takerKey, path:'benchKO', nPrizes:taker.prizes.length, chosen:positions});
 takePrizesAtPositions(takerKey, positions);
 next();
 }
@@ -4382,6 +4390,7 @@ function processOneBenchOverflow(item, next){
     if(ra!==rb)return ra-rb;
     return prizeValueOf(a.name)-prizeValueOf(b.name);
   });
+  if(window.__decisionTap)window.__decisionTap({kind:'benchOverflow', actor:item.sideKey, cands:sd.bench, chosen:sorted.slice(0,excess)});
   for(var i=0;i<excess&&i<sorted.length;i++)trashBenchPokeForOverflow(item.sideKey, sorted[i], 'ゼロの大空洞の後段処理');
   next();
 }

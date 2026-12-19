@@ -27,7 +27,7 @@ export const DEFAULT_LIMITS = {
 
 const REASON_ORDER = ["prizes", "noPokemon", "deckOut", "tiebreakPrizes"];
 
-class StopMatch extends Error {
+export class StopMatch extends Error {
   constructor(reason, detail) { super(reason + (detail ? ": " + detail : "")); this.reason = reason; this.detail = detail; }
 }
 
@@ -231,6 +231,8 @@ export function playMatch(cfg) {
   const limits = { ...DEFAULT_LIMITS, ...(cfg.limits || {}) };
   const t0 = Date.now();
   const { win, ctrl } = createEngine(cfg.loaded);
+  // 判断環境（tools/decision-env、WP-1B B1）が影の記録を付けるための口。無ければ何もしない
+  if (cfg.onEngine) cfg.onEngine(win, ctrl);
   installSetupHelpers(win);
   runIn(win, WRAPPERS, "selfplay-wrappers.js");
   const T = win.__spTrace;
@@ -279,6 +281,7 @@ export function playMatch(cfg) {
       ctrl.timerCalls++;
       if (ctrl.timerCalls > limits.timerLimit) throw new StopMatch("timerLimit");
       f();
+      if (cfg.onPump) cfg.onPump(win); // 判断環境のループ検出（WP-1B B1）。無ければ何もしない
       if (T.drawn) return; // 引き分け: 残りの処理は捨ててタイブレークへ（下の startSegment）
     }
     checkTime();

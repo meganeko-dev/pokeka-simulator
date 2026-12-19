@@ -1,0 +1,168 @@
+// 判断環境（WP-1B B1 の骨格）。仕様書 docs/cpu-ml-wp1-decision-api-spec-2026-12-19.md 第2.1節・第2.5節・第2.6節・第2.8節・第2.9節
+//
+//   const env = createDecisionEnv({ root });
+//   env.start(job);                         // job は playMatch と同じ形（decks, policies, seed, first, lookahead, …）
+//   let d = env.advanceUntilDecision();
+//   while (!d.terminal) { const r = env.submit(d.decisionId, pick); d = r.ok ? r.next : d; }
+//   env.close();
+//
+// B1 は影の記録だけで、判断の口はまだない。エンジンは今の CPU（教師）の選択で進む。
+// そのため submit が受け付けるのは、教師と同じ選択だけ（違えば code 'shadowOnly' で拒否し、何も変えない）。
+// 外の選択を流し込むのは B2（番の行動）、B3（効果の選択）、B4（準備・きぜつ）。
+import { Worker } from "node:worker_threads";
+import { fileURLToPath } from "node:url";
+import { sha256 } from "../selfplay/engine-host.mjs";
+import { createBridgeBuffers, parentChannel } from "./bridge.mjs";
+
+const WORKER = fileURLToPath(new URL("./worker.mjs", import.meta.url));
+
+export const REJECT_CODES = ["staleDecision", "unknownCandidate", "duplicate", "masked", "constraint", "shadowOnly"];
+
+/** 選んだもの（expected）と実行されたもの（executed）の照合（仕様書 第2.6節）。違えば substitution */
+export function reconcile(expected, executed) {
+  const a = (expected || []).join(","), b = (executed || []).join(",");
+  return a === b ? null : { type: "substitution", expected: expected || [], executed: executed || [] };
+}
+
+/**
+ * submit の検査（状態を読むだけ。変えない）。通れば null、だめなら {code, reason}
+ * cur: 今出している判断（複数選択の途中の段階を含む）
+ */
+export function checkSubmit(cur, decisionId, pick, { shadow = true } = {}) {
+  if (!cur || cur.terminal) return { code: "staleDecision", reason: "今は判断待ちではない" };
+  if (decisionId !== cur.decisionId) return { code: "staleDecision", reason: "今の判断の ID ではない（古い判断か、別の試合の判断）" };
+  const ix = cur.candidates.findIndex((c) => c.candidateId === pick);
+  if (ix < 0) return { code: "unknownCandidate", reason: `候補にない: ${pick}` };
+  if (pick !== "STOP" && cur.selectionConstraints.distinct && cur.selectedSoFar.includes(pick)) return { code: "duplicate", reason: `もう選んだ: ${pick}` };
+  if (cur.legalMask[ix] === false) return { code: "masked", reason: `選べない候補: ${pick}` };
+  if (pick === "STOP") {
+    const sc = cur.selectionConstraints, n = cur.selectedSoFar.length;
+    if (n < sc.min) return { code: "constraint", reason: `${sc.min} 個以上選ぶ前に STOP した` };
+    if (sc.exact && n !== sc.max) return { code: "constraint", reason: `ちょうど ${sc.max} 個選ぶ判断で STOP した` };
+  }
+  if (shadow && pick !== cur.teacherPick) return { code: "shadowOnly", reason: "B1 は影の記録だけなので、教師と同じ選択しか受け付けない" };
+  return null;
+}
+
+export function createDecisionEnv({ root, timeoutMs = 120000 } = {}) {
+  const buffers = createBridgeBuffers();
+  const worker = new Worker(WORKER, { workerData: { root, buffers } });
+  const ch = parentChannel(buffers, { timeoutMs });
+  let workerError = null;
+  worker.on("error", (e) => { workerError = e; });
+  const ready = ch.receive();
+  if (ready.type !== "ready") throw new Error("判断環境: 子スレッドが準備できなかった");
+
+  let job = null, pending = null, cur = null, seq = 0, result = null, records = [], substitutions = 0, closed = false;
+
+  // 子スレッドの判断 w を、複数選択なら1つずつの段階にして出す（仕様書 第2.8節）
+  function stage(w, selected) {
+    const sc = w.selectionConstraints;
+    const min = sc.exact ? sc.max : sc.min;
+    const canStop = sc.allowStop && selected.length >= min;
+    const candidates = w.candidates.slice();
+    if (canStop) candidates.push({ candidateId: "STOP", kind: "stop", payload: {} });
+    const k = selected.length;
+    const teacherPick = k < w.teacherChoice.length ? w.teacherChoice[k] : "STOP";
+    seq++;
+    return {
+      terminal: false,
+      decisionId: `${job.matchId}:${seq}:${w.fp.slice(0, 16)}`,
+      matchId: job.matchId, seq,
+      actor: w.actor, effectOwner: w.effectOwner, kind: w.kind, subtype: w.subtype,
+      source: w.source, effectContext: w.effectContext,
+      observation: null, // B6 で allowlist から作る
+      candidates,
+      selectionConstraints: { ...sc },
+      selectedSoFar: selected.slice(),
+      legalMask: candidates.map(() => true),
+      teacherChoice: w.teacherChoice.slice(),
+      teacherPick,
+      turn: w.turn,
+      extra: w.extra,
+    };
+  }
+
+  function pull() {
+    if (workerError) throw workerError;
+    const msg = ch.receive();
+    if (msg.type === "decision") {
+      pending = msg.d;
+      cur = stage(pending, []);
+      return cur;
+    }
+    if (msg.type === "end") {
+      if (msg.error) throw new Error("判断環境の子スレッドで例外: " + msg.error);
+      result = msg;
+      pending = null;
+      const o = msg.out;
+      cur = { terminal: true, truncated: o.status !== "ok", reason: o.failure ? o.failure.reason : (o.primary || null), detail: o.failure ? o.failure.detail : null, winner: o.winner, result: msg };
+      if (records.length) Object.assign(records[records.length - 1], { done: true, truncated: cur.truncated, endReason: cur.reason });
+      return cur;
+    }
+    throw new Error("判断環境: 想定外の知らせ " + msg.type);
+  }
+
+  const env = {
+    ready,
+    start(j) {
+      if (pending) throw new Error("前の試合が終わっていない（abort してから start する）");
+      job = j; seq = 0; records = []; substitutions = 0; result = null; cur = null;
+      ch.reply({ cmd: "start", job: j });
+      return env;
+    },
+    /** 次の判断まで進める。今出している判断があれば、それをそのまま返す（進めない） */
+    advanceUntilDecision() {
+      if (cur) return cur;
+      return pull();
+    },
+    submit(decisionId, pick) {
+      const bad = checkSubmit(cur, decisionId, pick);
+      if (bad) return { ok: false, ...bad };
+      const w = pending;
+      const selected = cur.selectedSoFar.concat(pick === "STOP" ? [] : [pick]);
+      const sc = w.selectionConstraints;
+      const done = pick === "STOP" || selected.length >= Math.min(sc.max, w.candidates.length) || sc.max <= 1;
+      if (!done) { cur = stage(w, selected); return { ok: true, next: cur }; }
+      // 1つの判断が決まった: 照合し、記録を残し、エンジンを続ける
+      const sub = reconcile(selected, w.teacherChoice); // B1 では実行されるのは教師の選択（executed）
+      if (sub) substitutions++;
+      records.push({
+        decisionId, seq: cur.seq, kind: w.kind, subtype: w.subtype, actor: w.actor,
+        legalMask: cur.legalMask, chosen: selected, logProb: null, value: null, reward: 0,
+        done: false, truncated: false, endReason: null, overriddenBySafety: false, safetyReason: null,
+        teacherChoice: w.teacherChoice, autoResolvedReason: null, observationHash: null,
+        candidatesHash: sha256(JSON.stringify(w.candidates)), substitution: sub,
+      });
+      cur = null; pending = null;
+      ch.reply({ cmd: "continue" });
+      return { ok: true, next: pull() };
+    },
+    /** 判断待ちのときの状態の指紋。盤面・乱数・ログ（子スレッド）と、判断の列（この側）を合わせる */
+    stateFingerprint() {
+      if (!pending) throw new Error("判断待ちのときだけ取れる");
+      ch.reply({ cmd: "fingerprint" });
+      const m = ch.receive();
+      if (m.type !== "fingerprint") throw new Error("判断環境: 指紋の返事ではない " + m.type);
+      const decisions = sha256(JSON.stringify({ seq, selected: cur && cur.selectedSoFar, records: records.map((r) => [r.seq, r.chosen]) }));
+      return { engine: m.fp, logLen: m.logLen, rng: m.rng, decisions, seq, all: sha256(m.fp + "|" + decisions) };
+    },
+    abort() {
+      if (!pending) return;
+      ch.reply({ cmd: "abort" });
+      pending = null; cur = null;
+      return pull();
+    },
+    get records() { return records; },
+    get substitutions() { return substitutions; },
+    get result() { return result; },
+    close() {
+      if (closed) return;
+      closed = true;
+      if (pending) { try { env.abort(); } catch {} }
+      try { ch.reply({ cmd: "exit" }); } catch {}
+      worker.terminate();
+    },
+  };
+  return env;
+}

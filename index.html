@@ -2883,6 +2883,7 @@ function doOwnMulligan(){
  addLog('sys','準備 マリガン（自分）：手札を公開する：'+S.you.hand.map(function(c){return c.name}).join('、'));
  redrawSeven(S.you,'自分');
  var allow=Math.max(0,st.mulliganYou-st.mulliganCpu-st.extraCpu);
+ if(window.__decisionTap)window.__decisionTap({kind:'extraDraw', actor:'cpu', max:allow, chosenN:allow});
  if(allow>0){ st.extraCpu+=allow; addLog('sys','準備 追加ドロー（相手）：自分のマリガンにより '+allow+' 枚引く（自動）'); drawCards(S.cpu,'相手',allow,'マリガン追加ドロー'); }
  checkMulliganStep();
 }
@@ -2934,11 +2935,13 @@ function cpuPlaceSide(key){
  if(!basics.length)return false;
  basics.sort(function(a,b){return cpuActiveScore(b.name,key)-cpuActiveScore(a.name,key)});
  var first=basics[0];
+ if(window.__decisionTap)window.__decisionTap({kind:'setupActive', actor:key, cands:basics, chosenIdx:0});
  c.hand.splice(c.hand.indexOf(first),1);
  var p=mkPoke(first.name,1); c.active=p;
  /* 準備で裏向きに置かれたポケモンの正体は、公開（対戦開始）まで相手ビュー・公開ログに渡さない */
  addLog('sys','準備 配置（'+who+'）：バトル場に '+first.name+' を置いた','private:'+key);
  var benchMax=Math.min(5,pol.setupBenchMax);
+ if(window.__decisionTap){ var nbB=c.bench.length, pickB=[]; basics.slice(1).forEach(function(cd){ if(nbB>=benchMax)return; pickB.push(cd); nbB++; }); window.__decisionTap({kind:'setupBench', actor:key, cands:basics.slice(1), chosen:pickB, benchMax:benchMax}); }
  basics.slice(1).forEach(function(card){
    if(c.bench.length>=benchMax)return;
    c.hand.splice(c.hand.indexOf(card),1);
@@ -3358,11 +3361,13 @@ function execAutoMove(move){
      var sb=(b.zone==='active'?100:0)+b.p.energies.length*20+b.p.dmg/5;
      return sb-sa;
    });
+   if(!move.target)if(window.__decisionTap)window.__decisionTap({kind:'evolveTarget', actor:sideKey, cands:tgts, chosenIdx:0});
    var tgt=tgts[0];
    if(tgt){var kd=tgt.p.dmg,ke=tgt.p.energies;evolvePokeInto(tgt.p,card2.name);tgt.p.maxhp=pk(card2.name).hp;tgt.p.hp=pk(card2.name).hp;tgt.p.dmg=kd;tgt.p.energies=ke;tgt.p.abilityUsed=false;tgt.p.enteredTurn=c.ownTurns;tgt.p.conditions=[];addLog(sideKey,who+' '+d.evolvesFrom+' を '+card2.name+' に進化（特殊状態は回復）')}
    return;
  }
  if(move.type==='attachEnergy'){
+   if(!move.target)if(window.__decisionTap)window.__decisionTap({kind:'note', note:'attachNoTarget', actor:sideKey});
    var tgt2=(move.target&&move.target.zone==='bench')?c.bench[move.target.idx]:c.active;
    if(tgt2&&c.hand[move.handIndex]&&!window.catalogCanAttachEnergy(c.hand[move.handIndex].name,tgt2))return;
    pushUndo(); var en=c.hand.splice(move.handIndex,1)[0]; if(!en)return;
@@ -3404,6 +3409,7 @@ function execAutoMove(move){
  if(move.type==='retreat'){
    if(!c.active||!c.bench.length)return;
    var bi=(move.benchIndex!=null&&c.bench[move.benchIndex])?move.benchIndex:0;
+   if(move.benchIndex==null)if(window.__decisionTap)window.__decisionTap({kind:'note', note:'retreatNoBenchIndex', actor:sideKey});
    pushUndo();
    var incoming=c.bench.splice(bi,1)[0], old=c.active;
    var rcost=window.catalogRetreatCost?window.catalogRetreatCost(S,sideKey,old):0;
@@ -3648,6 +3654,7 @@ function processKOQueue(context){
      }
      var view=projectView(S,takerKey); /* CPUはビュー内の位置IDだけから選ぶ（中身は知らない） */
      var positions=view[takerKey].prizes.map(function(pp){return pp.prizePos}).slice(0,item.prizeCount);
+     if(window.__decisionTap)window.__decisionTap({kind:'prizePosition', actor:takerKey, path:'activeKO', nPrizes:taker.prizes.length, chosen:positions});
      takePrizesAtPositions(takerKey,positions); item.prizesTaken=true;
    }
    if(!koSide.active&&koSide.bench.length&&!item.promoted){
@@ -3664,6 +3671,7 @@ function processKOQueue(context){
      }
      /* 自動側の繰り上げ: 方針の promote.attackKO（既定 'front' はベンチの先頭） */
      var pIx=window.cpuPromoteIndex?window.cpuPromoteIndex(item.sideKey,koSide.bench,'attackKO',function(bp){return cpuRemain(bp)+(cpuDeficit(bp,S,item.sideKey).deficit===0?200:0)}):0;
+     if(window.__decisionTap)window.__decisionTap({kind:'promote', actor:item.sideKey, path:'attackKO', cands:koSide.bench, chosenIdx:pIx});
      if(window.cpuNoteHeldPromotion)window.cpuNoteHeldPromotion(item.sideKey,koSide.bench[pIx],'attackKO',koSide.ownTurns);
      var nb=koSide.bench.splice(pIx,1)[0]; koSide.active=nb; item.promoted=true;
      addLog(item.sideKey,(item.sideKey==='cpu'?'相手':'自分')+' ベンチから '+nb.name+' をバトル場に出した','public');
@@ -4396,7 +4404,7 @@ function attackCostOf(state,sideKey,p,atk){
 }
 /* にげるコストの支払い。2個ぶんのエネルギーは1枚で2個ぶん払える（選ぶカードは catalogRetreatPayment） */
 function payRetreatCost(p,side,cost){
- if(cost>0)window.catalogRetreatPayment(S,p,cost).forEach(function(rec){
+ if(cost>0)(function(pay){ if(window.__decisionTap)window.__decisionTap({kind:'retreatPayment', actor:side===S.you?'you':'cpu', cands:p.energies, chosen:pay, cost:cost}); return pay; })(window.catalogRetreatPayment(S,p,cost)).forEach(function(rec){
    p.energies.splice(p.energies.indexOf(rec),1); side.trash.push({name:attachedEnergyName(rec),kind:'energy'});
  });
 }
@@ -5323,10 +5331,11 @@ function cpuRunTurn(playerKey,opts){
      var view=projectView(S,playerKey);
      var legal=legalMoves(view,playerKey);
      var mv=cpuChooseAction(view,legal,playerKey,blocked);
+     if(window.__decisionTap)window.__decisionTap({kind:'action', actor:playerKey, legal:legal, chosen:mv, attempt:attempts}); /* WP-1B B1 影の記録 */
      if(!mv){ stage='finish'; break; }
      mv.auto=true;
      var r=applyMove(S,mv);
-     if(!r.ok){ blocked[cpuMoveSig(mv)]=true; continue; }
+     if(!r.ok){ if(window.__decisionTap)window.__decisionTap({kind:'note', note:'actionRejected', actor:playerKey, chosen:mv}); blocked[cpuMoveSig(mv)]=true; continue; }
      actions++;
      if(mv.type==='attack'||mv.__endTurnAfter)stage='finish';
      break;
