@@ -12,7 +12,7 @@
 import { Worker } from "node:worker_threads";
 import { fileURLToPath } from "node:url";
 import { sha256 } from "../selfplay/engine-host.mjs";
-import { createBridgeBuffers, parentChannel } from "./bridge.mjs";
+import { createBridgeBuffers, parentChannel, WorkerDeadError } from "./bridge.mjs";
 
 const WORKER = fileURLToPath(new URL("./worker.mjs", import.meta.url));
 
@@ -50,10 +50,26 @@ export function createDecisionEnv({ root, timeoutMs = 120000 } = {}) {
   const ch = parentChannel(buffers, { timeoutMs });
   let workerError = null;
   worker.on("error", (e) => { workerError = e; });
-  const ready = ch.receive();
-  if (ready.type !== "ready") throw new Error("判断環境: 子スレッドが準備できなかった");
+  let ready;
+  try { ready = ch.receive(); }
+  catch (e) { worker.terminate(); throw e; }
+  if (ready.type !== "ready") { worker.terminate(); throw new Error("判断環境: 子スレッドが準備できなかった"); }
 
-  let job = null, pending = null, cur = null, seq = 0, result = null, records = [], substitutions = 0, closed = false;
+  let job = null, pending = null, cur = null, seq = 0, result = null, records = [], substitutions = 0, closed = false, dead = null;
+
+  // 子スレッドが止まった（例外、終了、時間切れ）: 子を片付けて、打ち切りの終わりを返す。この環境はもう使えない
+  function onDead(e) {
+    dead = e.message;
+    pending = null;
+    worker.terminate();
+    cur = { terminal: true, truncated: true, reason: "workerDead", detail: e.message, winner: null, result: null };
+    if (records.length) Object.assign(records[records.length - 1], { done: true, truncated: true, endReason: "workerDead" });
+    return cur;
+  }
+  function receive() {
+    try { return ch.receive(); }
+    catch (e) { if (e instanceof WorkerDeadError) return { type: "dead", error: e }; throw e; }
+  }
 
   // 子スレッドの判断 w を、複数選択なら1つずつの段階にして出す（仕様書 第2.8節）
   function stage(w, selected) {
@@ -84,8 +100,8 @@ export function createDecisionEnv({ root, timeoutMs = 120000 } = {}) {
   }
 
   function pull() {
-    if (workerError) throw workerError;
-    const msg = ch.receive();
+    const msg = receive();
+    if (msg.type === "dead") return onDead(workerError ? new Error(msg.error.message + ": " + workerError.message) : msg.error);
     if (msg.type === "decision") {
       pending = msg.d;
       cur = stage(pending, []);
@@ -106,6 +122,8 @@ export function createDecisionEnv({ root, timeoutMs = 120000 } = {}) {
   const env = {
     ready,
     start(j) {
+      if (dead) throw new Error("判断環境: 子スレッドが止まったので使えない（" + dead + "）");
+      if (closed) throw new Error("判断環境: close 済み");
       if (pending) throw new Error("前の試合が終わっていない（abort してから start する）");
       job = j; seq = 0; records = []; substitutions = 0; result = null; cur = null;
       ch.reply({ cmd: "start", job: j });
@@ -142,7 +160,8 @@ export function createDecisionEnv({ root, timeoutMs = 120000 } = {}) {
     stateFingerprint() {
       if (!pending) throw new Error("判断待ちのときだけ取れる");
       ch.reply({ cmd: "fingerprint" });
-      const m = ch.receive();
+      const m = receive();
+      if (m.type === "dead") { onDead(m.error); throw new Error("判断環境: 指紋を取る前に子スレッドが止まった"); }
       if (m.type !== "fingerprint") throw new Error("判断環境: 指紋の返事ではない " + m.type);
       const decisions = sha256(JSON.stringify({ seq, selected: cur && cur.selectedSoFar, records: records.map((r) => [r.seq, r.chosen]) }));
       return { engine: m.fp, logLen: m.logLen, rng: m.rng, decisions, seq, all: sha256(m.fp + "|" + decisions) };
@@ -156,11 +175,14 @@ export function createDecisionEnv({ root, timeoutMs = 120000 } = {}) {
     get records() { return records; },
     get substitutions() { return substitutions; },
     get result() { return result; },
+    get dead() { return dead; },
     close() {
       if (closed) return;
       closed = true;
-      if (pending) { try { env.abort(); } catch {} }
-      try { ch.reply({ cmd: "exit" }); } catch {}
+      if (!dead) {
+        if (pending) { try { env.abort(); } catch {} }
+        try { ch.reply({ cmd: "exit" }); } catch {}
+      }
       worker.terminate();
     },
   };

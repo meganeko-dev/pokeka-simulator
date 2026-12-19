@@ -21,6 +21,9 @@ function runOne(job) {
 
   const makeTap = (win) => (rec) => {
     if (aborted) return;
+    // 試験用の故障（card-db/test/decision-env.test.mjs）。普通の実行では job.testFault は無い
+    if (job.testFault === "exitInTap") process.exit(9);
+    if (job.testFault === "throwInTap") throw new Error("試験用の例外");
     if (win.S && win.S.matchId === "lookahead") { bump(virtual, rec.kind); return; } // 先読みの仮の盤面（T-17）は数えるだけ
     if (rec.kind === "note") { bump(notes, rec.note); return; }
     const d = toDecision(rec);
@@ -70,6 +73,7 @@ function runOne(job) {
 
 let cmd = ch.request({ type: "ready", sourceHash: loaded.sourceHash, catalogHash: loaded.catalogHash, contentHash: loaded.contentHash });
 while (cmd.cmd === "start") {
+  if (cmd.job.testFault === "uncaught") throw new Error("試験用の捕まえない例外");
   let res;
   try { res = runOne(cmd.job); }
   catch (e) { res = { error: String(e && e.stack || e) }; }

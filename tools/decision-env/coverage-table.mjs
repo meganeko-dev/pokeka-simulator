@@ -38,7 +38,12 @@ for (const k of DECISION_KINDS) {
   totals.reached += sum("reached"); totals.presented += sum("presented");
   const auto = ["single", "empty", "hiddenPositions", "teacherIllegal"].map((x) => [x, sum(x)]).filter(([, n]) => n).map(([x, n]) => `${x} ${n}`).join("、") || "―";
   const never = reached.every((n) => n === 0);
-  const handling = never ? (k.kind === "firstPlayer" ? "到達不能（--swap both は先攻を外から決める）。シナリオで補う（B4）" : "シナリオで補う（" + k.stage + "）") : "―";
+  // 到達0は、シナリオで補うまで「未確認」。到達不能（その作り方では起こり得ない）とは分けて書く（B1 レビュー必須修正4）
+  const handling = never
+    ? (k.kind === "firstPlayer"
+      ? "この作り方では到達不能（--swap both は先攻を外から決める）。方針で先攻を選ぶ自己対戦では判断になるので、未確認。B4 のシナリオで補う"
+      : "未確認（この3対面のデッキに効果が無い。到達不能ではない）。" + k.stage + " のシナリオで補う")
+    : "―";
   lines.push(`| ${k.kind} | ${k.rows.join("、")} | ${k.stage} | ${reached.join(" / ")} | ${presented.join(" / ")} | ${auto} | 0 | ${handling} |`);
 }
 console.log(lines.join("\n"));

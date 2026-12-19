@@ -263,3 +263,49 @@ test("判断環境: 途中で止められる（abort）", () => {
   assert.equal(t.terminal, true);
   assert.equal(t.reason, "aborted");
 });
+
+// ---------- 子スレッドの故障と後片付け（B1 レビュー必須修正1） ----------
+
+function timed(fn) { const t = Date.now(); const r = fn(); return { r, ms: Date.now() - t }; }
+
+for (const fault of ["exitInTap", "uncaught"]) {
+  test(`子スレッドが止まったら（${fault}）、親は待たずに打ち切りの終わりを返し、後片付けできる`, () => {
+    const e = createDecisionEnv({ root: ROOT });
+    try {
+      e.start({ ...mkMain(9040, "you", "cpu"), testFault: fault });
+      const { r: d, ms } = timed(() => e.advanceUntilDecision());
+      assert.equal(d.terminal, true);
+      assert.equal(d.truncated, true);
+      assert.equal(d.reason, "workerDead");
+      assert.ok(ms < 10000, `${ms}ms で戻った（上限の120秒を待たない）`);
+      assert.ok(e.dead);
+      assert.throws(() => e.start(mkMain(9041, "you", "cpu")), /使えない/);
+    } finally { e.close(); }
+    e.close(); // 2回呼んでもよい
+  });
+}
+
+test("エンジンの中の例外は、その試合の失敗として返り、環境は次の試合に使える", () => {
+  const e = createDecisionEnv({ root: ROOT });
+  try {
+    e.start({ ...mkMain(9042, "you", "cpu"), testFault: "throwInTap" });
+    const d = e.advanceUntilDecision();
+    assert.equal(d.terminal, true);
+    assert.equal(d.truncated, true);
+    assert.equal(d.reason, "exception");
+    e.start(mkMain(9042, "you", "cpu"));
+    let d2 = e.advanceUntilDecision();
+    while (!d2.terminal) d2 = e.submit(d2.decisionId, d2.teacherPick).next;
+    assert.equal(d2.truncated, false);
+  } finally { e.close(); }
+});
+
+test("判断待ちのまま close しても止まらずに片付く", () => {
+  const e = createDecisionEnv({ root: ROOT });
+  e.start(mkMain(9043, "you", "cpu"));
+  const d = e.advanceUntilDecision();
+  assert.equal(d.terminal, false);
+  const { ms } = timed(() => e.close());
+  assert.ok(ms < 10000, `${ms}ms`);
+  assert.throws(() => e.start(mkMain(9043, "you", "cpu")), /close 済み/);
+});

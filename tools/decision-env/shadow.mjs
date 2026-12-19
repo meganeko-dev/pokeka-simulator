@@ -8,7 +8,7 @@
 
 const HIDDEN_KEYS = new Set(["legal", "reason", "auto", "target", "benchIndex", "label"]);
 
-/** 番の行動の手の要約（対象を除く）。legalMoves の手と cpuChooseAction の手を突き合わせる */
+/** 番の行動の手の要約（対象を除く）。影の記録の数え方のためだけに使う */
 export function moveSig(m) {
   if (!m) return null;
   const o = {};
@@ -17,7 +17,9 @@ export function moveSig(m) {
 }
 
 /** 選んだ手が legalMoves の手と同じか。選んだ手の項目（対象を除く）がすべて同じなら同じとみなす。
-    legalMoves の手には、にげるコスト（catalogRetreatCost）のような説明の項目が付いていることがあるため */
+    legalMoves の手には、にげるコスト（catalogRetreatCost）のような説明の項目が付いていることがあるため。
+    これは影の記録（B1）の突き合わせで、対象を見ない。外の選択の同一性の判定には使わない（B1 レビュー必須修正3）。
+    B2 では、手貼り・進化・にげる先を対象まで展開した候補にし、同じ種類・同じ名前でも対象の個体が違えば別の候補にする */
 export function sameMove(chosen, legal) {
   for (const k of Object.keys(chosen)) {
     if (HIDDEN_KEYS.has(k) || typeof chosen[k] === "object") continue;

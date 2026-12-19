@@ -9,6 +9,7 @@
 // 何もしない処理（演出の待ちなど）で同じ指紋が続けて出ることが83回あり、前の状態に戻ることは0回だった。
 // そこで、続けて同じ指紋は上限（初期値50）まで許し、前の状態に戻ることは2回目で止める。
 // 行動数の上限（actionLimit、turnActionLimit）は自己対戦の match.mjs がすでに見ているので、ここでは見ない。
+// 50回（sameStateRepeatLimit、decisionRepeatLimit）は初期値。普通の処理がこれを超えることが実測で分かったら、理由と実測を添えて変える。
 
 export const LOOP_DEFAULTS = Object.freeze({
   timerLimit: 200000,
