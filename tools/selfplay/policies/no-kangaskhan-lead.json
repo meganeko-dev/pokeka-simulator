@@ -1,0 +1,18 @@
+{
+ "id": "no-kangaskhan-lead",
+ "extends": "baseline",
+ "description": "デッキ別の既定から BB-01 のガルーラ繰り上げ（promote.leadFirst）だけを外す。BB-01 を既定に入れる前の動きを再現し、繰り上げの記録で比べる相手（--promo-ref）にも使う。デッキは限定しない",
+ "rules": [
+  {
+   "id": "R-NO-BB01",
+   "source": "BB-01 の採用前の比較用（指針ではない）",
+   "kind": "param",
+   "level": "deck",
+   "target": "promote.leadFirst",
+   "value": null,
+   "condition": null,
+   "exceptions": [],
+   "note": "デッキ別の既定で入る promote.leadFirst を null に戻す"
+  }
+ ]
+}

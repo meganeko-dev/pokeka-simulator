@@ -2331,7 +2331,9 @@ function cpuSearchAuto(ctx, step, cands, maxN){
     var lView=projectView(S, ctx.actorKey), ldc={};
     side.deck.forEach(function(cd){ ldc[cd.name]=(ldc[cd.name]||0)+1; });
     var lc=items.map(function(it){ return {ix:side.deck.indexOf(it), c:it}; });
-    if(window.cpuPrizeOrder)lc=cpuPrizeOrder(S, ctx.actorKey, lc, function(x){return cpuHandCardUseScore(lView, ctx.actorKey, x.c)},
+    /* BB-03 前半（方針 searchPriority）。旧処理にあった加点をここへ移した。既定では何もしない */
+    var spL=window.cpuSearchPriorityBonus?window.cpuSearchPriorityBonus(S, ctx.actorKey, lc, function(x){return x.c.name}, function(x){return cpuHandCardUseScore(lView, ctx.actorKey, x.c)}, ctx.actionName==='シアノ'?3:1):null;
+    if(window.cpuPrizeOrder)lc=cpuPrizeOrder(S, ctx.actorKey, lc, function(x){return cpuHandCardUseScore(lView, ctx.actorKey, x.c)+(spL?spL(x):0)},
       function(x){return cpuPrizeAdj(S, ctx.actorKey, x.c.name, 'search', ldc[x.c.name])}, ctx.actionName==='シアノ'?3:1);
     var picks=lc.slice(0, maxN), desc=picks.slice().sort(function(a,b){ return b.ix-a.ix; });
     /* 同じ名前のカードどうしは、山札の位置の小さい順に並べ直す（名前の並びは変えない）。判断環境が候補ID を
@@ -2353,10 +2355,13 @@ function cpuSearchAuto(ctx, step, cands, maxN){
     items=cpuSortByScore(ctx, items, function(it){return cpuCardUseScore(ctx, it)}).filter(function(it){ return (pcN[it.name]=(pcN[it.name]||0)+1)<=2; });
   }
   var ordered=cpuSortByScore(ctx, items, function(it){return cpuCardUseScore(ctx, it)});
+  /* BB-03 前半（方針 searchPriority）。既定では何もしない */
+  var spBonus=window.cpuSearchPriorityBonus?window.cpuSearchPriorityBonus(S, ctx.actorKey, ordered, function(it){return it&&it.name}, function(it){return cpuCardUseScore(ctx, it)}, limit):null;
+  if(spBonus)ordered=cpuSortByScore(ctx, ordered, function(it){ return cpuCardUseScore(ctx, it)+spBonus(it); });
   /* G-L08 例A・B（方針 prizeCheck.use が真のときだけ項が付く。山札の枚数はサーチで見えている） */
   if(window.cpuPrizeOrder){
     var dc={}; side.deck.forEach(function(cd){ dc[cd.name]=(dc[cd.name]||0)+1; });
-    ordered=cpuPrizeOrder(S, ctx.actorKey, ordered, function(it){return cpuCardUseScore(ctx, it)},
+    ordered=cpuPrizeOrder(S, ctx.actorKey, ordered, function(it){return cpuCardUseScore(ctx, it)+(spBonus?spBonus(it):0)},
       function(it){return it&&it.name?cpuPrizeAdj(S, ctx.actorKey, it.name, 'search', dc[it.name]):0}, limit,
       {keepInputTies:true}); // 同点は cpuSortByScore の名前の順のまま（山札の並びに依らない）
   }

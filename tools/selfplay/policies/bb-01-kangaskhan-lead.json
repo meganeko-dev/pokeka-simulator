@@ -1,0 +1,19 @@
+{
+ "id": "bb-01-kangaskhan-lead",
+ "extends": "baseline",
+ "description": "BB-01（docs/basicbox-play-plan-ab-plan-2026-12-18.md）: Basic Box のアタッカーがワザなどできぜつしたとき、ラティアスexとメガガルーラexがベンチにいれば、保留出しより先にメガガルーラexをバトル場に出す。きぜつしたのがメガガルーラex自身のときは当てない。ほかは既定のまま。条件は docs/experiments/ledger.md「BB-01」",
+ "scope": { "deck": "basicbox-v3" },
+ "rules": [
+  {
+   "id": "R-BB01-1",
+   "source": "BB-01（ユーザーの行動計画 2026-12-18、museの実験案）",
+   "kind": "param",
+   "level": "deck",
+   "target": "promote.leadFirst",
+   "value": { "name": "メガガルーラex", "whenOnField": ["ラティアスex"], "paths": ["attackKO"], "exceptKo": ["メガガルーラex"] },
+   "condition": null,
+   "exceptions": [],
+   "note": "経路は attackKO（ワザ・ポケモンチェックなどのきぜつ）だけ。catalogKO（自分の特性でバトル場が空いたとき）は「アタッカーがきぜつ」に当たらないので外す"
+  }
+ ]
+}

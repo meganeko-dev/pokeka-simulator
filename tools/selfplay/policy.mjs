@@ -77,6 +77,11 @@ export function resolvePolicy(id, baseline, ctx = {}) {
   const chain = loadPolicyChain(id);
   const resolved = JSON.parse(JSON.stringify(baseline));
   const rulesApplied = [];
+  // デッキ別の既定（ctx.deckDefault: エンジンの CPU_DECK_DEFAULTS のうち、このデッキに一致した項目）。
+  // 既定の次、方針ファイルの規則の前に重ねる。方針ファイルの規則で上書きできる
+  if (ctx.deckDefault) {
+    for (const r of ctx.deckDefault.rules || []) { setPath(resolved, r.target, JSON.parse(JSON.stringify(r.value)), r.id); rulesApplied.push(`${ctx.deckDefault.id}:${r.id}`); }
+  }
   for (const f of chain) {
     const sc = f.data.scope || {};
     if (sc.deck && ctx.deck && sc.deck !== ctx.deck) throw new Error(`方針 ${f.data.id} はデッキ ${sc.deck} 用だが、${ctx.deck} に指定された`);
