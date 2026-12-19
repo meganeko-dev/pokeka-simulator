@@ -100,7 +100,9 @@ function lcg(seed) { let x = seed >>> 0; return () => ((x = (x * 1664525 + 10139
 /**
  * 判断の点で軸と正例を試す。返り値: { points, byKind, restoredSame, trackerBad, axes: {名前: {n, obsDiffer, idsDiffer, teacherDiffer}}, positives: {項目: {n, changed}}, examples }
  */
-export function samplePairs({ root, loaded, seeds, perGame = 40, look = false, matchup = ["dragapult-fire-v2", "basicbox-v3"], otherDeck = "mega-sharpedo-v1", maxPerKind = 1e9 }) {
+export function samplePairs({ root, loaded, seeds, perGame = 40, look = false, matchup = ["dragapult-fire-v2", "basicbox-v3"], otherDeck = "mega-sharpedo-v1", maxPerKind = 1e9, onlyKinds = null }) {
+  // onlyKinds: この種別の判断の点だけで組を作る（WP-2 準備の4。点の少ない種別を集める）。キーは種別、promote は promote:経路
+  const kindKeyOf = (rec) => (rec.kind === "promote" ? "promote:" + rec.path : rec.kind);
   const mk = jobFactory(root, loaded, matchup[0], matchup[1], look);
   const otherList = JSON.parse(fs.readFileSync(path.join(root, "tools/selfplay/decks", otherDeck + ".json"), "utf8")).cards;
   const r = { points: 0, byKind: {}, restoredSame: true, trackerChecks: 0, trackerBad: [], axes: {}, positives: {}, examples: [], provenance: { arrivals: 0, explainedPublic: 0, explainedLine: 0, unexplained: 0 } };
@@ -128,7 +130,8 @@ export function samplePairs({ root, loaded, seeds, perGame = 40, look = false, m
           if (!isAction && !isPortedEffect(rec)) return;
           const actor = isAction ? rec.actor : (rec.actor || (rec.ctx && rec.ctx.actorKey));
           const kindKey = rec.kind;
-          if ((r.byKind[kindKey] || 0) >= maxPerKind) return;
+          if (onlyKinds && !onlyKinds.includes(kindKeyOf(rec))) return;
+          if ((r.byKind[onlyKinds ? kindKeyOf(rec) : kindKey] || 0) >= maxPerKind) return;
           // 候補と教師（今の CPU）の選択を作る関数
           const cands = () => {
             if (isAction) { const v = win.projectView(S, actor); return buildActionCandidates(win, actor, win.legalMoves(v, actor), ents).candidates.map((c) => c.candidateId).join("|"); }
@@ -149,7 +152,7 @@ export function samplePairs({ root, loaded, seeds, perGame = 40, look = false, m
           };
           if (!isAction) { const d0 = buildEffectDecision(win, rec, ents); if (d0.autoResolvedReason) return; }
           else { if (rec.legal.filter((m) => m.legal).length < 2) return; }
-          n++; r.points++; r.byKind[kindKey] = (r.byKind[kindKey] || 0) + 1;
+          n++; r.points++; { const bk = onlyKinds ? kindKeyOf(rec) : kindKey; r.byKind[bk] = (r.byKind[bk] || 0) + 1; }
           const decision = { kind: kindKey };
           const base = { o: obsOf(win, actor, tracker, decision), c: cands(), t: teacher() };
           const unfreeze = frozen(tracker);
