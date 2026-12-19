@@ -136,15 +136,13 @@ const verification = (() => {
     if (S) S.pending = null;
     pendingUiId = null;
     pendingUiSel = [];
-    exSel = [];
-    exDone = false;
     pickerCb = null;
     selHand = -1;
     attachMode = false;
     boardSel = null;
     closeCmdSheet();
     closeLogPanel();
-    for (const id of ['battleMenu','exPicker','picker','pendingDlg','catalogDlg','trashDlg','textDlg','cardDetailDlg']) {
+    for (const id of ['battleMenu','picker','pendingDlg','catalogDlg','trashDlg','textDlg','cardDetailDlg']) {
       if (el(id)?.open) el(id).close();
     }
     undoStack = [];
@@ -405,7 +403,7 @@ const verification = (() => {
     // 効果の選択中にも、選択を確定せずにやり直せるようにする。
     const observer = new MutationObserver(() => {
       if (!active) return;
-      for (const dialog of document.querySelectorAll('#catalogDlg[open],#pendingDlg[open],#exPicker[open],#picker[open]')) {
+      for (const dialog of document.querySelectorAll('#catalogDlg[open],#pendingDlg[open],#picker[open]')) {
         if (dialog.querySelector('.verifyActions')) continue;
         const actions = document.createElement('div');
         actions.className = 'verifyActions';
