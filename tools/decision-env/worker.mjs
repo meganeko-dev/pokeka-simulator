@@ -299,7 +299,11 @@ function runOne(job) {
       win.__decisionTap = makeTap(win);
       // シャッフルの呼び出しを見る（読むだけ。並べ替えはそのまま元の関数がする）
       // B6: ログの1行ごと・シャッフルごとにトラッカーを更新する（読むだけ）
-      trackSeen = attachTracker(win, tracker, { onShuffle: (arr) => { for (const w of watchers) if (arr === w.deck) w.shuffled = true; } });
+      const watch = (arr) => { for (const w of watchers) if (arr === w.deck) w.shuffled = true; };
+      if (job.noObservation) { // 観測もトラッカーも作らない（試験と速度の計測の対照）。シャッフルの見張りだけ
+        const sh = win.shuffle;
+        if (typeof sh === "function") win.shuffle = function (arr) { watch(arr); return sh.apply(this, arguments); };
+      } else trackSeen = attachTracker(win, tracker, { onShuffle: watch });
     },
     onPump(win) {
       const stop = detector.onPump(stateFingerprint(win, { full: false }), win.S ? win.S.turn : null);
