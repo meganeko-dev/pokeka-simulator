@@ -123,6 +123,9 @@ test("影の記録: 候補0件・1件・全部取るしかないものは外に�
   assert.equal(sel(1, 1, 1).autoResolvedReason, "single");
   assert.equal(sel(2, 2, 3).autoResolvedReason, "single");
   assert.equal(sel(3, 0, 2).autoResolvedReason, null);
+  assert.equal(sel(4, 0, 0).autoResolvedReason, "empty", "見るだけで選べるものがない（max 0）");
+  assert.equal(sel(3, 0, 1).selectionConstraints.allowStop, true, "1つまで選べて0でもよいときは STOP を出す");
+  assert.equal(sel(3, 1, 1).selectionConstraints.allowStop, false);
   assert.equal(toDecision({ kind: "prizePosition", actor: "you", nPrizes: 6, chosen: [0] }).autoResolvedReason, "hiddenPositions");
 });
 

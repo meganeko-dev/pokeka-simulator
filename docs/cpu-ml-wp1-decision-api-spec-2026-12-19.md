@@ -293,6 +293,8 @@ Decision = {
                      // 'retreatPayment'、'search'、'lookTop'、'chooseCards'、'energyUnits'、'choosePokemon'、'chooseNumber'、
                      // 'chooseOption'、'optional'、'handCost'、'order'、'promote'、'prizePosition'、'benchOverflow'、
                      // 'setupActive'、'setupBench'、'firstPlayer'、'extraDraw'
+                     // （B1 で確定した一覧は docs/cpu-ml-wp1b-b1-result-2026-12-19.md 第2節。'mightyChange' を足し、
+                     //  'attachTarget'・'evolveTarget'・'retreatTarget' は 'action' の候補の展開に、'order' は選択の制約 ordered に入れた）
   source,            // {cardName, actionId, actionName, sourceZone, sourceIdx} 効果の発生源。番の行動では null
   effectContext,     // {programStack:[{actionId, stepIndex, op}], depth, optional:true/false, repeatIndex, repeatTotal}
   observation,       // 第3節の allowlist で作った観測（判断の側から見えるものだけ）
@@ -454,6 +456,10 @@ API 経由で動かすときは、教師（今の CPU）の「段がすべて nu
 - 番の数が `turnLimit`（80）を超えた。
 
 状態の指紋は、両側の手札・山札・サイド・場・トラッシュの中身と順、乱数の状態、`turn`、`pending`、効果の手順の位置を、正規化した JSON にしたものの sha256 とする。
+
+B1 の実装（`tools/decision-env/`、結果は `docs/cpu-ml-wp1b-b1-result-2026-12-19.md`）で、次のとおり決めた。
+- 指紋は `S` 全体、乱数の状態、ログの行数と全文の sha256 から作る。効果の手順の位置（CPU の経路では `S` の外の一時的な `ctx`）は入れていない。
+- 「同じ指紋が判断を挟まずに2回出たら止める」は、そのままでは何もしない処理（演出の待ちなど）で止まってしまう（実測: 主対面4試合、自動の処理454回のうち83回は直前と同じ指紋、前の状態に戻ったのは0回）。そこで、続けて同じ指紋は50回まで許し、前に出た別の状態に戻ったら（A→B→A）止める。
 
 ### 2.10 同じ候補の統合（初期は原則しない）
 

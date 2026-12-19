@@ -161,7 +161,7 @@ export function toDecision(rec) {
   let autoResolvedReason = null;
   if (extra.chosenNotInLegal || extra.chosenNotInCandidates) autoResolvedReason = "teacherIllegal"; // 教師が候補にない手を選んだ（エンジンが拒否して選び直す）
   else if (kind === "prizePosition") autoResolvedReason = "hiddenPositions"; // 中身が分からない位置は判断にしない（B4 で記憶のある場合を判断にする）
-  else if (n === 0) autoResolvedReason = "empty";
+  else if (n === 0 || max === 0) autoResolvedReason = "empty"; // 候補なし。見るだけで選べるものがない（max 0）も含む
   else if (kind === "retreatPayment" && extra.ways < 2) autoResolvedReason = "single";
   else if (n === 1 && min >= 1) autoResolvedReason = "single";
   else if (min >= Math.min(n, max) && n <= max) autoResolvedReason = "single"; // 全部取るしかない
@@ -173,7 +173,7 @@ export function toDecision(rec) {
     source: sourceOf(ctx) || (rec.actionId ? { actionId: rec.actionId, actionName: rec.actionName } : null),
     effectContext: ctx ? { depth: (ctx.stack || []).length, optional: (ctx.optionalDepth || 0) > 0, repeatIndex: extra.repeatIndex ?? null } : null,
     candidates: cands,
-    selectionConstraints: { min, max, exact, distinct, ordered, allowStop: !exact && max > 1, allowDecline: false },
+    selectionConstraints: { min, max, exact, distinct, ordered, allowStop: !exact && min < max, allowDecline: false },
     teacherChoice: chosen.map((i) => "c" + i),
     autoResolvedReason,
     extra,
