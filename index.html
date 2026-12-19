@@ -2934,7 +2934,12 @@ function cpuPlaceSide(key){
  var c=sideOf(key), who=key==='cpu'?'相手':'自分', pol=cpuPolicyFor(key);
  var basics=c.hand.filter(function(x){return x.kind==='pokemon'&&isBasicPokemon(x.name)});
  if(!basics.length)return false;
- basics.sort(function(a,b){return cpuActiveScore(b.name,key)-cpuActiveScore(a.name,key)});
+ /* 点数が同じたねは、手札の順ではなくカード定義ID の順にする（同じ定義どうしは手札の順のまま）。
+    手札の並びだけで、バトル場に出すたねやベンチに置く順が変わっていた（WP-1B B4 の状態の組の試験 軸5・13） */
+ var defKey=function(n){ return (window.catalogDefinitionId&&window.catalogDefinitionId(n))||('name:'+n); };
+ var handPos=basics.map(function(x,i){ return {x:x,s:cpuActiveScore(x.name,key),k:defKey(x.name),i:i}; });
+ handPos.sort(function(a,b){ return (b.s-a.s)||(a.k<b.k?-1:a.k>b.k?1:a.i-b.i); });
+ basics=handPos.map(function(o){ return o.x; });
  var first=basics[0];
  /* WP-1B B4: 外の方策はバトル場（たねのどれか）とベンチ（0匹から上限まで、1匹ずつ）を選べる */
  if(window.__decisionTap){ var extA=window.__decisionTap({kind:'setupActive', actor:key, cands:basics, chosenIdx:0}); if(extA&&extA.override){ first=extA.value; basics.splice(basics.indexOf(first),1); basics.unshift(first); } }

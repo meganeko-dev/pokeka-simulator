@@ -66,8 +66,9 @@ function teacherRec(win, rec, k) {
   const S = win.S, side = rec.actor;
   if (k === "setupActive" || k === "setupBench") {
     const c = S[side];
-    const basics = c.hand.filter((x) => x.kind === "pokemon" && win.isBasicPokemon(x.name));
-    basics.sort((a, b) => win.cpuActiveScore(b.name, side) - win.cpuActiveScore(a.name, side));
+    let basics = c.hand.filter((x) => x.kind === "pokemon" && win.isBasicPokemon(x.name));
+    const dk = (n) => win.catalogDefinitionId(n) || "name:" + n;
+    basics = basics.map((x, i) => ({ x, s: win.cpuActiveScore(x.name, side), k: dk(x.name), i })).sort((a, b) => (b.s - a.s) || (a.k < b.k ? -1 : a.k > b.k ? 1 : a.i - b.i)).map((o) => o.x);
     if (k === "setupActive") return { ...rec, cands: basics, chosenIdx: 0 };
     const benchMax = rec.benchMax; let nb = c.bench.length; const pick = [];
     basics.forEach((cd) => { if (nb >= benchMax) return; pick.push(cd); nb++; });
