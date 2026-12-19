@@ -266,3 +266,23 @@ test("C7: 状態の組の試験（軸5・6・9・13）を自己対戦の番の�
   // （B2 の結果の文書 第4節。同点の処理が手札の順に依る H-4。教師を直すと動きが変わるので B2 では直さない）。ここでは測れていることだけ確かめる
   assert.ok(r.axis13.n >= 20, `軸13 の点の数 ${r.axis13.n}`);
 });
+
+test("グッズ禁止（むずむずかふん）は CPU の見ている盤面に入り、CPU はグッズを選ばない。候補から外す手も出ない", () => {
+  const b = board(3330);
+  b.S.you.active = poke(b, "ドラメシヤ"); b.S.you.bench = [poke(b, "ホーホー")];
+  b.S.you.hand = [trainer("ハイパーボール"), trainer("夜のタンカ"), pokemon("ドラメシヤ"), pokemon("ドラメシヤ")];
+  b.S.catalogItemBan = { side: "you", stage: 1 };
+  const v = b.win.projectView(b.S, "you");
+  assert.deepEqual(v.catalogItemBan, { side: "you", stage: 1 });
+  const L = b.win.legalMoves(v, "you");
+  assert.ok(L.filter((m) => m.trainerKind === "item").every((m) => !m.legal), "ビューの legalMoves でもグッズは使えない");
+  const mv = b.win.cpuChooseAction(v, L, "you", {});
+  assert.ok(!mv || mv.trainerKind !== "item", "CPU はグッズを選ばない");
+  const { candidates, dropped } = buildActionCandidates(b.win, "you", L, b.ents);
+  assert.deepEqual(dropped, {}, "実際の盤面で拒否される手は0件（安全策は残してある）");
+  assert.ok(!candidates.some((c) => c.payload.cardName === "ハイパーボール"));
+  // 禁止が無ければグッズは使える（比べるため）
+  delete b.S.catalogItemBan;
+  const L2 = b.win.legalMoves(b.win.projectView(b.S, "you"), "you");
+  assert.ok(L2.some((m) => m.cardName === "ハイパーボール" && m.legal));
+});

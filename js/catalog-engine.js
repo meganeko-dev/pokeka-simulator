@@ -3927,6 +3927,9 @@ window.projectView=function(state, viewerKey){
     if(realSide&&realSide.__habUsed&&v[viewerKey])v[viewerKey].__habUsed=JSON.parse(JSON.stringify(realSide.__habUsed));
     if(realSide&&realSide.__abilityNameUsed&&v[viewerKey])v[viewerKey].__abilityNameUsed=JSON.parse(JSON.stringify(realSide.__abilityNameUsed));
     if(state.__damageMods)v.__damageMods=JSON.parse(JSON.stringify(state.__damageMods)); /* この番だけの加算（使ったカードは公開情報）。CPUの打点見積もりが使う */
+    /* グッズ禁止（むずむずかふん。公開情報）。これが無いと CPU のビュー上の legalMoves がグッズを使えると判定し、
+       実際の盤面の applyMove に拒否されて選び直していた（WP-1B B2 の結果の文書 第2節） */
+    if(state.catalogItemBan)v.catalogItemBan=JSON.parse(JSON.stringify(state.catalogItemBan));
   }
   return v;
 };
