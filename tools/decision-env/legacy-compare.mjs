@@ -8,6 +8,11 @@
 //        [--group main] [--look off] [--pairs 100] [--out 結果.json]
 //
 // 基準14組の組（tools/decision-env/baseline14.mjs の GROUPS）を、同じシード・同じ入れ替えで両方に流す。
+// --matchup デッキA,デッキB,組数,最初のシード で、基準14組に無い対面も流せる（ふしぎなアメは基準14組のデッキに無い）。
+//
+// --shuffle-fix を付けると、移す前の側で、旧処理のハイパーボールが山札にポケモンを見つけられなかったときにも
+// 山札を切る（カードの文面「そして山札を切る」どおり。カタログの経路はそうする）。分かれた試合が、この1つの差で
+// 説明できるかを確かめるための対照。
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -17,7 +22,7 @@ const MOVED = ["ハイパーボール", "シアノ", "ふしぎなアメ"];
 function argOf(name, def) { const i = process.argv.indexOf("--" + name); return i >= 0 ? process.argv[i + 1] : def; }
 
 /** 1つのリポジトリで1試合を流し、3枚の処理の外のログと、3枚の処理の記録を返す */
-async function loader(root) {
+async function loader(root, shuffleFix = false) {
   const { loadSources } = await import(path.join(root, "tools/selfplay/engine-host.mjs"));
   const { playMatch } = await import(path.join(root, "tools/selfplay/match.mjs"));
   const { jobFactory, VARIANTS } = await import(path.join(root, "tools/decision-env/jobs.mjs"));
@@ -41,12 +46,21 @@ async function loader(root) {
           const at = win.applyTrainer;
           win.applyTrainer = function (name, who) {
             const nm = typeof win.normalizeCardName === "function" ? win.normalizeCardName(name) : name;
-            if (!MOVED.includes(nm) || (win.S && win.S.matchId === "lookahead")) return at.apply(this, arguments);
+            if (!MOVED.includes(nm)) return at.apply(this, arguments);
+            if (win.S && win.S.matchId === "lookahead") {
+              // 先読みの仮の盤面でも、対照の山札を切る（先読みの中の乱数の使い方も、カタログの経路と同じにする）
+              const sd = win.S[who], none = shuffleFix && nm === "ハイパーボール" && sd.deck.every((c) => c.kind !== "pokemon");
+              const r = at.apply(this, arguments);
+              if (none && !win.S.pending) win.shuffle(sd.deck);
+              return r;
+            }
             const sd = win.S[who];
             cur = { name: nm, who, turn: win.S.turn, deckPokemon: sd.deck.filter((c) => c.kind === "pokemon").length, lines: [] };
             depth++;
             try { return at.apply(this, arguments); }
-            finally { depth--; cur.pending = !!win.S.pending; uses.push(cur); cur = null; }
+            finally {
+              if (shuffleFix && nm === "ハイパーボール" && cur.deckPokemon === 0 && !win.S.pending) win.shuffle(sd.deck);
+              depth--; cur.pending = !!win.S.pending; uses.push(cur); cur = null; }
           };
         },
       });
@@ -55,9 +69,10 @@ async function loader(root) {
   };
 }
 
-const before = await loader(path.resolve(argOf("before")));
+const before = await loader(path.resolve(argOf("before")), process.argv.includes("--shuffle-fix"));
 const after = await loader(path.resolve(argOf("after")));
-const groups = argOf("group", "all") === "all" ? Object.keys(before.GROUPS) : argOf("group").split(",");
+if (argOf("matchup")) { const [ma, mb, mp, ms] = argOf("matchup").split(","); before.GROUPS = { ...before.GROUPS, extra: [ma, mb, +mp, +ms] }; }
+const groups = argOf("matchup") ? ["extra"] : argOf("group", "all") === "all" ? Object.keys(before.GROUPS) : argOf("group").split(",");
 const looks = argOf("look", "both") === "both" ? [false, true] : [argOf("look") === "on"];
 const pairsLimit = argOf("pairs", null);
 const sha = (lines) => crypto.createHash("sha256").update(lines.join("\n")).digest("hex").slice(0, 16);
@@ -66,7 +81,7 @@ const result = { beforeSource: before.sourceHash, afterSource: after.sourceHash,
 for (const g of groups) for (const look of looks) {
   const [a, b, pairs, s0] = before.GROUPS[g];
   const n = pairsLimit ? Math.min(+pairsLimit, pairs) : pairs;
-  const row = { group: g, look: look ? "on" : "off", games: 0, sameOutside: 0, sameResult: 0, uses: {}, ultraBallNoPokemon: 0, firstDiff: [] };
+  const row = { group: g === "extra" ? a + " 対 " + b + "（" + s0 + "〜" + (s0 + n - 1) + "）" : g, look: look ? "on" : "off", games: 0, sameOutside: 0, sameResult: 0, uses: {}, ultraBallNoPokemon: 0, firstDiff: [] };
   for (let s = s0; s < s0 + n; s++) for (const [side, first] of before.VARIANTS) {
     const x = before.run(a, b, look, s, side, first), y = after.run(a, b, look, s, side, first);
     row.games++;

@@ -1,0 +1,412 @@
+{
+ "dragapult-fire-v2|false": {
+  "restoredSame": true,
+  "points": 1130,
+  "axes": {
+   "a2": {
+    "n": 757,
+    "idsDiffer": 0,
+    "teacherDiffers": 2
+   },
+   "a5": {
+    "n": 861,
+    "idsDiffer": 0
+   },
+   "a7": {
+    "n": 361,
+    "idsDiffer": 0,
+    "teacherDiffers": 2
+   },
+   "a13": {
+    "n": 428,
+    "teacherDiffers": 0
+   }
+  },
+  "moved": {
+   "ハイパーボール": {
+    "points": 124,
+    "axis2": [
+     61,
+     0,
+     0
+    ],
+    "axis5": [
+     61,
+     0
+    ],
+    "axis7": [
+     61,
+     0,
+     0
+    ],
+    "axis13": [
+     59,
+     0
+    ]
+   },
+   "シアノ": {
+    "points": 21,
+    "axis2": [
+     21,
+     0,
+     2
+    ],
+    "axis5": [
+     21,
+     0
+    ],
+    "axis7": [
+     21,
+     0,
+     2
+    ],
+    "axis13": [
+     21,
+     0
+    ]
+   },
+   "ふしぎなアメ": null
+  },
+  "examples": [
+   {
+    "axis": 7,
+    "seed": 9546,
+    "turn": 6,
+    "kind": "search",
+    "source": "シアノ",
+    "base": "deck.me:koraidon-ex,deck.me:latias-ex,deck.me:mega-kangaskhan-ex",
+    "x": "deck.me:fezandipiti-ex,deck.me:koraidon-ex,deck.me:mega-kangaskhan-ex"
+   },
+   {
+    "axis": 2,
+    "seed": 9546,
+    "turn": 6,
+    "kind": "search",
+    "source": "シアノ",
+    "base": "deck.me:koraidon-ex,deck.me:latias-ex,deck.me:mega-kangaskhan-ex",
+    "x": "deck.me:fezandipiti-ex,deck.me:koraidon-ex,deck.me:mega-kangaskhan-ex"
+   },
+   {
+    "axis": 7,
+    "seed": 9554,
+    "turn": 13,
+    "kind": "search",
+    "source": "シアノ",
+    "base": "deck.me:koraidon-ex,deck.me:latias-ex,deck.me:latias-ex",
+    "x": "deck.me:koraidon-ex,deck.me:latias-ex,deck.me:ogerpon-teal-mask-ex"
+   },
+   {
+    "axis": 2,
+    "seed": 9554,
+    "turn": 13,
+    "kind": "search",
+    "source": "シアノ",
+    "base": "deck.me:koraidon-ex,deck.me:latias-ex,deck.me:latias-ex",
+    "x": "deck.me:koraidon-ex,deck.me:latias-ex,deck.me:ogerpon-teal-mask-ex"
+   }
+  ]
+ },
+ "dragapult-fire-v2|true": {
+  "restoredSame": true,
+  "points": 1075,
+  "axes": {
+   "a2": {
+    "n": 730,
+    "idsDiffer": 0,
+    "teacherDiffers": 1
+   },
+   "a5": {
+    "n": 840,
+    "idsDiffer": 0
+   },
+   "a7": {
+    "n": 317,
+    "idsDiffer": 0,
+    "teacherDiffers": 1
+   },
+   "a13": {
+    "n": 375,
+    "teacherDiffers": 0
+   }
+  },
+  "moved": {
+   "ハイパーボール": {
+    "points": 106,
+    "axis2": [
+     53,
+     0,
+     0
+    ],
+    "axis5": [
+     53,
+     0
+    ],
+    "axis7": [
+     53,
+     0,
+     0
+    ],
+    "axis13": [
+     53,
+     0
+    ]
+   },
+   "シアノ": {
+    "points": 14,
+    "axis2": [
+     14,
+     0,
+     1
+    ],
+    "axis5": [
+     14,
+     0
+    ],
+    "axis7": [
+     14,
+     0,
+     1
+    ],
+    "axis13": [
+     14,
+     0
+    ]
+   },
+   "ふしぎなアメ": null
+  },
+  "examples": [
+   {
+    "axis": 7,
+    "seed": 9547,
+    "turn": 15,
+    "kind": "search",
+    "source": "シアノ",
+    "base": "deck.me:fezandipiti-ex,deck.me:mega-kangaskhan-ex,deck.me:meowth-ex",
+    "x": "deck.me:latias-ex,deck.me:mega-kangaskhan-ex,deck.me:meowth-ex"
+   },
+   {
+    "axis": 2,
+    "seed": 9547,
+    "turn": 15,
+    "kind": "search",
+    "source": "シアノ",
+    "base": "deck.me:fezandipiti-ex,deck.me:mega-kangaskhan-ex,deck.me:meowth-ex",
+    "x": "deck.me:latias-ex,deck.me:mega-kangaskhan-ex,deck.me:meowth-ex"
+   }
+  ]
+ },
+ "raging-bolt-v1|false": {
+  "restoredSame": true,
+  "points": 666,
+  "axes": {
+   "a2": {
+    "n": 494,
+    "idsDiffer": 0,
+    "teacherDiffers": 1
+   },
+   "a5": {
+    "n": 494,
+    "idsDiffer": 0
+   },
+   "a7": {
+    "n": 335,
+    "idsDiffer": 0,
+    "teacherDiffers": 1
+   },
+   "a13": {
+    "n": 371,
+    "teacherDiffers": 1
+   }
+  },
+  "moved": {
+   "ハイパーボール": {
+    "points": 100,
+    "axis2": [
+     50,
+     0,
+     1
+    ],
+    "axis5": [
+     50,
+     0
+    ],
+    "axis7": [
+     50,
+     0,
+     1
+    ],
+    "axis13": [
+     50,
+     1
+    ]
+   },
+   "シアノ": {
+    "points": 29,
+    "axis2": [
+     29,
+     0,
+     0
+    ],
+    "axis5": [
+     29,
+     0
+    ],
+    "axis7": [
+     29,
+     0,
+     0
+    ],
+    "axis13": [
+     29,
+     0
+    ]
+   },
+   "ふしぎなアメ": null
+  },
+  "examples": [
+   {
+    "axis": 7,
+    "seed": 9556,
+    "turn": 8,
+    "kind": "search",
+    "source": "ハイパーボール",
+    "base": "deck.me:ogerpon-teal-mask-ex",
+    "x": "deck.me:latias-ex"
+   },
+   {
+    "axis": 2,
+    "seed": 9556,
+    "turn": 8,
+    "kind": "search",
+    "source": "ハイパーボール",
+    "base": "deck.me:ogerpon-teal-mask-ex",
+    "x": "deck.me:latias-ex"
+   },
+   {
+    "axis": 13,
+    "seed": 9556,
+    "turn": 8,
+    "kind": "search",
+    "source": "ハイパーボール",
+    "base": "deck.me:ogerpon-teal-mask-ex",
+    "x": "deck.me:latias-ex"
+   }
+  ]
+ },
+ "raging-bolt-v1|true": {
+  "restoredSame": true,
+  "points": 646,
+  "axes": {
+   "a2": {
+    "n": 482,
+    "idsDiffer": 0,
+    "teacherDiffers": 2
+   },
+   "a5": {
+    "n": 482,
+    "idsDiffer": 0
+   },
+   "a7": {
+    "n": 332,
+    "idsDiffer": 0,
+    "teacherDiffers": 2
+   },
+   "a13": {
+    "n": 362,
+    "teacherDiffers": 1
+   }
+  },
+  "moved": {
+   "ハイパーボール": {
+    "points": 90,
+    "axis2": [
+     45,
+     0,
+     0
+    ],
+    "axis5": [
+     45,
+     0
+    ],
+    "axis7": [
+     45,
+     0,
+     0
+    ],
+    "axis13": [
+     45,
+     0
+    ]
+   },
+   "シアノ": {
+    "points": 29,
+    "axis2": [
+     29,
+     0,
+     2
+    ],
+    "axis5": [
+     29,
+     0
+    ],
+    "axis7": [
+     29,
+     0,
+     2
+    ],
+    "axis13": [
+     28,
+     1
+    ]
+   },
+   "ふしぎなアメ": null
+  },
+  "examples": [
+   {
+    "axis": 7,
+    "seed": 9547,
+    "turn": 9,
+    "kind": "search",
+    "source": "シアノ",
+    "base": "deck.me:fezandipiti-ex,deck.me:mega-kangaskhan-ex,deck.me:raging-bolt-ex",
+    "x": "deck.me:mega-kangaskhan-ex,deck.me:ogerpon-teal-mask-ex,deck.me:raging-bolt-ex"
+   },
+   {
+    "axis": 2,
+    "seed": 9547,
+    "turn": 9,
+    "kind": "search",
+    "source": "シアノ",
+    "base": "deck.me:fezandipiti-ex,deck.me:mega-kangaskhan-ex,deck.me:raging-bolt-ex",
+    "x": "deck.me:mega-kangaskhan-ex,deck.me:ogerpon-teal-mask-ex,deck.me:raging-bolt-ex"
+   },
+   {
+    "axis": 13,
+    "seed": 9547,
+    "turn": 9,
+    "kind": "search",
+    "source": "シアノ",
+    "base": "deck.me:fezandipiti-ex,deck.me:mega-kangaskhan-ex,deck.me:raging-bolt-ex",
+    "x": "deck.me:mega-kangaskhan-ex,deck.me:ogerpon-teal-mask-ex,deck.me:raging-bolt-ex"
+   },
+   {
+    "axis": 7,
+    "seed": 9557,
+    "turn": 5,
+    "kind": "search",
+    "source": "シアノ",
+    "base": "deck.me:latias-ex,deck.me:ogerpon-teal-mask-ex,deck.me:ogerpon-teal-mask-ex",
+    "x": "deck.me:fezandipiti-ex,deck.me:latias-ex,deck.me:ogerpon-teal-mask-ex"
+   },
+   {
+    "axis": 2,
+    "seed": 9557,
+    "turn": 5,
+    "kind": "search",
+    "source": "シアノ",
+    "base": "deck.me:latias-ex,deck.me:ogerpon-teal-mask-ex,deck.me:ogerpon-teal-mask-ex",
+    "x": "deck.me:fezandipiti-ex,deck.me:latias-ex,deck.me:ogerpon-teal-mask-ex"
+   }
+  ]
+ }
+}
