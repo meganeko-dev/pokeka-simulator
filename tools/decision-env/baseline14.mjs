@@ -1,0 +1,98 @@
+// 正式な基準14組（docs/experiments/ledger.md）を、判断環境を通して回す（WP-1B B2 の C1・C5・C8）。
+//
+//   node tools/decision-env/baseline14.mjs --group main --look on --policy teacher --out dir
+//
+// 自己対戦 CLI（tools/selfplay/run.mjs --swap both）と同じ試合を、同じ gameId の順で作る。
+// --policy teacher: 口を付けた判断（番の行動）でも教師（今の CPU）と同じ候補を送り、その手をエンジンへ流し込む。
+//   指紋（gameId とログのハッシュを並べた sha256 の先頭16桁）が、外の方策なしの基準と一致すれば C1。
+// --policy random: 口を付けた判断で候補を一様に選ぶ（シードは試合ごとに決まる）。流し込みと照合の確認用。指紋は比べない。
+// 結果: <out>/games.jsonl（試合ごと）と <out>/summary.json（指紋、照合、失敗、番の行動の内訳）
+import fs from "node:fs";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import { loadSources } from "../selfplay/engine-host.mjs";
+import { createDecisionEnv } from "./env.mjs";
+import { jobFactory, VARIANTS } from "./jobs.mjs";
+
+// 台帳の基準14組（7組×先読みあり／なし）。run.mjs の --a --b --pairs --seed-start と同じ
+export const GROUPS = {
+  main: ["dragapult-fire-v2", "basicbox-v3", 100, 4100],
+  drapa: ["dragapult-fire-v2", "dragapult-fire-v2", 25, 4200],
+  box: ["basicbox-v3", "basicbox-v3", 25, 4300],
+  bolt: ["raging-bolt-v1", "basicbox-v3", 100, 4400],
+  shark: ["mega-sharpedo-v1", "basicbox-v3", 100, 4500],
+  exca: ["mega-excadrill-v1", "basicbox-v3", 100, 4600],
+  tox: ["toxtricity-v1", "basicbox-v3", 100, 4700],
+};
+
+/** run.mjs の結果と同じ指紋（fp14 の計算と同じ） */
+export function groupHash(games, key) {
+  const g = games.slice().sort((a, b) => (a.gameId < b.gameId ? -1 : 1));
+  return createHash("sha256").update(g.map((x) => x.gameId + " " + x[key]).join("\n")).digest("hex").slice(0, 16);
+}
+
+function mulberry(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+function bump(o, k, n = 1) { o[k] = (o[k] || 0) + n; }
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, arr) => (x.startsWith("--") ? a.concat([[x.slice(2), arr[i + 1]]]) : a), []));
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+  const group = args.group, look = args.look === "on", policy = args.policy || "teacher", out = args.out;
+  if (!GROUPS[group] || !out) throw new Error("--group と --out を指定する");
+  const [aId, bId, pairs, seedStart] = GROUPS[group];
+  const pairLimit = args.pairs ? +args.pairs : pairs;
+  const loaded = loadSources(root);
+  const mk = jobFactory(root, loaded, aId, bId, look);
+  const env = createDecisionEnv({ root });
+  fs.mkdirSync(out, { recursive: true });
+  const games = [];
+  const sum = { presented: 0, ported: 0, differs: 0, substitutions: 0, failures: {}, act: { dropped: {}, filled: {}, teacherRejected: 0, teacherRejectedBy: {}, injected: 0, injectedDiffers: 0, injectedRejected: 0, checked: 0, candidates: 0, maxCandidates: 0 }, notes: {}, tally: {}, virtual: {} };
+  const t0 = Date.now();
+  for (let i = 0; i < pairLimit; i++) {
+    VARIANTS.forEach(([aSide, first], v) => {
+      const job = mk(seedStart + i, aSide, first);
+      const rand = mulberry((seedStart + i) * 4 + v);
+      env.start(job);
+      let d = env.advanceUntilDecision();
+      while (!d.terminal) {
+        let pick = d.teacherPick;
+        if (d.ported) {
+          sum.ported++;
+          if (policy === "random") pick = d.candidates[Math.floor(rand() * d.candidates.length)].candidateId;
+          if (pick !== d.teacherPick) sum.differs++;
+        }
+        sum.presented++;
+        const r = env.submit(d.decisionId, pick);
+        if (!r.ok) throw new Error("判断環境が拒否した: " + JSON.stringify(r));
+        d = r.next;
+      }
+      const R = d.result, o = R.out;
+      if (o.status !== "ok") bump(sum.failures, (o.failure && o.failure.reason) || o.status);
+      sum.substitutions += env.substitutions;
+      const a = R.act;
+      for (const k of ["teacherRejected", "injected", "injectedDiffers", "injectedRejected", "checked", "candidates"]) sum.act[k] += a[k];
+      sum.act.maxCandidates = Math.max(sum.act.maxCandidates, a.maxCandidates);
+      for (const k of ["dropped", "filled", "teacherRejectedBy"]) for (const [x, n] of Object.entries(a[k])) bump(sum.act[k], x, n);
+      for (const [x, n] of Object.entries(R.notes)) bump(sum.notes, x, n);
+      for (const [x, n] of Object.entries(R.virtual)) bump(sum.virtual, x, n);
+      for (const [x, r2] of Object.entries(R.tally)) { const t = sum.tally[x] || (sum.tally[x] = {}); for (const [k, n] of Object.entries(r2)) bump(t, k, n); }
+      games.push({
+        gameId: "g" + String(i * 4 + v).padStart(6, "0"), seed: job.seed, deckAside: aSide, firstForced: first,
+        status: o.status, failure: o.failure, winner: o.winner, primary: o.primary, turns: o.turns,
+        logHash: o.logHash, logHashNorm: o.logHashNorm, substitutions: env.substitutions,
+        presented: R.presented, injected: a.injected, injectedDiffers: a.injectedDiffers,
+      });
+    });
+  }
+  env.close();
+  fs.writeFileSync(path.join(out, "games.jsonl"), games.map((g) => JSON.stringify(g)).join("\n") + "\n");
+  const summary = {
+    tool: "decision-env/baseline14", group, decks: [aId, bId], lookahead: look, policy, seedStart, seedEnd: seedStart + pairLimit - 1, games: games.length,
+    sourceHash: env.ready.sourceHash, norm: groupHash(games, "logHashNorm"), raw: groupHash(games, "logHash"),
+    ms: Date.now() - t0, ...sum,
+  };
+  fs.writeFileSync(path.join(out, "summary.json"), JSON.stringify(summary, null, 1));
+  console.log(group, look ? "on" : "off", policy, games.length, "norm", summary.norm, "raw", summary.raw, "fail", JSON.stringify(sum.failures), "subs", sum.substitutions, "presented", sum.presented, "ms", summary.ms);
+}

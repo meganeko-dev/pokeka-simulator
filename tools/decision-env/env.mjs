@@ -6,9 +6,10 @@
 //   while (!d.terminal) { const r = env.submit(d.decisionId, pick); d = r.ok ? r.next : d; }
 //   env.close();
 //
-// B1 は影の記録だけで、判断の口はまだない。エンジンは今の CPU（教師）の選択で進む。
-// そのため submit が受け付けるのは、教師と同じ選択だけ（違えば code 'shadowOnly' で拒否し、何も変えない）。
-// 外の選択を流し込むのは B2（番の行動）、B3（効果の選択）、B4（準備・きぜつ）。
+// 口を付けた種別（判断の ported が真）は、候補のどれでも受け付けて、その手をエンジンへ流し込む。
+//   B2: 番の行動（action）。
+// まだ口のない種別は影の記録で、エンジンは今の CPU（教師）の選択で進む。submit が受け付けるのは教師と同じ選択だけ
+// （違えば code 'shadowOnly' で拒否し、何も変えない）。口は B3（効果の選択）、B4（準備・きぜつ）で付ける。
 import { Worker } from "node:worker_threads";
 import { fileURLToPath } from "node:url";
 import { sha256 } from "../selfplay/engine-host.mjs";
@@ -94,6 +95,7 @@ export function createDecisionEnv({ root, timeoutMs = 120000 } = {}) {
       legalMask: candidates.map(() => true),
       teacherChoice: w.teacherChoice.slice(),
       teacherPick,
+      ported: !!w.ported,
       turn: w.turn,
       extra: w.extra,
     };
@@ -111,6 +113,12 @@ export function createDecisionEnv({ root, timeoutMs = 120000 } = {}) {
       if (msg.error) throw new Error("判断環境の子スレッドで例外: " + msg.error);
       result = msg;
       pending = null;
+      // 口を付けた種別の照合（子スレッドが実行の後に盤面で確かめたもの）を、記録に戻す
+      for (const s of (msg.act && msg.act.substitutions) || []) {
+        substitutions++;
+        const rec = records.find((r) => r.workerSeq === s.workerSeq);
+        if (rec) rec.substitution = { type: "substitution", expected: s.expected, why: s.why };
+      }
       const o = msg.out;
       cur = { terminal: true, truncated: o.status !== "ok", reason: o.failure ? o.failure.reason : (o.primary || null), detail: o.failure ? o.failure.detail : null, winner: o.winner, result: msg };
       if (records.length) Object.assign(records[records.length - 1], { done: true, truncated: cur.truncated, endReason: cur.reason });
@@ -135,7 +143,7 @@ export function createDecisionEnv({ root, timeoutMs = 120000 } = {}) {
       return pull();
     },
     submit(decisionId, pick) {
-      const bad = checkSubmit(cur, decisionId, pick);
+      const bad = checkSubmit(cur, decisionId, pick, { shadow: !(pending && pending.ported) });
       if (bad) return { ok: false, ...bad };
       const w = pending;
       const selected = cur.selectedSoFar.concat(pick === "STOP" ? [] : [pick]);
@@ -143,17 +151,18 @@ export function createDecisionEnv({ root, timeoutMs = 120000 } = {}) {
       const done = pick === "STOP" || selected.length >= Math.min(sc.max, w.candidates.length) || sc.max <= 1;
       if (!done) { cur = stage(w, selected); return { ok: true, next: cur }; }
       // 1つの判断が決まった: 照合し、記録を残し、エンジンを続ける
-      const sub = reconcile(selected, w.teacherChoice); // B1 では実行されるのは教師の選択（executed）
+      // 影の記録の種別は、実行されるのは教師の選択（executed）。口を付けた種別は、子スレッドが実行の後に盤面で照合する（終わりに数える）
+      const sub = w.ported ? null : reconcile(selected, w.teacherChoice);
       if (sub) substitutions++;
       records.push({
         decisionId, seq: cur.seq, kind: w.kind, subtype: w.subtype, actor: w.actor,
         legalMask: cur.legalMask, chosen: selected, logProb: null, value: null, reward: 0,
         done: false, truncated: false, endReason: null, overriddenBySafety: false, safetyReason: null,
         teacherChoice: w.teacherChoice, autoResolvedReason: null, observationHash: null,
-        candidatesHash: sha256(JSON.stringify(w.candidates)), substitution: sub,
+        candidatesHash: sha256(JSON.stringify(w.candidates)), substitution: sub, workerSeq: w.workerSeq, ported: !!w.ported,
       });
       cur = null; pending = null;
-      ch.reply({ cmd: "continue" });
+      ch.reply({ cmd: "continue", pick: selected });
       return { ok: true, next: pull() };
     },
     /** 判断待ちのときの状態の指紋。盤面・乱数・ログ（子スレッド）と、判断の列（この側）を合わせる */

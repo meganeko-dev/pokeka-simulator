@@ -3340,6 +3340,16 @@ function executeMove(move,legal){
 /* 自動操作側（CPU／自己対戦の自動側）の Move 実行。
    人間側の UI 経路（pendingSelection での対象選択等）とは別に、
    対象まで確定した Move をそのまま実行する。 */
+/* 自動側の進化で、相手を指定しないときの相手の順（先頭を使う）。判断環境（WP-1B B2）も教師の相手を決めるのに使う */
+function autoEvolveTargets(c,cardName){
+ var tgts=evolveTargets(c,cardName);
+ tgts.sort(function(a,b){
+   var sa=(a.zone==='active'?100:0)+a.p.energies.length*20+a.p.dmg/5;
+   var sb=(b.zone==='active'?100:0)+b.p.energies.length*20+b.p.dmg/5;
+   return sb-sa;
+ });
+ return tgts;
+}
 function execAutoMove(move){
  var sideKey=move.player, c=sideOfKey(S,sideKey), who=sideKey==='cpu'?'相手':'自分';
  if(!c)return;
@@ -3354,13 +3364,8 @@ function execAutoMove(move){
  }
  if(move.type==='evolve'){
    pushUndo(); var card2=c.hand.splice(move.handIndex,1)[0]; if(!card2)return; var d=pk(card2.name);
-   var tgts=evolveTargets(c,card2.name);
+   var tgts=autoEvolveTargets(c,card2.name);
    if(move.target)tgts=tgts.filter(function(x){return sameSpot(x,move.target)});
-   tgts.sort(function(a,b){
-     var sa=(a.zone==='active'?100:0)+a.p.energies.length*20+a.p.dmg/5;
-     var sb=(b.zone==='active'?100:0)+b.p.energies.length*20+b.p.dmg/5;
-     return sb-sa;
-   });
    if(!move.target)if(window.__decisionTap)window.__decisionTap({kind:'evolveTarget', actor:sideKey, cands:tgts, chosenIdx:0});
    var tgt=tgts[0];
    if(tgt){var kd=tgt.p.dmg,ke=tgt.p.energies;evolvePokeInto(tgt.p,card2.name);tgt.p.maxhp=pk(card2.name).hp;tgt.p.hp=pk(card2.name).hp;tgt.p.dmg=kd;tgt.p.energies=ke;tgt.p.abilityUsed=false;tgt.p.enteredTurn=c.ownTurns;tgt.p.conditions=[];addLog(sideKey,who+' '+d.evolvesFrom+' を '+card2.name+' に進化（特殊状態は回復）')}
@@ -5331,11 +5336,13 @@ function cpuRunTurn(playerKey,opts){
      var view=projectView(S,playerKey);
      var legal=legalMoves(view,playerKey);
      var mv=cpuChooseAction(view,legal,playerKey,blocked);
-     if(window.__decisionTap)window.__decisionTap({kind:'action', actor:playerKey, legal:legal, chosen:mv, attempt:attempts}); /* WP-1B B1 影の記録 */
+     /* WP-1B 番の行動の口（B1 影の記録、B2 外の選択）。返り値に override があれば、その手（null は番の終わり）を実行する */
+     if(window.__decisionTap){ var ext=window.__decisionTap({kind:'action', actor:playerKey, legal:legal, chosen:mv, attempt:attempts, blocked:blocked}); if(ext&&ext.override)mv=ext.move; }
      if(!mv){ stage='finish'; break; }
      mv.auto=true;
      var r=applyMove(S,mv);
      if(!r.ok){ if(window.__decisionTap)window.__decisionTap({kind:'note', note:'actionRejected', actor:playerKey, chosen:mv}); blocked[cpuMoveSig(mv)]=true; continue; }
+     if(window.__decisionTap)window.__decisionTap({kind:'actionApplied', actor:playerKey, move:mv});
      actions++;
      if(mv.type==='attack'||mv.__endTurnAfter)stage='finish';
      break;
