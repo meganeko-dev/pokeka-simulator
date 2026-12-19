@@ -261,7 +261,7 @@ window.energyType=function(name){
    opts.source: 発生源（攻撃する）ポケモン、opts.defender: 相手のバトルポケモンの代わりに見るポケモン、
    opts.target: 効果を受けている1匹、opts.vars: 手順の中で束縛した数、opts.card: 使ったカード自身。
    検証器の COUNT_KINDS／DAMAGE_COUNT_KINDS と同じ種類を扱う（card-db/test/extension-2a-counts.test.mjs で照合する） */
-var CAT_COUNT_KINDS=['fixed','upTo','all','any','variable','perCount','prizesTaken','cardsInZone','pokemonInZone',
+var CAT_COUNT_KINDS=['fixed','upTo','all','any','variable','perCount','excess','prizesTaken','cardsInZone','pokemonInZone',
   'damageCounters','attachedEnergy','attachedEnergyOnActive','retreatCost'];
 window.CAT_COUNT_KINDS=CAT_COUNT_KINDS.slice();
 /* ---------- エネルギーの数え方と支払い（第3弾 3b） ----------
@@ -450,6 +450,7 @@ function catalogCount(state, actorKey, spec, opts){
     case 'all': case 'any': return Infinity; /* all は候補の全量（選ぶ余地が無い）、any は0枚以上を好きなだけ */
     case 'variable': return (opts.vars&&opts.vars[spec.ref])||0;
     case 'perCount': return (spec.base||0)+(spec.per||0)*catalogCount(state, actorKey, spec.of, opts);
+    case 'excess': return Math.max(0, catalogCount(state, actorKey, spec.of, opts)-(spec.limit||0)); /* limit を超える分（クセロシキのたくらみ） */
     case 'prizesTaken': return add(countSides(state, actorKey, spec.side), function(sd){ return Math.max(0, RULE_PARAMS.prizeCount-(sd.prizes||[]).length); });
     case 'cardsInZone': { /* 相手の手札は枚数だけが公開情報なので、filter は付けられない（検証器で拒否する） */
       var n=add(countSides(state, actorKey, spec.side), function(sd){
@@ -474,7 +475,7 @@ function catalogCount(state, actorKey, spec, opts){
 }
 /* 数え方を全部知っているか（知らない数え方を含む手順は実行しない） */
 function countSupported(spec){
-  return !spec||typeof spec!=='object'||(CAT_COUNT_KINDS.indexOf(spec.kind)>=0&&(spec.kind!=='perCount'||countSupported(spec.of)));
+  return !spec||typeof spec!=='object'||(CAT_COUNT_KINDS.indexOf(spec.kind)>=0&&((spec.kind!=='perCount'&&spec.kind!=='excess')||countSupported(spec.of)));
 }
 window.catalogCount=catalogCount;
 /* ダメージ式の条件（addIfCondition / setIfCondition）が成立しているか。attacker は攻撃するポケモン、
@@ -1600,7 +1601,8 @@ function mustPickOne(ctx, step){
 }
 function requestSelection(ctx, spec){
   if(!spec.candidates.length){ spec.onPick([]); return false; }
-  if(!humanOperates(ctx.actorKey)){
+  var chooserKey=spec.chooser||ctx.actorKey; /* 「相手が選ぶ」効果（chooseCards の chooser: opponent）では、選ぶのは相手 */
+  if(!humanOperates(chooserKey)){
     var picked=spec.auto?spec.auto(spec.candidates):spec.candidates.slice(0,spec.max).map(function(c){return c.value});
     if(spec.mustPick&&!picked.length)picked=[spec.candidates[0].value]; /* 0枚は選べない */
     /* WP-1B: 判断の点（B1 は影の記録、B3 から外の方策の選択に差し替えられる）。選ぶ側は spec.chooser（相手が選ぶ効果）か効果の持ち主 */
@@ -1610,7 +1612,7 @@ function requestSelection(ctx, spec){
   }
   var cands=spec.candidates.slice(), min=spec.min;
   if(ctx.optionalDepth>0){ cands=[{value:'__decline__',label:'使わない（任意の効果）'}].concat(cands); if(!spec.exact)min=0; } /* exact: 決まった数を選ぶか、使わないか */
-  setPending({kind:'catalogPick', purpose:'catalog:'+ctx.actionId, responder:ctx.actorKey,
+  setPending({kind:'catalogPick', purpose:'catalog:'+ctx.actionId, responder:chooserKey,
     min:min, max:spec.max, candidates:cands, catalogLabel:spec.label||ctx.actionName,
     orderLabels:spec.ordered?catOrderLabels(spec.ordered, spec.max):null});
   catPendingSel={ctx:ctx, spec:spec};
@@ -2286,6 +2288,17 @@ function cpuChooseCardsAuto(ctx, step, cands, maxC){
     });
     return oppOrdered.slice(0, maxC);
   }
+  if(from.zone==='hand'&&from.owner==='opponent'&&(CAT_ACTION_BY_ID[ctx.actionId]||{}).kind==='trainer_effect'){
+    var oppKC=oppKeyOf(ctx.actorKey);
+    if(step.chooser==='opponent'){
+      /* 相手が自分の手札から選んでトラッシュする（クセロシキのたくらみ）: 選ぶ側（相手）にとって有用度の低い順（ハイパーボールのコストと同じ点数） */
+      var vC=projectView(S, oppKC);
+      return cpuSortByScore(ctx, items, function(it){ return -cpuHandCardUseScore(vC, oppKC, it); }).slice(0, maxC);
+    }
+    /* 相手の手札を見て選び、トラッシュする（ビワ）: 相手にとって有用度の高い順。点数は自分のビューの盤面で相手の側として数える */
+    var vA=projectView(S, ctx.actorKey);
+    return cpuSortByScore(ctx, items, function(it){ return cpuHandCardUseScore(vA, oppKC, it); }).slice(0, maxC);
+  }
   if(from.zone==='hand'){
     /* 手札を好きなだけトラッシュして、その枚数でダメージが決まるワザ（ロケットフェザー）: きぜつに足りる枚数だけ。
        届かないときは2枚まで（きょくらいごう型と同じ線） */
@@ -2799,7 +2812,8 @@ if(exactC&&ctx.optionalDepth>0&&pool2.length<step.count.value){ declineOptional(
 var mustC=mustPickOne(ctx, step);
 var minC=mustC?1:step.selectionRequirement==='optional'||step.count.kind==='upTo'||step.count.kind==='any'?0:Math.min(countVal(step.count, ctx), pool2.length);
 var selSpecC=catSelectionSpec(ctx, step, step.label||('カードを選ぶ（'+ctx.actionName+'）'), maxC);
-return requestSelection(ctx,{decisionKind:'chooseCards', label:selSpecC.label, ordered:selSpecC.ordered, min:minC, max:maxC, exact:exactC, mustPick:mustC,
+var chooserC=step.chooser==='opponent'?oppKeyOf(ctx.actorKey):null; /* 相手が自分のカードから選ぶ（クセロシキのたくらみ） */
+return requestSelection(ctx,{decisionKind:'chooseCards', label:chooserC?(ctx.actionName+'：トラッシュする手札を'+maxC+'枚選んでください'):selSpecC.label, ordered:selSpecC.ordered, min:minC, max:maxC, exact:exactC, mustPick:mustC, chooser:chooserC||undefined,
 candidates:pool2.map(function(it){return{value:it, label:(step.from&&step.from.owner==='both'?sideLabel(ownerKeyOfItem(ctx, it))+'の ':'')+itemLabel(it)}}),
 /* 自動選択（CPU）: 案Bの方針で選ぶ（cpuChooseCardsAuto）。
    資源を移す任意選択は上限まで、付着エネルギーの消費・移動は必要分だけ */
@@ -3142,7 +3156,8 @@ var CAT_TRAINER_PROGRAMS=['ボスの指令','リーリエの決心','暗号マ�
 /* メガサメハダーex */ 'ロケット団のラムダ',
 /* 第3弾 3a */ 'ロケット団のレシーバー','エネルギーリサイクル','プレシャスキャリー','ジプソ','タケシのスカウト','スグリ',
 /* WP-1B B5: 旧処理（index.html の applyTrainer の分岐）から移した。定義の効果の手順で動く（L-02・L-03・L-04） */
-'ハイパーボール','シアノ'];
+'ハイパーボール','シアノ',
+/* WP-2 準備（2026-12-20）: 主評価の対面（crustle-v1）の未実装2枚 */ 'ビワ','クセロシキのたくらみ'];
 /* WP-1B B5: ふしぎなアメ（L-01）。定義に効果の手順が無い（effectStatus: engine-builtin-evolution。進化の規則は
    エンジンの rareCandyOptions／doRareCandy が持つ）ので、カードのデータは変えず、選ぶところだけをエンジンが持つ
    手順として、カタログの効果の実行（選択の画面・CPU の自動選択・判断の口）に載せる。

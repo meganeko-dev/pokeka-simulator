@@ -27844,9 +27844,37 @@
     "window": "immediate"
    },
    "usageLimit": null,
-   "effectProgram": null,
+   "effectProgram": {
+    "schemaVersion": 1,
+    "steps": [
+     {
+      "op": "chooseCards",
+      "bind": "trashed",
+      "from": {
+       "owner": "opponent",
+       "zone": "hand"
+      },
+      "chooser": "opponent",
+      "count": {
+       "kind": "excess",
+       "limit": 3,
+       "of": {
+        "kind": "cardsInZone",
+        "side": "opponent",
+        "zone": "hand"
+       }
+      },
+      "selectionRequirement": "mandatoryIfCandidates",
+      "skipIfNoCandidates": true
+     },
+     {
+      "op": "discard",
+      "cards": "$trashed"
+     }
+    ]
+   },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 イワパレス対応で追加。未実装（placeholder）。トラッシュする枚数が相手の手札枚数で変わる可変量で、選ぶのも相手側（byOpponent 相当のカード選択）であり、どちらも現行語彙に無い。"
+   "sourceNote": "2026-12-13 イワパレス対応で追加。2026-12-20 WP-2 準備で宣言した: 相手の手札から、手札が3枚を超える分（count excess）を相手自身が選び（chooseCards の chooser: opponent）、トラッシュする。公式サイトのカード検索（公式ID 49421）の文面と照合。それまでの記録: トラッシュする枚数が相手の手札枚数で変わる可変量で、選ぶのも相手側（byOpponent 相当のカード選択）であり、どちらも現行語彙に無かった。"
   },
   {
    "id": "lumiose-city#a1",
@@ -28076,7 +28104,7 @@
     ]
    },
    "effectStatus": "draft",
-   "sourceNote": "2026-12-13 イワパレス対応で追加。chooseCards（相手の手札、グッズ、2枚まで）→discard で宣言。公式Q&Aではグッズが1枚以上あれば1枚もトラッシュしないことはできないが、upTo 選択は optional 必須のため0枚選択も許す近似になっている。エンジンのトレーナーズ実行ホワイトリスト（CAT_TRAINER_PROGRAMS）に未登録のため、アプリ実行にはエンジン側の追加が別途必要。"
+   "sourceNote": "2026-12-13 イワパレス対応で追加。chooseCards（相手の手札、グッズ、2枚まで）→discard で宣言。公式Q&Aではグッズが1枚以上あれば1枚もトラッシュしないことはできない。宣言は upTo・optional だが、エンジンはトレーナーズで相手の手札から選ぶ upTo を「候補があれば1枚以上」として扱う（mustPickOne）。2026-12-20 WP-2 準備でトレーナーズ実行ホワイトリスト（CAT_TRAINER_PROGRAMS）に入れた。公式サイトのカード検索（公式ID 45214）の文面と照合。"
   },
   {
    "id": "festival-grounds#a1",

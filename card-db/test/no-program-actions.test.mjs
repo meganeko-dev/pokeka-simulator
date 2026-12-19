@@ -61,7 +61,7 @@ test("全行動が効果プログラムか継続効果宣言のどちらかを�
     const UNIMPLEMENTED = [ 
       // 2026-12-13 イワパレス対応（理由と拡張案は docs/card-collection-crustle-2026-12-13.md）
       "dwebble#a1",
-      "xerosics-machinations#a1",
+      // xerosics-machinations#a1 は WP-2 準備（2026-12-20）で宣言した
       
       // 2026-12-13 フーディン対応（理由と拡張案は docs/card-collection-alakazam-2026-12-13.md）
       "abra#a1", 
