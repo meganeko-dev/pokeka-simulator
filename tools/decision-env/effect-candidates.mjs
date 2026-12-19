@@ -24,16 +24,21 @@ import { defIdOf } from "./action-candidates.mjs";
 export const EFFECT_KINDS = ["search", "lookTop", "chooseCards", "energyUnits", "choosePokemon", "chooseNumber", "chooseOption",
   "optional", "handCost", "mightyChange", "promote"];
 
-/** B3 で口を付けた記録か（promote は E-16 の catalogKO だけ。K-03 の attackKO は B4） */
+/** B4 で口を付けた種別（準備・繰り上げ・サイドの位置・ベンチ上限の超過・にげるコストの支払い） */
+export const SETUP_KO_KINDS = ["firstPlayer", "extraDraw", "setupActive", "setupBench", "prizePosition", "benchOverflow", "retreatPayment"];
+
+/** B3・B4 で口を付けた記録か（promote は E-16 の catalogKO と、B4 の K-03 の attackKO） */
 export function isPortedEffect(rec) {
-  if (!rec || !EFFECT_KINDS.includes(rec.kind)) return false;
-  if (rec.kind === "promote") return rec.path === "catalogKO";
+  if (!rec) return false;
+  if (SETUP_KO_KINDS.includes(rec.kind)) return true;
+  if (!EFFECT_KINDS.includes(rec.kind)) return false;
+  if (rec.kind === "promote") return rec.path === "catalogKO" || rec.path === "attackKO";
   if (rec.kind === "chooseNumber") return !rec.spec; // CPU の経路（requestSelection を通らない）
   if (rec.kind === "optional" || rec.kind === "mightyChange") return !rec.spec;
   return true;
 }
 
-const TYPE_RANK = { pokemon: 0, energy: 1, tool: 2, stadium: 3, card: 4, option: 5, number: 6, use: 7, decline: 8 };
+const TYPE_RANK = { pokemon: 0, energy: 1, tool: 2, stadium: 3, card: 4, prize: 5, option: 6, number: 7, use: 8, decline: 9 };
 const other = (k) => (k === "you" ? "cpu" : "you");
 const posOf = (zone, idx) => (zone === "active" ? 0 : idx + 1);
 
@@ -76,6 +81,12 @@ function describeValue(win, actor, kind, v, ents) {
     const holder = v.fromPoke, e = ents.of(holder), loc = locatePoke(S, holder);
     return { type: "tool", group: "t" + e, defId: defIdOf(win, v.name), sortPos: loc ? [rel(loc.sideKey) === "me" ? 0 : 1, posOf(loc.zone, loc.idx)] : [9, 9], ent: e,
       payload: { name: v.name, definitionId: defIdOf(win, v.name), holder: "p" + e } };
+  }
+  if (v && v.__prize) {
+    // サイドの位置（B4）。中身が分かる位置だけを1つずつの候補にする。分からない位置は区別しない（1候補にまとめる）
+    // 並び: 分かる位置を位置の順に先に、分からない位置のまとまりを最後に（定義ID では並べない。位置そのものが同一性）
+    if (v.known) return { type: "prize", group: "prize:" + v.pos, defId: "", sortPos: [0, v.pos], payload: { position: v.pos, name: v.known, definitionId: defIdOf(win, v.known), known: true } };
+    return { type: "prize", group: "prize:unknown", defId: "~", sortPos: [1, 0], payload: { known: false } };
   }
   if (v && v.__stadium) return { type: "stadium", group: "stadium:" + defIdOf(win, v.name), defId: defIdOf(win, v.name), payload: { name: v.name, definitionId: defIdOf(win, v.name) } };
   if (v && typeof v === "object" && v.name) {
@@ -150,7 +161,7 @@ export function buildEffectDecision(win, rec, ents, { order = "stable" } = {}) {
     effectContext: effectContextOf(rec),
   };
   const winArr = (xs) => { const a = win.JSON.parse("[]"); for (const x of xs) a.push(x); return a; }; // エンジンの世界の配列にする
-  let built, teacherValues, min = 1, max = 1, exact = true, ordered = false, allowDecline = false, unitsNeed = null, toValue;
+  let built, teacherValues, min = 1, max = 1, exact = true, ordered = false, allowDecline = false, unitsNeed = null, toValue, combos = null;
 
   if (rec.empty) {
     // 候補0件（サーチで選べるカードが無い）。判断は出さず、記録だけ（autoResolvedReason: empty）
@@ -196,8 +207,65 @@ export function buildEffectDecision(win, rec, ents, { order = "stable" } = {}) {
     teacherValues = [refs[rec.chosenIdx]];
     toValue = (vals) => ({ override: true, value: refs.indexOf(vals[0]) });
     void S;
+  } else if (kind === "firstPlayer") {
+    // コインに勝った側（actor）から見て、先攻か後攻か
+    const ids = order === "compat" ? ["c0", "c1"] : ["opt:first", "opt:second"];
+    built = {
+      candidates: [{ candidateId: ids[0], kind: "option", payload: { option: "first" }, count: 1 }, { candidateId: ids[1], kind: "option", payload: { option: "second" }, count: 1 }],
+      groupOf: new Map([["first", ids[0]], ["second", ids[1]]]), members: new Map([[ids[0], ["first"]], [ids[1], ["second"]]]),
+    };
+    teacherValues = [rec.chosen === actor ? "first" : "second"];
+    toValue = (vals) => ({ override: true, value: vals[0] === "first" ? actor : other(actor) });
+  } else if (kind === "extraDraw") {
+    // 相手のマリガンによる追加ドローの枚数（0〜上限）。相手のマリガン1回につき1判断（上限0なら1通り）
+    const values = []; for (let v = 0; v <= (rec.max | 0); v++) values.push(v);
+    built = buildFromValues(win, actor, kind, values, ents, order === "compat" ? "compat" : "stable");
+    teacherValues = [rec.chosenN];
+    toValue = (vals) => ({ override: true, value: vals[0] });
+  } else if (kind === "setupActive" || kind === "setupBench") {
+    // 準備の配置。手札のたねポケモンを定義ID と重複数でまとめる。戻す規則: 手札の並びで、まだ選んでいないものの先頭
+    const hand = Array.from(win.S[actor].hand);
+    const cands = Array.from(rec.cands || []);
+    const values = hand.filter((c) => cands.indexOf(c) >= 0);
+    built = buildFromValues(win, actor, kind, values, ents, order);
+    if (kind === "setupActive") {
+      teacherValues = [cands[rec.chosenIdx | 0]];
+      toValue = (vals) => ({ override: true, value: vals[0] });
+    } else {
+      teacherValues = Array.from(rec.chosen || []);
+      min = 0; max = rec.benchLimit != null ? rec.benchLimit : 5; exact = false; ordered = true; // 選んだ順がベンチの並び
+      toValue = (vals) => ({ override: true, values: winArr(vals) });
+    }
+  } else if (kind === "prizePosition") {
+    // サイドを取る位置。中身が正当に分かる位置（rec.known: [{pos, name}]）だけを区別する。今のカタログには位置が分かる効果が無い
+    const n = rec.nPrizes | 0, known = new Map((rec.known || []).map((k) => [k.pos, k.name]));
+    const refs = []; for (let i = 0; i < n; i++) refs.push({ __prize: true, pos: i, known: known.get(i) || null });
+    built = buildFromValues(win, actor, kind, refs, ents, order);
+    teacherValues = Array.from(rec.chosen || []).map((pos) => refs[pos]);
+    min = max = teacherValues.length; exact = true;
+    toValue = (vals) => ({ override: true, values: winArr(vals.map((r) => r.pos)) });
+  } else if (kind === "benchOverflow") {
+    const bench = Array.from(rec.cands || []);
+    const refs = bench.map((p, i) => ({ __pokeRef: true, sideKey: actor, zone: "bench", idx: i, name: p.name }));
+    built = buildFromValues(win, actor, kind, refs, ents, order);
+    teacherValues = Array.from(rec.chosen || []).map((p) => refs[bench.indexOf(p)]);
+    min = max = rec.excess != null ? rec.excess : teacherValues.length; exact = true;
+    toValue = (vals) => ({ override: true, values: winArr(vals.map((r) => bench[r.idx])) });
+  } else if (kind === "retreatPayment") {
+    // にげるコストの支払い。同じポケモンに付いた同じ定義のエネルギーを1候補にまとめる。
+    // 戻す規則: 付いたのが新しい順（教師 catalogRetreatPayment が見る順）で、まだ選んでいないものの先頭
+    const p = rec.poke, recs = Array.from(rec.cands || []);
+    const us = win.catalogEnergyUnits(win.S, p);
+    const unitsOfRec = (r) => us.filter((u) => u.record === r).length;
+    const refs = recs.slice().reverse().map((r) => ({ __energy: true, fromPoke: p, name: win.attachedEnergyName(r), record: r, units: unitsOfRec(r) }));
+    built = buildFromValues(win, actor, kind, refs, ents, order, (v) => ({ units: v.units }));
+    const refOf = new Map(refs.map((x) => [x.record, x]));
+    teacherValues = Array.from(rec.chosen || []).map((r) => refOf.get(r));
+    combos = minimalPayments(built.candidates, rec.cost | 0);
+    min = Math.min(...combos.map((c) => c.length)); max = Math.max(...combos.map((c) => c.length)); exact = false;
+    toValue = (vals) => ({ override: true, values: winArr(vals.map((x) => x.record)) });
   } else {
-    throw new Error("B3 の対象でない判断種別: " + kind);
+    throw new Error("口を付けていない判断種別: " + kind);
   }
 
   const { candidates, groupOf, members } = built;
@@ -208,7 +276,9 @@ export function buildEffectDecision(win, rec, ents, { order = "stable" } = {}) {
   let autoResolvedReason = null;
   if (teacherIllegal) autoResolvedReason = "teacherIllegal";
   else if (!candidates.length || M <= 0) autoResolvedReason = "empty";
-  else if (kind !== "optional" && kind !== "mightyChange" && m === M && (candidates.length === 1 || (total === M && !(ordered && candidates.length > 1 && M > 1)))) autoResolvedReason = "single";
+  else if (combos) { if (combos.length < 2) autoResolvedReason = "single"; } // にげるコスト: 最小の払い方（定義の多重集合）が1通り
+  else if (kind === "setupBench") { if (!candidates.length) autoResolvedReason = "empty"; } // 0匹も選べるので、候補があれば判断
+  else if (kind !== "optional" && kind !== "mightyChange" && kind !== "firstPlayer" && m === M && (candidates.length === 1 || (total === M && !(ordered && candidates.length > 1 && M > 1)))) autoResolvedReason = "single";
 
   /** 候補ID の列 → エンジンの値の列（戻す規則: まだ選んでいないものの中で、エンジンの並びの先頭） */
   function restore(ids) {
@@ -225,7 +295,7 @@ export function buildEffectDecision(win, rec, ents, { order = "stable" } = {}) {
   return {
     ...base,
     candidates,
-    selectionConstraints: { min: m, max: M, exact: exact && m === M, distinct: true, ordered, allowStop: !(exact && m === M) && m < M, allowDecline, unitsNeed },
+    selectionConstraints: { min: m, max: M, exact: exact && m === M, distinct: true, ordered, allowStop: !combos && !(exact && m === M) && m < M, allowDecline, unitsNeed, ...(combos ? { combos } : {}) },
     teacherChoice: teacherIllegal ? [] : teacherChoice,
     teacherValues,
     autoResolvedReason,
@@ -235,4 +305,27 @@ export function buildEffectDecision(win, rec, ents, { order = "stable" } = {}) {
     idsOfValues(vals) { return Array.from(vals || []).map((v) => groupOf.get(v) ?? null); },
     members,
   };
+}
+
+/**
+ * にげるコストの最小の払い方（どの1枚を外しても足りなくなる選び方）を、候補ID の多重集合（並べた列）で返す（B4）。
+ * candidates: [{candidateId, count, payload.units}]
+ */
+export function minimalPayments(candidates, cost) {
+  const out = [], cur = [];
+  const rec = (i, total) => {
+    if (i === candidates.length) {
+      if (total < cost) return;
+      const used = candidates.filter((c, k) => cur[k] > 0);
+      if (used.some((c) => total - (c.payload.units || 1) >= cost)) return;
+      const ids = []; candidates.forEach((c, k) => { for (let j = 0; j < cur[k]; j++) ids.push(c.candidateId); });
+      if (ids.length) out.push(ids);
+      return;
+    }
+    const c = candidates[i];
+    for (let n = 0; n <= c.count; n++) { cur[i] = n; rec(i + 1, total + n * (c.payload.units || 1)); if (total + n * (c.payload.units || 1) >= cost) break; }
+    cur[i] = 0;
+  };
+  rec(0, 0);
+  return out;
 }

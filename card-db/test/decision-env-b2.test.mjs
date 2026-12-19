@@ -191,7 +191,7 @@ test("シナリオ16: 番の行動の候補が1つもない判断は出さず、
   const e = env();
   e.start({ ...jobFactory(ROOT, loaded, "dragapult-fire-v2", "basicbox-v3", false)(9302, "you", "you"), testFault: "noActionCandidates" });
   let d = e.advanceUntilDecision();
-  for (let i = 0; !d.terminal && i < 50; i++) { assert.ok(!d.ported, "番の行動の判断は出ない"); d = e.submit(d.decisionId, d.teacherPick).next; } // 準備の判断は進める
+  for (let i = 0; !d.terminal && i < 50; i++) { assert.notEqual(d.kind, "action", "番の行動の判断は出ない"); d = e.submit(d.decisionId, d.teacherPick).next; } // 準備の判断は進める
   if (!d.terminal) e.abort();
   assert.equal(d.terminal, true);
   assert.equal(d.truncated, true);

@@ -166,10 +166,11 @@ test("照合: 選んだものと実行されたものが違えば substitution",
 // 実際の試合で、複数選択（2つ目の段階がある判断）まで進める
 function advanceToMultiSelect(e, seeds) {
   for (const seed of seeds) {
-    e.start(mkMain(seed, "you", "cpu"));
+    // B4 で準備のベンチ（setupBench）にも口が付いた。影の記録の振る舞い（shadowOnly）を確かめるため、この種別を影の記録に戻す
+    e.start({ ...mkMain(seed, "you", "cpu"), shadowKinds: ["setupBench"] });
     let d = e.advanceUntilDecision();
     while (!d.terminal) {
-      if (d.selectionConstraints.max > 1 && d.teacherChoice.length >= 1 && d.candidates.filter((c) => c.candidateId !== "STOP").length > 1) return d;
+      if (!d.ported && d.selectionConstraints.max > 1 && d.teacherChoice.length >= 1 && d.candidates.filter((c) => c.candidateId !== "STOP").length > 1) return d;
       d = e.submit(d.decisionId, d.teacherPick).next;
     }
   }
@@ -187,7 +188,7 @@ function assertUnchanged(e, before, label) {
 test("シナリオ17・18・19と C4: 拒否しても盤面・乱数・ログ・判断の列が変わらず、最後まで同じ試合になる", () => {
   const e = env();
   let d = advanceToMultiSelect(e, [9010, 9011, 9012, 9013]);
-  const job = mkMain(d.matchId.split("-").slice(-3)[0] | 0, "you", "cpu");
+  const job = mkMain(d.matchId.split("-").slice(-3)[0] | 0, "you", "cpu"); // 素の試合（影の記録の種別は教師どおりに進むので、同じ試合になる）
   const fp0 = e.stateFingerprint();
 
   // 17: 候補にない候補
