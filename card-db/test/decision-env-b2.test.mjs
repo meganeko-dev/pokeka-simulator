@@ -262,9 +262,9 @@ test("C7: 状態の組の試験（軸5・6・9・13）を自己対戦の番の�
   assert.equal(r.axis9.idsDiffer, 0, "軸9: 相手のデッキの中身が違っても候補は同じ");
   assert.equal(r.axis6.teacherDiffers, 0, "軸6: 教師の選択も同じ");
   assert.equal(r.axis9.teacherDiffers, 0, "軸9: 教師の選択も同じ");
-  // 軸13 は教師（今の CPU）の性質の測定。手札の並びで選ぶカードが変わる場合があることが分かっている
-  // （B2 の結果の文書 第4節。同点の処理が手札の順に依る H-4。教師を直すと動きが変わるので B2 では直さない）。ここでは測れていることだけ確かめる
+  // 軸13: 教師の同点の処理を定義ID の順にした（cpuStableHandOrder）ので、手札の並びだけでは選ぶカード（同等クラス）が変わらない
   assert.ok(r.axis13.n >= 20, `軸13 の点の数 ${r.axis13.n}`);
+  assert.equal(r.axis13.classDiffers, 0, "軸13: 手札の並びだけ違う組で、教師の選択の同等クラスは同じ");
 });
 
 test("グッズ禁止（むずむずかふん）は CPU の見ている盤面に入り、CPU はグッズを選ばない。候補から外す手も出ない", () => {
@@ -285,4 +285,25 @@ test("グッズ禁止（むずむずかふん）は CPU の見ている盤面に
   delete b.S.catalogItemBan;
   const L2 = b.win.legalMoves(b.win.projectView(b.S, "you"), "you");
   assert.ok(L2.some((m) => m.cardName === "ハイパーボール" && m.legal));
+});
+
+test("教師の同点の処理: 手札から使う手は定義ID の順に並び、手札以外の手の位置は変わらない", () => {
+  const b = board(3331);
+  const ms = [
+    { type: "playTrainer", handIndex: 0, cardName: "夜のタンカ", legal: true },
+    { type: "useAbility", zone: "active", idx: 0, cardName: "x", legal: true },
+    { type: "playTrainer", handIndex: 1, cardName: "ハイパーボール", legal: true },
+    { type: "attachEnergy", handIndex: 2, cardName: "基本炎エネルギー", legal: true },
+    { type: "playTrainer", handIndex: 3, cardName: "ハイパーボール", legal: true },
+  ];
+  const out = b.win.cpuStableHandOrder(ms);
+  assert.equal(out[1], ms[1], "手札以外の手は同じ位置");
+  const hand = out.filter((m) => m.handIndex != null);
+  const keys = hand.map((m) => b.win.catalogDefinitionId(m.cardName) || "name:" + m.cardName);
+  assert.deepEqual(keys, keys.slice().sort(), "定義ID の順");
+  const balls = hand.filter((m) => m.cardName === "ハイパーボール").map((m) => m.handIndex);
+  assert.deepEqual(balls, [1, 3], "同じ定義どうしは手札の順のまま");
+  // 手札の並びを変えても、並べた後のカード名の列は同じ
+  const rev = b.win.cpuStableHandOrder(ms.slice().reverse()).filter((m) => m.handIndex != null).map((m) => m.cardName);
+  assert.deepEqual(rev, hand.map((m) => m.cardName));
 });

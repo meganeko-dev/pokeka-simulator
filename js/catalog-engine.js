@@ -81,6 +81,8 @@ function canonicalize(v){
 }
 var CAT_DEF_ID_BY_NAME={};
 SNAP.definitions.forEach(function(d){ CAT_DEF_ID_BY_NAME[d.name]=d.definitionId; });
+/* カード名から定義ID を引く（CPU の同点の処理を安定順にするため。WP-1B） */
+window.catalogDefinitionId=function(name){ return CAT_DEF_ID_BY_NAME[name]||null; };
 /* 自己対戦の実行環境（tools/selfplay/engine-host.mjs）は、1試合ごとに新しい
    vm を作るため、ここで覚えても試合ごとに消える。そこでホストが覚え置きの口
    window.__snapshotHashMemo(key, compute) と、カタログ本文の sha256

@@ -5256,9 +5256,23 @@ function cpuPhaseRoleMatch(name,role,wantRole,pol){
  var r=window.cpuCardRole?window.cpuCardRole(name,pol):'other';
  return role===wantRole?r===wantRole:r!==wantRole;
 }
+/* 手札から使う手の並びを、手札の順ではなくカード定義ID の順にする（同じ定義どうしは手札の順のまま）。
+   各段は候補の並びの先頭や、点数が同じときの先の方を選ぶので、手札の並びだけで選ぶカードが変わっていた
+   （WP-1B B2 の状態の組の試験 軸13。教師の同点の処理を安定順にする）。手札以外の手（特性、ワザ、にげるなど）の位置は変えない */
+function cpuStableHandOrder(moves){
+ var slots=[], hand=[];
+ moves.forEach(function(m,i){ if(m.handIndex!=null){ slots.push(i); hand.push(m); } });
+ if(hand.length<2)return moves;
+ var key=function(m){ var n=m.cardName||''; return (window.catalogDefinitionId&&window.catalogDefinitionId(n))||('name:'+n); };
+ var keyed=hand.map(function(m,i){ return {m:m,k:key(m),i:i}; });
+ keyed.sort(function(a,b){ return a.k<b.k?-1:a.k>b.k?1:a.i-b.i; });
+ var out=moves.slice();
+ slots.forEach(function(pos,j){ out[pos]=keyed[j].m; });
+ return out;
+}
 function cpuChooseAction(view,legal,playerKey,blocked){
  var side=view[playerKey], opp=view[cpuOppKey(playerKey)];
- var moves=legal.filter(function(m){return m.legal&&!blocked[cpuMoveSig(m)]});
+ var moves=cpuStableHandOrder(legal.filter(function(m){return m.legal&&!blocked[cpuMoveSig(m)]}));
  var ctx={view:view,legal:legal,playerKey:playerKey,side:side,opp:opp,moves:moves,pol:cpuPolicyFor(playerKey),
    ofType:function(t){ return moves.filter(function(m){return m.type===t}); },
    trainerMoves:function(kind){ return moves.filter(function(m){return m.type==='playTrainer'&&m.trainerKind===kind}); }};
