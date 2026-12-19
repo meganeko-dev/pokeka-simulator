@@ -2720,6 +2720,8 @@ function newGame(){
  /* G-L08 サイド落ち確認（2026-12-14、docs/cpu-prize-check-gatea-review-2026-12-14.md）: 自分の60枚のリスト（本人が知っている正当な情報）と、
     サーチで山札全体を見たときに確定したサイドの中身の記憶。盤面（S.you/S.cpu）の外に置き、ビューには自分の分だけ写す */
  S.prizeInfo={you:newPrizeInfo(myCards), cpu:newPrizeInfo(oppCards)};
+ if(window.cpuSetDeckDefaults)window.cpuSetDeckDefaults({you:myCards, cpu:oppCards}); /* デッキ別の既定（js/cpu-policy.js） */
+ if(window.cpuResetTrace)window.cpuResetTrace();
  if(keepSeries){ addLog('sys','タイブレーク開始（親マッチ '+seriesCtx.parentMatchId+'）— 準備を最初からやり直します。サイドは6枚ずつ、盤面・手札は引き継ぎません'); }
  else { logLines=[];actionNo=0;boardSnapshots=[]; }
  selHand=-1;attachMode=false;boardSel=null;closeCmdSheet();
@@ -3580,6 +3582,29 @@ function cpuPrizeOrder(st, key, items, baseScore, adjOf, k, opt){
  return o1.map(function(x){return x.it});
 }
 window.cpuPrizeOrder=cpuPrizeOrder;
+/* BB-03 前半（方針 searchPriority、js/cpu-policy.js）: 山札のサーチ先に足す点数の関数を返す。当てないときは null。
+   items の並び（今の点数の順）で、自分の場にも手札にもない指定の名前の最初の1枚だけに bonus を足す。
+   実際の対戦の状態では、足したことで選ぶ k 枚が変わったかを CPU_TRACE に数える */
+function cpuSearchPriorityBonus(st, key, items, nameOf, baseScore, k){
+ var sp=window.cpuPolicyFor?window.cpuPolicyFor(key).searchPriority:null;
+ var side=st&&st[key];
+ if(!sp||!side||(side.ownTurns||0)>(sp.untilOwnTurn||0))return null;
+ var have={}; [side.active].concat(side.bench||[]).forEach(function(p){ if(p)have[p.name]=true; }); (side.hand||[]).forEach(function(c){ if(c)have[c.name]=true; });
+ var given={}, bonus=new Map();
+ items.slice().map(function(it,i){return {it:it,i:i,s:baseScore(it)}}).sort(function(a,b){return b.s-a.s||a.i-b.i}).forEach(function(x){
+   var n=nameOf(x.it), b=0;
+   if(n&&(sp.names||[]).indexOf(n)>=0&&!have[n]&&!given[n]){ given[n]=true; b=sp.bonus||0; }
+   bonus.set(x.it, b);
+ });
+ var fn=function(it){ return bonus.get(it)||0; };
+ if(st.matchId!=='lookahead'&&window.CPU_TRACE&&window.CPU_TRACE.searchPriority[key]){
+   var tr=window.CPU_TRACE.searchPriority[key]; tr.applied++;
+   var top=function(f){ return items.map(function(it,i){return {n:nameOf(it),i:i,s:f(it)}}).sort(function(a,b){return b.s-a.s||a.i-b.i}).slice(0,k).map(function(x){return x.n}).sort().join('|'); };
+   if(top(baseScore)!==top(function(it){return baseScore(it)+fn(it)}))tr.changed++;
+ }
+ return fn;
+}
+window.cpuSearchPriorityBonus=cpuSearchPriorityBonus;
 /* ---------- サイド取得：必ず裏向きの位置ID（prizePos）で指定する。カードID／カード名では指定できない ---------- */
 function takePrizesAtPositions(takerKey,positions){
  var taker=sideOf(takerKey);
@@ -3656,8 +3681,8 @@ function processKOQueue(context){
        renderAll(); return false;
      }
      /* 自動側の繰り上げ: 方針の promote.attackKO（既定 'front' はベンチの先頭） */
-     var pIx=window.cpuPromoteIndex?window.cpuPromoteIndex(item.sideKey,koSide.bench,'attackKO',function(bp){return cpuRemain(bp)+(cpuDeficit(bp,S,item.sideKey).deficit===0?200:0)}):0;
-     if(window.__decisionTap){ var extK=window.__decisionTap({kind:'promote', actor:item.sideKey, path:'attackKO', cands:koSide.bench, chosenIdx:pIx}); if(extK&&extK.override)pIx=extK.value; } /* WP-1B B4 */
+     var pIx=window.cpuPromoteIndex?window.cpuPromoteIndex(item.sideKey,koSide.bench,'attackKO',function(bp){return cpuRemain(bp)+(cpuDeficit(bp,S,item.sideKey).deficit===0?200:0)},{koName:item.koName}):0;
+     if(window.__decisionTap){ var extK=window.__decisionTap({kind:'promote', actor:item.sideKey, path:'attackKO', cands:koSide.bench, chosenIdx:pIx, koName:item.koName}); if(extK&&extK.override)pIx=extK.value; } /* WP-1B B4 */
      if(window.cpuNoteHeldPromotion)window.cpuNoteHeldPromotion(item.sideKey,koSide.bench[pIx],'attackKO',koSide.ownTurns);
      var nb=koSide.bench.splice(pIx,1)[0]; koSide.active=nb; item.promoted=true;
      addLog(item.sideKey,(item.sideKey==='cpu'?'相手':'自分')+' ベンチから '+nb.name+' をバトル場に出した','public');
@@ -4639,6 +4664,15 @@ function cpuSwitchDecision(view,playerKey,legal){
     下の3条件を retreat.swapWhen で置き換え、入れ替え先を retreat.targetOrder で選ぶ。
     既定（retreat.mode:'baseline'）と、印が無い盤面では今の判断のまま */
  var rp=(window.cpuPolicyFor?window.cpuPolicyFor(playerKey).retreat:null)||{};
+ /* BB-03 後半（retreat.leadSwap）: 序盤、ラティアスexがいれば、ベンチのメガガルーラexを前に出しておつかいダッシュを使う */
+ var ls=rp.leadSwap;
+ if(ls&&ls.name&&(side.ownTurns||0)<=(ls.untilOwnTurn||0)&&side.active.name!==ls.name){
+   var li=-1; side.bench.forEach(function(p,i){ if(li<0&&p&&p.name===ls.name)li=i; });
+   var onField=[side.active.name].concat(side.bench.map(function(p){return p&&p.name}));
+   var abUsed=view.otsukaiUsed||(side.__abilityNameUsed&&ls.ability&&side.__abilityNameUsed[ls.ability]===side.ownTurns);
+   if(li>=0&&(ls.whenOnField||[]).every(function(n){return onField.indexOf(n)>=0})&&!abUsed&&side.deck.length>=(ls.minDeck||0))
+     return {idx:li,p:side.bench[li],est:0,raw:0,ko:false};
+ }
  if(rp.mode==='holdSwap'&&side.active.heldPromotion!=null&&(side.ownTurns||0)<=side.active.heldPromotion+1){
    var pick=null;
    if(rp.targetOrder==='koFirst'){

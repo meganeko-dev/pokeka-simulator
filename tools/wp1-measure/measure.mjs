@@ -47,7 +47,8 @@ function instrumentedScripts() {
 }
 const loadedRun = withCounters ? { ...loaded, scripts: instrumentedScripts() } : loaded;
 const base = (() => { const { win } = createEngine(loaded); return JSON.parse(runIn(win, "JSON.stringify(window.CPU_POLICY_BASELINE)")); })();
-const pA = resolvePolicy("baseline", base, { deck: A.id, vsDeck: B.id }), pB = resolvePolicy("baseline", base, { deck: B.id, vsDeck: A.id });
+const deckDefaultFor = (d) => { const { win } = createEngine(loaded); return JSON.parse(runIn(win, "JSON.stringify(window.cpuDeckDefaultEntry?window.cpuDeckDefaultEntry(" + JSON.stringify(d.cards) + "):null)")); }; // デッキ別の既定（自己対戦 CLI と同じ）
+const pA = resolvePolicy("baseline", base, { deck: A.id, vsDeck: B.id, deckDefault: deckDefaultFor(A) }), pB = resolvePolicy("baseline", base, { deck: B.id, vsDeck: A.id, deckDefault: deckDefaultFor(B) });
 const lookCfg = JSON.parse(fs.readFileSync(path.join(root, "tools/selfplay/policies/lookahead-default.json"), "utf8"));
 const variants = [["you", "you"], ["you", "cpu"], ["cpu", "you"], ["cpu", "cpu"]];
 const games = [];

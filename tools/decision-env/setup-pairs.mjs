@@ -76,7 +76,7 @@ function teacherRec(win, rec, k) {
   }
   if (k === "promote") {
     const bench = S[side].bench;
-    const ix = win.cpuPromoteIndex(side, bench, "attackKO", (bp) => win.cpuRemain(bp) + (win.cpuDeficit(bp, S, side).deficit === 0 ? 200 : 0));
+    const ix = win.cpuPromoteIndex(side, bench, "attackKO", (bp) => win.cpuRemain(bp) + (win.cpuDeficit(bp, S, side).deficit === 0 ? 200 : 0), { koName: rec.koName });
     return { ...rec, cands: bench, chosenIdx: ix };
   }
   if (k === "benchOverflow") {

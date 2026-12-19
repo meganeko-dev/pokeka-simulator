@@ -17,11 +17,18 @@ export function loadDeck(root, id) {
   return data;
 }
 
+/** デッキ別の既定のうち、このデッキの60枚に一致する項目（なければ null）。tools/selfplay/run.mjs の engineDeckDefault と同じ */
+export function deckDefaultFor(loaded, deck) {
+  const { win } = createEngine(loaded);
+  return JSON.parse(runIn(win, "JSON.stringify(window.cpuDeckDefaultEntry?window.cpuDeckDefaultEntry(" + JSON.stringify(deck.cards) + "):null)"));
+}
+
 export function jobFactory(root, loaded, aId, bId, look) {
   const base = (() => { const { win } = createEngine(loaded); return JSON.parse(runIn(win, "JSON.stringify(window.CPU_POLICY_BASELINE)")); })();
   const A = loadDeck(root, aId), B = loadDeck(root, bId);
-  const pA = resolvePolicy("baseline", base, { deck: aId, vsDeck: bId }).resolved;
-  const pB = resolvePolicy("baseline", base, { deck: bId, vsDeck: aId }).resolved;
+  // デッキ別の既定（js/cpu-policy.js の CPU_DECK_DEFAULTS）を、自己対戦 CLI と同じく既定の次に重ねる
+  const pA = resolvePolicy("baseline", base, { deck: aId, vsDeck: bId, deckDefault: deckDefaultFor(loaded, A) }).resolved;
+  const pB = resolvePolicy("baseline", base, { deck: bId, vsDeck: aId, deckDefault: deckDefaultFor(loaded, B) }).resolved;
   const lookCfg = JSON.parse(fs.readFileSync(path.join(root, "tools/selfplay/policies/lookahead-default.json"), "utf8"));
   /** variant: [デッキAの側, 先攻] */
   return (seed, aSide, first) => {
