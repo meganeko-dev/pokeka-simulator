@@ -1,0 +1,138 @@
+{
+ "tool": "decision-env/baseline14",
+ "group": "box",
+ "decks": [
+  "basicbox-v3",
+  "basicbox-v3"
+ ],
+ "lookahead": false,
+ "policy": "random",
+ "seedStart": 4300,
+ "seedEnd": 4324,
+ "games": 100,
+ "sourceHash": "a9be49d7631bc45a00b3d5ac11471bc3a4b105f8871c9879d6c7a04513ddfd9c",
+ "norm": "33c13b16418657ff",
+ "raw": "69e9590234bad8a5",
+ "ms": 43202,
+ "presented": 16402,
+ "ported": 11614,
+ "differs": 9085,
+ "substitutions": 0,
+ "failures": {},
+ "act": {
+  "dropped": {},
+  "filled": {
+   "implicitStop": 2529
+  },
+  "teacherRejected": 0,
+  "teacherRejectedBy": {},
+  "injected": 11614,
+  "injectedDiffers": 9085,
+  "injectedRejected": 0,
+  "checked": 9008,
+  "candidates": 85991,
+  "maxCandidates": 42
+ },
+ "notes": {
+  "orderedMulti": 109
+ },
+ "tally": {
+  "setupActive": {
+   "reached": 200,
+   "presented": 140,
+   "single": 60,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "setupBench": {
+   "reached": 200,
+   "presented": 140,
+   "single": 0,
+   "empty": 60,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "action": {
+   "reached": 13016,
+   "presented": 11614,
+   "single": 1402,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "search": {
+   "reached": 1559,
+   "presented": 1549,
+   "single": 10,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "choosePokemon": {
+   "reached": 1425,
+   "presented": 1386,
+   "single": 39,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "retreatPayment": {
+   "reached": 703,
+   "presented": 154,
+   "single": 469,
+   "empty": 80,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "chooseCards": {
+   "reached": 944,
+   "presented": 848,
+   "single": 96,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "prizePosition:activeKO": {
+   "reached": 56,
+   "presented": 0,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 56,
+   "teacherIllegal": 0
+  },
+  "promote:attackKO": {
+   "reached": 69,
+   "presented": 69,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "benchOverflow": {
+   "reached": 14,
+   "presented": 14,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "extraDraw": {
+   "reached": 8,
+   "presented": 8,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "optional": {
+   "reached": 6,
+   "presented": 6,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  }
+ },
+ "virtual": {}
+}

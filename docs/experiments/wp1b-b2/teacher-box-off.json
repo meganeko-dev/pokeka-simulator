@@ -1,0 +1,138 @@
+{
+ "tool": "decision-env/baseline14",
+ "group": "box",
+ "decks": [
+  "basicbox-v3",
+  "basicbox-v3"
+ ],
+ "lookahead": false,
+ "policy": "teacher",
+ "seedStart": 4300,
+ "seedEnd": 4324,
+ "games": 100,
+ "sourceHash": "a9be49d7631bc45a00b3d5ac11471bc3a4b105f8871c9879d6c7a04513ddfd9c",
+ "norm": "4184ff8c9fe7a9d7",
+ "raw": "eb74f09c6d9733c1",
+ "ms": 18006,
+ "presented": 8910,
+ "ported": 5550,
+ "differs": 0,
+ "substitutions": 0,
+ "failures": {},
+ "act": {
+  "dropped": {},
+  "filled": {
+   "implicitStop": 590
+  },
+  "teacherRejected": 0,
+  "teacherRejectedBy": {},
+  "injected": 5550,
+  "injectedDiffers": 0,
+  "injectedRejected": 0,
+  "checked": 5028,
+  "candidates": 73160,
+  "maxCandidates": 82
+ },
+ "notes": {
+  "orderedMulti": 48
+ },
+ "tally": {
+  "setupActive": {
+   "reached": 200,
+   "presented": 140,
+   "single": 60,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "setupBench": {
+   "reached": 200,
+   "presented": 140,
+   "single": 0,
+   "empty": 60,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "action": {
+   "reached": 5618,
+   "presented": 5550,
+   "single": 68,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "search": {
+   "reached": 1544,
+   "presented": 1544,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "choosePokemon": {
+   "reached": 638,
+   "presented": 626,
+   "single": 12,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "prizePosition:activeKO": {
+   "reached": 334,
+   "presented": 0,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 334,
+   "teacherIllegal": 0
+  },
+  "promote:attackKO": {
+   "reached": 378,
+   "presented": 354,
+   "single": 24,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "chooseCards": {
+   "reached": 238,
+   "presented": 216,
+   "single": 22,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "benchOverflow": {
+   "reached": 14,
+   "presented": 14,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "retreatPayment": {
+   "reached": 24,
+   "presented": 2,
+   "single": 22,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "extraDraw": {
+   "reached": 8,
+   "presented": 8,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "optional": {
+   "reached": 4,
+   "presented": 4,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  }
+ },
+ "virtual": {}
+}

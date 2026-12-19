@@ -1,0 +1,163 @@
+{
+ "tool": "decision-env/baseline14",
+ "group": "exca",
+ "decks": [
+  "mega-excadrill-v1",
+  "basicbox-v3"
+ ],
+ "lookahead": false,
+ "policy": "teacher",
+ "seedStart": 4600,
+ "seedEnd": 4699,
+ "games": 400,
+ "sourceHash": "a9be49d7631bc45a00b3d5ac11471bc3a4b105f8871c9879d6c7a04513ddfd9c",
+ "norm": "cccc7e8321a97b37",
+ "raw": "7afcb41616e3b01c",
+ "ms": 86910,
+ "presented": 47798,
+ "ported": 28363,
+ "differs": 0,
+ "substitutions": 0,
+ "failures": {},
+ "act": {
+  "dropped": {},
+  "filled": {
+   "implicitStop": 2433,
+   "evolveTarget": 1707
+  },
+  "teacherRejected": 0,
+  "teacherRejectedBy": {},
+  "injected": 28363,
+  "injectedDiffers": 0,
+  "injectedRejected": 0,
+  "checked": 26379,
+  "candidates": 301222,
+  "maxCandidates": 72
+ },
+ "notes": {
+  "orderedMulti": 133
+ },
+ "tally": {
+  "setupActive": {
+   "reached": 800,
+   "presented": 512,
+   "single": 288,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "setupBench": {
+   "reached": 800,
+   "presented": 512,
+   "single": 0,
+   "empty": 288,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "action": {
+   "reached": 28812,
+   "presented": 28363,
+   "single": 449,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "search": {
+   "reached": 6269,
+   "presented": 6269,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "lookTop": {
+   "reached": 2371,
+   "presented": 1687,
+   "single": 0,
+   "empty": 684,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "choosePokemon": {
+   "reached": 4473,
+   "presented": 4420,
+   "single": 53,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "chooseCards": {
+   "reached": 799,
+   "presented": 718,
+   "single": 81,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "prizePosition:activeKO": {
+   "reached": 1670,
+   "presented": 0,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 1670,
+   "teacherIllegal": 0
+  },
+  "promote:attackKO": {
+   "reached": 1653,
+   "presented": 1501,
+   "single": 152,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "retreatPayment": {
+   "reached": 263,
+   "presented": 53,
+   "single": 205,
+   "empty": 5,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "chooseOption": {
+   "reached": 170,
+   "presented": 170,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "prizePosition:benchKO": {
+   "reached": 164,
+   "presented": 0,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 164,
+   "teacherIllegal": 0
+  },
+  "benchOverflow": {
+   "reached": 125,
+   "presented": 125,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "extraDraw": {
+   "reached": 92,
+   "presented": 90,
+   "single": 2,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "optional": {
+   "reached": 51,
+   "presented": 51,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  }
+ },
+ "virtual": {}
+}
