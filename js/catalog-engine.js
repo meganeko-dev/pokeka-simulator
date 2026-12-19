@@ -81,7 +81,30 @@ function canonicalize(v){
 }
 var CAT_DEF_ID_BY_NAME={};
 SNAP.definitions.forEach(function(d){ CAT_DEF_ID_BY_NAME[d.name]=d.definitionId; });
+/* 自己対戦の実行環境（tools/selfplay/engine-host.mjs）は、1試合ごとに新しい
+   vm を作るため、ここで覚えても試合ごとに消える。そこでホストが覚え置きの口
+   window.__snapshotHashMemo(key, compute) と、カタログ本文の sha256
+   window.__catalogSnapshotSha256 を渡す。口が無いとき（ブラウザ）は従来どおり
+   毎回計算する。値の作り方は変えない
+   （docs/cpu-ml-snapshot-hash-cache-proposal-2026-12-19.md） */
 function computeSnapshotHash(deckNamesBySide){
+  var memo=window.__snapshotHashMemo, srcSha=window.__catalogSnapshotSha256;
+  if(typeof memo!=='function'||typeof srcSha!=='string'||!/^[0-9a-f]{64}$/.test(srcSha))
+    return computeSnapshotHashUncached(deckNamesBySide);
+  var keyDecks={};
+  ['you','cpu'].forEach(function(k){
+    var list=(deckNamesBySide[k]||[]).map(String), cnt={};
+    list.forEach(function(n){ cnt[n]=(cnt[n]||0)+1; });
+    /* 値に効くのは枚数だけ。並び（order）は安全側として足す */
+    keyDecks[k]={counts:Object.keys(cnt).sort().map(function(n){ return [n, cnt[n]]; }), order:list};
+  });
+  var key=JSON.stringify({v:1, releaseId:SNAP.releaseId, catalogSnapshotSha256:srcSha,
+    schemaVersion:SNAP.schemaVersion==null?null:SNAP.schemaVersion,
+    engineSourceHash:typeof window.__engineSourceHash==='string'?window.__engineSourceHash:null,
+    decks:keyDecks});
+  return memo(key, function(){ return computeSnapshotHashUncached(deckNamesBySide); });
+}
+function computeSnapshotHashUncached(deckNamesBySide){
   var counts={};
   ['you','cpu'].forEach(function(k){
     counts[k]={};
