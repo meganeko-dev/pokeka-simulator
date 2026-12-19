@@ -347,6 +347,36 @@ test("にげるコスト: 教師（最後に付けたエネルギーから払う
   assert.ok(old.energies.indexOf(fire) < 0);
 });
 
+test("にげるコスト: コストはにげる前の場で決まる。にげる先がラティアスex（スカイライン）なら、たねのバトルポケモンはコスト0でエネルギーを払わない", () => {
+  for (const viaHuman of [false, true]) {
+    const b = board(3709);
+    const S = b.S;
+    const E = (n) => b.win.makeAttachedEnergy(card(n, "energy"));
+    const side = viaHuman ? "you" : "cpu";
+    if (viaHuman) { S.phase = "自分の番"; S.turn = 6; }
+    S[side].active = b.win.mkPoke("テツノイサハex", 1); // にげるコスト1、たね
+    S[side].active.energies = [E("基本草エネルギー")];
+    S[side].bench = [b.win.mkPoke("ラティアスex", 1)];
+    const old = S[side].active;
+    assert.equal(b.win.catalogRetreatCost(S, side, old), 0, "ラティアスex が場にいる間はコスト0");
+    const mv = b.win.legalMoves(S, side).find((m) => m.type === "retreat");
+    assert.ok(mv && mv.legal);
+    let asked = 0;
+    b.win.__decisionTap = (rec) => { if (rec.kind === "retreatPayment") asked++; };
+    if (viaHuman) {
+      // 人の経路（startRetreat）: にげる先を選ぶ画面で、ラティアスex を選ぶ
+      const pick = runIn(b.win, "(function(){ var cb=null; var op=openPicker; openPicker=function(t,m,o,f){ cb=f; }; startRetreat(); openPicker=op; return cb; })()");
+      pick(0);
+    } else {
+      assert.equal(b.win.applyMove(S, { ...mv, benchIndex: 0 }).ok, true);
+    }
+    assert.equal(S[side].active.name, "ラティアスex");
+    assert.equal(old.energies.length, 1, (viaHuman ? "人" : "CPU") + ": エネルギーをトラッシュしない");
+    assert.equal(asked, 0, "払う物が無いので支払いの点に来ない");
+    assert.ok(!runIn(b.win, "logLines").some((l) => /にげるコストとして/.test(l.text)), "コストのログを出さない");
+  }
+});
+
 // ---------- 教師と同じ選択・違う選択 ----------
 
 test("C1: 教師と同じ選択を流すと、コインで先攻を決める試合も含めて、従来の自己対戦と同じ試合になる", () => {
