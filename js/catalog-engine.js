@@ -2357,7 +2357,8 @@ function cpuSearchAuto(ctx, step, cands, maxN){
   if(window.cpuPrizeOrder){
     var dc={}; side.deck.forEach(function(cd){ dc[cd.name]=(dc[cd.name]||0)+1; });
     ordered=cpuPrizeOrder(S, ctx.actorKey, ordered, function(it){return cpuCardUseScore(ctx, it)},
-      function(it){return it&&it.name?cpuPrizeAdj(S, ctx.actorKey, it.name, 'search', dc[it.name]):0}, limit);
+      function(it){return it&&it.name?cpuPrizeAdj(S, ctx.actorKey, it.name, 'search', dc[it.name]):0}, limit,
+      {keepInputTies:true}); // 同点は cpuSortByScore の名前の順のまま（山札の並びに依らない）
   }
   return ordered.slice(0, limit);
 }
