@@ -114,7 +114,10 @@ test("影の記録: 番の行動の手を、対象を除いて突き合わせる
   const stop = toDecision({ kind: "action", actor: "you", legal, chosen: null });
   assert.deepEqual(stop.teacherChoice, ["c1"], "暗黙の STOP は endTurn として記録する");
   const bad = toDecision({ kind: "action", actor: "you", legal, chosen: { type: "retreat", player: "you", benchIndex: 0 } });
-  assert.equal(bad.autoResolvedReason, "teacherIllegal");
+  assert.equal(bad.autoResolvedReason, "teacherIllegal", "legal:false の手を選んだ");
+  const withCost = [{ type: "retreat", player: "you", legal: true, reason: "", catalogRetreatCost: 1 }, { type: "endTurn", player: "you", legal: true }];
+  const ok = toDecision({ kind: "action", actor: "you", legal: withCost, chosen: { type: "retreat", player: "you", benchIndex: 2 } });
+  assert.deepEqual(ok.teacherChoice, ["c0"], "legalMoves の手に説明の項目（catalogRetreatCost）があっても同じ手とみなす");
 });
 
 test("影の記録: 候補0件・1件・全部取るしかないものは外に出さない", () => {

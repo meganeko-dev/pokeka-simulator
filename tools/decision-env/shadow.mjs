@@ -16,6 +16,16 @@ export function moveSig(m) {
   return JSON.stringify(o);
 }
 
+/** 選んだ手が legalMoves の手と同じか。選んだ手の項目（対象を除く）がすべて同じなら同じとみなす。
+    legalMoves の手には、にげるコスト（catalogRetreatCost）のような説明の項目が付いていることがあるため */
+export function sameMove(chosen, legal) {
+  for (const k of Object.keys(chosen)) {
+    if (HIDDEN_KEYS.has(k) || typeof chosen[k] === "object") continue;
+    if (chosen[k] !== legal[k]) return false;
+  }
+  return true;
+}
+
 function nameOf(x) {
   if (x == null) return null;
   if (typeof x !== "object") return String(x);
@@ -56,7 +66,7 @@ export function toDecision(rec) {
       const L = (rec.legal || []).filter((m) => m.legal);
       cands = L.map((m, i) => C(i, m.type, { type: m.type, cardName: m.cardName || null }));
       if (rec.chosen) {
-        const s = moveSig(rec.chosen), i = L.findIndex((m) => moveSig(m) === s);
+        const i = L.findIndex((m) => sameMove(rec.chosen, m));
         chosen = i >= 0 ? [i] : [];
         if (i < 0) extra.chosenNotInLegal = rec.chosen.type;
         extra.moveType = rec.chosen.type;
