@@ -18,6 +18,7 @@ import { Worker } from "node:worker_threads";
 import { fileURLToPath } from "node:url";
 import { sha256 } from "../selfplay/engine-host.mjs";
 import { createBridgeBuffers, parentChannel, WorkerDeadError } from "./bridge.mjs";
+import { hashOf } from "./observation.mjs";
 
 const WORKER = fileURLToPath(new URL("./worker.mjs", import.meta.url));
 
@@ -125,13 +126,20 @@ export function createDecisionEnv({ root, timeoutMs = 120000 } = {}) {
     const k = selected.length;
     const teacherPick = k < w.teacherChoice.length ? w.teacherChoice[k] : "STOP";
     seq++;
+    // B6: 観測（子スレッドが allowlist で作った物）に、この段階の判断の文脈（選択済みを含む）を足す
+    const observation = w.observation ? { ...w.observation, decision: {
+      kind: w.kind, subtype: w.subtype || null, source: w.source || null, effectContext: w.effectContext || null,
+      selectionConstraints: { ...sc }, selectedSoFar: selected.slice(), repeatIndex: (w.effectContext && w.effectContext.repeatIndex) ?? null,
+    } } : null;
+    const candHash = sha256(JSON.stringify(candidates.map(({ candidateId, kind, payload, count }) => ({ candidateId, kind, payload, count }))));
     return {
       terminal: false,
       decisionId: `${job.matchId}:${seq}:${w.fp.slice(0, 16)}`,
       matchId: job.matchId, seq,
       actor: w.actor, effectOwner: w.effectOwner, kind: w.kind, subtype: w.subtype,
       source: w.source, effectContext: w.effectContext,
-      observation: null, // B6 で allowlist から作る
+      observation, observationHash: observation ? hashOf(observation) : null, candidatesHash: candHash,
+      observationMode: w.observation ? w.observation.mode : null,
       candidates,
       selectionConstraints: { ...sc },
       selectedSoFar: selected.slice(),
@@ -202,7 +210,7 @@ export function createDecisionEnv({ root, timeoutMs = 120000 } = {}) {
         decisionId, seq: cur.seq, kind: w.kind, subtype: w.subtype, actor: w.actor,
         legalMask: cur.legalMask, chosen: selected, logProb: null, value: null, reward: 0,
         done: false, truncated: false, endReason: null, overriddenBySafety: false, safetyReason: null,
-        teacherChoice: w.teacherChoice, autoResolvedReason: null, observationHash: null,
+        teacherChoice: w.teacherChoice, autoResolvedReason: null, observationHash: cur.observationHash, observationMode: cur.observationMode,
         candidatesHash: sha256(JSON.stringify(w.candidates)), substitution: sub, workerSeq: w.workerSeq, ported: !!w.ported,
       });
       cur = null; pending = null;

@@ -13,6 +13,7 @@ import { toDecision } from "./shadow.mjs";
 import { EntityIds, buildActionCandidates, teacherCandidateId, expectationOf } from "./action-candidates.mjs";
 import { buildEffectDecision, isPortedEffect, B5_CARDS } from "./effect-candidates.mjs";
 import { legacyReached } from "./kinds.mjs";
+import { Tracker, buildObservation, attachTracker } from "./observation.mjs";
 
 const ch = childChannel(workerData.buffers);
 const loaded = loadSources(workerData.root);
@@ -34,6 +35,16 @@ function runOne(job) {
   let curCtx = null; // 判断待ちの効果の ctx（状態の指紋に効果の手順の位置を入れるため）
   const order = job.effectOrder || "stable"; // 効果の選択の候補の作り方。既定は定義ID と重複数の安定順。"compat" はエンジンの並びのまま1枚ずつ
   const row = (key) => tally[key] || (tally[key] = { reached: 0, presented: 0, single: 0, empty: 0, hiddenPositions: 0, teacherIllegal: 0 });
+  // B6: 観測（allowlist）と決定的トラッカー。外に出す判断には、判断する側から見た観測を付ける
+  const mode = job.observationMode || "opponentUnknown";
+  const tracker = new Tracker({ you: job.decks.you.cards, cpu: job.decks.cpu.cards });
+  const observed = {}; // 種別ごとの、観測を付けて外に出した数（C3）
+  const obsFor = (win, actor, kindKey) => {
+    if (job.noObservation) return null; // 試験用（観測を作らなくても試合が同じことの対照）
+    bump(observed, kindKey);
+    return buildObservation(win, actor, tracker, null, { mode, oppDeckList: mode === "opponentKnown" ? job.decks[actor === "you" ? "cpu" : "you"].cards.map((c) => ({ name: win.normalizeCardName ? win.normalizeCardName(c.name) : c.name, count: c.count || 1 })) : null });
+  };
+  let trackSeen = () => {}; // attachTracker が返す（onEngine で）
 
   const makeTap = (win) => (rec) => {
     if (aborted) return;
@@ -56,6 +67,7 @@ function runOne(job) {
       return;
     }
     if (rec.kind === "evolveTarget") { bump(notes, "evolveWithoutTarget"); return; } // 対象のない進化（流し込んだ手には必ず相手がある）
+    trackSeen(rec);
     if (effExpect.length) checkEffExpect(win);
     if (rec.kind === "action") return actionTap(win, rec);
     // job.shadowKinds: 口を付けた種別でも、影の記録として扱う（B1 の影の記録の試験のため。普通の実行では無い）
@@ -77,7 +89,7 @@ function runOne(job) {
     if (!present) return;
     r.presented++;
     seq++;
-    let reply = ch.request({ type: "decision", d: { ...d, workerSeq: seq, fp, turn: win.S ? win.S.turn : null } });
+    let reply = ch.request({ type: "decision", d: { ...d, workerSeq: seq, fp, turn: win.S ? win.S.turn : null, observation: obsFor(win, d.actor, kindKey) } });
     while (reply.cmd === "fingerprint") {
       reply = ch.request({ type: "fingerprint", fp: stateFingerprint(win, { full: true }), logLen: (win.logLines || []).length, rng: win._rngState });
     }
@@ -129,7 +141,7 @@ function runOne(job) {
       teacherChoice, autoResolvedReason: null, ported: true,
       extra: { attempt: rec.attempt, implicitStop: t.filled === "implicitStop", teacherFilled: t.filled },
     };
-    let reply = ch.request({ type: "decision", d: { ...d, workerSeq: seq, fp, turn: win.S ? win.S.turn : null } });
+    let reply = ch.request({ type: "decision", d: { ...d, workerSeq: seq, fp, turn: win.S ? win.S.turn : null, observation: obsFor(win, actor, "action") } });
     while (reply.cmd === "fingerprint") {
       reply = ch.request({ type: "fingerprint", fp: stateFingerprint(win, { full: true }), logLen: (win.logLines || []).length, rng: win._rngState });
     }
@@ -183,7 +195,7 @@ function runOne(job) {
       candidates: d.candidates, selectionConstraints: d.selectionConstraints, teacherChoice: d.teacherChoice, autoResolvedReason: null, ported: true,
       extra: { order },
     };
-    let reply = ch.request({ type: "decision", d: { ...msg, workerSeq: seq, fp, turn: win.S ? win.S.turn : null } });
+    let reply = ch.request({ type: "decision", d: { ...msg, workerSeq: seq, fp, turn: win.S ? win.S.turn : null, observation: obsFor(win, d.actor, kindKey) } });
     while (reply.cmd === "fingerprint") {
       reply = ch.request({ type: "fingerprint", fp: stateFingerprint(win, { full: true, ctx: curCtx }), logLen: (win.logLines || []).length, rng: win._rngState });
     }
@@ -286,8 +298,8 @@ function runOne(job) {
     onEngine(win) {
       win.__decisionTap = makeTap(win);
       // シャッフルの呼び出しを見る（読むだけ。並べ替えはそのまま元の関数がする）
-      const sh = win.shuffle;
-      if (typeof sh === "function") win.shuffle = function (arr) { for (const w of watchers) if (arr === w.deck) w.shuffled = true; return sh.apply(this, arguments); };
+      // B6: ログの1行ごと・シャッフルごとにトラッカーを更新する（読むだけ）
+      trackSeen = attachTracker(win, tracker, { onShuffle: (arr) => { for (const w of watchers) if (arr === w.deck) w.shuffled = true; } });
     },
     onPump(win) {
       const stop = detector.onPump(stateFingerprint(win, { full: false }), win.S ? win.S.turn : null);
@@ -305,6 +317,7 @@ function runOne(job) {
       legacyTrainer: out.legacyTrainer || {},
     },
     tally, notes, virtual, sources, actionMoves, presented: seq, act, eff,
+    obs: { mode, observed, tracker: tracker.stats },
   };
 }
 
