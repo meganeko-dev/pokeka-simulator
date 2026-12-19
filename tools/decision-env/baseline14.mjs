@@ -6,7 +6,7 @@
 // --policy teacher: 口を付けた判断（番の行動）でも教師（今の CPU）と同じ候補を送り、その手をエンジンへ流し込む。
 //   指紋（gameId とログのハッシュを並べた sha256 の先頭16桁）が、外の方策なしの基準と一致すれば C1。
 // --policy random: 口を付けた判断で候補を一様に選ぶ（シードは試合ごとに決まる）。流し込みと照合の確認用。指紋は比べない。
-// --order compat|stable（B3）: 効果の選択の候補の作り方。compat はエンジンの並びのまま1枚ずつ（既定）、stable は定義ID と重複数。
+// --order compat|stable（B3）: 効果の選択の候補の作り方。compat はエンジンの並びのまま1枚ずつ、stable は定義ID と重複数（既定）。
 // 結果: <out>/games.jsonl（試合ごと）と <out>/summary.json（指紋、照合、失敗、番の行動の内訳）
 import fs from "node:fs";
 import path from "node:path";
@@ -40,7 +40,7 @@ function bump(o, k, n = 1) { o[k] = (o[k] || 0) + n; }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, arr) => (x.startsWith("--") ? a.concat([[x.slice(2), arr[i + 1]]]) : a), []));
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-  const group = args.group, look = args.look === "on", policy = args.policy || "teacher", out = args.out, order = args.order || "compat";
+  const group = args.group, look = args.look === "on", policy = args.policy || "teacher", out = args.out, order = args.order || "stable";
   if (!GROUPS[group] || !out) throw new Error("--group と --out を指定する");
   const [aId, bId, pairs, seedStart] = GROUPS[group];
   const pairLimit = args.pairs ? +args.pairs : pairs;

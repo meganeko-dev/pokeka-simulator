@@ -381,7 +381,7 @@ test("判断環境: 重複数付きの候補は重複数まで選べ、段階ご
   const mk = jobFactory(ROOT, loaded, "dragapult-fire-v2", "basicbox-v3", false);
   let found = null;
   for (const seed of [9300, 9301, 9302, 9303, 9304, 9305]) {
-    e.start({ ...mk(seed, "you", "you"), effectOrder: "stable" });
+    e.start(mk(seed, "you", "you"));
     let d = e.advanceUntilDecision();
     while (!d.terminal) {
       if (d.kind === "search" && d.selectionConstraints.max >= 2 && d.candidates.some((c) => c.count >= 2)) { found = d; break; }

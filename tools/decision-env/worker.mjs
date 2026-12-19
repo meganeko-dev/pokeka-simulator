@@ -30,7 +30,7 @@ function runOne(job) {
     shuffle: { searches: 0, searchesWithPick: 0, shuffled: 0, bypass: [], deckChangedNoShuffle: 0 } };
   let effExpect = []; // 後で盤面で確かめること（promote, handCost, mightyChange）
   let curCtx = null; // 判断待ちの効果の ctx（状態の指紋に効果の手順の位置を入れるため）
-  const order = job.effectOrder || "compat"; // 効果の選択の候補の作り方（B3 の1つ目のコミットは互換モードが既定）
+  const order = job.effectOrder || "stable"; // 効果の選択の候補の作り方。既定は定義ID と重複数の安定順。"compat" はエンジンの並びのまま1枚ずつ
   const row = (key) => tally[key] || (tally[key] = { reached: 0, presented: 0, single: 0, empty: 0, hiddenPositions: 0, teacherIllegal: 0 });
 
   const makeTap = (win) => (rec) => {
