@@ -3424,8 +3424,11 @@ function execAutoMove(move){
    var bi=(move.benchIndex!=null&&c.bench[move.benchIndex])?move.benchIndex:0;
    if(move.benchIndex==null)if(window.__decisionTap)window.__decisionTap({kind:'note', note:'retreatNoBenchIndex', actor:sideKey});
    pushUndo();
+   /* にげるコストは、にげる前の場で決める（にげる先をベンチから外す前）。外した後に計算すると、にげる先が
+      コストを変える効果の持ち主のとき（ラティアスex のスカイライン）、にげられるかの判定（legalMoves）と
+      支払いのコストが食い違い、払えるエネルギーが無いのにコストが残っていた */
+   var rcost=window.catalogRetreatCost?window.catalogRetreatCost(S,sideKey,c.active):0;
    var incoming=c.bench.splice(bi,1)[0], old=c.active;
-   var rcost=window.catalogRetreatCost?window.catalogRetreatCost(S,sideKey,old):0;
    payRetreatCost(old,c,rcost);
    if(rcost)addLog(sideKey,who+' にげるコストとして '+old.name+' のエネルギーを '+rcost+' 個トラッシュ（にげるコスト）');
    if(window.cpuClearHeldPromotion)window.cpuClearHeldPromotion(old);
@@ -4144,9 +4147,10 @@ function startRetreat(){
  if(S.turnActions.retreated){toast('この番はもうにげています');return}
  openPicker('にげる：ベンチと入れ替え','バトル場に出すポケモンを選んでください',y.bench.map(function(p,i){return {label:p.name+'（HP残り '+(p.hp-p.dmg)+'）',value:i}}),function(v){
    pushUndo();
+   /* 段階C接続: カタログのにげるコスト（継続効果適用後）分のエネルギーをトラッシュする。
+      コストは、にげる前の場（にげる先をベンチから外す前）で決める */
+   var rcost=window.catalogRetreatCost?window.catalogRetreatCost(S,'you',y.active):0;
    var t=y.bench.splice(v,1)[0]; var old=y.active;
-   /* 段階C接続: カタログのにげるコスト（継続効果適用後）分のエネルギーをトラッシュする */
-   var rcost=window.catalogRetreatCost?window.catalogRetreatCost(S,'you',old):0;
    payRetreatCost(old,y,rcost);
    if(rcost)addLog('you','自分 にげるコストとして '+old.name+' のエネルギーを '+rcost+' 個トラッシュ（にげるコスト）');
    if(window.cpuClearHeldPromotion)window.cpuClearHeldPromotion(old);
