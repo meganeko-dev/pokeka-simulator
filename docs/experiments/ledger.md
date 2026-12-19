@@ -1399,6 +1399,34 @@ CPU機械学習移行 WP-1B の前段。提案は `docs/cpu-ml-snapshot-hash-cac
 - 速さ（`run.mjs`、主対面100試合、各3回）: 先読みなし 3.70 → 6.89 試合/秒、先読みあり 2.21 → 3.03 試合/秒。
 - 使ったシードは、動作確認用の範囲（4,100〜4,799 の正式な基準、9,000〜9,024）だけ。
 
+### 変更: Basic Box の BB-01・BB-03 のデッキ別の既定を main へ取り込む（2026-12-20、`exp/basicbox-play-plan`）
+
+- 土台: PR #28 のマージ後の main `e4765ed` を `exp/basicbox-play-plan` に取り込んだ（マージコミット `8d8a622`）。取り込むのは BB-01（アタッカーが倒れた後のガルーラ繰り上げ）と BB-03（2番目の番までのガルーラとラティアスexのサーチ優先）のデッキ別の既定だけ。**BB-02（ガルーラを下げる）と DP-01（ドラパルト対面の最初のアタッカー）は取り込まない**。その方針のファイル・コード・試験を外した（上の BB-02・DP-01 の記録は残す）。
+- 競合の解き方:
+  - `index.html` のきぜつ後の繰り上げ（`processKOQueue`）: BB-01 の `koName` の引数と、main の判断の記録（`__decisionTap`）の両方を残した。判断の記録にも `koName` を渡す。
+  - `index.html` の `applyTrainer` のハイパーボール・シアノの旧分岐: main 側（B7 で削除）にした。BB-03 のサーチ優先の加点は、旧分岐から `js/catalog-engine.js` の `cpuSearchAuto` のハイパーボール・シアノの分岐（B5）に移した。
+  - `cpuSearchAuto` の一般の分岐: BB-03 の加点（`spBonus`）と main の同点の扱い（`keepInputTies`）の両方を残した。
+  - この台帳: 両方の節を残した。
+- 判断環境（`tools/decision-env/jobs.mjs`）と WP-1 の計測（`tools/wp1-measure/measure.mjs`）も、自己対戦 CLI と同じくデッキ別の既定を使うようにした（`deckDefaultFor`）。
+- `engineSourceHash` は `c4ca13dca12ed4f68154e336ed0b22fc46e295112e93a5aba501bbb62f5b02c3`。`catalogHash`（`d5834f7f…`）と `contentHash`（`1679eec7…`）は変わらない。CLI は 1.16.0。
+- **確かめたこと**（失敗・引き分け0）
+  - デッキ別の既定が当たるのは、41デッキのうち `basicbox-v3` だけ。
+  - Basic Box を含まない対面: 40デッキそれぞれ 対 ドラパルトv2（ドラパルトv2 は 対 タケルライコex）、シード 9,200〜9,201、`--swap both`、先読みあり・なしの80条件640試合で、指紋が main と全部同じ。
+  - 正式な基準14組（普通の自己対戦）: ドラパルトv2同士の2組は変わらず、Basic Box を含む12組が変わった（下の表）。
+  - 判断環境から教師の選択で流した基準14組（`baseline14.mjs --policy teacher --order stable`、4,400試合）: 14組すべて下の新しい指紋と一致。置き換え0、記録の欠け0。
+  - `node --test`: 950件すべて通過。
+- **新しい正式な基準の指紋**（このブランチ。main に入ったら、これが main の基準になる）。太字が変わった値。
+
+| 組 | シード | 先読みあり | 先読みなし |
+|---|---|---|---|
+| ドラパルトv2 対 Basic Box | 4,100〜4,199 | **`d956dfe9f6ba616a`**（前 `bc5758b43ed05fa5`） | **`50c9bdec54fce9c6`**（前 `78976c8bbc38fbea`） |
+| ドラパルトv2同士 | 4,200〜4,224 | `bb4441c27cbea1df`（変わらず） | `aa1b0964657b796a`（変わらず） |
+| Basic Box同士 | 4,300〜4,324 | **`7df456d44255bce4`**（前 `4b3b9ef5ec9a299a`） | **`20fbda1966e634c7`**（前 `30155ef4cf6da673`） |
+| タケルライコex 対 Basic Box | 4,400〜4,499 | **`67d9481c3ef33ce9`**（前 `981494484876f8a3`） | **`cbe5509e5bb8282c`**（前 `f715926d38a5279d`） |
+| メガサメハダーex 対 Basic Box | 4,500〜4,599 | **`47218f23d6b23bc9`**（前 `6fffec8bcd784e86`） | **`dd4388a6aaff6a67`**（前 `b34335d427b6a540`） |
+| メガドリュウズex 対 Basic Box | 4,600〜4,699 | **`1048eae687ecf509`**（前 `60f242a553579c5a`） | **`a9f4aa7ac13126ae`**（前 `8eb26ab2d13f1125`） |
+| ストリンダー 対 Basic Box | 4,700〜4,799 | **`3af4428a7d2cb6ed`**（前 `d56f85c895e14ba7`） | **`40a0e95f4bedc62e`**（前 `fd5c233f8f5a2e46`） |
+
 ### 変更: WP-1B B7 旧分岐の削除とトラッカーの修正（2026-12-19、`feat/wp1b-b7-integration`）
 
 結果は `docs/cpu-ml-wp1b-b7-result-2026-12-19.md`。
