@@ -217,7 +217,7 @@ test("判断環境: 番の行動は教師と違う候補も受け付けて流し
   let d = e.advanceUntilDecision(), differ = 0, k = 0;
   while (!d.terminal) {
     let pick = d.teacherPick;
-    if (d.ported) {
+    if (d.ported && d.kind === "action") { // B3 から効果の選択にも口がある。ここでは番の行動だけを数える
       if (k++ === 3) {
         const before = e.stateFingerprint();
         for (const [id, code] of [["nope", "unknownCandidate"]]) assert.equal(e.submit(d.decisionId, id).code, code);
@@ -242,7 +242,7 @@ test("先読みの仮盤面では判断の口を通さない（外の選択が�
   const job = jobFactory(ROOT, loaded, "dragapult-fire-v2", "basicbox-v3", true)(9304, "you", "cpu");
   e.start(job);
   let d = e.advanceUntilDecision(), n = 0;
-  while (!d.terminal) { if (d.ported) n++; d = e.submit(d.decisionId, d.teacherPick).next; }
+  while (!d.terminal) { if (d.ported && d.kind === "action") n++; d = e.submit(d.decisionId, d.teacherPick).next; } // 番の行動だけ（B3 から効果の選択にも口がある）
   const R = d.result;
   assert.ok(Object.keys(R.virtual).length > 0, "先読みは動いている");
   assert.equal(R.virtual.action || 0, 0, "先読みの中では番の行動の口が呼ばれない（先読みは cpuChooseAction を直接使う）");

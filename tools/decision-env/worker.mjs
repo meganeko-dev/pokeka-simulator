@@ -1,5 +1,6 @@
 // 判断環境の子スレッド（WP-1B B1、B2）。試合を playMatch で回し、判断の点で親の返事を待つ。
 // B2: 番の行動（action）は、対象まで展開した候補を出し、親が選んだ候補の手をエンジンへ流し込む（cpuRunTurn の口）。
+// B3: カタログ効果の選択（effect-candidates.mjs の種別）は、候補を出し、親が選んだ候補をエンジンへ返す（各判断の点の口）。
 // ほかの種別は、まだ影の記録（エンジンは教師の選択で進む）。
 import { workerData } from "node:worker_threads";
 import { loadSources } from "../selfplay/engine-host.mjs";
@@ -9,6 +10,7 @@ import { stateFingerprint } from "./fingerprint.mjs";
 import { LoopDetector } from "./loop-detector.mjs";
 import { toDecision } from "./shadow.mjs";
 import { EntityIds, buildActionCandidates, teacherCandidateId, expectationOf } from "./action-candidates.mjs";
+import { buildEffectDecision, isPortedEffect } from "./effect-candidates.mjs";
 
 const ch = childChannel(workerData.buffers);
 const loaded = loadSources(workerData.root);
@@ -23,6 +25,12 @@ function runOne(job) {
   const ents = new EntityIds();
   const act = { dropped: {}, filled: {}, teacherRejected: 0, teacherRejectedBy: {}, injected: 0, injectedDiffers: 0, injectedRejected: 0, checked: 0, substitutions: [], candidates: 0, maxCandidates: 0 };
   let expect = null; // 流し込んだ手の、実行の後に確かめること
+  // B3: 効果の選択の記録
+  const eff = { reached: {}, presented: {}, asked: {}, auto: {}, injectedDiffers: {}, checked: 0, substitutions: [], restoreDiffers: 0, maxCandidates: 0,
+    shuffle: { searches: 0, searchesWithPick: 0, shuffled: 0, bypass: [], deckChangedNoShuffle: 0 } };
+  let effExpect = []; // 後で盤面で確かめること（promote, handCost, mightyChange）
+  let curCtx = null; // 判断待ちの効果の ctx（状態の指紋に効果の手順の位置を入れるため）
+  const order = job.effectOrder || "compat"; // 効果の選択の候補の作り方（B3 の1つ目のコミットは互換モードが既定）
   const row = (key) => tally[key] || (tally[key] = { reached: 0, presented: 0, single: 0, empty: 0, hiddenPositions: 0, teacherIllegal: 0 });
 
   const makeTap = (win) => (rec) => {
@@ -46,7 +54,9 @@ function runOne(job) {
       return;
     }
     if (rec.kind === "evolveTarget") { bump(notes, "evolveWithoutTarget"); return; } // 対象のない進化（流し込んだ手には必ず相手がある）
+    if (effExpect.length) checkEffExpect(win);
     if (rec.kind === "action") return actionTap(win, rec);
+    if (isPortedEffect(rec)) return effectTap(win, rec);
     const d = toDecision(rec);
     const kindKey = d.kind + (d.subtype ? ":" + d.subtype : "");
     const r = row(kindKey);
@@ -135,10 +145,114 @@ function runOne(job) {
     return { override: true, move: cand.move ? win.JSON.parse(JSON.stringify(cand.move)) : null };
   }
 
+  // 効果の選択（B3）。返り値をエンジンの判断の点が使う（requestSelection の values、ほかは value）
+  function effectTap(win, rec) {
+    const d = buildEffectDecision(win, rec, ents, { order });
+    const kindKey = d.kind + (d.subtype ? ":" + d.subtype : "");
+    bump(eff.reached, kindKey);
+    const r = row(kindKey);
+    r.reached++;
+    if (d.source && d.source.actionName) bump(sources[d.kind] || (sources[d.kind] = {}), d.source.actionName);
+    if (d.effectOwner && d.actor && d.effectOwner !== d.actor) bump(notes, "effectOwnerDiffers");
+    if (d.kind === "search") watchSearch(win, rec);
+    if (d.autoResolvedReason) {
+      r[d.autoResolvedReason] = (r[d.autoResolvedReason] || 0) + 1;
+      bump(eff.auto, kindKey + ":" + d.autoResolvedReason);
+      if (d.autoResolvedReason === "teacherIllegal") bump(notes, "chosenNotInCandidates:" + d.kind);
+      const stop = detector.onDecision(stateFingerprint(win, { full: false, ctx: rec.ctx }), kindKey + ":" + d.teacherChoice.join(","));
+      if (stop) throw new StopMatch("loopDetected", stop.reason + ": " + stop.detail);
+      return undefined; // 外に出さない: 教師の選択のまま
+    }
+    if (job.present === false) { r.presented++; return undefined; }
+    r.presented++; bump(eff.presented, kindKey);
+    eff.maxCandidates = Math.max(eff.maxCandidates, d.candidates.length);
+    seq++;
+    curCtx = rec.ctx || null;
+    const fp = stateFingerprint(win, { full: true, ctx: curCtx });
+    const msg = {
+      kind: d.kind, tapKind: rec.kind, subtype: d.subtype, actor: d.actor, effectOwner: d.effectOwner, source: d.source, effectContext: d.effectContext,
+      candidates: d.candidates, selectionConstraints: d.selectionConstraints, teacherChoice: d.teacherChoice, autoResolvedReason: null, ported: true,
+      extra: { order },
+    };
+    let reply = ch.request({ type: "decision", d: { ...msg, workerSeq: seq, fp, turn: win.S ? win.S.turn : null } });
+    while (reply.cmd === "fingerprint") {
+      reply = ch.request({ type: "fingerprint", fp: stateFingerprint(win, { full: true, ctx: curCtx }), logLen: (win.logLines || []).length, rng: win._rngState });
+    }
+    curCtx = null;
+    if (reply.cmd === "abort") { aborted = true; throw new StopMatch("aborted", "親が試合を止めた"); }
+    if (reply.cmd !== "continue") throw new Error("判断環境: 想定外の返事 " + reply.cmd);
+    const picks = (reply.pick || []).filter((x) => x !== "STOP");
+    const stop = detector.onDecision(fp, kindKey + ":" + picks.join(","));
+    if (stop) throw new StopMatch("loopDetected", stop.reason + ": " + stop.detail);
+    bump(eff.asked, kindKey);
+    if (picks.join(",") !== d.teacherChoice.join(",")) bump(eff.injectedDiffers, kindKey);
+    const vals = d.restore(picks);
+    // 教師と同じ候補ID なのに、戻した物が教師の物と違う（同じ定義の別のカード）。互換モードでは起きないはず
+    if (picks.join(",") === d.teacherChoice.join(",") && vals.some((v, i) => v !== d.teacherValues[i])) eff.restoreDiffers++;
+    const ret = d.toEngine(picks);
+    // 照合（仕様書 第2.6節）。requestSelection の種別は、エンジンが onPick に渡した物を確かめる
+    if (rec.spec) {
+      const sp = rec.spec, orig = sp.onPick, wseq = seq;
+      sp.onPick = function (sel) {
+        eff.checked++;
+        const got = d.idsOfValues(sel);
+        if (got.join(",") !== picks.join(",")) eff.substitutions.push({ workerSeq: wseq, turn: win.S.turn, kind: kindKey, expected: picks, executed: got, why: "エンジンが選んだ物と違う物を実行した" });
+        return orig.apply(this, arguments);
+      };
+    } else if (d.kind === "promote") {
+      const want = win.S[d.actor].bench[ret.value];
+      effExpect.push({ seq, kind: kindKey, expected: picks, check: (w) => (w.S[d.actor].active === want ? null : "選んだポケモンがバトル場に出ていない") });
+    } else if (d.kind === "handCost") {
+      const cards = Array.from(ret.values).map((i) => win.S[d.actor].hand[i]);
+      effExpect.push({ seq, kind: kindKey, expected: picks, check: (w) => (cards.every((c) => w.S[d.actor].trash.indexOf(c) >= 0) ? null : "選んだ手札がトラッシュにない") });
+    } else {
+      eff.checked++; // chooseNumber・optional・mightyChange: エンジンは返した値をそのまま使う（その場で確かめる物がない）
+    }
+    return ret;
+  }
+  function checkEffExpect(win) {
+    for (const e of effExpect) {
+      eff.checked++;
+      const why = e.check(win);
+      if (why) eff.substitutions.push({ workerSeq: e.seq, turn: win.S.turn, kind: e.kind, expected: e.expected, why });
+    }
+    effExpect = [];
+  }
+  // シャッフルを通らない経路の確認（段階計画 第3節の B3 の必須確認）。サーチの判断の後、その効果が終わるまでに
+  // サーチした側の山札がシャッフルされたかを見る。効果の終わりは ctx.onDone（catAdvance が最後に呼ぶ）で知る
+  function watchSearch(win, rec) {
+    const ctx = rec.ctx;
+    if (!ctx || ctx.__shuffleWatch) return;
+    const deck = win.S[ctx.actorKey].deck;
+    const before = deck.slice();
+    const w = { deck, shuffled: false, actionName: ctx.actionName, actionId: ctx.actionId, turn: win.S.turn };
+    ctx.__shuffleWatch = w;
+    eff.shuffle.searches++;
+    watchers.push(w);
+    const od = ctx.onDone;
+    ctx.onDone = function () {
+      const i = watchers.indexOf(w); if (i >= 0) watchers.splice(i, 1);
+      const now = win.S[ctx.actorKey].deck;
+      const changed = now.length !== before.length || now.some((c, k) => c !== before[k]);
+      if (w.shuffled) eff.shuffle.shuffled++;
+      else {
+        eff.shuffle.bypass.push({ actionName: w.actionName, actionId: w.actionId, turn: w.turn, deckChanged: changed });
+        if (changed) eff.shuffle.deckChangedNoShuffle++;
+      }
+      if (od) return od.apply(this, arguments);
+    };
+  }
+  const watchers = [];
+
   const out = playMatch({
     ...job,
     loaded,
-    onEngine(win) { win.__decisionTap = makeTap(win); },
+    onEngine(win) {
+      win.__decisionTap = makeTap(win);
+      // シャッフルの呼び出しを見る（読むだけ。並べ替えはそのまま元の関数がする）
+      const sh = win.shuffle;
+      if (typeof sh === "function") win.shuffle = function (arr) { for (const w of watchers) if (arr === w.deck) w.shuffled = true; return sh.apply(this, arguments); };
+    },
     onPump(win) {
       const stop = detector.onPump(stateFingerprint(win, { full: false }), win.S ? win.S.turn : null);
       if (stop) throw new StopMatch("loopDetected", stop.reason + ": " + stop.detail);
@@ -150,7 +264,7 @@ function runOne(job) {
       turns: out.turns, actions: out.actions, timerCalls: out.timerCalls, ms: out.ms, logHash: out.logHash, logHashNorm: out.logHashNorm,
       legacyTrainer: out.legacyTrainer || {},
     },
-    tally, notes, virtual, sources, actionMoves, presented: seq, act,
+    tally, notes, virtual, sources, actionMoves, presented: seq, act, eff,
   };
 }
 

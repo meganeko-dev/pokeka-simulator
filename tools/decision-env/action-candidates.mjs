@@ -35,7 +35,7 @@ function posOf(zone, idx) { return zone === "active" ? 0 : idx + 1; } // バト�
 
 /** 定義ID（今のエンジンでは名前と1対1。仕様書 第2.4節）。カタログの写し（CATALOG_SNAPSHOT）から引く。無いもの（本体組込みのカード）は名前 */
 const DEF_TABLES = new WeakMap();
-function defIdOf(win, name) {
+export function defIdOf(win, name) {
   if (!name) return null;
   let t = DEF_TABLES.get(win);
   if (!t) {
