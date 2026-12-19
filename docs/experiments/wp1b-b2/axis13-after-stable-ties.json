@@ -1,0 +1,160 @@
+{
+ "tool": "decision-env/state-pairs",
+ "seeds": [
+  9320,
+  9339
+ ],
+ "perGame": 20,
+ "results": {
+  "main-off": {
+   "points": 400,
+   "restoredSame": true,
+   "teacherRecomputeDiffers": 0,
+   "axis5": {
+    "n": 400,
+    "idSetDiffers": 0
+   },
+   "axis6": {
+    "n": 400,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis9": {
+    "n": 400,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis13": {
+    "n": 391,
+    "classDiffers": 0,
+    "exactIdDiffers": 16
+   },
+   "examples": []
+  },
+  "main-on": {
+   "points": 400,
+   "restoredSame": true,
+   "teacherRecomputeDiffers": 0,
+   "axis5": {
+    "n": 400,
+    "idSetDiffers": 0
+   },
+   "axis6": {
+    "n": 400,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis9": {
+    "n": 400,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis13": {
+    "n": 389,
+    "classDiffers": 0,
+    "exactIdDiffers": 17
+   },
+   "examples": []
+  },
+  "light-off": {
+   "points": 400,
+   "restoredSame": true,
+   "teacherRecomputeDiffers": 0,
+   "axis5": {
+    "n": 400,
+    "idSetDiffers": 0
+   },
+   "axis6": {
+    "n": 400,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis9": {
+    "n": 400,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis13": {
+    "n": 380,
+    "classDiffers": 0,
+    "exactIdDiffers": 25
+   },
+   "examples": []
+  },
+  "light-on": {
+   "points": 400,
+   "restoredSame": true,
+   "teacherRecomputeDiffers": 0,
+   "axis5": {
+    "n": 400,
+    "idSetDiffers": 0
+   },
+   "axis6": {
+    "n": 400,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis9": {
+    "n": 400,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis13": {
+    "n": 382,
+    "classDiffers": 0,
+    "exactIdDiffers": 25
+   },
+   "examples": []
+  },
+  "heavy-off": {
+   "points": 400,
+   "restoredSame": true,
+   "teacherRecomputeDiffers": 0,
+   "axis5": {
+    "n": 400,
+    "idSetDiffers": 0
+   },
+   "axis6": {
+    "n": 400,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis9": {
+    "n": 400,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis13": {
+    "n": 396,
+    "classDiffers": 0,
+    "exactIdDiffers": 10
+   },
+   "examples": []
+  },
+  "heavy-on": {
+   "points": 400,
+   "restoredSame": true,
+   "teacherRecomputeDiffers": 0,
+   "axis5": {
+    "n": 400,
+    "idSetDiffers": 0
+   },
+   "axis6": {
+    "n": 400,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis9": {
+    "n": 400,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis13": {
+    "n": 395,
+    "classDiffers": 0,
+    "exactIdDiffers": 10
+   },
+   "examples": []
+  }
+ }
+}

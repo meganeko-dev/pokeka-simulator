@@ -1,0 +1,436 @@
+{
+ "tool": "decision-env/state-pairs",
+ "seeds": [
+  9320,
+  9339
+ ],
+ "perGame": 20,
+ "results": {
+  "main-off": {
+   "points": 400,
+   "restoredSame": true,
+   "teacherRecomputeDiffers": 0,
+   "axis5": {
+    "n": 400,
+    "idSetDiffers": 0
+   },
+   "axis6": {
+    "n": 400,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis9": {
+    "n": 400,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis13": {
+    "n": 391,
+    "classDiffers": 3,
+    "exactIdDiffers": 19
+   },
+   "examples": [
+    {
+     "axis": 13,
+     "seed": 9321,
+     "turn": 3,
+     "base": "playTrainer:h2",
+     "x": "playTrainer:h29",
+     "baseClass": "[\"playTrainer\",\"ガラスのラッパ\",null,null,null,null,null,null,null]",
+     "xClass": "[\"playTrainer\",\"ハイパーボール\",null,null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9333,
+     "turn": 3,
+     "base": "attachEnergy:h9>p8",
+     "x": "attachEnergy:h10>p8",
+     "baseClass": "[\"attachEnergy\",\"基本水エネルギー\",{\"zone\":\"bench\",\"idx\":1},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"基本草エネルギー\",{\"zone\":\"bench\",\"idx\":1},null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9336,
+     "turn": 1,
+     "base": "playTrainer:h1",
+     "x": "playTrainer:h2",
+     "baseClass": "[\"playTrainer\",\"ポケパッド\",null,null,null,null,null,null,null]",
+     "xClass": "[\"playTrainer\",\"ハイパーボール\",null,null,null,null,null,null,null]"
+    }
+   ]
+  },
+  "main-on": {
+   "points": 400,
+   "restoredSame": true,
+   "teacherRecomputeDiffers": 0,
+   "axis5": {
+    "n": 400,
+    "idSetDiffers": 0
+   },
+   "axis6": {
+    "n": 400,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis9": {
+    "n": 400,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis13": {
+    "n": 389,
+    "classDiffers": 3,
+    "exactIdDiffers": 20
+   },
+   "examples": [
+    {
+     "axis": 13,
+     "seed": 9321,
+     "turn": 3,
+     "base": "playTrainer:h2",
+     "x": "playTrainer:h29",
+     "baseClass": "[\"playTrainer\",\"ガラスのラッパ\",null,null,null,null,null,null,null]",
+     "xClass": "[\"playTrainer\",\"ハイパーボール\",null,null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9333,
+     "turn": 3,
+     "base": "attachEnergy:h9>p8",
+     "x": "attachEnergy:h10>p8",
+     "baseClass": "[\"attachEnergy\",\"基本水エネルギー\",{\"zone\":\"bench\",\"idx\":1},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"基本草エネルギー\",{\"zone\":\"bench\",\"idx\":1},null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9336,
+     "turn": 1,
+     "base": "playTrainer:h1",
+     "x": "playTrainer:h2",
+     "baseClass": "[\"playTrainer\",\"ポケパッド\",null,null,null,null,null,null,null]",
+     "xClass": "[\"playTrainer\",\"ハイパーボール\",null,null,null,null,null,null,null]"
+    }
+   ]
+  },
+  "light-off": {
+   "points": 400,
+   "restoredSame": true,
+   "teacherRecomputeDiffers": 0,
+   "axis5": {
+    "n": 400,
+    "idSetDiffers": 0
+   },
+   "axis6": {
+    "n": 400,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis9": {
+    "n": 400,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis13": {
+    "n": 381,
+    "classDiffers": 2,
+    "exactIdDiffers": 27
+   },
+   "examples": [
+    {
+     "axis": 13,
+     "seed": 9326,
+     "turn": 2,
+     "base": "attachEnergy:h11>p12",
+     "x": "attachEnergy:h15>p12",
+     "baseClass": "[\"attachEnergy\",\"基本闘エネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"基本水エネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9333,
+     "turn": 3,
+     "base": "attachEnergy:h13>p12",
+     "x": "attachEnergy:h14>p12",
+     "baseClass": "[\"attachEnergy\",\"基本水エネルギー\",{\"zone\":\"bench\",\"idx\":1},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"基本草エネルギー\",{\"zone\":\"bench\",\"idx\":1},null,null,null,null,null,null]"
+    }
+   ]
+  },
+  "light-on": {
+   "points": 400,
+   "restoredSame": true,
+   "teacherRecomputeDiffers": 0,
+   "axis5": {
+    "n": 400,
+    "idSetDiffers": 0
+   },
+   "axis6": {
+    "n": 400,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis9": {
+    "n": 400,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis13": {
+    "n": 382,
+    "classDiffers": 2,
+    "exactIdDiffers": 27
+   },
+   "examples": [
+    {
+     "axis": 13,
+     "seed": 9326,
+     "turn": 2,
+     "base": "attachEnergy:h11>p12",
+     "x": "attachEnergy:h15>p12",
+     "baseClass": "[\"attachEnergy\",\"基本闘エネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"基本水エネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9333,
+     "turn": 3,
+     "base": "attachEnergy:h13>p12",
+     "x": "attachEnergy:h14>p12",
+     "baseClass": "[\"attachEnergy\",\"基本水エネルギー\",{\"zone\":\"bench\",\"idx\":1},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"基本草エネルギー\",{\"zone\":\"bench\",\"idx\":1},null,null,null,null,null,null]"
+    }
+   ]
+  },
+  "heavy-off": {
+   "points": 400,
+   "restoredSame": true,
+   "teacherRecomputeDiffers": 0,
+   "axis5": {
+    "n": 400,
+    "idSetDiffers": 0
+   },
+   "axis6": {
+    "n": 400,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis9": {
+    "n": 400,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis13": {
+    "n": 396,
+    "classDiffers": 10,
+    "exactIdDiffers": 21
+   },
+   "examples": [
+    {
+     "axis": 13,
+     "seed": 9320,
+     "turn": 1,
+     "base": "attachEnergy:h1>p2",
+     "x": "attachEnergy:h3>p2",
+     "baseClass": "[\"attachEnergy\",\"グロウ草エネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"スパイクエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9321,
+     "turn": 3,
+     "base": "playTrainer:h12",
+     "x": "playTrainer:h14",
+     "baseClass": "[\"playTrainer\",\"ビワ\",null,null,null,null,null,null,null]",
+     "xClass": "[\"playTrainer\",\"クセロシキのたくらみ\",null,null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9321,
+     "turn": 3,
+     "base": "attachEnergy:h3>p2",
+     "x": "attachEnergy:h5>p2",
+     "baseClass": "[\"attachEnergy\",\"スパイクエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"ミストエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9322,
+     "turn": 4,
+     "base": "attachEnergy:h11>p8",
+     "x": "attachEnergy:h12>p8",
+     "baseClass": "[\"attachEnergy\",\"基本草エネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"基本水エネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9325,
+     "turn": 1,
+     "base": "attachEnergy:h1>p2",
+     "x": "attachEnergy:h3>p2",
+     "baseClass": "[\"attachEnergy\",\"スパイクエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"ミストエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9330,
+     "turn": 2,
+     "base": "attachEnergy:h7>p15",
+     "x": "attachEnergy:h12>p15",
+     "baseClass": "[\"attachEnergy\",\"基本草エネルギー\",{\"zone\":\"bench\",\"idx\":3},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"基本闘エネルギー\",{\"zone\":\"bench\",\"idx\":3},null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9333,
+     "turn": 3,
+     "base": "attachEnergy:h11>p10",
+     "x": "attachEnergy:h12>p10",
+     "baseClass": "[\"attachEnergy\",\"基本水エネルギー\",{\"zone\":\"bench\",\"idx\":1},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"基本草エネルギー\",{\"zone\":\"bench\",\"idx\":1},null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9334,
+     "turn": 1,
+     "base": "attachEnergy:h3>p4",
+     "x": "attachEnergy:h6>p4",
+     "baseClass": "[\"attachEnergy\",\"グロウ草エネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"ミストエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9338,
+     "turn": 1,
+     "base": "attachEnergy:h1>p2",
+     "x": "attachEnergy:h3>p2",
+     "baseClass": "[\"attachEnergy\",\"ミストエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"スパイクエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9338,
+     "turn": 2,
+     "base": "attachEnergy:h3>p2",
+     "x": "attachEnergy:h4>p2",
+     "baseClass": "[\"attachEnergy\",\"スパイクエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"ミストエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]"
+    }
+   ]
+  },
+  "heavy-on": {
+   "points": 400,
+   "restoredSame": true,
+   "teacherRecomputeDiffers": 0,
+   "axis5": {
+    "n": 400,
+    "idSetDiffers": 0
+   },
+   "axis6": {
+    "n": 400,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis9": {
+    "n": 400,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis13": {
+    "n": 395,
+    "classDiffers": 10,
+    "exactIdDiffers": 21
+   },
+   "examples": [
+    {
+     "axis": 13,
+     "seed": 9320,
+     "turn": 1,
+     "base": "attachEnergy:h1>p2",
+     "x": "attachEnergy:h3>p2",
+     "baseClass": "[\"attachEnergy\",\"グロウ草エネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"スパイクエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9321,
+     "turn": 3,
+     "base": "playTrainer:h12",
+     "x": "playTrainer:h14",
+     "baseClass": "[\"playTrainer\",\"ビワ\",null,null,null,null,null,null,null]",
+     "xClass": "[\"playTrainer\",\"クセロシキのたくらみ\",null,null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9321,
+     "turn": 3,
+     "base": "attachEnergy:h3>p2",
+     "x": "attachEnergy:h5>p2",
+     "baseClass": "[\"attachEnergy\",\"スパイクエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"ミストエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9322,
+     "turn": 4,
+     "base": "attachEnergy:h11>p10",
+     "x": "attachEnergy:h12>p10",
+     "baseClass": "[\"attachEnergy\",\"基本草エネルギー\",{\"zone\":\"bench\",\"idx\":1},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"基本水エネルギー\",{\"zone\":\"bench\",\"idx\":1},null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9325,
+     "turn": 1,
+     "base": "attachEnergy:h1>p2",
+     "x": "attachEnergy:h3>p2",
+     "baseClass": "[\"attachEnergy\",\"スパイクエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"ミストエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9330,
+     "turn": 2,
+     "base": "attachEnergy:h7>p15",
+     "x": "attachEnergy:h12>p15",
+     "baseClass": "[\"attachEnergy\",\"基本草エネルギー\",{\"zone\":\"bench\",\"idx\":3},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"基本闘エネルギー\",{\"zone\":\"bench\",\"idx\":3},null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9333,
+     "turn": 3,
+     "base": "attachEnergy:h11>p10",
+     "x": "attachEnergy:h12>p10",
+     "baseClass": "[\"attachEnergy\",\"基本水エネルギー\",{\"zone\":\"bench\",\"idx\":1},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"基本草エネルギー\",{\"zone\":\"bench\",\"idx\":1},null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9334,
+     "turn": 1,
+     "base": "attachEnergy:h3>p4",
+     "x": "attachEnergy:h6>p4",
+     "baseClass": "[\"attachEnergy\",\"グロウ草エネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"ミストエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9338,
+     "turn": 1,
+     "base": "attachEnergy:h1>p2",
+     "x": "attachEnergy:h3>p2",
+     "baseClass": "[\"attachEnergy\",\"ミストエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"スパイクエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9338,
+     "turn": 2,
+     "base": "attachEnergy:h3>p2",
+     "x": "attachEnergy:h4>p2",
+     "baseClass": "[\"attachEnergy\",\"スパイクエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"ミストエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]"
+    }
+   ]
+  }
+ }
+}
