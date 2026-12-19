@@ -3595,11 +3595,18 @@ function cpuPrizeAdj(st, key, name, kind, deckCount){
 }
 window.cpuPrizeAdj=cpuPrizeAdj;
 /* 項を足して並べ、足さない並びと先頭 k 枚が違えば「判断が変わった」と数える（記録用。実際の状態の prizeInfo に数える） */
+/* 同点は、カード定義ID の順で決める（山札・手札の並びに依らない）。同じ定義どうしだけ、渡された順のまま。
+   items はカード、{c:カード}、手（cardName）のどれか */
+function cpuPrizeTieKey(it){
+ var n=it&&(it.c&&it.c.name||it.cardName||it.name); if(typeof n!=='string')return '';
+ return (window.catalogDefinitionId&&window.catalogDefinitionId(n))||('name:'+n);
+}
 function cpuPrizeOrder(st, key, items, baseScore, adjOf, k){
- var base=items.map(function(it,i){return {it:it,i:i,s:baseScore(it)}});
- var o0=base.slice().sort(function(a,b){return b.s-a.s||a.i-b.i});
+ var base=items.map(function(it,i){return {it:it,i:i,s:baseScore(it),t:cpuPrizeTieKey(it)}});
+ var cmp=function(a,b){return (b.s-a.s)||(a.t<b.t?-1:a.t>b.t?1:0)||(a.i-b.i)};
+ var o0=base.slice().sort(cmp);
  var anyAdj=false;
- var o1=base.map(function(x){ var a=adjOf(x.it); if(a)anyAdj=true; return {it:x.it,i:x.i,s:x.s+a}; }).sort(function(a,b){return b.s-a.s||a.i-b.i});
+ var o1=base.map(function(x){ var a=adjOf(x.it); if(a)anyAdj=true; return {it:x.it,i:x.i,s:x.s+a,t:x.t}; }).sort(cmp);
  var info=st&&st.prizeInfo&&st.prizeInfo[key];
  if(anyAdj&&info&&st.matchId!=='lookahead'){
    info.stats.applied++;
