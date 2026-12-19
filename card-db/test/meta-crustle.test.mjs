@@ -81,17 +81,19 @@ test("オーガポン いしずえのめんex: 闘・HP210・テラスタル、�
   assert.equal(act("ogerpon-cornerstone-mask-ex#a2").damage.ignoreEffectsOnDefender, true);
 });
 
-test("トレーナーズ: ビワ（とおいしいおむすび、ポケギア3.0）をAST化、他は未実装placeholderか継続宣言", () => {
+test("トレーナーズ: ビワ・クセロシキのたくらみ（とおいしいおむすび、ポケギア3.0）をAST化、他は継続宣言", () => {
   const erika = act("erika#a1").effectProgram.steps;
   assert.equal(erika[0].op, "chooseCards");
   assert.equal(erika[0].from.owner, "opponent");
   assert.equal(erika[0].filter.subCategory, "グッズ");
   assert.equal(erika[1].op, "discard");
   assert.equal(act("jumbo-ice-cream#a1").declaration.target.filter.minAttachedEnergy, 3); // 第2弾 2b で宣言
-  for (const id of ["xerosics-machinations#a1"]) {
-    assert.equal(act(id).effectProgram, null, id);
-    assert.ok(act(id).sourceNote.includes("未実装"), id);
-  }
+  // クセロシキのたくらみは WP-2 準備（2026-12-20）で宣言した: 相手が自分の手札から、3枚を超える分を選んでトラッシュする
+  const xero = act("xerosics-machinations#a1").effectProgram.steps;
+  assert.equal(xero[0].op, "chooseCards");
+  assert.equal(xero[0].chooser, "opponent");
+  assert.deepEqual(xero[0].count, { kind: "excess", limit: 3, of: { kind: "cardsInZone", side: "opponent", zone: "hand" } });
+  assert.equal(xero[1].op, "discard");
   assert.equal(act("lumiose-city#a1").continuousEffects[0].modify.value.action, "runProgram"); // 第2弾 2c で宣言
   assert.equal(act("prism-tower#a1").continuousEffects[0].modify.value.action, "runProgram"); // 第2弾 2c で宣言
   const festival = act("festival-grounds#a1");

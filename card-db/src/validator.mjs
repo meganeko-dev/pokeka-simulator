@@ -207,7 +207,7 @@ function addError(errors, path, code, message) {
 export const BOARD_COUNT_KINDS = new Set([
   "prizesTaken", "cardsInZone", "pokemonInZone", "damageCounters", "attachedEnergy", "attachedEnergyOnActive", "retreatCost",
 ]);
-export const COUNT_KINDS = new Set(["fixed", "upTo", "all", "any", "variable", "perCount", ...BOARD_COUNT_KINDS]);
+export const COUNT_KINDS = new Set(["fixed", "upTo", "all", "any", "variable", "perCount", "excess", ...BOARD_COUNT_KINDS]);
 
 function validateBoardCount(count, path, errors) {
   const onAllowed = { damageCounters: ["source", "defender", "target"], attachedEnergy: ["source", "defender"], retreatCost: ["source", "defender"] }[count.kind];
@@ -277,6 +277,14 @@ export function validateCountSpec(count, path = "count") {
       if (!isPlainObject(count.of) || !BOARD_COUNT_KINDS.has(count.of.kind)) {
         addError(errors, `${path}.of`, "count-of", `perCount の of は盤面から数える count（${[...BOARD_COUNT_KINDS].join(" / ")}）でなければならない`);
       } else validateBoardCount(count.of, `${path}.of`, errors);
+      break;
+    case "excess":
+      // 盤面から数えた数が limit を超える分（0未満にはならない）。例: 手札が3枚になるようにトラッシュ（クセロシキのたくらみ）
+      if (!Number.isInteger(count.limit) || count.limit < 0) addError(errors, `${path}.limit`, "count-limit", "excess の limit は0以上の整数でなければならない");
+      if (!isPlainObject(count.of) || !BOARD_COUNT_KINDS.has(count.of.kind)) {
+        addError(errors, `${path}.of`, "count-of", `excess の of は盤面から数える count（${[...BOARD_COUNT_KINDS].join(" / ")}）でなければならない`);
+      } else validateBoardCount(count.of, `${path}.of`, errors);
+      for (const key of Object.keys(count)) if (!["kind", "limit", "of"].includes(key)) addError(errors, `${path}.${key}`, "count-key", `excess の未知のキー: ${key}`);
       break;
     default:
       if (BOARD_COUNT_KINDS.has(count.kind)) validateBoardCount(count, path, errors);
@@ -1023,6 +1031,10 @@ function validateStep(step, path, context, errors) {
     if (isPlainObject(step.from) && step.from.attachedZone !== undefined
       && (step.op !== "chooseCards" || step.from.attachedZone !== "bench" || step.from.zone !== "attached" || step.from.owner !== "self" || step.from.attachedTo !== undefined)) {
       addError(errors, `${path}.from.attachedZone`, "choose-cards-attached-zone", "from.attachedZone は、chooseCards で自分のついているカードを選ぶときの \"bench\" だけを許可する（attachedTo とは併用できない）");
+    }
+    // chooser: 選ぶのは誰か（既定は効果の持ち主）。"opponent" は「相手は相手自身の手札を…」のように、相手が自分のカードから選ぶとき
+    if (step.chooser !== undefined && (step.op !== "chooseCards" || step.chooser !== "opponent" || !isPlainObject(step.from) || step.from.owner !== "opponent")) {
+      addError(errors, `${path}.chooser`, "choose-cards-chooser", "chooser は、相手のカードから選ぶ chooseCards に付ける \"opponent\" だけを許可する");
     }
     if (step.op === "chooseCards" && isPlainObject(step.count)) {
       if (step.count.kind === "upTo" && requirement !== undefined && requirement !== "optional") {

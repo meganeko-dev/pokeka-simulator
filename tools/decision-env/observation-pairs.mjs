@@ -26,12 +26,14 @@ import { jobFactory } from "./jobs.mjs";
 import { EntityIds, buildActionCandidates, teacherCandidateId } from "./action-candidates.mjs";
 import { buildEffectDecision, isPortedEffect } from "./effect-candidates.mjs";
 import { Tracker, buildObservation, hashOf, ALLOWLIST, attachTracker } from "./observation.mjs";
+import { HandProvenance, checkKnownHandProvenance } from "./provenance.mjs";
 
 const other = (k) => (k === "you" ? "cpu" : "you");
 function bag(list) { const m = {}; for (const c of list) m[c.name] = (m[c.name] || 0) + 1; return m; }
 
-/** トラッカーの事実が本当の盤面と矛盾しないか。矛盾の説明の列を返す（空なら正しい） */
-export function checkTracker(win, tracker, viewer) {
+/** トラッカーの事実が本当の盤面と矛盾しないか。矛盾の説明の列を返す（空なら正しい）。
+ *  prov（provenance.mjs の HandProvenance）を渡すと、既知の相手の手札が公開の記録から説明できるかも確かめる（WP-2 準備） */
+export function checkTracker(win, tracker, viewer, prov = null) {
   const S = win.S, t = tracker.view(win, viewer), bad = [];
   const deck = bag(S[viewer].deck), prizes = bag(S[viewer].prizes), o = other(viewer);
   if (t.selfPrizes) {
@@ -51,6 +53,7 @@ export function checkTracker(win, tracker, viewer) {
   for (const x of t.oppKnownHand.cards) if ((oh[x.name] || 0) < x.count) bad.push(`oppKnownHand ${x.name}x${x.count} > ${oh[x.name] || 0}`);
   const list = {}; for (const c of tracker.deckLists[o]) list[c.name] = (list[c.name] || 0) + c.count;
   for (const x of t.oppSeenMin.cards) if ((list[x.name] || 0) < x.count) bad.push(`oppSeenMin ${x.name}x${x.count} > list ${list[x.name] || 0}`);
+  if (prov) bad.push(...checkKnownHandProvenance(tracker, win, viewer, prov));
   return bad;
 }
 
@@ -97,10 +100,12 @@ function lcg(seed) { let x = seed >>> 0; return () => ((x = (x * 1664525 + 10139
 /**
  * 判断の点で軸と正例を試す。返り値: { points, byKind, restoredSame, trackerBad, axes: {名前: {n, obsDiffer, idsDiffer, teacherDiffer}}, positives: {項目: {n, changed}}, examples }
  */
-export function samplePairs({ root, loaded, seeds, perGame = 40, look = false, matchup = ["dragapult-fire-v2", "basicbox-v3"], otherDeck = "mega-sharpedo-v1", maxPerKind = 1e9 }) {
+export function samplePairs({ root, loaded, seeds, perGame = 40, look = false, matchup = ["dragapult-fire-v2", "basicbox-v3"], otherDeck = "mega-sharpedo-v1", maxPerKind = 1e9, onlyKinds = null }) {
+  // onlyKinds: この種別の判断の点だけで組を作る（WP-2 準備の4。点の少ない種別を集める）。キーは種別、promote は promote:経路
+  const kindKeyOf = (rec) => (rec.kind === "promote" ? "promote:" + rec.path : rec.kind);
   const mk = jobFactory(root, loaded, matchup[0], matchup[1], look);
   const otherList = JSON.parse(fs.readFileSync(path.join(root, "tools/selfplay/decks", otherDeck + ".json"), "utf8")).cards;
-  const r = { points: 0, byKind: {}, restoredSame: true, trackerChecks: 0, trackerBad: [], axes: {}, positives: {}, examples: [] };
+  const r = { points: 0, byKind: {}, restoredSame: true, trackerChecks: 0, trackerBad: [], axes: {}, positives: {}, examples: [], provenance: { arrivals: 0, explainedPublic: 0, explainedLine: 0, unexplained: 0 } };
   const ax = (k) => r.axes[k] || (r.axes[k] = { n: 0, obsDiffer: 0, idsDiffer: 0, teacherDiffer: 0 });
   const pos = (k) => r.positives[k] || (r.positives[k] = { n: 0, changed: 0 });
   const ex = (o) => { if (r.examples.length < 30) r.examples.push(o); };
@@ -109,22 +114,24 @@ export function samplePairs({ root, loaded, seeds, perGame = 40, look = false, m
     const ents = new EntityIds();
     const tracker = new Tracker({ you: job.decks.you.cards, cpu: job.decks.cpu.cards });
     const rnd = lcg(seed * 7 + 1);
-    let n = 0;
+    let n = 0, prov = null;
     const res = playMatch({
       ...job, loaded,
       onEngine(win) {
         const trackSeen = attachTracker(win, tracker);
+        prov = new HandProvenance(win).attach(); // 既知の相手の手札の出所（トラッカーとは別の作り方）
         win.__decisionTap = (rec) => {
           const S = win.S;
           if (!S || S.matchId === "lookahead" || rec.kind === "note" || rec.kind === "actionApplied" || rec.kind === "evolveTarget") return;
           trackSeen(rec); // 見た事実をトラッカーへ（worker.mjs と同じ）
-          for (const k of ["you", "cpu"]) { r.trackerChecks++; const bad = checkTracker(win, tracker, k); if (bad.length && r.trackerBad.length < 20) r.trackerBad.push({ seed, turn: S.turn, viewer: k, bad }); }
+          for (const k of ["you", "cpu"]) { r.trackerChecks++; const bad = checkTracker(win, tracker, k, prov); if (bad.length && r.trackerBad.length < 20) r.trackerBad.push({ seed, turn: S.turn, viewer: k, bad }); }
           if (n >= perGame) return;
           const isAction = rec.kind === "action";
           if (!isAction && !isPortedEffect(rec)) return;
           const actor = isAction ? rec.actor : (rec.actor || (rec.ctx && rec.ctx.actorKey));
           const kindKey = rec.kind;
-          if ((r.byKind[kindKey] || 0) >= maxPerKind) return;
+          if (onlyKinds && !onlyKinds.includes(kindKeyOf(rec))) return;
+          if ((r.byKind[onlyKinds ? kindKeyOf(rec) : kindKey] || 0) >= maxPerKind) return;
           // 候補と教師（今の CPU）の選択を作る関数
           const cands = () => {
             if (isAction) { const v = win.projectView(S, actor); return buildActionCandidates(win, actor, win.legalMoves(v, actor), ents).candidates.map((c) => c.candidateId).join("|"); }
@@ -145,10 +152,11 @@ export function samplePairs({ root, loaded, seeds, perGame = 40, look = false, m
           };
           if (!isAction) { const d0 = buildEffectDecision(win, rec, ents); if (d0.autoResolvedReason) return; }
           else { if (rec.legal.filter((m) => m.legal).length < 2) return; }
-          n++; r.points++; r.byKind[kindKey] = (r.byKind[kindKey] || 0) + 1;
+          n++; r.points++; { const bk = onlyKinds ? kindKeyOf(rec) : kindKey; r.byKind[bk] = (r.byKind[bk] || 0) + 1; }
           const decision = { kind: kindKey };
           const base = { o: obsOf(win, actor, tracker, decision), c: cands(), t: teacher() };
           const unfreeze = frozen(tracker);
+          prov.paused = true; // 一時的に変えた盤面は出所の記録に入れない
           try {
             const me = S[actor], op = S[other(actor)], tv = tracker.view(win, actor);
             const negative = (name, change, { teacherToo = true, idsToo = true } = {}) => {
@@ -232,13 +240,14 @@ export function samplePairs({ root, loaded, seeds, perGame = 40, look = false, m
             }
             { const p = pos("decision.selectedSoFar"); p.n++; if (obsOf(win, actor, tracker, { kind: kindKey, selectedSoFar: ["x"] }) !== base.o) p.changed++; }
             { const p = pos("decision.repeatIndex"); p.n++; if (obsOf(win, actor, tracker, { kind: kindKey, repeatIndex: 3 }) !== base.o) p.changed++; }
-          } finally { unfreeze(); }
+          } finally { unfreeze(); prov.paused = false; }
           const after = { o: obsOf(win, actor, tracker, decision), c: cands() };
           if (after.o !== base.o || after.c !== base.c) { r.restoredSame = false; ex({ seed, turn: S.turn, kind: kindKey, what: "notRestored" }); }
         };
       },
     });
     const plain = playMatch({ ...job, loaded });
+    if (prov) { prov.boundary(); for (const k of Object.keys(r.provenance)) r.provenance[k] += prov.stats[k]; }
     if (res.logHash !== plain.logHash) r.restoredSame = false;
   }
   return r;
