@@ -49,7 +49,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const env = createDecisionEnv({ root });
   fs.mkdirSync(out, { recursive: true });
   const games = [];
-  const effSum = { reached: {}, presented: {}, asked: {}, auto: {}, injectedDiffers: {}, checked: 0, substitutions: 0, restoreDiffers: 0, maxCandidates: 0,
+  const effSum = { reached: {}, presented: {}, asked: {}, auto: {}, injectedDiffers: {}, byCard: {}, legacyTrainer: {}, checked: 0, substitutions: 0, restoreDiffers: 0, maxCandidates: 0,
     shuffle: { searches: 0, shuffled: 0, bypass: 0, deckChangedNoShuffle: 0, bypassBy: {} } };
   const sum = { presented: 0, ported: 0, differs: 0, substitutions: 0, failures: {}, act: { dropped: {}, filled: {}, teacherRejected: 0, teacherRejectedBy: {}, injected: 0, injectedDiffers: 0, injectedRejected: 0, checked: 0, candidates: 0, maxCandidates: 0 }, notes: {}, tally: {}, virtual: {} };
   const t0 = Date.now();
@@ -80,7 +80,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       for (const k of ["dropped", "filled", "teacherRejectedBy"]) for (const [x, n] of Object.entries(a[k])) bump(sum.act[k], x, n);
       for (const [x, n] of Object.entries(R.notes)) bump(sum.notes, x, n);
       const e = R.eff;
-      for (const k of ["reached", "presented", "asked", "auto", "injectedDiffers"]) for (const [x, n] of Object.entries(e[k])) bump(effSum[k], x, n);
+      for (const k of ["reached", "presented", "asked", "auto", "injectedDiffers", "byCard"]) for (const [x, n] of Object.entries(e[k] || {})) bump(effSum[k], x, n);
+      for (const [x, n] of Object.entries(o.legacyTrainer || {})) bump(effSum.legacyTrainer, x, n); // 旧トレーナー処理に入った回数（B5）
       effSum.checked += e.checked; effSum.substitutions += e.substitutions.length; effSum.restoreDiffers += e.restoreDiffers;
       effSum.maxCandidates = Math.max(effSum.maxCandidates, e.maxCandidates);
       effSum.shuffle.searches += e.shuffle.searches; effSum.shuffle.shuffled += e.shuffle.shuffled;
