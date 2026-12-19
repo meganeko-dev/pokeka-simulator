@@ -528,6 +528,8 @@ B1 の実装（`tools/decision-env/`、結果は `docs/cpu-ml-wp1b-b1-result-202
 
 ### 3.1 観測の allowlist（許可した項目だけを取り出す）
 
+> **実装（WP-1B B6）**: `tools/decision-env/observation.mjs` の `ALLOWLIST`（36項目）と `buildObservation`。下の表を細かくした項目の一覧と、トラッカーの項目は `docs/cpu-ml-wp1b-b6-result-2026-12-19.md` の第1節・第2節。状態の組の試験は `tools/decision-env/observation-pairs.mjs`（結果は同じ文書の第3節）。
+
 `projectView` のオブジェクトの複製を、そのまま学習の入力にしない。
 観測は、次の項目だけを新しく組み立てる。ここにない項目は入れない。
 
@@ -672,6 +674,7 @@ B1 の実装（`tools/decision-env/`、結果は `docs/cpu-ml-wp1b-b1-result-202
 | 公開情報から推定 | 公開された履歴から推定したアーキタイプと、その代表リスト（推定の確からしさも） | WP-5 の対面推定の効果を分けて測る |
 
 自己対戦の記録には、どの条件で動かしたかを `observationMode` として残す。
+（B6: 判断環境の判断と記録に `observationMode` を付けた。既知（`opponentKnown`）と未知（`opponentUnknown`、既定）を実装した。推定の条件は B6 では作っていない。）
 教師データを作るときも、どの条件で作ったかを、データの記録（判断ごとと、データ全体の `meta`）に残す（推奨修正）。
 条件の違うデータを混ぜて学習するときは、条件を特徴として入れるか、条件ごとに分けて評価する。
 同じシードで3条件を回し、差を対面別・先攻後攻別に出す。

@@ -52,6 +52,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const effSum = { reached: {}, presented: {}, asked: {}, auto: {}, injectedDiffers: {}, byCard: {}, legacyTrainer: {}, checked: 0, substitutions: 0, restoreDiffers: 0, maxCandidates: 0,
     shuffle: { searches: 0, shuffled: 0, bypass: 0, deckChangedNoShuffle: 0, bypassBy: {} } };
   const sum = { presented: 0, ported: 0, differs: 0, substitutions: 0, failures: {}, act: { dropped: {}, filled: {}, teacherRejected: 0, teacherRejectedBy: {}, injected: 0, injectedDiffers: 0, injectedRejected: 0, checked: 0, candidates: 0, maxCandidates: 0 }, notes: {}, tally: {}, virtual: {} };
+  // B6（C3）: 種別ごとに、外に出した判断の数（複数選択の2段目以降は数えない）と、観測を付けた数。観測のハッシュが無い判断の数
+  const obsSum = { presentedByKind: {}, observedByKind: {}, missingHash: 0, mode: {}, tracker: { updates: 0, searches: 0, lookTops: 0, shuffles: 0, invalidations: {} } };
   const t0 = Date.now();
   for (let i = 0; i < pairLimit; i++) {
     VARIANTS.forEach(([aSide, first], v) => {
@@ -67,6 +69,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
           if (pick !== d.teacherPick) sum.differs++;
         }
         sum.presented++;
+        if (d.selectedSoFar.length === 0) bump(obsSum.presentedByKind, d.kind + (d.subtype ? ":" + d.subtype : ""));
+        if (!d.observationHash || !d.candidatesHash) obsSum.missingHash++;
         const r = env.submit(d.decisionId, pick);
         if (!r.ok) throw new Error("判断環境が拒否した: " + JSON.stringify(r));
         d = r.next;
@@ -88,6 +92,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       effSum.shuffle.bypass += e.shuffle.bypass.length; effSum.shuffle.deckChangedNoShuffle += e.shuffle.deckChangedNoShuffle;
       for (const b of e.shuffle.bypass) bump(effSum.shuffle.bypassBy, b.actionName + (b.deckChanged ? ":deckChanged" : ""));
       for (const [x, n] of Object.entries(R.virtual)) bump(sum.virtual, x, n);
+      if (R.obs) {
+        bump(obsSum.mode, R.obs.mode);
+        for (const [x, n] of Object.entries(R.obs.observed)) bump(obsSum.observedByKind, x, n);
+        for (const k of ["updates", "searches", "lookTops", "shuffles"]) obsSum.tracker[k] += R.obs.tracker[k];
+        for (const [x, n] of Object.entries(R.obs.tracker.invalidations)) bump(obsSum.tracker.invalidations, x, n);
+      }
       for (const [x, r2] of Object.entries(R.tally)) { const t = sum.tally[x] || (sum.tally[x] = {}); for (const [k, n] of Object.entries(r2)) bump(t, k, n); }
       games.push({
         gameId: "g" + String(i * 4 + v).padStart(6, "0"), seed: job.seed, deckAside: aSide, firstForced: first,
@@ -102,7 +112,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const summary = {
     tool: "decision-env/baseline14", group, decks: [aId, bId], lookahead: look, policy, order, eff: effSum, seedStart, seedEnd: seedStart + pairLimit - 1, games: games.length,
     sourceHash: env.ready.sourceHash, norm: groupHash(games, "logHashNorm"), raw: groupHash(games, "logHash"),
-    ms: Date.now() - t0, ...sum,
+    ms: Date.now() - t0, ...sum, obs: obsSum,
   };
   fs.writeFileSync(path.join(out, "summary.json"), JSON.stringify(summary, null, 1));
   console.log(group, look ? "on" : "off", policy, order, games.length, "norm", summary.norm, "raw", summary.raw, "fail", JSON.stringify(sum.failures), "subs", sum.substitutions, "presented", sum.presented, "ms", summary.ms);
