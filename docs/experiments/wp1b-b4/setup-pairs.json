@@ -1,0 +1,648 @@
+{
+ "tool": "decision-env/setup-pairs",
+ "seeds": [
+  9400,
+  9419
+ ],
+ "perGame": 40,
+ "results": {
+  "main-off": {
+   "points": 1128,
+   "byKind": {
+    "setupActive": 160,
+    "setupBench": 160,
+    "prizePosition": 396,
+    "promote": 388,
+    "benchOverflow": 24
+   },
+   "restoredSame": true,
+   "axis3": {
+    "n": 396,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis4": {
+    "n": 396,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis5": {
+    "n": 995,
+    "idsDiffer": 0,
+    "teacherDiffers": 16,
+    "teacherDiffersByKind": {
+     "setupBench": 14,
+     "setupActive": 2
+    },
+    "sameSetWhenDiffers": 14,
+    "examples": [
+     {
+      "kind": "setupBench",
+      "base": "hand.me:fezandipiti-ex,hand.me:ogerpon-teal-mask-ex",
+      "other": "hand.me:ogerpon-teal-mask-ex,hand.me:fezandipiti-ex"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:fezandipiti-ex,hand.me:ogerpon-teal-mask-ex",
+      "other": "hand.me:ogerpon-teal-mask-ex,hand.me:fezandipiti-ex"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:koraidon-ex,hand.me:fezandipiti-ex,hand.me:ogerpon-wellspring-mask-ex",
+      "other": "hand.me:koraidon-ex,hand.me:ogerpon-wellspring-mask-ex,hand.me:fezandipiti-ex"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:koraidon-ex,hand.me:fezandipiti-ex,hand.me:ogerpon-wellspring-mask-ex",
+      "other": "hand.me:koraidon-ex,hand.me:ogerpon-wellspring-mask-ex,hand.me:fezandipiti-ex"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:latias-ex,hand.me:fezandipiti-ex,hand.me:tapu-koko-ex",
+      "other": "hand.me:fezandipiti-ex,hand.me:latias-ex,hand.me:tapu-koko-ex"
+     }
+    ]
+   },
+   "axis6": {
+    "n": 1128,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis12": {
+    "n": 396,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis13": {
+    "n": 320,
+    "idsDiffer": 0,
+    "teacherDiffers": 2,
+    "teacherDiffersByKind": {
+     "setupBench": 2
+    },
+    "sameSetWhenDiffers": 2,
+    "examples": [
+     {
+      "kind": "setupBench",
+      "base": "hand.me:fezandipiti-ex,hand.me:ogerpon-teal-mask-ex",
+      "other": "hand.me:ogerpon-teal-mask-ex,hand.me:fezandipiti-ex"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:fezandipiti-ex,hand.me:ogerpon-teal-mask-ex",
+      "other": "hand.me:ogerpon-teal-mask-ex,hand.me:fezandipiti-ex"
+     }
+    ]
+   }
+  },
+  "main-on": {
+   "points": 1126,
+   "byKind": {
+    "setupActive": 160,
+    "setupBench": 160,
+    "prizePosition": 409,
+    "promote": 376,
+    "benchOverflow": 21
+   },
+   "restoredSame": true,
+   "axis3": {
+    "n": 409,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis4": {
+    "n": 409,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis5": {
+    "n": 965,
+    "idsDiffer": 0,
+    "teacherDiffers": 16,
+    "teacherDiffersByKind": {
+     "setupBench": 14,
+     "setupActive": 2
+    },
+    "sameSetWhenDiffers": 14,
+    "examples": [
+     {
+      "kind": "setupBench",
+      "base": "hand.me:fezandipiti-ex,hand.me:ogerpon-teal-mask-ex",
+      "other": "hand.me:ogerpon-teal-mask-ex,hand.me:fezandipiti-ex"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:fezandipiti-ex,hand.me:ogerpon-teal-mask-ex",
+      "other": "hand.me:ogerpon-teal-mask-ex,hand.me:fezandipiti-ex"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:koraidon-ex,hand.me:fezandipiti-ex,hand.me:ogerpon-wellspring-mask-ex",
+      "other": "hand.me:koraidon-ex,hand.me:ogerpon-wellspring-mask-ex,hand.me:fezandipiti-ex"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:koraidon-ex,hand.me:fezandipiti-ex,hand.me:ogerpon-wellspring-mask-ex",
+      "other": "hand.me:koraidon-ex,hand.me:ogerpon-wellspring-mask-ex,hand.me:fezandipiti-ex"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:latias-ex,hand.me:fezandipiti-ex,hand.me:tapu-koko-ex",
+      "other": "hand.me:fezandipiti-ex,hand.me:latias-ex,hand.me:tapu-koko-ex"
+     }
+    ]
+   },
+   "axis6": {
+    "n": 1126,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis12": {
+    "n": 409,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis13": {
+    "n": 320,
+    "idsDiffer": 0,
+    "teacherDiffers": 2,
+    "teacherDiffersByKind": {
+     "setupBench": 2
+    },
+    "sameSetWhenDiffers": 2,
+    "examples": [
+     {
+      "kind": "setupBench",
+      "base": "hand.me:fezandipiti-ex,hand.me:ogerpon-teal-mask-ex",
+      "other": "hand.me:ogerpon-teal-mask-ex,hand.me:fezandipiti-ex"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:fezandipiti-ex,hand.me:ogerpon-teal-mask-ex",
+      "other": "hand.me:ogerpon-teal-mask-ex,hand.me:fezandipiti-ex"
+     }
+    ]
+   }
+  },
+  "light-off": {
+   "points": 992,
+   "byKind": {
+    "setupActive": 160,
+    "setupBench": 160,
+    "prizePosition": 328,
+    "promote": 317,
+    "benchOverflow": 27
+   },
+   "restoredSame": true,
+   "axis3": {
+    "n": 328,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis4": {
+    "n": 328,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis5": {
+    "n": 891,
+    "idsDiffer": 0,
+    "teacherDiffers": 28,
+    "teacherDiffersByKind": {
+     "setupActive": 8,
+     "setupBench": 20
+    },
+    "sameSetWhenDiffers": 20,
+    "examples": [
+     {
+      "kind": "setupActive",
+      "base": "hand.me:tatsugiri",
+      "other": "hand.me:toxel"
+     },
+     {
+      "kind": "setupActive",
+      "base": "hand.me:tatsugiri",
+      "other": "hand.me:toxel"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:fezandipiti-ex,hand.me:ogerpon-teal-mask-ex",
+      "other": "hand.me:ogerpon-teal-mask-ex,hand.me:fezandipiti-ex"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:fezandipiti-ex,hand.me:ogerpon-teal-mask-ex",
+      "other": "hand.me:ogerpon-teal-mask-ex,hand.me:fezandipiti-ex"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:pecharunt-ex,hand.me:munkidori,hand.me:yveltal",
+      "other": "hand.me:pecharunt-ex,hand.me:yveltal,hand.me:munkidori"
+     }
+    ]
+   },
+   "axis6": {
+    "n": 992,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis12": {
+    "n": 328,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis13": {
+    "n": 320,
+    "idsDiffer": 0,
+    "teacherDiffers": 8,
+    "teacherDiffersByKind": {
+     "setupBench": 6,
+     "setupActive": 2
+    },
+    "sameSetWhenDiffers": 6,
+    "examples": [
+     {
+      "kind": "setupBench",
+      "base": "hand.me:fezandipiti-ex,hand.me:ogerpon-teal-mask-ex",
+      "other": "hand.me:ogerpon-teal-mask-ex,hand.me:fezandipiti-ex"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:fezandipiti-ex,hand.me:ogerpon-teal-mask-ex",
+      "other": "hand.me:ogerpon-teal-mask-ex,hand.me:fezandipiti-ex"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:pecharunt-ex,hand.me:munkidori,hand.me:yveltal",
+      "other": "hand.me:pecharunt-ex,hand.me:yveltal,hand.me:munkidori"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:pecharunt-ex,hand.me:munkidori,hand.me:yveltal",
+      "other": "hand.me:pecharunt-ex,hand.me:yveltal,hand.me:munkidori"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:pecharunt-ex,hand.me:carvanha,hand.me:toxel",
+      "other": "hand.me:pecharunt-ex,hand.me:toxel,hand.me:carvanha"
+     }
+    ]
+   }
+  },
+  "light-on": {
+   "points": 1037,
+   "byKind": {
+    "setupActive": 160,
+    "setupBench": 160,
+    "prizePosition": 354,
+    "promote": 340,
+    "benchOverflow": 23
+   },
+   "restoredSame": true,
+   "axis3": {
+    "n": 354,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis4": {
+    "n": 354,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis5": {
+    "n": 934,
+    "idsDiffer": 0,
+    "teacherDiffers": 28,
+    "teacherDiffersByKind": {
+     "setupActive": 8,
+     "setupBench": 20
+    },
+    "sameSetWhenDiffers": 20,
+    "examples": [
+     {
+      "kind": "setupActive",
+      "base": "hand.me:tatsugiri",
+      "other": "hand.me:toxel"
+     },
+     {
+      "kind": "setupActive",
+      "base": "hand.me:tatsugiri",
+      "other": "hand.me:toxel"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:fezandipiti-ex,hand.me:ogerpon-teal-mask-ex",
+      "other": "hand.me:ogerpon-teal-mask-ex,hand.me:fezandipiti-ex"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:fezandipiti-ex,hand.me:ogerpon-teal-mask-ex",
+      "other": "hand.me:ogerpon-teal-mask-ex,hand.me:fezandipiti-ex"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:pecharunt-ex,hand.me:munkidori,hand.me:yveltal",
+      "other": "hand.me:pecharunt-ex,hand.me:yveltal,hand.me:munkidori"
+     }
+    ]
+   },
+   "axis6": {
+    "n": 1037,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis12": {
+    "n": 354,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis13": {
+    "n": 320,
+    "idsDiffer": 0,
+    "teacherDiffers": 8,
+    "teacherDiffersByKind": {
+     "setupBench": 6,
+     "setupActive": 2
+    },
+    "sameSetWhenDiffers": 6,
+    "examples": [
+     {
+      "kind": "setupBench",
+      "base": "hand.me:fezandipiti-ex,hand.me:ogerpon-teal-mask-ex",
+      "other": "hand.me:ogerpon-teal-mask-ex,hand.me:fezandipiti-ex"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:fezandipiti-ex,hand.me:ogerpon-teal-mask-ex",
+      "other": "hand.me:ogerpon-teal-mask-ex,hand.me:fezandipiti-ex"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:pecharunt-ex,hand.me:munkidori,hand.me:yveltal",
+      "other": "hand.me:pecharunt-ex,hand.me:yveltal,hand.me:munkidori"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:pecharunt-ex,hand.me:munkidori,hand.me:yveltal",
+      "other": "hand.me:pecharunt-ex,hand.me:yveltal,hand.me:munkidori"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:pecharunt-ex,hand.me:carvanha,hand.me:toxel",
+      "other": "hand.me:pecharunt-ex,hand.me:toxel,hand.me:carvanha"
+     }
+    ]
+   }
+  },
+  "heavy-off": {
+   "points": 855,
+   "byKind": {
+    "setupActive": 160,
+    "setupBench": 160,
+    "prizePosition": 253,
+    "promote": 256,
+    "benchOverflow": 26
+   },
+   "restoredSame": true,
+   "axis3": {
+    "n": 253,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis4": {
+    "n": 253,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis5": {
+    "n": 818,
+    "idsDiffer": 0,
+    "teacherDiffers": 18,
+    "teacherDiffersByKind": {
+     "setupBench": 14,
+     "setupActive": 4
+    },
+    "sameSetWhenDiffers": 14,
+    "examples": [
+     {
+      "kind": "setupBench",
+      "base": "hand.me:fezandipiti-ex,hand.me:ogerpon-teal-mask-ex",
+      "other": "hand.me:ogerpon-teal-mask-ex,hand.me:fezandipiti-ex"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:fezandipiti-ex,hand.me:ogerpon-teal-mask-ex",
+      "other": "hand.me:ogerpon-teal-mask-ex,hand.me:fezandipiti-ex"
+     },
+     {
+      "kind": "setupActive",
+      "base": "hand.me:fezandipiti-ex",
+      "other": "hand.me:latias-ex"
+     },
+     {
+      "kind": "setupActive",
+      "base": "hand.me:fezandipiti-ex",
+      "other": "hand.me:latias-ex"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:koraidon-ex,hand.me:fezandipiti-ex,hand.me:ogerpon-wellspring-mask-ex",
+      "other": "hand.me:koraidon-ex,hand.me:ogerpon-wellspring-mask-ex,hand.me:fezandipiti-ex"
+     }
+    ]
+   },
+   "axis6": {
+    "n": 855,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis12": {
+    "n": 253,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis13": {
+    "n": 320,
+    "idsDiffer": 0,
+    "teacherDiffers": 2,
+    "teacherDiffersByKind": {
+     "setupBench": 2
+    },
+    "sameSetWhenDiffers": 2,
+    "examples": [
+     {
+      "kind": "setupBench",
+      "base": "hand.me:fezandipiti-ex,hand.me:ogerpon-teal-mask-ex",
+      "other": "hand.me:ogerpon-teal-mask-ex,hand.me:fezandipiti-ex"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:fezandipiti-ex,hand.me:ogerpon-teal-mask-ex",
+      "other": "hand.me:ogerpon-teal-mask-ex,hand.me:fezandipiti-ex"
+     }
+    ]
+   }
+  },
+  "heavy-on": {
+   "points": 903,
+   "byKind": {
+    "setupActive": 160,
+    "setupBench": 160,
+    "prizePosition": 276,
+    "promote": 275,
+    "benchOverflow": 32
+   },
+   "restoredSame": true,
+   "axis3": {
+    "n": 276,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis4": {
+    "n": 276,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis5": {
+    "n": 861,
+    "idsDiffer": 0,
+    "teacherDiffers": 18,
+    "teacherDiffersByKind": {
+     "setupBench": 14,
+     "setupActive": 4
+    },
+    "sameSetWhenDiffers": 14,
+    "examples": [
+     {
+      "kind": "setupBench",
+      "base": "hand.me:fezandipiti-ex,hand.me:ogerpon-teal-mask-ex",
+      "other": "hand.me:ogerpon-teal-mask-ex,hand.me:fezandipiti-ex"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:fezandipiti-ex,hand.me:ogerpon-teal-mask-ex",
+      "other": "hand.me:ogerpon-teal-mask-ex,hand.me:fezandipiti-ex"
+     },
+     {
+      "kind": "setupActive",
+      "base": "hand.me:fezandipiti-ex",
+      "other": "hand.me:latias-ex"
+     },
+     {
+      "kind": "setupActive",
+      "base": "hand.me:fezandipiti-ex",
+      "other": "hand.me:latias-ex"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:koraidon-ex,hand.me:fezandipiti-ex,hand.me:ogerpon-wellspring-mask-ex",
+      "other": "hand.me:koraidon-ex,hand.me:ogerpon-wellspring-mask-ex,hand.me:fezandipiti-ex"
+     }
+    ]
+   },
+   "axis6": {
+    "n": 903,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis12": {
+    "n": 276,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis13": {
+    "n": 320,
+    "idsDiffer": 0,
+    "teacherDiffers": 2,
+    "teacherDiffersByKind": {
+     "setupBench": 2
+    },
+    "sameSetWhenDiffers": 2,
+    "examples": [
+     {
+      "kind": "setupBench",
+      "base": "hand.me:fezandipiti-ex,hand.me:ogerpon-teal-mask-ex",
+      "other": "hand.me:ogerpon-teal-mask-ex,hand.me:fezandipiti-ex"
+     },
+     {
+      "kind": "setupBench",
+      "base": "hand.me:fezandipiti-ex,hand.me:ogerpon-teal-mask-ex",
+      "other": "hand.me:ogerpon-teal-mask-ex,hand.me:fezandipiti-ex"
+     }
+    ]
+   }
+  }
+ }
+}
