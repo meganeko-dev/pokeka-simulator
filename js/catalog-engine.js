@@ -1603,7 +1603,8 @@ function requestSelection(ctx, spec){
   if(!humanOperates(ctx.actorKey)){
     var picked=spec.auto?spec.auto(spec.candidates):spec.candidates.slice(0,spec.max).map(function(c){return c.value});
     if(spec.mustPick&&!picked.length)picked=[spec.candidates[0].value]; /* 0枚は選べない */
-    if(window.__decisionTap)window.__decisionTap({kind:spec.decisionKind||'select', actor:ctx.actorKey, ctx:ctx, spec:spec, chosenValues:picked}); /* WP-1B B1 影の記録 */
+    /* WP-1B: 判断の点（B1 は影の記録、B3 から外の方策の選択に差し替えられる）。選ぶ側は spec.chooser（相手が選ぶ効果）か効果の持ち主 */
+    if(window.__decisionTap){ var extS=window.__decisionTap({kind:spec.decisionKind||'select', actor:spec.chooser||ctx.actorKey, effectOwner:ctx.actorKey, ctx:ctx, spec:spec, chosenValues:picked}); if(extS&&extS.override)picked=extS.values; }
     spec.onPick(picked);
     return false;
   }
@@ -1762,7 +1763,7 @@ function processMightyChangeQueue(){
     }
     /* CPU: 誘発したら常に使う（修正依頼1）。山札にイルカマンexが残っているかは知り得ない情報なので見ない。
        山札に無ければ、山札を確認して切るだけで入れ替えは起きない（不発） */
-    if(window.__decisionTap)window.__decisionTap({kind:'mightyChange', actor:item.sideKey, actionId:ab.id, actionName:ab.name, chosen:'use'});
+    if(window.__decisionTap){ var extM=window.__decisionTap({kind:'mightyChange', actor:item.sideKey, actionId:ab.id, actionName:ab.name, chosen:'use'}); if(extM&&extM.override&&extM.value==='decline')continue; } /* WP-1B B3: 外の方策は使わない方も選べる */
     item.poke.abilityUsed=true;
     clog(sideLabel(item.sideKey)+' 特性「'+ab.name+'」（'+item.poke.name+'）を使った'); /* 不発でも使ったことは公開される */
     runCatalogProgram({actorKey:item.sideKey, actionId:ab.id, actionName:ab.name, sourcePoke:item.poke, mcConditions:item.conditions},
@@ -2567,9 +2568,9 @@ function chooseEnergyUnits(ctx, step, pool){
   var sizes=pool.map(itemUnits).sort(function(a,b){return b-a}), minC=0, n=0;
   while(minC<sizes.length&&n<need)n+=sizes[minC++];
   var optional=step.selectionRequirement==='optional', prev=step.__got||[];
-  return requestSelection(ctx,{decisionKind:'energyUnits', label:(step.label||'エネルギーを選ぶ（'+ctx.actionName+'）')+'：あと'+Math.min(need,all)+'個ぶん', min:optional?0:minC, max:Math.min(need, pool.length), exact:step.selectionRequirement==='mandatoryExact',
+  return requestSelection(ctx,{decisionKind:'energyUnits', unitsNeed:Math.min(need,all), label:(step.label||'エネルギーを選ぶ（'+ctx.actionName+'）')+'：あと'+Math.min(need,all)+'個ぶん', min:optional?0:minC, max:Math.min(need, pool.length), exact:step.selectionRequirement==='mandatoryExact',
     /* 「2個ぶん」は、幅の狭い選択欄でも切れないように先頭に出す */
-    candidates:pool.map(function(it){return {value:it, label:(itemUnits(it)>1?'【'+itemUnits(it)+'個ぶん】':'')+itemLabel(it)}}),
+    candidates:pool.map(function(it){return {value:it, units:itemUnits(it), label:(itemUnits(it)>1?'【'+itemUnits(it)+'個ぶん】':'')+itemLabel(it)}}), /* units・unitsNeed は判断環境が読む（WP-1B B3） */
     auto:function(cands){ return takeUnits(cpuChooseCardsAuto(ctx, step, cands, pool.length), need); },
     onPick:function(sel){
       var got=prev.concat(takeUnits(sel, need)), left=need-sumUnits(sel);
@@ -2631,7 +2632,7 @@ var space=Math.max(0, window.catalogBenchLimit(S, ctx.actorKey)-side.bench.lengt
 maxN=Math.min(maxN, space);
 }
 if(window.cpuNotePrizeMemo)cpuNotePrizeMemo(S, ctx.actorKey); /* G-L08: 山札全体を見た時点（サーチする人は山札全体を見られる） */
-if(!pool.length||maxN<=0){ if(step.bind)ctx.vars[step.bind]=[]; return null;}
+if(!pool.length||maxN<=0){ if(step.bind)ctx.vars[step.bind]=[]; if(window.__decisionTap&&!humanOperates(ctx.actorKey))window.__decisionTap({kind:'search', empty:true, actor:ctx.actorKey, effectOwner:ctx.actorKey, ctx:ctx}); return null;} /* WP-1B B3: 候補0件は判断を出さず、記録だけ（仕様書 第2.7節） */
 if(ctx.onEvolve&&onlyOneName(pool, step)){ ctx.vars[step.bind]=pool.slice(0, maxN); return null; }
 var minN=(step.count.kind==='fixed'&&step.selectionRequirement!=='optional')?maxN:0;
 var selSpec=catSelectionSpec(ctx, step, '山札から選ぶ（'+ctx.actionName+'）', maxN);
@@ -2906,8 +2907,9 @@ var nAuto=maxN3;
 var srcArr=ctx.vars.sourcePokemon, dstArr=ctx.vars.destPokemon;
 if(Array.isArray(srcArr)&&srcArr.length&&srcArr[0])nAuto=Math.min(nAuto, Math.floor(window.cpuMovableDamage(srcArr[0])/10));
 if(Array.isArray(dstArr)&&dstArr.length&&dstArr[0])nAuto=Math.min(nAuto, Math.ceil(cpuPokeRemain(dstArr[0])/10));
-if(window.__decisionTap)window.__decisionTap({kind:'chooseNumber', actor:ctx.actorKey, ctx:ctx, min:minN3, max:maxN3, chosenN:Math.max(minN3, nAuto)});
-ctx.vars[step.bind]=Math.max(minN3, nAuto); return null;}
+var nPick=Math.max(minN3, nAuto);
+if(window.__decisionTap){ var extN=window.__decisionTap({kind:'chooseNumber', actor:ctx.actorKey, ctx:ctx, min:minN3, max:maxN3, chosenN:nPick}); if(extN&&extN.override)nPick=extN.value; }
+ctx.vars[step.bind]=nPick; return null;}
 var cands3=[]; for(var nv=minN3;nv<=maxN3;nv++)cands3.push({value:nv, label:String(nv)});
 return requestSelection(ctx,{decisionKind:'chooseNumber', label:'数を選ぶ（'+ctx.actionName+'）', min:1, max:1,
 candidates:cands3,
@@ -2974,12 +2976,12 @@ return null;
 }
 case 'repeat':{
 var cnt2=typeof step.times==='number'?step.times:countVal(step.times, ctx);
-if(cnt2>0)ctx.stack.push({steps:step.steps||[], i:0, kind:'repeat', data:{left:cnt2}});
+if(cnt2>0)ctx.stack.push({steps:step.steps||[], i:0, kind:'repeat', data:{left:cnt2, total:cnt2}}); /* total: 何回目かを判断環境が読む（WP-1B B3） */
 return null;
 }
 case 'optional':{
 var optDecl=cpuDeclineOptional(ctx, step);
-if(window.__decisionTap&&!humanOperates(ctx.actorKey))window.__decisionTap({kind:'optional', actor:ctx.actorKey, ctx:ctx, chosen:optDecl?'decline':'use'});
+if(window.__decisionTap&&!humanOperates(ctx.actorKey)){ var extO=window.__decisionTap({kind:'optional', actor:ctx.actorKey, ctx:ctx, chosen:optDecl?'decline':'use'}); if(extO&&extO.override)optDecl=extO.value==='decline'; }
 if(optDecl)return null;
 var optFrame={steps:step.steps||[], i:0, kind:'optional'};
 ctx.stack.push(optFrame);
@@ -3164,7 +3166,7 @@ return;
 var cview=projectView(S, whoKey);
 var cidx=cside.hand.map(function(hc,i){return {i:i, s:cpuHandCardUseScore(cview, whoKey, hc)}})
 .sort(function(a,b){return a.s-b.s}).slice(0,costN).map(function(x){return x.i});
-if(window.__decisionTap)window.__decisionTap({kind:'handCost', actor:whoKey, cardName:name, cands:cside.hand, chosenIdxs:cidx, n:costN});
+if(window.__decisionTap){ var extH=window.__decisionTap({kind:'handCost', actor:whoKey, cardName:name, cands:cside.hand, chosenIdxs:cidx, n:costN}); if(extH&&extH.override)cidx=extH.values; }
 window.catalogPayHandCostAndRun(name, whoKey, cidx);
 return;
 }
@@ -3263,7 +3265,7 @@ candidates:sd.bench.map(function(bp,i){return{value:i, benchIndex:i, label:bp.na
 /* 選び方は方針の promote.catalogKO（js/cpu-policy.js。既定 'scored' はこの点数） */
 var scoreFnP=function(bp){ return cpuPokeRemain(bp)+(cpuAttackDeficit(bp).deficit===0?200:0); };
 var bestIx=window.cpuPromoteIndex?window.cpuPromoteIndex(playerKey, sd.bench, 'catalogKO', scoreFnP):0;
-if(window.__decisionTap)window.__decisionTap({kind:'promote', actor:playerKey, path:'catalogKO', cands:sd.bench, chosenIdx:bestIx});
+if(window.__decisionTap){ var extP=window.__decisionTap({kind:'promote', actor:playerKey, path:'catalogKO', cands:sd.bench, chosenIdx:bestIx}); if(extP&&extP.override)bestIx=extP.value; }
 if(window.cpuNoteHeldPromotion)window.cpuNoteHeldPromotion(playerKey, sd.bench[bestIx], 'catalogKO', sd.ownTurns);
 var promoted=sd.bench.splice(bestIx,1)[0];
 sd.active=promoted;
@@ -3317,7 +3319,7 @@ if(!ab||!ab.trigger||ab.trigger.type!=='on_evolve'||S.over||S.pending||abilityNe
 var prog=ab.effectProgram&&ab.effectProgram.steps;
 if(!prog||programSupport(prog).length||!onEvolveUseful(sideKey, prog))return;
 var ctx={actorKey:sideKey, actionId:ab.id, actionName:ab.name, sourcePoke:poke, onEvolve:true};
-if(!humanOperates(sideKey)){ var useOE=cpuUseOnEvolve(ctx, prog); if(window.__decisionTap)window.__decisionTap({kind:'optional', subtype:'onEvolve', actor:sideKey, ctx:ctx, chosen:useOE?'use':'decline'}); if(!useOE)return; }
+if(!humanOperates(sideKey)){ var useOE=cpuUseOnEvolve(ctx, prog); if(window.__decisionTap){ var extE=window.__decisionTap({kind:'optional', subtype:'onEvolve', actor:sideKey, ctx:ctx, chosen:useOE?'use':'decline'}); if(extE&&extE.override)useOE=extE.value!=='decline'; } if(!useOE)return; }
 addLog(sideKey, sideLabel(sideKey)+' 特性「'+ab.name+'」（'+poke.name+'）'+(humanOperates(sideKey)?'が使える':'を使った'));
 runCatalogProgram(ctx, [{op:'optional', steps:prog}], function(){ window.catalogSettleKO(); renderAll(); });
 }

@@ -8,6 +8,8 @@
 //
 // 口を付けた種別（判断の ported が真）は、候補のどれでも受け付けて、その手をエンジンへ流し込む。
 //   B2: 番の行動（action）。
+//   B3: カタログ効果の選択（search, lookTop, chooseCards, energyUnits, choosePokemon, chooseNumber, chooseOption, optional,
+//       handCost, mightyChange, promote の E-16）。同じ定義のカードは重複数付きの候補で、重複数まで選べる。
 // まだ口のない種別は影の記録で、エンジンは今の CPU（教師）の選択で進む。submit が受け付けるのは教師と同じ選択だけ
 // （違えば code 'shadowOnly' で拒否し、何も変えない）。口は B3（効果の選択）、B4（準備・きぜつ）で付ける。
 import { Worker } from "node:worker_threads";
@@ -34,15 +36,32 @@ export function checkSubmit(cur, decisionId, pick, { shadow = true } = {}) {
   if (decisionId !== cur.decisionId) return { code: "staleDecision", reason: "今の判断の ID ではない（古い判断か、別の試合の判断）" };
   const ix = cur.candidates.findIndex((c) => c.candidateId === pick);
   if (ix < 0) return { code: "unknownCandidate", reason: `候補にない: ${pick}` };
-  if (pick !== "STOP" && cur.selectionConstraints.distinct && cur.selectedSoFar.includes(pick)) return { code: "duplicate", reason: `もう選んだ: ${pick}` };
+  // 同じ候補は重複数（count。まとめていない候補は1）まで選べる（B3: 同じ定義のカードの重複数付きの候補）
+  if (pick !== "STOP" && cur.selectionConstraints.distinct && cur.selectedSoFar.filter((x) => x === pick).length >= (cur.candidates[ix].count || 1)) return { code: "duplicate", reason: `もう選んだ（重複数 ${cur.candidates[ix].count || 1}）: ${pick}` };
   if (cur.legalMask[ix] === false) return { code: "masked", reason: `選べない候補: ${pick}` };
   if (pick === "STOP") {
     const sc = cur.selectionConstraints, n = cur.selectedSoFar.length;
     if (n < sc.min) return { code: "constraint", reason: `${sc.min} 個以上選ぶ前に STOP した` };
     if (sc.exact && n !== sc.max) return { code: "constraint", reason: `ちょうど ${sc.max} 個選ぶ判断で STOP した` };
+    if (sc.unitsNeed != null && n > 0 && unitsOf(cur, cur.selectedSoFar) < sc.unitsNeed) return { code: "constraint", reason: `エネルギーが ${sc.unitsNeed} 個ぶんに足りないうちに STOP した` };
   }
   if (shadow && pick !== cur.teacherPick) return { code: "shadowOnly", reason: "B1 は影の記録だけなので、教師と同じ選択しか受け付けない" };
   return null;
+}
+
+/** 選んだ候補のエネルギーの個数の合計（energyUnits。payload.units、無ければ1） */
+function unitsOf(d, ids) {
+  return ids.reduce((a, id) => { const c = d.candidates.find((x) => x.candidateId === id); return a + ((c && c.payload && c.payload.units) || 1); }, 0);
+}
+/** 複数選択の判断が、選んだもの selected で終わるか（STOP を待たずに決まる） */
+export function selectionDone(w, selected) {
+  const sc = w.selectionConstraints;
+  if (sc.max <= 1 && selected.length >= 1) return true;
+  if (selected.length >= sc.max) return true;
+  const total = w.candidates.reduce((a, c) => a + (c.count || 1), 0);
+  if (selected.length >= total) return true;
+  if (sc.unitsNeed != null && unitsOf(w, selected) >= sc.unitsNeed) return true; // 必要な個数ぶん選んだ
+  return false;
 }
 
 export function createDecisionEnv({ root, timeoutMs = 120000 } = {}) {
@@ -76,8 +95,15 @@ export function createDecisionEnv({ root, timeoutMs = 120000 } = {}) {
   function stage(w, selected) {
     const sc = w.selectionConstraints;
     const min = sc.exact ? sc.max : sc.min;
-    const canStop = sc.allowStop && selected.length >= min;
-    const candidates = w.candidates.slice();
+    // energyUnits: 必要な個数に足りないうちは STOP を出さない（1つも選ばずにやめる任意の選択を除く。仕様書 第2.8節）
+    const unitsShort = sc.unitsNeed != null && selected.length > 0 && unitsOf(w, selected) < sc.unitsNeed;
+    const canStop = sc.allowStop && selected.length >= min && !unitsShort;
+    // 候補ごとの残りの重複数（B3）。選び切った候補は legalMask を偽にする
+    const candidates = w.candidates.map((c) => {
+      if (c.count == null) return c;
+      const left = c.count - selected.filter((x) => x === c.candidateId).length;
+      return { ...c, payload: { ...c.payload, remaining: left } };
+    });
     if (canStop) candidates.push({ candidateId: "STOP", kind: "stop", payload: {} });
     const k = selected.length;
     const teacherPick = k < w.teacherChoice.length ? w.teacherChoice[k] : "STOP";
@@ -92,7 +118,8 @@ export function createDecisionEnv({ root, timeoutMs = 120000 } = {}) {
       candidates,
       selectionConstraints: { ...sc },
       selectedSoFar: selected.slice(),
-      legalMask: candidates.map(() => true),
+      remaining: { min: Math.max(0, min - selected.length), max: Math.max(0, sc.max - selected.length), canStop }, // 残りの最小・最大（仕様書 第2.8節）
+      legalMask: candidates.map((c) => c.candidateId === "STOP" || c.count == null || c.payload.remaining > 0),
       teacherChoice: w.teacherChoice.slice(),
       teacherPick,
       ported: !!w.ported,
@@ -114,7 +141,7 @@ export function createDecisionEnv({ root, timeoutMs = 120000 } = {}) {
       result = msg;
       pending = null;
       // 口を付けた種別の照合（子スレッドが実行の後に盤面で確かめたもの）を、記録に戻す
-      for (const s of (msg.act && msg.act.substitutions) || []) {
+      for (const s of [...((msg.act && msg.act.substitutions) || []), ...((msg.eff && msg.eff.substitutions) || [])]) {
         substitutions++;
         const rec = records.find((r) => r.workerSeq === s.workerSeq);
         if (rec) rec.substitution = { type: "substitution", expected: s.expected, why: s.why };
@@ -148,7 +175,7 @@ export function createDecisionEnv({ root, timeoutMs = 120000 } = {}) {
       const w = pending;
       const selected = cur.selectedSoFar.concat(pick === "STOP" ? [] : [pick]);
       const sc = w.selectionConstraints;
-      const done = pick === "STOP" || selected.length >= Math.min(sc.max, w.candidates.length) || sc.max <= 1;
+      const done = pick === "STOP" || selectionDone(w, selected);
       if (!done) { cur = stage(w, selected); return { ok: true, next: cur }; }
       // 1つの判断が決まった: 照合し、記録を残し、エンジンを続ける
       // 影の記録の種別は、実行されるのは教師の選択（executed）。口を付けた種別は、子スレッドが実行の後に盤面で照合する（終わりに数える）

@@ -6,6 +6,7 @@
 // --policy teacher: 口を付けた判断（番の行動）でも教師（今の CPU）と同じ候補を送り、その手をエンジンへ流し込む。
 //   指紋（gameId とログのハッシュを並べた sha256 の先頭16桁）が、外の方策なしの基準と一致すれば C1。
 // --policy random: 口を付けた判断で候補を一様に選ぶ（シードは試合ごとに決まる）。流し込みと照合の確認用。指紋は比べない。
+// --order compat|stable（B3）: 効果の選択の候補の作り方。compat はエンジンの並びのまま1枚ずつ、stable は定義ID と重複数（既定）。
 // 結果: <out>/games.jsonl（試合ごと）と <out>/summary.json（指紋、照合、失敗、番の行動の内訳）
 import fs from "node:fs";
 import path from "node:path";
@@ -39,7 +40,7 @@ function bump(o, k, n = 1) { o[k] = (o[k] || 0) + n; }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, arr) => (x.startsWith("--") ? a.concat([[x.slice(2), arr[i + 1]]]) : a), []));
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-  const group = args.group, look = args.look === "on", policy = args.policy || "teacher", out = args.out;
+  const group = args.group, look = args.look === "on", policy = args.policy || "teacher", out = args.out, order = args.order || "stable";
   if (!GROUPS[group] || !out) throw new Error("--group と --out を指定する");
   const [aId, bId, pairs, seedStart] = GROUPS[group];
   const pairLimit = args.pairs ? +args.pairs : pairs;
@@ -48,11 +49,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const env = createDecisionEnv({ root });
   fs.mkdirSync(out, { recursive: true });
   const games = [];
+  const effSum = { reached: {}, presented: {}, asked: {}, auto: {}, injectedDiffers: {}, checked: 0, substitutions: 0, restoreDiffers: 0, maxCandidates: 0,
+    shuffle: { searches: 0, shuffled: 0, bypass: 0, deckChangedNoShuffle: 0, bypassBy: {} } };
   const sum = { presented: 0, ported: 0, differs: 0, substitutions: 0, failures: {}, act: { dropped: {}, filled: {}, teacherRejected: 0, teacherRejectedBy: {}, injected: 0, injectedDiffers: 0, injectedRejected: 0, checked: 0, candidates: 0, maxCandidates: 0 }, notes: {}, tally: {}, virtual: {} };
   const t0 = Date.now();
   for (let i = 0; i < pairLimit; i++) {
     VARIANTS.forEach(([aSide, first], v) => {
-      const job = mk(seedStart + i, aSide, first);
+      const job = { ...mk(seedStart + i, aSide, first), effectOrder: order };
       const rand = mulberry((seedStart + i) * 4 + v);
       env.start(job);
       let d = env.advanceUntilDecision();
@@ -60,7 +63,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         let pick = d.teacherPick;
         if (d.ported) {
           sum.ported++;
-          if (policy === "random") pick = d.candidates[Math.floor(rand() * d.candidates.length)].candidateId;
+          if (policy === "random") { const ok = d.candidates.filter((c, k) => d.legalMask[k]); pick = ok[Math.floor(rand() * ok.length)].candidateId; }
           if (pick !== d.teacherPick) sum.differs++;
         }
         sum.presented++;
@@ -76,6 +79,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       sum.act.maxCandidates = Math.max(sum.act.maxCandidates, a.maxCandidates);
       for (const k of ["dropped", "filled", "teacherRejectedBy"]) for (const [x, n] of Object.entries(a[k])) bump(sum.act[k], x, n);
       for (const [x, n] of Object.entries(R.notes)) bump(sum.notes, x, n);
+      const e = R.eff;
+      for (const k of ["reached", "presented", "asked", "auto", "injectedDiffers"]) for (const [x, n] of Object.entries(e[k])) bump(effSum[k], x, n);
+      effSum.checked += e.checked; effSum.substitutions += e.substitutions.length; effSum.restoreDiffers += e.restoreDiffers;
+      effSum.maxCandidates = Math.max(effSum.maxCandidates, e.maxCandidates);
+      effSum.shuffle.searches += e.shuffle.searches; effSum.shuffle.shuffled += e.shuffle.shuffled;
+      effSum.shuffle.bypass += e.shuffle.bypass.length; effSum.shuffle.deckChangedNoShuffle += e.shuffle.deckChangedNoShuffle;
+      for (const b of e.shuffle.bypass) bump(effSum.shuffle.bypassBy, b.actionName + (b.deckChanged ? ":deckChanged" : ""));
       for (const [x, n] of Object.entries(R.virtual)) bump(sum.virtual, x, n);
       for (const [x, r2] of Object.entries(R.tally)) { const t = sum.tally[x] || (sum.tally[x] = {}); for (const [k, n] of Object.entries(r2)) bump(t, k, n); }
       games.push({
@@ -89,10 +99,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   env.close();
   fs.writeFileSync(path.join(out, "games.jsonl"), games.map((g) => JSON.stringify(g)).join("\n") + "\n");
   const summary = {
-    tool: "decision-env/baseline14", group, decks: [aId, bId], lookahead: look, policy, seedStart, seedEnd: seedStart + pairLimit - 1, games: games.length,
+    tool: "decision-env/baseline14", group, decks: [aId, bId], lookahead: look, policy, order, eff: effSum, seedStart, seedEnd: seedStart + pairLimit - 1, games: games.length,
     sourceHash: env.ready.sourceHash, norm: groupHash(games, "logHashNorm"), raw: groupHash(games, "logHash"),
     ms: Date.now() - t0, ...sum,
   };
   fs.writeFileSync(path.join(out, "summary.json"), JSON.stringify(summary, null, 1));
-  console.log(group, look ? "on" : "off", policy, games.length, "norm", summary.norm, "raw", summary.raw, "fail", JSON.stringify(sum.failures), "subs", sum.substitutions, "presented", sum.presented, "ms", summary.ms);
+  console.log(group, look ? "on" : "off", policy, order, games.length, "norm", summary.norm, "raw", summary.raw, "fail", JSON.stringify(sum.failures), "subs", sum.substitutions, "presented", sum.presented, "ms", summary.ms);
 }
