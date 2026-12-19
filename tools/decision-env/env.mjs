@@ -10,6 +10,8 @@
 //   B2: 番の行動（action）。
 //   B3: カタログ効果の選択（search, lookTop, chooseCards, energyUnits, choosePokemon, chooseNumber, chooseOption, optional,
 //       handCost, mightyChange, promote の E-16）。同じ定義のカードは重複数付きの候補で、重複数まで選べる。
+//   B4: 準備（firstPlayer, extraDraw, setupActive, setupBench）、繰り上げ（promote の attackKO）、サイドの位置（prizePosition）、
+//       ベンチ上限の超過（benchOverflow）、にげるコストの支払い（retreatPayment。最小の払い方が2通り以上のときだけ）。
 // まだ口のない種別は影の記録で、エンジンは今の CPU（教師）の選択で進む。submit が受け付けるのは教師と同じ選択だけ
 // （違えば code 'shadowOnly' で拒否し、何も変えない）。口は B3（効果の選択）、B4（準備・きぜつ）で付ける。
 import { Worker } from "node:worker_threads";
@@ -39,6 +41,7 @@ export function checkSubmit(cur, decisionId, pick, { shadow = true } = {}) {
   // 同じ候補は重複数（count。まとめていない候補は1）まで選べる（B3: 同じ定義のカードの重複数付きの候補）
   if (pick !== "STOP" && cur.selectionConstraints.distinct && cur.selectedSoFar.filter((x) => x === pick).length >= (cur.candidates[ix].count || 1)) return { code: "duplicate", reason: `もう選んだ（重複数 ${cur.candidates[ix].count || 1}）: ${pick}` };
   if (cur.legalMask[ix] === false) return { code: "masked", reason: `選べない候補: ${pick}` };
+  if (pick !== "STOP" && !extendsCombo(cur.selectionConstraints, cur.selectedSoFar, pick)) return { code: "constraint", reason: `どの払い方にも続かない: ${pick}` };
   if (pick === "STOP") {
     const sc = cur.selectionConstraints, n = cur.selectedSoFar.length;
     if (n < sc.min) return { code: "constraint", reason: `${sc.min} 個以上選ぶ前に STOP した` };
@@ -49,6 +52,19 @@ export function checkSubmit(cur, decisionId, pick, { shadow = true } = {}) {
   return null;
 }
 
+/** 多重集合 a が b に含まれるか（候補ID の列） */
+function subMulti(a, b) {
+  const m = new Map(); for (const x of b) m.set(x, (m.get(x) || 0) + 1);
+  for (const x of a) { const k = m.get(x) || 0; if (!k) return false; m.set(x, k - 1); }
+  return true;
+}
+/** 決まった組み合わせ（combos。にげるコストの最小の払い方、B4）の中で、selected に続けて pick を選べるか */
+export function extendsCombo(sc, selected, pick) {
+  if (!sc.combos) return true;
+  const want = selected.concat([pick]);
+  return sc.combos.some((c) => subMulti(want, c));
+}
+
 /** 選んだ候補のエネルギーの個数の合計（energyUnits。payload.units、無ければ1） */
 function unitsOf(d, ids) {
   return ids.reduce((a, id) => { const c = d.candidates.find((x) => x.candidateId === id); return a + ((c && c.payload && c.payload.units) || 1); }, 0);
@@ -56,6 +72,7 @@ function unitsOf(d, ids) {
 /** 複数選択の判断が、選んだもの selected で終わるか（STOP を待たずに決まる） */
 export function selectionDone(w, selected) {
   const sc = w.selectionConstraints;
+  if (sc.combos) return sc.combos.some((c) => c.length === selected.length && subMulti(selected, c)); // 最小の払い方のどれかに一致した
   if (sc.max <= 1 && selected.length >= 1) return true;
   if (selected.length >= sc.max) return true;
   const total = w.candidates.reduce((a, c) => a + (c.count || 1), 0);
@@ -119,7 +136,7 @@ export function createDecisionEnv({ root, timeoutMs = 120000 } = {}) {
       selectionConstraints: { ...sc },
       selectedSoFar: selected.slice(),
       remaining: { min: Math.max(0, min - selected.length), max: Math.max(0, sc.max - selected.length), canStop }, // 残りの最小・最大（仕様書 第2.8節）
-      legalMask: candidates.map((c) => c.candidateId === "STOP" || c.count == null || c.payload.remaining > 0),
+      legalMask: candidates.map((c) => c.candidateId === "STOP" || ((c.count == null || c.payload.remaining > 0) && extendsCombo(sc, selected, c.candidateId))),
       teacherChoice: w.teacherChoice.slice(),
       teacherPick,
       ported: !!w.ported,

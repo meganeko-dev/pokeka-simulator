@@ -354,8 +354,8 @@ test("promote E-16（ノココッチ にげあしドロー）: 効果でバト�
   assert.ok(pd);
   assert.equal(pd.subtype, "catalogKO");
   assert.equal(b.win.S.cpu.active, want);
-  // ワザ・ポケモンチェックのきぜつの後の繰り上げ（K-03、attackKO）は B4 なので、まだ口を通さない
-  assert.equal(isPortedEffect({ kind: "promote", path: "attackKO" }), false);
+  // ワザ・ポケモンチェックのきぜつの後の繰り上げ（K-03、attackKO）は B4 で口を付けた（同じ候補の形。decision-env-b4.test.mjs）
+  assert.equal(isPortedEffect({ kind: "promote", path: "attackKO" }), true);
 });
 
 // ---------- 候補の重複数と戻す規則 ----------

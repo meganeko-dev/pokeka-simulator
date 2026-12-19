@@ -1,6 +1,7 @@
 // 判断環境の子スレッド（WP-1B B1、B2）。試合を playMatch で回し、判断の点で親の返事を待つ。
 // B2: 番の行動（action）は、対象まで展開した候補を出し、親が選んだ候補の手をエンジンへ流し込む（cpuRunTurn の口）。
 // B3: カタログ効果の選択（effect-candidates.mjs の種別）は、候補を出し、親が選んだ候補をエンジンへ返す（各判断の点の口）。
+// B4: 準備・繰り上げ・サイドの位置・ベンチ上限の超過・にげるコストの支払いも、同じ形で外に出す（effect-candidates.mjs の SETUP_KO_KINDS）。
 // ほかの種別は、まだ影の記録（エンジンは教師の選択で進む）。
 import { workerData } from "node:worker_threads";
 import { loadSources } from "../selfplay/engine-host.mjs";
@@ -56,7 +57,8 @@ function runOne(job) {
     if (rec.kind === "evolveTarget") { bump(notes, "evolveWithoutTarget"); return; } // 対象のない進化（流し込んだ手には必ず相手がある）
     if (effExpect.length) checkEffExpect(win);
     if (rec.kind === "action") return actionTap(win, rec);
-    if (isPortedEffect(rec)) return effectTap(win, rec);
+    // job.shadowKinds: 口を付けた種別でも、影の記録として扱う（B1 の影の記録の試験のため。普通の実行では無い）
+    if (isPortedEffect(rec) && !(job.shadowKinds && job.shadowKinds.includes(rec.kind))) return effectTap(win, rec);
     const d = toDecision(rec);
     const kindKey = d.kind + (d.subtype ? ":" + d.subtype : "");
     const r = row(kindKey);
@@ -147,6 +149,7 @@ function runOne(job) {
 
   // 効果の選択（B3）。返り値をエンジンの判断の点が使う（requestSelection の values、ほかは value）
   function effectTap(win, rec) {
+    if (rec.kind === "prizePosition") rec.known = prizeKnowledge(win, rec.actor); // 中身が正当に分かる位置（今のエンジンでは常に空）
     const d = buildEffectDecision(win, rec, ents, { order });
     const kindKey = d.kind + (d.subtype ? ":" + d.subtype : "");
     bump(eff.reached, kindKey);
@@ -199,9 +202,28 @@ function runOne(job) {
         if (got.join(",") !== picks.join(",")) eff.substitutions.push({ workerSeq: wseq, turn: win.S.turn, kind: kindKey, expected: picks, executed: got, why: "エンジンが選んだ物と違う物を実行した" });
         return orig.apply(this, arguments);
       };
-    } else if (d.kind === "promote") {
-      const want = win.S[d.actor].bench[ret.value];
-      effExpect.push({ seq, kind: kindKey, expected: picks, check: (w) => (w.S[d.actor].active === want ? null : "選んだポケモンがバトル場に出ていない") });
+    } else if (d.kind === "promote" || d.kind === "setupActive") {
+      const want = d.kind === "promote" ? win.S[d.actor].bench[ret.value] : null, card = d.kind === "setupActive" ? ret.value : null;
+      if (d.kind === "setupActive") effExpect.push({ seq, kind: kindKey, expected: picks, check: (w) => (w.S[d.actor].active && w.S[d.actor].active.name === card.name && w.S[d.actor].hand.indexOf(card) < 0 ? null : "選んだたねポケモンがバトル場に出ていない") });
+      else effExpect.push({ seq, kind: kindKey, expected: picks, check: (w) => (w.S[d.actor].active === want ? null : "選んだポケモンがバトル場に出ていない") });
+    } else if (d.kind === "extraDraw") {
+      const who = d.actor, n0 = win.S[who].hand.length, n = ret.value;
+      effExpect.push({ seq, kind: kindKey, expected: picks, check: (w) => (w.S[who].hand.length === n0 + n ? null : "選んだ枚数だけ引いていない") });
+    } else if (d.kind === "firstPlayer") {
+      const want = ret.value;
+      effExpect.push({ seq, kind: kindKey, expected: picks, check: (w) => (w.S.firstPlayer === want ? null : "選んだ側が先攻になっていない") });
+    } else if (d.kind === "setupBench") {
+      const cards = Array.from(ret.values), names = cards.map((c) => c.name);
+      effExpect.push({ seq, kind: kindKey, expected: picks, check: (w) => { const b = w.S[d.actor].bench.map((p) => p.name); return b.length === names.length && b.every((n, i) => n === names[i]) && cards.every((c) => w.S[d.actor].hand.indexOf(c) < 0) ? null : "選んだポケモンがその順でベンチに出ていない"; } });
+    } else if (d.kind === "benchOverflow") {
+      const pokes = Array.from(ret.values);
+      effExpect.push({ seq, kind: kindKey, expected: picks, check: (w) => (pokes.every((p) => w.S[d.actor].bench.indexOf(p) < 0) ? null : "選んだポケモンがトラッシュされていない") });
+    } else if (d.kind === "retreatPayment") {
+      const recs = Array.from(ret.values), poke = rec.poke, n0 = poke.energies.length; // rec.cands は poke.energies そのもの（後で減る）
+      effExpect.push({ seq, kind: kindKey, expected: picks, check: () => (recs.every((r) => poke.energies.indexOf(r) < 0) && poke.energies.length === n0 - recs.length ? null : "選んだエネルギーがトラッシュされていない") });
+    } else if (d.kind === "prizePosition") {
+      const cards = Array.from(ret.values).map((i) => win.S[d.actor].prizes[i]);
+      effExpect.push({ seq, kind: kindKey, expected: picks, check: (w) => (cards.every((c) => w.S[d.actor].prizes.indexOf(c) < 0) ? null : "選んだ位置のサイドを取っていない") });
     } else if (d.kind === "handCost") {
       const cards = Array.from(ret.values).map((i) => win.S[d.actor].hand[i]);
       effExpect.push({ seq, kind: kindKey, expected: picks, check: (w) => (cards.every((c) => w.S[d.actor].trash.indexOf(c) >= 0) ? null : "選んだ手札がトラッシュにない") });
@@ -243,6 +265,14 @@ function runOne(job) {
     };
   }
   const watchers = [];
+  // サイドの中身が正当に分かる位置（仕様書 第2.4節「サイドの位置」）。今のカタログには、サイドを表にしたり、
+  // 位置を記録したりする効果が無い（サーチで分かるのは、サイドにある物の名前と枚数だけで、位置は分からない）。
+  // そのため常に空で、サイドの位置は判断にならない（候補が「分からない位置」の1つにまとまり、single で自動）。
+  // 位置が分かる効果が入ったら、ここでその記録を読む（job.prizeKnowledgeAll は試験用）
+  function prizeKnowledge(win, taker) {
+    if (job.prizeKnowledgeAll) return win.S[taker].prizes.map((c, pos) => ({ pos, name: c.name })); // 試験用: すべての位置が分かるとみなす
+    return [];
+  }
 
   const out = playMatch({
     ...job,

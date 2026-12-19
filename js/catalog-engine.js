@@ -3476,7 +3476,7 @@ return;
 }
 var view=projectView(S,takerKey); /* CPUはビュー内の位置IDだけから選ぶ（中身は知らない） */
 var positions=view[takerKey].prizes.map(function(pp){return pp.prizePos}).slice(0,count);
-if(window.__decisionTap)window.__decisionTap({kind:'prizePosition', actor:takerKey, path:'benchKO', nPrizes:taker.prizes.length, chosen:positions});
+if(window.__decisionTap){ var extZ=window.__decisionTap({kind:'prizePosition', actor:takerKey, path:'benchKO', nPrizes:taker.prizes.length, chosen:positions}); if(extZ&&extZ.override)positions=Array.from(extZ.values); } /* WP-1B B4 */
 takePrizesAtPositions(takerKey, positions);
 next();
 }
@@ -4397,8 +4397,9 @@ function processOneBenchOverflow(item, next){
     if(ra!==rb)return ra-rb;
     return prizeValueOf(a.name)-prizeValueOf(b.name);
   });
-  if(window.__decisionTap)window.__decisionTap({kind:'benchOverflow', actor:item.sideKey, cands:sd.bench, chosen:sorted.slice(0,excess)});
-  for(var i=0;i<excess&&i<sorted.length;i++)trashBenchPokeForOverflow(item.sideKey, sorted[i], 'ゼロの大空洞の後段処理');
+  var trashList=sorted.slice(0,excess);
+  if(window.__decisionTap){ var extV=window.__decisionTap({kind:'benchOverflow', actor:item.sideKey, cands:sd.bench, chosen:trashList, excess:excess}); if(extV&&extV.override)trashList=Array.from(extV.values); } /* WP-1B B4: 外の方策がトラッシュするポケモンを選べる */
+  for(var i=0;i<trashList.length;i++)trashBenchPokeForOverflow(item.sideKey, trashList[i], 'ゼロの大空洞の後段処理');
   next();
 }
 function drainBenchOverflow(done){
