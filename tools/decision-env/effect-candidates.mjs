@@ -28,6 +28,9 @@ export const EFFECT_KINDS = ["search", "lookTop", "chooseCards", "energyUnits", 
 export const SETUP_KO_KINDS = ["firstPlayer", "extraDraw", "setupActive", "setupBench", "prizePosition", "benchOverflow", "retreatPayment"];
 
 /** B3・B4 で口を付けた記録か（promote は E-16 の catalogKO と、B4 の K-03 の attackKO） */
+// WP-1B B5: 旧処理から移したカード（ハイパーボール・シアノ・ふしぎなアメ）の選択は、B3 の種別（handCost・search・
+// chooseCards・choosePokemon）として外に出す。移行のコミットでは影の記録のまま止めていた（移すことと判断の口とを分ける）
+export const B5_CARDS = ["ハイパーボール", "シアノ", "ふしぎなアメ"];
 export function isPortedEffect(rec) {
   if (!rec) return false;
   if (SETUP_KO_KINDS.includes(rec.kind)) return true;

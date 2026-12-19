@@ -11,7 +11,8 @@ import { stateFingerprint } from "./fingerprint.mjs";
 import { LoopDetector } from "./loop-detector.mjs";
 import { toDecision } from "./shadow.mjs";
 import { EntityIds, buildActionCandidates, teacherCandidateId, expectationOf } from "./action-candidates.mjs";
-import { buildEffectDecision, isPortedEffect } from "./effect-candidates.mjs";
+import { buildEffectDecision, isPortedEffect, B5_CARDS } from "./effect-candidates.mjs";
+import { legacyReached } from "./kinds.mjs";
 
 const ch = childChannel(workerData.buffers);
 const loaded = loadSources(workerData.root);
@@ -27,7 +28,7 @@ function runOne(job) {
   const act = { dropped: {}, filled: {}, teacherRejected: 0, teacherRejectedBy: {}, injected: 0, injectedDiffers: 0, injectedRejected: 0, checked: 0, substitutions: [], candidates: 0, maxCandidates: 0 };
   let expect = null; // 流し込んだ手の、実行の後に確かめること
   // B3: 効果の選択の記録
-  const eff = { reached: {}, presented: {}, asked: {}, auto: {}, injectedDiffers: {}, checked: 0, substitutions: [], restoreDiffers: 0, maxCandidates: 0,
+  const eff = { reached: {}, presented: {}, asked: {}, auto: {}, injectedDiffers: {}, byCard: {}, checked: 0, substitutions: [], restoreDiffers: 0, maxCandidates: 0,
     shuffle: { searches: 0, searchesWithPick: 0, shuffled: 0, bypass: [], deckChangedNoShuffle: 0 } };
   let effExpect = []; // 後で盤面で確かめること（promote, handCost, mightyChange）
   let curCtx = null; // 判断待ちの効果の ctx（状態の指紋に効果の手順の位置を入れるため）
@@ -155,6 +156,11 @@ function runOne(job) {
     bump(eff.reached, kindKey);
     const r = row(kindKey);
     r.reached++;
+    // B5 で移したカードは、カードごと・種別ごとにも数える（"カード名|種別|reached/presented/asked/auto:理由/differs"）
+    const b5Card = B5_CARDS.find((n) => n === (rec.cardName || (rec.ctx && rec.ctx.actionName)));
+    const b5 = (k) => { if (b5Card) bump(eff.byCard, b5Card + "|" + kindKey + "|" + k); };
+    b5("reached");
+    if (d.autoResolvedReason) b5("auto:" + d.autoResolvedReason);
     if (d.source && d.source.actionName) bump(sources[d.kind] || (sources[d.kind] = {}), d.source.actionName);
     if (d.effectOwner && d.actor && d.effectOwner !== d.actor) bump(notes, "effectOwnerDiffers");
     if (d.kind === "search") watchSearch(win, rec);
@@ -167,7 +173,7 @@ function runOne(job) {
       return undefined; // 外に出さない: 教師の選択のまま
     }
     if (job.present === false) { r.presented++; return undefined; }
-    r.presented++; bump(eff.presented, kindKey);
+    r.presented++; bump(eff.presented, kindKey); b5("presented");
     eff.maxCandidates = Math.max(eff.maxCandidates, d.candidates.length);
     seq++;
     curCtx = rec.ctx || null;
@@ -187,8 +193,8 @@ function runOne(job) {
     const picks = (reply.pick || []).filter((x) => x !== "STOP");
     const stop = detector.onDecision(fp, kindKey + ":" + picks.join(","));
     if (stop) throw new StopMatch("loopDetected", stop.reason + ": " + stop.detail);
-    bump(eff.asked, kindKey);
-    if (picks.join(",") !== d.teacherChoice.join(",")) bump(eff.injectedDiffers, kindKey);
+    bump(eff.asked, kindKey); b5("asked");
+    if (picks.join(",") !== d.teacherChoice.join(",")) { bump(eff.injectedDiffers, kindKey); b5("differs"); }
     const vals = d.restore(picks);
     // 教師と同じ候補ID なのに、戻した物が教師の物と違う（同じ定義の別のカード）。互換モードでは起きないはず
     if (picks.join(",") === d.teacherChoice.join(",") && vals.some((v, i) => v !== d.teacherValues[i])) eff.restoreDiffers++;
@@ -288,6 +294,10 @@ function runOne(job) {
       if (stop) throw new StopMatch("loopDetected", stop.reason + ": " + stop.detail);
     },
   });
+  // 旧トレーナー処理（L-01〜L-05）に入ったら、その試合は失敗にする（仕様書 第1.4節。WP-1B B5 で L-01〜L-04 を
+  // カタログへ移したので、どれも通常は到達しない）。対戦はそのまま最後まで進めてあるので、結果の記録だけを変える
+  const legacyHit = legacyReached(out.legacyTrainer);
+  if (legacyHit.length && out.status === "ok") { out.status = "failed"; out.failure = { reason: "legacyTrainerReached", detail: legacyHit.join(",") }; }
   return {
     out: {
       matchId: out.matchId, seed: out.seed, status: out.status, failure: out.failure || null, winner: out.winner, primary: out.primary,

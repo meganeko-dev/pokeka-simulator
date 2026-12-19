@@ -1371,7 +1371,7 @@ window.drawCards=function(side, who, n, why){
    盤面ポケモンはオブジェクト同一性で追跡する（エンジン本体と同じ前提）。 */
 var CAT_SUSPEND={suspend:true};
 var catPendingSel=null, catRunCtx=null;
-var SUPPORTED_OPS=['draw','searchDeck','revealCards','moveCards','shuffleDeck','discard',
+var SUPPORTED_OPS=['rareCandyCard','rareCandyTarget','draw','searchDeck','revealCards','moveCards','shuffleDeck','discard',
   'chooseCards','attachEnergy','choosePokemon','chooseTarget','switchActive',
   'placeDamageCounters','damage','heal','chooseNumber','coinFlip','if','forEach',
   'repeat','optional','addModifier','lookAtDeck','moveEnergy',
@@ -2323,8 +2323,23 @@ function cpuSearchAuto(ctx, step, cands, maxN){
     if(side.deck.length<=2)limit=0;          /* 山札切れを早めるサーチはしない */
     else if(side.deck.length<=5)limit=Math.min(limit,1);
   }
-  if(limit<=0)return [];
   var items=cands.map(function(c){return c.value});
+  if(ctx.actionName==='ハイパーボール'||ctx.actionName==='シアノ'){
+    /* WP-1B B5: 旧処理から移した2枚は、旧処理と同じ規則で選ぶ（山札の枚数による制限は付けない）。
+       手札の有用度（cpuHandCardUseScore、本人のビュー）の高い順に G-L08 の項を足し、上限まで。
+       手札に加える順も旧処理と同じ（山札の位置の大きい方から） */
+    var lView=projectView(S, ctx.actorKey), ldc={};
+    side.deck.forEach(function(cd){ ldc[cd.name]=(ldc[cd.name]||0)+1; });
+    var lc=items.map(function(it){ return {ix:side.deck.indexOf(it), c:it}; });
+    if(window.cpuPrizeOrder)lc=cpuPrizeOrder(S, ctx.actorKey, lc, function(x){return cpuHandCardUseScore(lView, ctx.actorKey, x.c)},
+      function(x){return cpuPrizeAdj(S, ctx.actorKey, x.c.name, 'search', ldc[x.c.name])}, ctx.actionName==='シアノ'?3:1);
+    var picks=lc.slice(0, maxN), desc=picks.slice().sort(function(a,b){ return b.ix-a.ix; });
+    /* 同じ名前のカードどうしは、山札の位置の小さい順に並べ直す（名前の並びは変えない）。判断環境が候補ID を
+       カードに戻す規則（同じ定義のうち、まだ選んでいない、候補の並びの先頭）と同じ物になる */
+    var asc={}; picks.slice().sort(function(a,b){ return a.ix-b.ix; }).forEach(function(x){ (asc[x.c.name]||(asc[x.c.name]=[])).push(x.c); });
+    return desc.map(function(x){ return asc[x.c.name].shift(); });
+  }
+  if(limit<=0)return [];
   if(ctx.actionName==='ロケット団のレシーバー'||ctx.actionName==='ハドウシーカー'){
     /* サポートを探す効果: この番まだ使えるなら、今いちばん使いたいサポート。使えないときは下の有用度の順 */
     if(!side.supporterUsed){
@@ -2599,9 +2614,33 @@ function energyLeftToShare(ctx){
 }
 
 /* ---- 各 op の実行 ---- */
+/* ふしぎなアメ（WP-1B B5、L-01）の CPU の選択: 旧処理と同じ規則。ex・バトル場・付いているエネルギーの多い対象を優先し、
+   同じ点なら選択肢の並び（手札の順 → 場の順）の先 */
+function rareCandyScore(sideKey, o){ var sd=sideOfKey(S, sideKey), t=o.zone==='active'?sd.active:sd.bench[o.idx]; return (/ex$/.test(o.cardName)?50:0)+(o.zone==='active'?30:0)+(t?t.energies.length*15:0); }
+function rareCandyBest(sideKey, opts){ var best=null, bs=-1e9; opts.forEach(function(o){ var v=rareCandyScore(sideKey, o); if(v>bs){ bs=v; best=o; } }); return best; }
 function execStep(ctx, step){
 var side=actorSideOf(ctx);
 switch(step.op){
+case 'rareCandyCard':{
+var rcOpts=rareCandyOptions(S, ctx.actorKey);
+ctx.vars.rcOpts=rcOpts; ctx.vars.rcOpt=null;
+if(!rcOpts.length){ addLog(ctx.actorKey, sideLabel(ctx.actorKey)+' ふしぎなアメ：進化できるポケモンがいなかった'); return null; }
+var rcCards=[]; rcOpts.forEach(function(o){ var c=side.hand[o.handIndex]; if(c&&rcCards.indexOf(c)<0)rcCards.push(c); });
+return requestSelection(ctx,{decisionKind:'chooseCards', label:'ふしぎなアメ：進化させる2進化ポケモンを選ぶ', min:1, max:1, mustPick:true,
+candidates:rcCards.map(function(c){ return {value:c, label:c.name}; }),
+auto:function(){ var b=rareCandyBest(ctx.actorKey, rcOpts); return b?[side.hand[b.handIndex]]:[]; },
+onPick:function(sel){ ctx.vars.rcCard=sel[0]||null; }})?CAT_SUSPEND:null;
+}
+case 'rareCandyTarget':{
+var rcCard=ctx.vars.rcCard, rcHi=rcCard?side.hand.indexOf(rcCard):-1;
+var rcT=(ctx.vars.rcOpts||[]).filter(function(o){ return o.handIndex===rcHi; });
+if(!rcT.length)return null;
+var refOf=function(o){ return {__pokeRef:true, sideKey:ctx.actorKey, zone:o.zone, idx:o.idx, name:o.targetName}; };
+return requestSelection(ctx,{decisionKind:'choosePokemon', label:'ふしぎなアメ：進化させるたねポケモンを選ぶ（'+rcCard.name+'）', min:1, max:1, mustPick:true,
+candidates:rcT.map(function(o){ return {value:refOf(o), label:'自分の '+o.targetName+'（'+(o.zone==='active'?'バトル場':'ベンチ'+(o.idx+1))+'）'}; }),
+auto:function(cc){ var b=rareCandyBest(ctx.actorKey, rcT); return cc.filter(function(c){ return b&&c.value.zone===b.zone&&c.value.idx===b.idx; }).map(function(c){ return c.value; }).slice(0,1); },
+onPick:function(sel){ var r=sel[0]; ctx.vars.rcOpt=r?rcT.filter(function(o){ return o.zone===r.zone&&o.idx===r.idx; })[0]||null:null; }})?CAT_SUSPEND:null;
+}
 case 'draw':{
 var key=step.owner==='opponent'?oppKeyOf(ctx.actorKey):ctx.actorKey;
 /* until: 手札がその枚数になるように引く（すでに多ければ引かない） */
@@ -3100,7 +3139,15 @@ var CAT_TRAINER_PROGRAMS=['ボスの指令','リーリエの決心','暗号マ�
 'ロケット団のアテナ','ハッサク','探検家の先導',
 /* 第2弾 2b */ 'からておうの稽古','コルニの本気','ジャンボアイス','ロケット団のアポロ',
 /* メガサメハダーex */ 'ロケット団のラムダ',
-/* 第3弾 3a */ 'ロケット団のレシーバー','エネルギーリサイクル','プレシャスキャリー','ジプソ','タケシのスカウト','スグリ'];
+/* 第3弾 3a */ 'ロケット団のレシーバー','エネルギーリサイクル','プレシャスキャリー','ジプソ','タケシのスカウト','スグリ',
+/* WP-1B B5: 旧処理（index.html の applyTrainer の分岐）から移した。定義の効果の手順で動く（L-02・L-03・L-04） */
+'ハイパーボール','シアノ'];
+/* WP-1B B5: ふしぎなアメ（L-01）。定義に効果の手順が無い（effectStatus: engine-builtin-evolution。進化の規則は
+   エンジンの rareCandyOptions／doRareCandy が持つ）ので、カードのデータは変えず、選ぶところだけをエンジンが持つ
+   手順として、カタログの効果の実行（選択の画面・CPU の自動選択・判断の口）に載せる。
+   進化させる2進化ポケモン（手札）→ のせるたねポケモン（場）の順に選び、手順が終わってから進化させる
+   （進化したときの特性が別の効果として動くので、この手順の外で進化させる）。 */
+var CAT_BUILTIN_TRAINER_PROGRAMS={'ふしぎなアメ':[{op:'rareCandyCard'},{op:'rareCandyTarget'}]};
 /* きぜつしているか: HPが0か、「きぜつさせる」効果（knockOut）を受けた印がある */
 window.catalogIsKnockedOut=function(p){ return !!p.knockedOut||p.dmg>=p.hp; };
 /* HPが0になっているポケモン（最大HPの修正を反映した後） */
@@ -3170,6 +3217,17 @@ if(window.__decisionTap){ var extH=window.__decisionTap({kind:'handCost', actor:
 window.catalogPayHandCostAndRun(name, whoKey, cidx);
 return;
 }
+if(CAT_BUILTIN_TRAINER_PROGRAMS[name]&&!S.pending){
+var bAct=CAT_DEF_BY_NAME[name]&&trainerActionOf(CAT_DEF_BY_NAME[name]);
+var bctx={actorKey:whoKey, actionId:bAct?bAct.id:name, actionName:name, targetOwnerKey:whoKey};
+runCatalogProgram(bctx, CAT_BUILTIN_TRAINER_PROGRAMS[name], function(){
+if(bctx.vars.rcOpt)window.doRareCandy(whoKey, bctx.vars.rcOpt);
+window.catalogSettleKO();
+renderAll();
+if(typeof updateStuck==='function')updateStuck();
+});
+return;
+}
 if(CAT_TRAINER_PROGRAMS.indexOf(name)>=0&&!S.pending){
 var def=CAT_DEF_BY_NAME[name];
 var act=def&&trainerActionOf(def);
@@ -3179,6 +3237,8 @@ runTrainerProgram(act, name, whoKey, prog);
 return;
 }
 }
+/* 旧処理（index.html の applyTrainer の本体）に入る所。自己対戦の記録が到達を数える（WP-1B B5。仕様書 第1.4節） */
+if(window.__legacyTrainerTap)window.__legacyTrainerTap(name, whoKey);
 return __origApplyTrainer(name, whoKey);
 };
 /* ================= 特性のカタログ接続 ================= */

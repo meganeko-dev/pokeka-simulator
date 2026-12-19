@@ -10,9 +10,9 @@ export const DECISION_KINDS = [
   { kind: "action", rows: ["T-02", "T-03", "T-04", "T-05", "T-06", "T-07", "T-08", "T-09", "T-10", "T-11", "T-12", "T-13", "T-14", "T-16"], stage: "B2", multi: false,
     note: "番の行動。手貼り・進化・にげるは対象まで展開した1段の候補にする（仕様書 第2.3節）。暗黙の STOP は endTurn" },
   { kind: "retreatPayment", rows: ["T-15"], stage: "B4", multi: true, conditional: true, note: "支払いの組み合わせが2通り以上のときだけ判断にする" },
-  { kind: "search", rows: ["E-01", "E-12", "L-01", "L-03", "L-04"], stage: "B3", multi: true, note: "E-12（並べる順）は ordered の制約。L-01・L-03・L-04 は B5 でカタログへ移した後この種別になる" },
+  { kind: "search", rows: ["E-01", "E-12", "L-03", "L-04"], stage: "B3", multi: true, note: "E-12（並べる順）は ordered の制約。L-03・L-04 は B5 でカタログへ移した（ハイパーボール・シアノの定義の効果の手順）" },
   { kind: "lookTop", rows: ["E-02", "E-12"], stage: "B3", multi: true },
-  { kind: "chooseCards", rows: ["E-03", "E-12"], stage: "B3", multi: true, note: "手札・トラッシュ・場のカード。スタジアムやどうぐのトラッシュも含む（発生源の効果ごとの内訳は網羅の表）" },
+  { kind: "chooseCards", rows: ["E-03", "E-12", "L-01"], stage: "B3", multi: true, note: "手札・トラッシュ・場のカード。スタジアムやどうぐのトラッシュも含む（発生源の効果ごとの内訳は網羅の表）。L-01（ふしぎなアメで進化させる手札の2進化ポケモン）は B5 で移した。B1 の対応表では search としたが、手札から選ぶのでこちら" },
   { kind: "energyUnits", rows: ["E-04"], stage: "B3", multi: true, note: "付いているエネルギーを単位で選ぶ。足りない選び方のあと続けて選ぶときは、別の判断として出す" },
   { kind: "choosePokemon", rows: ["E-05", "E-06", "E-07", "L-01"], stage: "B3", multi: true, note: "E-06（繰り返しの配分）は1回ずつ別の判断（repeatIndex）。E-07（効果で付ける相手）を含む" },
   { kind: "chooseNumber", rows: ["E-08"], stage: "B3", multi: false },
@@ -50,6 +50,10 @@ export const LEGACY_ROWS = {
   "L-04": ["シアノ"],
   "L-05": ["なかよしポフィン", "アカマツ", "トウコ", "ポケパッド", "リーリエの決心", "大漁ネット", "ボスの指令"],
 };
+/** 旧トレーナー処理の記録（名前 → 回数）のうち、L-01〜L-05 の行に入ったもの。到達したら試験は失敗（仕様書 第1.4節） */
+export function legacyReached(legacy) {
+  return Object.entries(legacy || {}).filter(([n, c]) => c > 0 && legacyRowOf(n) !== "L-other").map(([n, c]) => legacyRowOf(n) + ":" + n + "x" + c);
+}
 export function legacyRowOf(name) {
   for (const [row, names] of Object.entries(LEGACY_ROWS)) if (names.includes(name)) return row;
   return "L-other";

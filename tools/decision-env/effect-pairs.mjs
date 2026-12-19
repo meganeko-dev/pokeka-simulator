@@ -46,7 +46,9 @@ export function sampleEffectPairs({ root, loaded, seeds, perGame = 30, look = fa
     points: 0, restoredSame: true, byKind: {}, teacherRecomputeDiffers: 0,
     axis2: { n: 0, idsDiffer: 0, teacherDiffers: 0 }, axis5: { n: 0, idsDiffer: 0 },
     axis7: { n: 0, idsDiffer: 0, teacherDiffers: 0 }, axis13: { n: 0, teacherDiffers: 0 }, examples: [],
+    bySource: {}, // 効果の発生源（カード・特性・ワザの名前）ごとの内訳（WP-1B B5 で、移したカードだけを見るため）
   };
+  const src = (rec) => { const k = (rec.ctx && rec.ctx.actionName) || rec.cardName || "?"; return r.bySource[k] || (r.bySource[k] = { points: 0, axis2: [0, 0, 0], axis5: [0, 0], axis7: [0, 0, 0], axis13: [0, 0] }); };
   const ex = (o) => { if (r.examples.length < 20) r.examples.push(o); };
   for (const seed of seeds) {
     const job = { ...mk(seed, "you", "you"), effectOrder: order };
@@ -60,6 +62,7 @@ export function sampleEffectPairs({ root, loaded, seeds, perGame = 30, look = fa
           const d0 = buildEffectDecision(win, rec, ents, { order: idOrder });
           if (d0.autoResolvedReason) return;
           n++; r.points++;
+          const bs = src(rec); bs.points++;
           r.byKind[rec.kind] = (r.byKind[rec.kind] || 0) + 1;
           const S = win.S;
           // 軸5: 候補の提示順を逆に
@@ -68,8 +71,8 @@ export function sampleEffectPairs({ root, loaded, seeds, perGame = 30, look = fa
             sp.candidates = keep.slice().reverse();
             const x = buildEffectDecision(win, rec, ents, { order: idOrder });
             sp.candidates = keep;
-            r.axis5.n++;
-            if (listOf(x) !== listOf(d0)) { r.axis5.idsDiffer++; ex({ axis: 5, seed, turn: S.turn, kind: rec.kind, base: listOf(d0), x: listOf(x) }); }
+            r.axis5.n++; bs.axis5[0]++;
+            if (listOf(x) !== listOf(d0)) { r.axis5.idsDiffer++; bs.axis5[1]++; ex({ axis: 5, seed, turn: S.turn, kind: rec.kind, base: listOf(d0), x: listOf(x) }); }
           }
           if (!rec.spec || !RECOMPUTE.has(rec.kind)) return;
           const sp = rec.spec, keep = sp.candidates;
@@ -87,9 +90,9 @@ export function sampleEffectPairs({ root, loaded, seeds, perGame = 30, look = fa
             const x = buildEffectDecision(win, rec, ents, { order: idOrder });
             const t1 = teacherIds(win, rec, ents, c2, idOrder, autoOverride);
             sp.candidates = keep; actorDeck.splice(0, actorDeck.length, ...saved);
-            r.axis7.n++;
-            if (listOf(x) !== listOf(d0)) r.axis7.idsDiffer++;
-            if (t1 !== t0) { r.axis7.teacherDiffers++; ex({ axis: 7, seed, turn: S.turn, kind: rec.kind, source: rec.ctx && rec.ctx.actionName, base: t0, x: t1 }); }
+            r.axis7.n++; bs.axis7[0]++;
+            if (listOf(x) !== listOf(d0)) { r.axis7.idsDiffer++; bs.axis7[1]++; }
+            if (t1 !== t0) { r.axis7.teacherDiffers++; bs.axis7[2]++; ex({ axis: 7, seed, turn: S.turn, kind: rec.kind, source: rec.ctx && rec.ctx.actionName, base: t0, x: t1 }); }
           }
           // 軸2: 両側の山札の並びを逆に（中身は同じ）。サーチの候補は山札の並びに合わせる
           {
@@ -100,9 +103,9 @@ export function sampleEffectPairs({ root, loaded, seeds, perGame = 30, look = fa
             const x = buildEffectDecision(win, rec, ents, { order: idOrder });
             const t1 = teacherIds(win, rec, ents, c2, idOrder, autoOverride);
             sp.candidates = keep; S.you.deck.splice(0, S.you.deck.length, ...dy); S.cpu.deck.splice(0, S.cpu.deck.length, ...dc);
-            r.axis2.n++;
-            if (listOf(x) !== listOf(d0)) r.axis2.idsDiffer++;
-            if (t1 !== t0) { r.axis2.teacherDiffers++; ex({ axis: 2, seed, turn: S.turn, kind: rec.kind, source: rec.ctx && rec.ctx.actionName, base: t0, x: t1 }); }
+            r.axis2.n++; bs.axis2[0]++;
+            if (listOf(x) !== listOf(d0)) { r.axis2.idsDiffer++; bs.axis2[1]++; }
+            if (t1 !== t0) { r.axis2.teacherDiffers++; bs.axis2[2]++; ex({ axis: 2, seed, turn: S.turn, kind: rec.kind, source: rec.ctx && rec.ctx.actionName, base: t0, x: t1 }); }
           }
           // 軸13: 候補の内部順を1つずらす（山札・手札・トラッシュの並びも同じにずらす）
           if (CARD_ZONE_KINDS.has(rec.kind) && keep.length >= 2) {
@@ -114,8 +117,8 @@ export function sampleEffectPairs({ root, loaded, seeds, perGame = 30, look = fa
             const t1 = teacherIds(win, rec, ents, c2, idOrder, autoOverride);
             sp.candidates = keep;
             for (const [arr, saved] of zones) arr.splice(0, arr.length, ...saved);
-            r.axis13.n++;
-            if (t1 !== t0) { r.axis13.teacherDiffers++; ex({ axis: 13, seed, turn: S.turn, kind: rec.kind, source: rec.ctx && rec.ctx.actionName, base: t0, x: t1 }); }
+            r.axis13.n++; bs.axis13[0]++;
+            if (t1 !== t0) { r.axis13.teacherDiffers++; bs.axis13[1]++; ex({ axis: 13, seed, turn: S.turn, kind: rec.kind, source: rec.ctx && rec.ctx.actionName, base: t0, x: t1 }); }
           }
         };
       },

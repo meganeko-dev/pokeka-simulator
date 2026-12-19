@@ -164,13 +164,13 @@ test("シナリオ6（シークレットボックスで代用）: 手札コス�
   assert.equal(seen.filter((x) => x.d.kind === "search").length, 4, "グッズ・どうぐ・サポート・スタジアムの4回");
 });
 
-test("シナリオ6: 本物のハイパーボールはまだ旧処理（L-02・L-03）で、B3 の口を通らない（B5 でカタログへ移す）", () => {
+test("シナリオ6: 本物のハイパーボールは B5 でカタログへ移した。手札コスト（handCost）とサーチ（search）の判断の点を通る", () => {
   const b = board(3603);
   b.S.cpu.hand = [card("ネストボール"), card("ボスの指令"), card("基本雷エネルギー", "energy")];
   const kinds = [];
-  b.win.__decisionTap = (rec) => { kinds.push(rec.kind); };
+  b.win.__decisionTap = (rec) => { kinds.push(rec.kind + ":" + (rec.cardName || (rec.ctx && rec.ctx.actionName))); };
   b.win.applyTrainer("ハイパーボール", "cpu");
-  assert.ok(!kinds.includes("handCost") && !kinds.includes("search"), "旧処理なので効果の選択の判断の点に来ない: " + kinds.join(","));
+  assert.deepEqual(kinds.filter((k) => /ハイパーボール/.test(k)), ["handCost:ハイパーボール", "search:ハイパーボール"]);
 });
 
 test("シナリオ7: アカマツは search を2回出し、2回目は1回目に選んだタイプの候補を除く", () => {
