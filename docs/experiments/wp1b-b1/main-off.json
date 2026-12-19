@@ -1,0 +1,208 @@
+{
+ "tool": "decision-env/coverage",
+ "matchup": "main",
+ "decks": [
+  "dragapult-fire-v2",
+  "basicbox-v3"
+ ],
+ "lookahead": false,
+ "seedStart": 9100,
+ "seedEnd": 9124,
+ "pairs": 25,
+ "games": 100,
+ "commit": "b8643bc4b49ed25f86ccd307bda6b391db290293",
+ "dirty": false,
+ "sourceHash": "97b868661ff6e7ed11206240f10939607b1b112fbcc78f632202ee2b0756edf5",
+ "catalogHash": "d5834f7f51c077c0af4cf1bed13cf26bcff43872fbac4e1c0aad8677c20c1685",
+ "contentHash": "1679eec7c302e44658d3fff1da4b5c824dcca4c3893c540d6cae1abee4a83092",
+ "node": "v24.22.1",
+ "wallMs": 45914,
+ "envFailures": 0,
+ "plainFailures": 0,
+ "logMismatches": 0,
+ "substitutions": 0,
+ "submitted": 13384,
+ "rejected": 0,
+ "tally": {
+  "setupActive": {
+   "reached": 200,
+   "presented": 136,
+   "single": 64,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "setupBench": {
+   "reached": 200,
+   "presented": 136,
+   "single": 0,
+   "empty": 64,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "action": {
+   "reached": 8522,
+   "presented": 8440,
+   "single": 82,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "search": {
+   "reached": 1386,
+   "presented": 1386,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "choosePokemon": {
+   "reached": 1275,
+   "presented": 1161,
+   "single": 114,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "evolveTarget": {
+   "reached": 543,
+   "presented": 200,
+   "single": 343,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "lookTop": {
+   "reached": 453,
+   "presented": 453,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "chooseCards": {
+   "reached": 482,
+   "presented": 426,
+   "single": 56,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "retreatPayment": {
+   "reached": 87,
+   "presented": 16,
+   "single": 71,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "prizePosition:activeKO": {
+   "reached": 486,
+   "presented": 0,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 486,
+   "teacherIllegal": 0
+  },
+  "promote:attackKO": {
+   "reached": 497,
+   "presented": 483,
+   "single": 14,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "prizePosition:benchKO": {
+   "reached": 24,
+   "presented": 0,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 24,
+   "teacherIllegal": 0
+  },
+  "chooseNumber": {
+   "reached": 110,
+   "presented": 110,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "promote:catalogKO": {
+   "reached": 29,
+   "presented": 29,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "extraDraw": {
+   "reached": 50,
+   "presented": 48,
+   "single": 2,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "benchOverflow": {
+   "reached": 28,
+   "presented": 28,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  }
+ },
+ "notes": {
+  "orderedMulti": 28,
+  "actionRejected": 123
+ },
+ "virtual": {},
+ "sources": {
+  "search": {
+   "ポケパッド": 139,
+   "おくのてキャッチ": 280,
+   "アカマツ": 794,
+   "なかよしポフィン": 135,
+   "暗号マニアの解読": 28,
+   "かぎづめハント": 10
+  },
+  "choosePokemon": {
+   "アカマツ": 375,
+   "エネルギーつけかえ": 82,
+   "ファントムダイブ": 480,
+   "メイのはげまし": 21,
+   "アドレナブレイン": 220,
+   "ガラスのラッパ": 27,
+   "ボスの指令": 48,
+   "クルーエルアロー": 22
+  },
+  "lookTop": {
+   "ていさつしれい": 453
+  },
+  "chooseCards": {
+   "クラッシュハンマー": 125,
+   "エネルギーつけかえ": 82,
+   "夜のタンカ": 188,
+   "ラピッドバーニア": 17,
+   "メイのはげまし": 21,
+   "ガラスのラッパ": 49
+  },
+  "chooseNumber": {
+   "アドレナブレイン": 110
+  }
+ },
+ "actionMoves": {
+  "playTrainer": 2496,
+  "playBasic": 1214,
+  "attachEnergy": 1140,
+  "endTurn": 505,
+  "evolve": 543,
+  "useAbility": 1185,
+  "retreat": 173,
+  "attack": 1160,
+  "endTurn(auto)": 82,
+  "useHandAbility": 24
+ },
+ "legacy": {}
+}

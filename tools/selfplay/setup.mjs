@@ -56,6 +56,8 @@ export function runSetup(win, ctrl, first) {
   // first の指定が無ければ、コインに勝った側が自分の方針（chooseFirst。既定は先攻）で選ぶ
   const firstPlayer = first || win.cpuChooseFirstFor(coinWinner);
   const firstChosenBy = first ? "forced" : "policy:" + coinWinner;
+  // 判断環境の影の記録（WP-1B B1、tools/decision-env）。無ければ何もしない
+  if (!first && win.__decisionTap) win.__decisionTap({ kind: "firstPlayer", actor: coinWinner, chosen: firstPlayer });
   win.chooseFirst(firstPlayer); // → dealOpeningHands → checkMulliganStep
   let guard = 0;
   while (S().setup.step === "mulligan") {
@@ -63,7 +65,9 @@ export function runSetup(win, ctrl, first) {
     const st = S().setup;
     if (st.mullStage === "cpu-extra") {
       // 本番では人間が追加ドローの枚数を選ぶ。CLIは上限まで必ず引く（本番CPUの既定と同じ）
-      win.chooseCpuExtra(win.cpuExtraAllowance());
+      const extraN = win.cpuExtraAllowance();
+      if (win.__decisionTap) win.__decisionTap({ kind: "extraDraw", actor: "you", max: extraN, chosenN: extraN }); // 影の記録（WP-1B B1）
+      win.chooseCpuExtra(extraN);
     } else if (st.mullStage === "cpu-reveal") {
       win.finishCpuMulligan();
     } else {

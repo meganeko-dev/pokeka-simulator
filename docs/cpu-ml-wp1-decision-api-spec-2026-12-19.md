@@ -293,6 +293,8 @@ Decision = {
                      // 'retreatPayment'、'search'、'lookTop'、'chooseCards'、'energyUnits'、'choosePokemon'、'chooseNumber'、
                      // 'chooseOption'、'optional'、'handCost'、'order'、'promote'、'prizePosition'、'benchOverflow'、
                      // 'setupActive'、'setupBench'、'firstPlayer'、'extraDraw'
+                     // （B1 で確定した一覧は docs/cpu-ml-wp1b-b1-result-2026-12-19.md 第2節。'mightyChange' を足し、
+                     //  'attachTarget'・'evolveTarget'・'retreatTarget' は 'action' の候補の展開に、'order' は選択の制約 ordered に入れた）
   source,            // {cardName, actionId, actionName, sourceZone, sourceIdx} 効果の発生源。番の行動では null
   effectContext,     // {programStack:[{actionId, stepIndex, op}], depth, optional:true/false, repeatIndex, repeatTotal}
   observation,       // 第3節の allowlist で作った観測（判断の側から見えるものだけ）
@@ -398,6 +400,12 @@ Decision = {
 
 拒否の結果は `{ok:false, code, reason}` で返す。`code` は `staleDecision`、`unknownCandidate`、`duplicate`、`constraint`、`masked` のどれか。
 
+**暫定の code `shadowOnly`**（WP-1B B1 で追加。B1 レビュー必須修正2）:
+- 判断の口がまだ無い種別で、教師（今の CPU）と違う選択を送ったときに返す。B1 は影の記録だけで、エンジンは教師の選択で進むため。
+- 拒否なので、ほかの code と同じく状態を一切変えない。
+- 判断の口を付けた種別では使わない（B2 で番の行動、B3 で効果の選択、B4 で準備・きぜつの種別から外れる）。
+- B7 の時点で `shadowOnly` が残る種別があれば、その理由を書く。
+
 実装では、受け付けの前に状態の指紋（第2.9節）を取り、拒否のあとに同じであることを試験で確かめる（WP-1B）。
 
 ### 2.6 選んだものと実行されたものの照合
@@ -454,6 +462,10 @@ API 経由で動かすときは、教師（今の CPU）の「段がすべて nu
 - 番の数が `turnLimit`（80）を超えた。
 
 状態の指紋は、両側の手札・山札・サイド・場・トラッシュの中身と順、乱数の状態、`turn`、`pending`、効果の手順の位置を、正規化した JSON にしたものの sha256 とする。
+
+B1 の実装（`tools/decision-env/`、結果は `docs/cpu-ml-wp1b-b1-result-2026-12-19.md`）で、次のとおり決めた。
+- 指紋は `S` 全体、乱数の状態、ログの行数と全文の sha256 から作る。効果の手順の位置（CPU の経路では `S` の外の一時的な `ctx`）は入れていない。
+- 「同じ指紋が判断を挟まずに2回出たら止める」は、そのままでは何もしない処理（演出の待ちなど）で止まってしまう（実測: 主対面4試合、自動の処理454回のうち83回は直前と同じ指紋、前の状態に戻ったのは0回）。そこで、続けて同じ指紋は50回まで許し、前に出た別の状態に戻ったら（A→B→A）止める。
 
 ### 2.10 同じ候補の統合（初期は原則しない）
 
