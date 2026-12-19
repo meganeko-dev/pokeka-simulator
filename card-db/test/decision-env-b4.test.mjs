@@ -413,17 +413,12 @@ test("C4: 準備の判断の拒否（古い判断・候補にない候補・重�
 
 // ---------- C7: 状態の組の試験（一部） ----------
 
-test("C7: 準備・繰り上げ・サイドの位置・ベンチ超過で、軸3・4・6・12 の差0、軸5・13 の候補ID の差0。教師の差は準備の配置の同点だけ", () => {
+test("C7: 準備・繰り上げ・サイドの位置・ベンチ超過で、軸3・4・6・12 の差0、軸5・13 の候補ID の差0。準備の配置の教師の差も0（同点は定義ID の順）", () => {
   const r = sampleSetupPairs({ root: ROOT, loaded, seeds: [9450, 9451], perGame: 40 });
   assert.equal(r.restoredSame, true);
   assert.ok(r.byKind.setupActive > 0 && r.byKind.promote > 0 && r.byKind.prizePosition > 0);
   for (const a of ["axis3", "axis4", "axis6", "axis12"]) assert.equal(r[a].idsDiffer + r[a].teacherDiffers, 0, a);
   assert.equal(r.axis5.idsDiffer, 0);
   assert.equal(r.axis13.idsDiffer, 0, "候補ID と並びは手札の並びに依らない");
-  // 教師の差は、準備の配置で点数が同じ別のたねの扱いだけ（バトル場に出すたね、ベンチに置く順）。ベンチは置く組が同じで順だけ違う
-  for (const a of ["axis5", "axis13"]) {
-    const by = r[a].teacherDiffersByKind;
-    assert.ok(Object.keys(by).every((k) => k === "setupActive" || k === "setupBench"), a + ": " + JSON.stringify(by));
-    assert.equal(r[a].sameSetWhenDiffers, by.setupBench || 0, a + ": ベンチの差は順だけ");
-  }
+  for (const a of ["axis5", "axis13"]) assert.deepEqual(r[a].teacherDiffersByKind, {}, a + ": 手札の並びで教師が変わらない");
 });

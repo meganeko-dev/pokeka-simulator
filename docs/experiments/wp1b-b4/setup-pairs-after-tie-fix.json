@@ -1,0 +1,364 @@
+{
+ "tool": "decision-env/setup-pairs",
+ "seeds": [
+  9400,
+  9419
+ ],
+ "perGame": 40,
+ "results": {
+  "main-off": {
+   "points": 1128,
+   "byKind": {
+    "setupActive": 160,
+    "setupBench": 160,
+    "prizePosition": 396,
+    "promote": 388,
+    "benchOverflow": 24
+   },
+   "restoredSame": true,
+   "axis3": {
+    "n": 396,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis4": {
+    "n": 396,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis5": {
+    "n": 991,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis6": {
+    "n": 1128,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis12": {
+    "n": 396,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis13": {
+    "n": 320,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   }
+  },
+  "main-on": {
+   "points": 1126,
+   "byKind": {
+    "setupActive": 160,
+    "setupBench": 160,
+    "prizePosition": 410,
+    "promote": 375,
+    "benchOverflow": 21
+   },
+   "restoredSame": true,
+   "axis3": {
+    "n": 410,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis4": {
+    "n": 410,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis5": {
+    "n": 959,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis6": {
+    "n": 1126,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis12": {
+    "n": 410,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis13": {
+    "n": 320,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   }
+  },
+  "light-off": {
+   "points": 979,
+   "byKind": {
+    "setupActive": 160,
+    "setupBench": 160,
+    "prizePosition": 322,
+    "promote": 313,
+    "benchOverflow": 24
+   },
+   "restoredSame": true,
+   "axis3": {
+    "n": 322,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis4": {
+    "n": 322,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis5": {
+    "n": 876,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis6": {
+    "n": 979,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis12": {
+    "n": 322,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis13": {
+    "n": 320,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   }
+  },
+  "light-on": {
+   "points": 1033,
+   "byKind": {
+    "setupActive": 160,
+    "setupBench": 160,
+    "prizePosition": 352,
+    "promote": 340,
+    "benchOverflow": 21
+   },
+   "restoredSame": true,
+   "axis3": {
+    "n": 352,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis4": {
+    "n": 352,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis5": {
+    "n": 933,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis6": {
+    "n": 1033,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis12": {
+    "n": 352,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis13": {
+    "n": 320,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   }
+  },
+  "heavy-off": {
+   "points": 866,
+   "byKind": {
+    "setupActive": 160,
+    "setupBench": 160,
+    "prizePosition": 258,
+    "promote": 262,
+    "benchOverflow": 26
+   },
+   "restoredSame": true,
+   "axis3": {
+    "n": 258,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis4": {
+    "n": 258,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis5": {
+    "n": 829,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis6": {
+    "n": 866,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis12": {
+    "n": 258,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis13": {
+    "n": 320,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   }
+  },
+  "heavy-on": {
+   "points": 901,
+   "byKind": {
+    "setupActive": 160,
+    "setupBench": 160,
+    "prizePosition": 275,
+    "promote": 274,
+    "benchOverflow": 32
+   },
+   "restoredSame": true,
+   "axis3": {
+    "n": 275,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis4": {
+    "n": 275,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis5": {
+    "n": 859,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis6": {
+    "n": 901,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis12": {
+    "n": 275,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   },
+   "axis13": {
+    "n": 320,
+    "idsDiffer": 0,
+    "teacherDiffers": 0,
+    "teacherDiffersByKind": {},
+    "sameSetWhenDiffers": 0,
+    "examples": []
+   }
+  }
+ }
+}
