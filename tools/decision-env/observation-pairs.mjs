@@ -80,7 +80,7 @@ function snapshotTracker(t) {
   for (const k of ["you", "cpu"]) {
     const m = t.v[k];
     v[k] = { prizeKnown: m.prizeKnown && { ...m.prizeKnown }, prizeRefs: m.prizeRefs.slice(), deckTop: { you: m.deckTop.you && m.deckTop.you.slice(), cpu: m.deckTop.cpu && m.deckTop.cpu.slice() },
-      oppKnown: { ...m.oppKnown }, oppHandRefs: m.oppHandRefs.slice(), oppSeenMin: { ...m.oppSeenMin }, oppRevealed: m.oppRevealed.slice(), pendingReveal: m.pendingReveal.slice() };
+      oppKnown: { ...m.oppKnown }, oppHandRefs: m.oppHandRefs.slice(), oppSeenMin: { ...m.oppSeenMin }, oppRevealed: m.oppRevealed.slice(), pendingReveal: m.pendingReveal.map((x) => ({ ...x })), recentCame: m.recentCame.map((x) => ({ ...x })) };
   }
   return { v, publicRefs: new Set(t.publicRefs), stats: JSON.stringify(t.stats) };
 }

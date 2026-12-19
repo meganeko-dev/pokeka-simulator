@@ -138,7 +138,8 @@ export class Tracker {
         oppHandRefs: S[other(k)].hand.slice(),
         oppSeenMin: {}, // 相手のデッキに少なくともある枚数
         oppRevealed: [], // 公開された相手の手札（マリガン）
-        pendingReveal: [], // 公開されたが、まだ手札に入ったのを見ていない名前
+        recentCame: [], // 直前の出入りで相手の手札に入った、まだ分からないカード（{ref, ttl}。後から来る公開の行と突き合わせる）
+        pendingReveal: [], // 公開されたが、まだ手札に入ったのを見ていない名前（{name, ttl}。公開の直後の出入りでだけ使い、すぐ失効させる）
       };
     }
     this.publicRefs = this._publicRefSet(S);
@@ -205,12 +206,20 @@ export class Tracker {
         if (me.oppKnown[nm] > 0) me.oppKnown[nm]--; // 同じ名前のどれが出たかは分からないので、確実な分を1つ減らす
       }
       if (lost) { if (Object.keys(me.oppKnown).some((n) => me.oppKnown[n] > 0)) this._inv("oppHandToHidden"); me.oppKnown = {}; }
+      // 前の出入りで入った物は1回分だけ古くする（今回の出入りの分は、次の1回まで公開の行と突き合わせられる）
+      for (const x of me.recentCame) x.ttl--;
+      me.recentCame = me.recentCame.filter((x) => x.ttl > 0 && handNow.indexOf(x.ref) >= 0);
       for (const c of came) {
         let known = this.publicRefs.has(c); // 公開の場所から手札へ戻った
-        if (!known) { const i = me.pendingReveal.indexOf(c.name); if (i >= 0) { me.pendingReveal.splice(i, 1); known = true; } }
+        if (!known) { const i = me.pendingReveal.findIndex((x) => x.name === c.name); if (i >= 0) { me.pendingReveal.splice(i, 1); known = true; } }
         if (known) me.oppKnown[c.name] = (me.oppKnown[c.name] || 0) + 1;
+        else me.recentCame.push({ ref: c, ttl: 2 });
       }
       me.oppHandRefs = handNow.slice();
+      // 公開の記憶は、公開の直後の出入り（公開 → 手札に加える）でだけ使う。自分のカードの公開や、加えられなかった分を
+      // 残すと、後で相手が同じ名前のカードを引いたときに「見た」と誤って覚える（B7 で見つけて直した）
+      for (const x of me.pendingReveal) x.ttl--;
+      me.pendingReveal = me.pendingReveal.filter((x) => x.ttl > 0);
       // 相手のデッキに少なくともある枚数: 同時に見えている枚数（公開の場所 + 確実な手札）の最大
       const seen = bag(publicCards(S, o).map((c) => c.name));
       for (const [n, c] of Object.entries(me.oppKnown)) seen[n] = (seen[n] || 0) + c;
@@ -274,8 +283,21 @@ export class Tracker {
       for (const [n, c] of Object.entries(b)) if (c > (me.oppSeenMin[n] || 0)) me.oppSeenMin[n] = c;
       return;
     }
+    // 山札の上から見て公開して手札に加える行（lookAtDeck の reveal）。エンジンはカードを手札に移して山札を切った後で
+    // この行を出すので、持ち主の手札に直前に入ったカードと突き合わせる。行の頭で持ち主が分かる
+    const lt = /^(自分|相手) 山札の上から \d+ 枚を見て \d+ 枚を手札に加えた：(.+)$/.exec(text);
+    if (lt) {
+      this.update(win); // 手札に入ったところまでを先に取り込む
+      const owner = lt[1] === "自分" ? "you" : "cpu", me = this.v[other(owner)];
+      for (const name of lt[2].split("・")) {
+        const i = me.recentCame.findIndex((x) => x.ref.name === name);
+        if (i >= 0) { me.recentCame.splice(i, 1); me.oppKnown[name] = (me.oppKnown[name] || 0) + 1; }
+      }
+      return;
+    }
+    // 公開の行（カタログの revealCards）。この行の後でカードが手札に入る。持ち主は行に無いので両側に置き、すぐ失効させる
     const r = /(?:^|：)([^：]+) を公開した$/.exec(text);
-    if (r) for (const k of ["you", "cpu"]) this.v[k].pendingReveal.push(...r[1].split("・"));
+    if (r) for (const k of ["you", "cpu"]) this.v[k].pendingReveal.push(...r[1].split("・").map((name) => ({ name, ttl: 3 })));
   }
   /** 自分のデッキリスト − 自分に見えている所（手札・公開の場所）= 山札とサイドにある物 */
   selfPool(S, k) {
