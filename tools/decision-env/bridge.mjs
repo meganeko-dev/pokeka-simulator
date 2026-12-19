@@ -6,11 +6,12 @@
 //   ctrl[2]: 1 = 子スレッドが止まった（子の process の exit で立てる。捕まえられなかった例外でも立つ）
 // 親が Atomics.wait で止まっている間は、Worker の error・exit のイベントが親に届かない。
 // そのため、子が止まったことは共有メモリの印で知らせ、親は短い間隔（50ms）で印を見る。
-export const BRIDGE_BYTES = 32 * 1024 * 1024; // 判断環境1つにつき確保する。並列に増やすときはその数だけ増える（B7 の速度・メモリの計測で確かめる）
+export const BRIDGE_BYTES = 32 * 1024 * 1024; // 判断環境1つにつき確保する。並列に増やすときはその数だけ増える（B7 で計測。docs/cpu-ml-wp1b-b7-result-2026-12-19.md）
 
-export function createBridgeBuffers() {
-  return { ctrlSab: new SharedArrayBuffer(16), dataSab: new SharedArrayBuffer(BRIDGE_BYTES) };
+export function createBridgeBuffers({ bytes = BRIDGE_BYTES } = {}) {
+  return { ctrlSab: new SharedArrayBuffer(16), dataSab: new SharedArrayBuffer(bytes) };
 }
+
 
 const enc = new TextEncoder(), dec = new TextDecoder();
 
@@ -48,7 +49,9 @@ export class WorkerDeadError extends Error {}
 /** 親スレッドの側: 子の知らせを待つ／返事を置く */
 export function parentChannel({ ctrlSab, dataSab }, { timeoutMs = 120000 } = {}) {
   const ctrl = new Int32Array(ctrlSab), data = new Uint8Array(dataSab);
+  const stats = { messages: 0, maxBytes: 0, totalBytes: 0 }; // 受け渡しの大きさ（子からの知らせ）。B7 でバッファの大きさを決めるために数える
   return {
+    stats,
     receive() {
       const t0 = Date.now();
       while (Atomics.load(ctrl, 0) !== 1) {
@@ -56,6 +59,8 @@ export function parentChannel({ ctrlSab, dataSab }, { timeoutMs = 120000 } = {})
         Atomics.wait(ctrl, 0, Atomics.load(ctrl, 0), 50);
         if (Date.now() - t0 > timeoutMs) throw new WorkerDeadError("判断環境: 子スレッドの知らせが時間内に来なかった（エンジンの中で止まっている可能性）");
       }
+      const n = Atomics.load(ctrl, 1);
+      stats.messages++; stats.totalBytes += n; if (n > stats.maxBytes) stats.maxBytes = n;
       return read(data, ctrl);
     },
     reply(obj) {

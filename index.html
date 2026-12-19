@@ -682,7 +682,7 @@
   .mtile .cardface{border:2.5px solid #d6d3c8;box-shadow:0 3px 9px rgba(20,40,25,.12)}
   .mtile .tilefoot{height:18px;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:var(--ink)}
   /* 選択ダイアログ: カード画像のみの3カラム（1段3列）。画像なしは同寸テキストタイル */
-  #exPicker,#catalogDlg,#pendingDlg,#picker{max-width:min(640px,94vw)}
+  #catalogDlg,#pendingDlg,#picker{max-width:min(640px,94vw)}
   .dlg-in .opts{display:block;max-height:60vh;overflow:auto}
   .dlg-in .opts>.btn{display:flex;width:100%;margin-bottom:8px;align-items:center;gap:10px;text-align:left}
   .selgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:2px}
@@ -1706,16 +1706,6 @@ body:not(.verifying) .verifyActions{display:none}
   <div style="margin-top:14px;text-align:right"><button class="btn" id="pickerClose" type="button">キャンセル</button></div>
 </div></dialog>
 
-<dialog id="exPicker"><div class="dlg-in">
-  <h3 class="rounded">シアノ：exポケモンを選ぶ</h3>
-  <p style="margin:0;color:var(--muted);font-size:13px">自分の山札から好きなexポケモンを3枚まで選んで手札に加えます。カードをタップで選択／解除し、「決定」で確定します（0枚でも可）。選んだ後は山札をシャッフルします。</p>
-  <div class="opts" id="exPickerOpts"></div>
-  <p id="exPickerCount" style="font-weight:800;margin:10px 0 0"></p>
-  <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
-    <button class="btn" id="exPickerNone" type="button">選ばない（0枚）</button>
-    <button class="btn primary" id="exPickerOk" type="button">決定</button>
-  </div>
-</div></dialog>
 
 
 <dialog id="coinDlg"><div class="dlg-in">
@@ -3497,36 +3487,6 @@ function completePending(selection){
    if(window.catalogPayHandCostAndRun)window.catalogPayHandCostAndRun(ccName,ccWho,ccIdx);
    renderAll(); return;
  }
- if(p.kind==='searchSelect'&&p.purpose==='rareCandyCard'){
-   var rcName=(selection||[])[0]; if(rcName&&typeof rcName==='object')rcName=rcName.value;
-   var rcT=(p.options||[]).filter(function(o){return o.cardName===rcName});
-   if(!rcT.length){ clearPending(); renderAll(); return; }
-   setPending({kind:'searchSelect',purpose:'rareCandyTarget',responder:p.responder,min:1,max:1,options:rcT,
-     candidates:rcT.map(function(o,i){return {value:i,label:o.targetName,note:(o.zone==='active'?'バトル場':'ベンチ'+(o.idx+1))}})});
-   renderAll(); return;
- }
- if(p.kind==='searchSelect'&&p.purpose==='rareCandyTarget'){
-   var rcI=(selection||[])[0]; if(rcI&&typeof rcI==='object')rcI=rcI.value;
-   var rcO=(p.options||[])[rcI]; var rcWho=p.responder;
-   clearPending(); if(rcO)doRareCandy(rcWho,rcO); renderAll(); return;
- }
- if(p.kind==='costDiscard'&&p.purpose==='hyperBall'){
-   var idxs=(selection||[]).slice().sort(function(a,b){return b-a});
-   var hbNames=[];
-   idxs.forEach(function(ix){ if(S.you.hand[ix]){ var hc=S.you.hand.splice(ix,1)[0]; S.you.trash.push(hc); hbNames.push(hc.name); } });
-   addLog('you','自分 ハイパーボールのコスト：手札'+hbNames.length+'枚（'+hbNames.join('、')+'）をトラッシュ（効果によるトラッシュ）');
-   var pokeIdxs=[]; S.you.deck.forEach(function(dc,ix2){ if(dc.kind==='pokemon')pokeIdxs.push(ix2); });
-   if(!pokeIdxs.length){ addLog('you','自分 ハイパーボール：山札にポケモンがなかった'); clearPending(); renderAll(); return; }
-   setPending({kind:'searchSelect',purpose:'hyperBall',responder:'you',min:0,max:1,resume:'hyperBallDone',
-     candidates:pokeIdxs.map(function(ix3){return {value:ix3,label:S.you.deck[ix3].name}})});
-   renderAll(); return;
- }
- if(p.kind==='searchSelect'&&p.purpose==='hyperBall'){
-   if(selection&&selection.length){ var di=selection[0]; var got=S.you.deck.splice(di,1)[0]; if(got){S.you.hand.push(got);addLog('you','自分 ハイパーボールで '+got.name+' を手札に加えた','public');} }
-   else addLog('you','自分 ハイパーボールで選んだポケモンは0枚');
-   shuffle(S.you.deck); clearPending(); renderAll(); updateStuck(); return;
- }
- if(p.kind==='searchSelect'&&p.purpose==='cyrano'){ clearPending(); finishExPicker(selection||[]); return; }
  clearPending(); renderAll();
 }
 function resumeKOQueue(){ if(S&&S.koQueue.length)processKOQueue(S.koQueue[0].context); }
@@ -3778,14 +3738,12 @@ function pendingDlgTitle(p){
  if(p.kind==='prize')return 'サイドを取る：位置を選ぶ（'+(p.koName||'')+' のきぜつ）';
  if(p.kind==='promote')return 'バトル場に出すポケモンを選ぶ';
  if(p.kind==='costDiscard')return 'コスト：トラッシュする手札を選ぶ'+(p.cardName?'（'+p.cardName+'）':'');
- if(p.kind==='searchSelect'&&p.purpose==='rareCandyCard')return 'ふしぎなアメ：進化させる2進化ポケモンを選ぶ';
- if(p.kind==='searchSelect'&&p.purpose==='rareCandyTarget')return 'ふしぎなアメ：進化させるたねポケモンを選ぶ';
- if(p.kind==='searchSelect')return p.purpose==='hyperBall'?'ハイパーボール：山札からポケモンを選ぶ':'カードを選ぶ';
+ if(p.kind==='searchSelect')return 'カードを選ぶ';
  return '選択してください';
 }
 function showPendingUI(){
  var dlg=document.getElementById('pendingDlg');
- if(!S||!S.pending||['prize','promote','costDiscard','searchSelect'].indexOf(S.pending.kind)<0||S.pending.purpose==='cyrano'||!humanOperates(S.pending.responder)||!S.setupComplete){
+ if(!S||!S.pending||['prize','promote','costDiscard','searchSelect'].indexOf(S.pending.kind)<0||!humanOperates(S.pending.responder)||!S.setupComplete){
    if(dlg&&dlg.open)dlg.close(); pendingUiId=null; return;
  }
  buildPendingDlg(); dlg=document.getElementById('pendingDlg');
@@ -4333,67 +4291,10 @@ function placeStadium(side,sideKey,card){
  addLog(sideKey,(sideKey==='cpu'?'相手':'自分')+' スタジアム「'+stadiumDisplayName(card.name)+'」を出した'+(partner?'（'+card.name+'と'+partner+'を組み合わせた）':''));
 }
 function applyTrainer(name,whoKey){
- if(name==='ふしぎなアメ'){
-   var rcOpts=rareCandyOptions(S,whoKey);
-   if(!rcOpts.length){ addLog(whoKey,(whoKey==='cpu'?'相手':'自分')+' ふしぎなアメ：進化できるポケモンがいなかった'); return; }
-   if(humanOperates(whoKey)&&__autoTrainerSide!==whoKey){
-     var cardNames=[]; rcOpts.forEach(function(o){ if(cardNames.indexOf(o.cardName)<0)cardNames.push(o.cardName); });
-     setPending({kind:'searchSelect',purpose:'rareCandyCard',responder:whoKey,min:1,max:1,options:rcOpts,
-       candidates:cardNames.map(function(n){return {value:n,label:n}})});
-     return;
-   }
-   /* 自動側: ex・バトル場・付いているエネルギーの多い対象を優先する */
-   rcOpts.sort(function(a,b){
-     function sc(o){ var sd=sideOf(whoKey), t=o.zone==='active'?sd.active:sd.bench[o.idx]; return (/ex$/.test(o.cardName)?50:0)+(o.zone==='active'?30:0)+(t?t.energies.length*15:0); }
-     return sc(b)-sc(a);
-   });
-   doRareCandy(whoKey,rcOpts[0]); return;
- }
  name=normalizeCardName(name);
  var side=whoKey==='you'?S.you:S.cpu, opp=whoKey==='you'?S.cpu:S.you, who=whoKey==='you'?'自分':'相手';
- if(name==='ハイパーボール'){
-   if(whoKey==='you'&&__autoTrainerSide!=='you'){
-     /* コストのトラッシュは自動で捨てず、pendingSelection（costDiscard）で選ばせる。
-        支払い後にサーチ対象も pendingSelection（searchSelect）で選ぶ（completePending が再開する） */
-     setPending({kind:'costDiscard',purpose:'hyperBall',responder:'you',min:2,max:2,resume:'hyperBallSearch',
-       candidates:side.hand.map(function(hc,i){return {value:i,label:hc.name}})});
-     addLog('you','自分 ハイパーボール：コストとしてトラッシュする手札を2枚選んでください');
-     return;
-   }
-   /* 自動側: コストは有用度の低い手札から捨て、サーチ対象も有用度で選ぶ */
-   var viewHB=projectView(S,whoKey);
-   var costIdx=side.hand.map(function(hc,i){return {i:i,s:cpuHandCardUseScore(viewHB,whoKey,hc)}})
-     .sort(function(a,b){return a.s-b.s}).slice(0,2).map(function(x){return x.i}).sort(function(a,b){return b-a});
-   var trashedNames=[];
-   costIdx.forEach(function(ix){ trashedNames.push(side.hand[ix].name); side.trash.push(side.hand.splice(ix,1)[0]); });
-   addLog(whoKey,who+' ハイパーボールのコスト：手札'+trashedNames.length+'枚（'+trashedNames.join('、')+'）をトラッシュ（効果によるトラッシュ）');
-   cpuNotePrizeMemo(S, whoKey); /* G-L08: 山札全体を見た時点 */
-   var pokeCands=[], dcHB={};
-   side.deck.forEach(function(c){ dcHB[c.name]=(dcHB[c.name]||0)+1; });
-   side.deck.forEach(function(c,ix){ if(c.kind==='pokemon')pokeCands.push({ix:ix,c:c}); });
-   pokeCands=cpuPrizeOrder(S, whoKey, pokeCands, function(x){return cpuHandCardUseScore(viewHB,whoKey,x.c)},
-     function(x){return cpuPrizeAdj(S, whoKey, x.c.name, 'search', dcHB[x.c.name])}, 1);
-   if(pokeCands.length){var got=side.deck.splice(pokeCands[0].ix,1)[0];side.hand.push(got);addLog(whoKey,who+' ハイパーボールで '+got.name+' を手札に加えた');shuffle(side.deck)}
-   return;
- }
  if(name==='アカマツ'){
    var cnt=0; for(var e=0;e<side.deck.length&&cnt<2;){ if(side.deck[e].kind==='energy'){var en=side.deck.splice(e,1)[0]; var tgt=side.active||side.bench[0]; if(tgt){tgt.energies.push(makeAttachedEnergy(en));addLog(whoKey,who+' アカマツ：'+en.name+' を '+(tgt.name)+' につけた');cnt++} else {side.hand.push(en);cnt++} } else e++; }
-   shuffle(side.deck); return;
- }
- if(name==='シアノ'){
-   if(whoKey==='you'&&__autoTrainerSide!=='you'){ openExPicker(side); return; }
-   var viewCY=projectView(S,whoKey);
-   cpuNotePrizeMemo(S, whoKey); /* G-L08: 山札全体を見た時点 */
-   var exCands=[], dcCY={};
-   side.deck.forEach(function(c){ dcCY[c.name]=(dcCY[c.name]||0)+1; });
-   side.deck.forEach(function(c,ix){ if(c.kind==='pokemon'&&/ex/.test(c.name))exCands.push({ix:ix,c:c}); });
-   exCands=cpuPrizeOrder(S, whoKey, exCands, function(x){return cpuHandCardUseScore(viewCY,whoKey,x.c)},
-     function(x){return cpuPrizeAdj(S, whoKey, x.c.name, 'search', dcCY[x.c.name])}, 3);
-   var takeCY=exCands.slice(0,3).map(function(x){return x.ix}).sort(function(a,b){return b-a});
-   var gotNames=[];
-   takeCY.forEach(function(ix){ var cc=side.deck.splice(ix,1)[0]; side.hand.push(cc); gotNames.push(cc.name); });
-   if(gotNames.length)addLog(whoKey,who+' シアノで '+gotNames.join('、')+' を手札に加えた');
-   else addLog(whoKey,who+' シアノ：山札にexポケモンがなかった');
    shuffle(side.deck); return;
  }
  if(name==='リーリエの決心'){ var oldL=side.hand.splice(0); side.deck=shuffle(side.deck.concat(oldL)); addLog(whoKey,who+' リーリエの決心：手札'+oldL.length+'枚を山札にもどして切った'); drawCards(side,who, side.prizes.length===6?8:6,'リーリエの決心'); return; }
@@ -5407,42 +5308,6 @@ document.getElementById('pendHintCancel').addEventListener('click',function(){
 });
 /* コイン決定とマリガン／追加ドローのモーダルは、選択が終わるまで Esc で閉じない */
 ['coinDlg','setupDlg'].forEach(function(id){ var d=document.getElementById(id); if(d)d.addEventListener('cancel',function(e){e.preventDefault()}); });
-/* ================= CYRANO EX PICKER ================= */
-var exSel=[], exDone=false;
-function openExPicker(side){
- var dlg=document.getElementById('exPicker'); var box=document.getElementById('exPickerOpts');
- var exCards=side.deck.filter(function(c){return c.kind==='pokemon'&&/ex/.test(c.name)});
- exSel=[]; exDone=false;
- /* サーチの対象選択も pendingSelection としてエンジンが保持する（使う側は山札全体を見て、選んだカードだけを相手に公開する） */
- setPending({kind:'searchSelect',purpose:'cyrano',responder:'you',min:0,max:3,resume:'cyranoDone',
-   candidates:exCards.map(function(c){return {value:c.name,label:c.name}})});
- renderAll();
- function refresh(){
-   document.getElementById('exPickerCount').textContent='選択中：'+exSel.length+' / 3 枚（山札のexポケモンは '+exCards.length+' 枚）';
-   if(!exCards.length){ box.innerHTML='<p style="color:var(--muted);margin:0">山札にexポケモンがありません。</p>'; return; }
-   renderCardSelectionGrid(box,exCards.map(function(c){return {value:c,label:c.name}}),{
-     isSelected:function(cand){ return exSel.indexOf(cand.value)>=0; },
-     onToggle:function(cand){
-       var c=cand.value, ix=exSel.indexOf(c);
-       if(ix>=0)exSel.splice(ix,1);
-       else{ if(exSel.length>=3){toast('選べるのは3枚までです');return} exSel.push(c); }
-       refresh();
-     }
-   });
- }
- refresh();
- dlg.showModal();
-}
-function finishExPicker(chosen){
- var side=S.you;
- clearPending();
- chosen.forEach(function(c){ var ix=side.deck.indexOf(c); if(ix>=0){ side.deck.splice(ix,1); side.hand.push(c); addLog('you','自分 シアノで '+c.name+' を手札に加えた','public'); } });
- if(!chosen.length)addLog('you','自分 シアノで選んだexポケモンは0枚');
- shuffle(side.deck); renderAll(); updateStuck();
-}
-document.getElementById('exPickerOk').addEventListener('click',function(){ exDone=true; var chosen=exSel.slice(); exSel=[]; document.getElementById('exPicker').close(); var r=applyMove(S,{type:'resolvePending',player:'you',selection:chosen}); if(!r.ok)finishExPicker(chosen); });
-document.getElementById('exPickerNone').addEventListener('click',function(){ exDone=true; exSel=[]; document.getElementById('exPicker').close(); var r=applyMove(S,{type:'resolvePending',player:'you',selection:[]}); if(!r.ok)finishExPicker([]); });
-document.getElementById('exPicker').addEventListener('close',function(){ if(exDone){exDone=false;return} if(this.open||!S||!S.pending||S.pending.purpose!=='cyrano')return; exSel=[]; finishExPicker([]); });
 /* ================= REPLAY: MatchSeriesExport（対戦系列単位の自己完結パッケージ） =================
    カード定義スナップショット＋ルールパラメータ＋デッキ（バージョン付きカード構成）＋RNGシード＋
    受け入れ済み手の列（moves）＋イベント列＋盤面スナップショット（必須記録）を内包する。

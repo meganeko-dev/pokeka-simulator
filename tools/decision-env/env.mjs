@@ -82,8 +82,8 @@ export function selectionDone(w, selected) {
   return false;
 }
 
-export function createDecisionEnv({ root, timeoutMs = 120000 } = {}) {
-  const buffers = createBridgeBuffers();
+export function createDecisionEnv({ root, timeoutMs = 120000, bridgeBytes } = {}) {
+  const buffers = createBridgeBuffers(bridgeBytes ? { bytes: bridgeBytes } : {});
   const worker = new Worker(WORKER, { workerData: { root, buffers } });
   const ch = parentChannel(buffers, { timeoutMs });
   let workerError = null;
@@ -235,6 +235,8 @@ export function createDecisionEnv({ root, timeoutMs = 120000 } = {}) {
     },
     get records() { return records; },
     get substitutions() { return substitutions; },
+    /** 受け渡しの大きさ（子からの知らせの数、最大と合計のバイト数）。B7 の計測用 */
+    get bridgeStats() { return { ...ch.stats, bufferBytes: buffers.dataSab.byteLength }; },
     get result() { return result; },
     get dead() { return dead; },
     close() {

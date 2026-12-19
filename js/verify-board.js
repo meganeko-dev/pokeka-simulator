@@ -304,7 +304,7 @@ function createBoardUI(access,start,transfer) {
     // カタログの効果は同期実行され、選択で中断すると pending が立つ。
     // 未解決キュー・選択画面・自動進行を除外。非公開の変数は直接操作しない。
     if (!access.allowed() || mode!=='solo' || nextMatchCtx ||
-        document.querySelector('#catalogDlg[open],#pendingDlg[open],#picker[open],#exPicker[open]'))
+        document.querySelector('#catalogDlg[open],#pendingDlg[open],#picker[open]'))
       throw Error('処理中は保存できません。');
     return verifyBoard.capture(S);
   }

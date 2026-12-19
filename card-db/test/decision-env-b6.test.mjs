@@ -234,6 +234,30 @@ test("トラッカー: 相手が公開して手札に加えたカードは、公
   assert.ok(obs(b).tracker.oppSeenMin.cards.some((c) => c.name === "コライドンex"), "見た枚数の下限は残る");
 });
 
+test("トラッカー: 自分のカードの公開は、後で相手が同じ名前のカードを引いても、相手の手札の記憶にならない（B7 で直した）", () => {
+  const b = board(3912);
+  const S = b.S;
+  // cpu が自分のカードを公開して手札に加える
+  b.tracker.onPublicLog(b.win, "相手 ボスの指令 を公開した");
+  S.cpu.hand.push(card("ボスの指令")); b.tracker.update(b.win);
+  for (let i = 0; i < 4; i++) { S.cpu.hand.push(S.cpu.deck.pop()); b.tracker.update(b.win); } // 何度か出入りがある
+  // you（相手）がボスの指令を引く（見えない）
+  S.you.hand.push(card("ボスの指令")); b.tracker.update(b.win);
+  assert.deepEqual(obs(b, "cpu").tracker.oppKnownHand.cards, [], "引いたカードは知らない");
+});
+
+test("トラッカー: 山札の上から見て公開して手札に加えた（ポケギア3.0 など）カードは、相手の手札の記憶に入る", () => {
+  const b = board(3913);
+  const S = b.S;
+  const before = S.you.hand.length;
+  b.win.applyTrainer("ポケギア3.0", "you");
+  b.tracker.update(b.win);
+  const added = S.you.hand.slice(before).map((c) => c.name);
+  assert.equal(added.length, 1, JSON.stringify(b.win.logLines.slice(-3).map((l) => l.text)));
+  assert.deepEqual(obs(b, "cpu").tracker.oppKnownHand.cards, [{ name: added[0], count: 1 }]);
+  assert.deepEqual(obs(b, "you").tracker.oppKnownHand.cards, [], "自分の公開は自分の側の記憶にならない");
+});
+
 test("トラッカー: マリガンで公開された相手の手札は、過去に公開された事実として残り、相手のデッキの下限に入る", () => {
   const b = board(3909);
   b.tracker.onPublicLog(b.win, "準備 マリガン（自分）：手札を公開する：基本草エネルギー、基本草エネルギー、ボスの指令");
