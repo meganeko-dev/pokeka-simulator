@@ -62,6 +62,8 @@ export const ALLOWED_OPS = new Set([
   "discardDeckTop",
   // ポケモンをきぜつさせる（2026-12-16 第3弾 3c。例：カースドボム）。
   "knockOut",
+  // 山札から選んだカードを、効果の発生源のポケモンにのせて進化させる（2026-12-20。例：イシズマイ「かくせい」）。
+  "evolveSource",
 ]);
 
 // 選択待ち（pendingSelection）を発生させ得る op。
@@ -112,6 +114,7 @@ const FILTER_KEYS = new Set([
   "name",
   "nameIncludes",
   "evolvesFrom",
+  "evolvesFromSource", // 2026-12-20 追加。効果の発生源のポケモンから進化するカード（例: イシズマイ「かくせい」）
   "hasDamage",
   "notSelf",
   "excludeSourceCard",
@@ -313,7 +316,7 @@ export function validateFilterExpr(filter, path = "filter") {
   ) {
     addError(errors, `${path}.types`, "filter-types", "filter.types は文字列の配列でなければならない");
   }
-  for (const key of ["isPokemonEx", "isPokemonV", "isBasicPokemon", "isTerastal", "hasDamage", "notSelf", "excludeSourceCard", "isMegaEvolutionEx", "isRuleBox"]) {
+  for (const key of ["isPokemonEx", "isPokemonV", "isBasicPokemon", "isTerastal", "hasDamage", "notSelf", "excludeSourceCard", "isMegaEvolutionEx", "isRuleBox", "evolvesFromSource"]) {
     if (filter[key] !== undefined && typeof filter[key] !== "boolean") {
       addError(errors, `${path}.${key}`, "filter-boolean", `filter.${key} は真偽値でなければならない`);
     }
@@ -328,6 +331,10 @@ export function validateFilterExpr(filter, path = "filter") {
   }
   if (filter.minAttachedEnergy !== undefined && !(Number.isInteger(filter.minAttachedEnergy) && filter.minAttachedEnergy > 0)) {
     addError(errors, `${path}.minAttachedEnergy`, "filter-min-attached-energy", "filter.minAttachedEnergy は正の整数でなければならない");
+  }
+  // evolvesFrom（2026-12-20 エンジンにつないだ）: その名前のポケモンから進化するカード。
+  if (filter.evolvesFrom !== undefined && !(typeof filter.evolvesFrom === "string" && filter.evolvesFrom.length > 0 && !filter.evolvesFrom.startsWith("$"))) {
+    addError(errors, `${path}.evolvesFrom`, "filter-evolves-from", "filter.evolvesFrom はポケモンの名前でなければならない（発生源から進化するカードは evolvesFromSource: true）");
   }
   // hasCondition（v1.2.7で追加）: その特殊状態になっているポケモンに絞る。
   // 特殊状態名1つ、または名前の配列（いずれか1つでもなっていれば一致）。
@@ -1165,6 +1172,9 @@ function validateStep(step, path, context, errors) {
         "chooseOption は selectionRequirement: \"mandatoryExact\", skipIfNoCandidates: false でなければならない",
       );
     }
+  }
+  if (step.op === "evolveSource") {
+    if (typeof step.cards !== "string" || !/^\$[A-Za-z_][A-Za-z0-9_]*$/.test(step.cards)) addError(errors, `${path}.cards`, "evolve-source-cards", "evolveSource.cards は束縛した変数（$名前）でなければならない");
   }
   if (step.op === "knockOut") {
     const t = step.target;

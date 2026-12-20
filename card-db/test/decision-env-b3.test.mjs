@@ -491,10 +491,10 @@ test("先読みの仮の盤面の効果の選択は、口を通さず数える�
 
 // ---------- シャッフルを通らない経路 ----------
 
-test("シャッフルを通らない経路（静的な読み）: 今のカタログの46件・61手順に迂回は無く、わざと作った迂回は見つける", () => {
+test("シャッフルを通らない経路（静的な読み）: 今のカタログの47件・62手順に迂回は無く、わざと作った迂回は見つける", () => {
   const r = analyzeCatalog(ROOT);
-  assert.equal(r.programsWithSearch, 46);
-  assert.equal(r.searchSteps, 61);
+  assert.equal(r.programsWithSearch, 47); // 2026-12-20: イシズマイ「かくせい」で1件増えた
+  assert.equal(r.searchSteps, 62);
   assert.deepEqual(r.bypass, []);
   const S = (o) => ({ op: "searchDeck", bind: "f", count: { kind: "upTo", value: 1 }, ...o });
   const sh = { op: "shuffleDeck", owner: "self" };
@@ -508,13 +508,13 @@ test("シャッフルを通らない経路（静的な読み）: 今のカタロ
   assert.deepEqual(analyzeProgram([{ op: "optional", steps: [S(), exact] }, sh])[0].paths, [], "シャッフルが枠の外にあれば辞退しても通る");
 });
 
-test("シャッフルを通らない経路（実際に動かす）: 46件を教師・最小の選択・山札0枚で動かし、サーチの後は必ずシャッフルを通る", () => {
+test("シャッフルを通らない経路（実際に動かす）: 47件を教師・最小の選択・山札0枚で動かし、サーチの後は必ずシャッフルを通る", () => {
   const r = sweepShuffle({ root: ROOT, loaded, decks: [A, B] });
-  assert.equal(r.programs, 46);
+  assert.equal(r.programs, 47);
   assert.equal(r.notRun.length, 0, JSON.stringify(r.notRun));
   assert.deepEqual(r.bypass, []);
-  assert.equal(r.byMode.teacher.reached, 46);
-  assert.equal(r.byMode.emptyDeck.reached, 46, "候補0件でもサーチの手順に来て、シャッフルを通る");
+  assert.equal(r.byMode.teacher.reached, 47);
+  assert.equal(r.byMode.emptyDeck.reached, 47, "候補0件でもサーチの手順に来て、シャッフルを通る");
   assert.equal(r.shuffledAfter, r.searchReached);
 });
 
