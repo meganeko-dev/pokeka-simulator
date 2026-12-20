@@ -195,12 +195,35 @@ def main():
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--eval-every", type=int, default=10000)
     ap.add_argument("--max-steps", type=int, default=0); ap.add_argument("--eval-only", action="store_true")
     ap.add_argument("--model")
+    ap.add_argument("--dump-logits"); ap.add_argument("--dump-n", type=int, default=2000); ap.add_argument("--dump-shard")
+    ap.add_argument("--export-only", action="store_true")
     a = ap.parse_args()
     torch.manual_seed(a.seed); np.random.seed(a.seed)
     dev = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
     vocab = vocab_info()
     model = Model(vocab["nDefs"], vocab["nActs"], vocab["cardStatic"]).to(dev)
     val = shard_list(a.val_dir)
+    if a.dump_logits:
+        # JS と Python の一致の確認用。1つのシャードの先頭から順に（入れ替えなし）、CPU で点数を出す
+        model = model.to("cpu"); model.load_state_dict(torch.load(a.model, map_location="cpu")); model.eval()
+        rows = []
+        with torch.no_grad():
+            for nb in feeds([a.dump_shard], 1, 256, 0, 1, shuffle=False):
+                lg = model(to_device(nb, "cpu")).numpy()
+                for i in range(lg.shape[0]):
+                    if len(rows) >= a.dump_n: break
+                    C = int(nb["legal"][i].shape[0])
+                    rows.append([None if not np.isfinite(x) else float(x) for x in lg[i]])
+                if len(rows) >= a.dump_n: break
+        with open(a.dump_logits, "w") as f:
+            json.dump(rows, f)
+        print(json.dumps({"dumped": len(rows)}))
+        return
+    if a.export_only:
+        model.load_state_dict(torch.load(a.model, map_location=dev))
+        os.makedirs(a.out, exist_ok=True)
+        print(json.dumps({"weightsSha256": export_weights(model, vocab, os.path.join(a.out, "weights.json"), {"from": a.model})}))
+        return
     if a.eval_only:
         model.load_state_dict(torch.load(a.model, map_location=dev))
         print(json.dumps(evaluate(model, val, dev), ensure_ascii=False))

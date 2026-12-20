@@ -1,0 +1,33 @@
+// JS と Python の点数の一致を確かめる（設計 第6節）。train.py --dump-logits の出力と、同じシャードの先頭から同じ順の判断を比べる。
+//   node tools/ml/parity.mjs --weights weights.json --shard x.rec.zst --logits logits.json
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import * as F from "./features.mjs";
+import { usableDecisions } from "./feed.mjs";
+import { loadModel, scoreCandidates, pickIndex } from "./model.mjs";
+
+const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i >= 0 ? process.argv[i + 1] : d; };
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const V = F.buildVocab(root);
+const M = loadModel(arg("weights"), V);
+const py = JSON.parse(fs.readFileSync(arg("logits"), "utf8"));
+const stats = { games: 0, droppedGames: 0, droppedDecisions: 0, single: 0, fallback: 0 };
+let n = 0, maxDiff = 0, argmaxSame = 0, argmaxTie = 0, argmaxDiff = 0;
+const t0 = process.hrtime.bigint();
+for await (const e of usableDecisions(arg("shard"), V, stats)) {
+  if (n >= py.length) break;
+  const js = scoreCandidates(M, e), p = py[n];
+  for (let i = 0; i < e.C; i++) {
+    const a = js[i], b = p[i] == null ? -Infinity : p[i];
+    if (a === -Infinity || b === -Infinity) { if (a !== b) maxDiff = Infinity; continue; }
+    maxDiff = Math.max(maxDiff, Math.abs(a - b));
+  }
+  const ij = pickIndex(js), ip = pickIndex(p.map((x) => (x == null ? -Infinity : x)));
+  if (ij === ip) argmaxSame++; else if (Math.abs(p[ij] - p[ip]) <= 1e-5) argmaxTie++; else argmaxDiff++;
+  n++;
+}
+const usPer = Number(process.hrtime.bigint() - t0) / 1000 / n;
+const ok = maxDiff <= 1e-4 && argmaxDiff === 0 && n === py.length;
+console.log(JSON.stringify({ decisions: n, maxAbsDiff: maxDiff, argmaxSame, argmaxTie, argmaxDiff, jsMicrosPerDecision: +usPer.toFixed(0), ok }));
+process.exit(ok ? 0 : 1);
