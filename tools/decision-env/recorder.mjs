@@ -30,6 +30,14 @@ export class RecordWriter {
     if (this.closed) throw new Error("閉じた記録に書こうとした");
     this.z.write(JSON.stringify(arr) + "\n");
   }
+  /**
+   * 溜まった分を圧縮してファイルへ流す。試合は同期で進むので、呼ばないと close まで全部がメモリに残る。
+   * 試合ごとに呼ぶ（イベントループに一度戻し、zstd が追いつくまで待つ）
+   */
+  async flush() {
+    await new Promise((r) => setImmediate(r));
+    while (this.z.writableNeedDrain) await once(this.z, "drain");
+  }
   /** 判断の段階1つ。fallback は、時間切れ・不正で教師の手に置き換えた印 */
   decision(d, fallback = 0) {
     const row = decisionRow(this.enc, this.gameIx, d, fallback);

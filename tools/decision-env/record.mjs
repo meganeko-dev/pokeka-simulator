@@ -102,6 +102,7 @@ export async function recordRange(opts) {
           verified++;
         }
         if (onGame) onGame(g);
+        await w.flush();
       }
     }
   } catch (e) {

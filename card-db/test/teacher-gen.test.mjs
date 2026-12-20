@@ -55,3 +55,22 @@ test("小さい実行: 同じデッキどうしを含む3組を書き、manifest
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("RecordWriter.flush: 試合ごとに呼ぶと、close の前にファイルへ流れていく（全部をメモリに溜めない）", async () => {
+  const { RecordWriter } = await import("../../tools/decision-env/recorder.mjs");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "teacher-flush-"));
+  try {
+    const file = path.join(dir, "x.rec.zst");
+    const w = new RecordWriter(file, { test: true }, { level: 1 });
+    let x = 1;
+    const rnd = () => ((x = (x * 1103515245 + 12345) >>> 0) / 4294967296).toString(36);
+    for (let i = 0; i < 40; i++) {
+      for (let k = 0; k < 200; k++) w.line(["X", Array.from({ length: 20 }, rnd)]);
+      await w.flush();
+    }
+    assert.ok(fs.statSync(file).size > 100000, "close の前に書かれている");
+    await w.close();
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
