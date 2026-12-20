@@ -30,6 +30,14 @@ export class RecordWriter {
     if (this.closed) throw new Error("閉じた記録に書こうとした");
     this.z.write(JSON.stringify(arr) + "\n");
   }
+  /**
+   * 溜まった分を圧縮してファイルへ流す。試合は同期で進むので、呼ばないと close まで全部がメモリに残る。
+   * 試合ごとに呼ぶ（イベントループに一度戻し、zstd が追いつくまで待つ）
+   */
+  async flush() {
+    await new Promise((r) => setImmediate(r));
+    while (this.z.writableNeedDrain) await once(this.z, "drain");
+  }
   /** 判断の段階1つ。fallback は、時間切れ・不正で教師の手に置き換えた印 */
   decision(d, fallback = 0) {
     const row = decisionRow(this.enc, this.gameIx, d, fallback);
@@ -54,6 +62,14 @@ export class RecordWriter {
     this.z.end();
     await once(this.out, "finish");
     return { games: this.gameIx, decisions: this.decisions, bytes: fs.statSync(this.file).size };
+  }
+
+  /** 途中で止める（E の行を書かない。読むと終わりの行が無いので、使えない物と分かる） */
+  async abort() {
+    if (this.closed) return;
+    this.closed = true;
+    this.z.end();
+    await once(this.out, "close").catch(() => {});
   }
 }
 
@@ -93,7 +109,10 @@ export function readShardSync(file) {
     if (!text) continue;
     const r = parseLine(dec, JSON.parse(text));
     if (!r) continue;
-    if (r.type === "header") out.header = r.header;
+    if (r.type === "header") {
+      out.header = r.header;
+      if (r.header.formatVersion !== RECORD_FORMAT_VERSION) throw new Error(`記録の形の版が違う: ${r.header.formatVersion}（読めるのは ${RECORD_FORMAT_VERSION}）`);
+    } else if (!out.header) throw new Error("頭の行が無い");
     else if (r.type === "decision") out.decisions.push(r.decision);
     else if (r.type === "game") out.games.push(r.game);
     else out.end = r.end;

@@ -67,7 +67,10 @@ export async function recordRange(opts) {
     seedStart, seedEnd, variants: VARIANTS, policy: "teacher", effectOrder: order,
   };
   fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
-  const w = new RecordWriter(out, header, level != null ? { level } : {});
+  // 書いている間は out.part。全部書けて照合も合ったときだけ out にする。
+  // 途中の例外は out.failed、普通の自己対戦との不一致は out.mismatch に残す（学習には使わない）
+  const part = out + ".part";
+  const w = new RecordWriter(part, header, level != null ? { level } : {});
   let verified = 0, verifyDiffers = [];
   const t0 = Date.now();
   try {
@@ -99,13 +102,23 @@ export async function recordRange(opts) {
           verified++;
         }
         if (onGame) onGame(g);
+        await w.flush();
       }
     }
+  } catch (e) {
+    await w.abort();
+    if (fs.existsSync(part)) fs.renameSync(part, out + ".failed");
+    throw e;
   } finally {
     env.close();
   }
   const sum = await w.close({ verifiedPlain: verified, verifyDiffers: verifyDiffers.length, ms: Date.now() - t0 });
-  if (verifyDiffers.length) throw new Error("普通の自己対戦とログが一致しない試合: " + verifyDiffers.slice(0, 5).join(", "));
+  if (verifyDiffers.length) {
+    fs.renameSync(part, out + ".mismatch");
+    throw new Error("普通の自己対戦とログが一致しない試合（シャードは .mismatch に移した）: " + verifyDiffers.slice(0, 5).join(", "));
+  }
+  fs.renameSync(part, out);
+  sum.bytes = fs.statSync(out).size;
   return { ...sum, verified, ms: Date.now() - t0 };
 }
 
