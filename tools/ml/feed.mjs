@@ -1,0 +1,87 @@
+// 記録（シャード）を読み、特徴量のバッチを標準出力に流す（Python の学習が読む）。
+//   node tools/ml/feed.mjs --shards a.rec.zst,b.rec.zst --batch 512 --seed 1 [--epochs 1] [--buffer 30000] [--no-shuffle]
+// 学習から外す物: 失敗した試合（時間切れ等）の判断、合法な候補が1つ以下の判断、教師の手への置き換えがある判断。
+// バッチの形（リトルエンディアン）: int32 の頭 [MAGIC, B, K]、続けて下の順の配列（features.mjs の大きさ）。
+//   slotF f32[B,18,32] slotIdx i16[B,36] globalF f32[B,40] ctxF f32[B,26] idx i16[B,2] bags i16[B,228]
+//   candF f32[B,K,44] candIdx i16[B,K,2] legal u8[B,K] label i16[B] kind i16[B]
+// 最後に MAGIC, 0, 0 の頭（終わりの印）と、標準エラーに数の要約（JSON）。
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { readShard } from "../decision-env/recorder.mjs";
+import * as F from "./features.mjs";
+
+export const MAGIC = 0x57503242;
+
+function rng(seed) { let x = seed >>> 0 || 1; return () => ((x ^= x << 13), (x ^= x >>> 17), (x ^= x << 5), (x >>> 0) / 4294967296); }
+
+/** 1つのシャードから、使う判断を符号化して順に返す（試合ごとにまとめ、失敗した試合は捨てる） */
+export async function* usableDecisions(file, V, stats) {
+  let pending = [];
+  for await (const r of readShard(file)) {
+    if (r.type === "decision") {
+      const d = r.decision;
+      const nLegal = d.legalMask.reduce((s, x) => s + (x ? 1 : 0), 0);
+      if (nLegal <= 1) { stats.single++; continue; }
+      if (d.fallback) { stats.fallback++; continue; }
+      pending.push(F.encodeDecision(d, V));
+    } else if (r.type === "game") {
+      const ok = r.game.result && r.game.result.status === "ok" && !r.game.substitutions;
+      if (ok) { stats.games++; for (const e of pending) yield e; } else { stats.droppedGames++; stats.droppedDecisions += pending.length; }
+      pending = [];
+    }
+  }
+}
+
+export function packBatch(list) {
+  const B = list.length, K = Math.max(...list.map((e) => e.C));
+  const parts = [];
+  const head = new Int32Array([MAGIC, B, K]); parts.push(head);
+  const cat = (T, per, get) => { const a = new T(B * per); list.forEach((e, i) => a.set(get(e), i * per)); parts.push(a); };
+  cat(Float32Array, F.N_SLOTS * F.SLOT_F, (e) => e.slotF);
+  cat(Int16Array, F.N_SLOTS * 2, (e) => e.slotIdx);
+  cat(Float32Array, F.GLOBAL_F, (e) => e.globalF);
+  cat(Float32Array, F.CTX_F, (e) => e.ctxF);
+  cat(Int16Array, 2, (e) => e.idx);
+  cat(Int16Array, F.BAG_LEN, (e) => e.bags);
+  cat(Float32Array, K * F.CAND_F, (e) => e.candF);
+  cat(Int16Array, K * 2, (e) => e.candIdx);
+  cat(Uint8Array, K, (e) => e.legal);
+  parts.push(Int16Array.from(list, (e) => e.label));
+  parts.push(Int16Array.from(list, (e) => e.kind));
+  return Buffer.concat(parts.map((a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength)));
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i >= 0 ? process.argv[i + 1] : d; };
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+  const shards = arg("shards").split(",").filter(Boolean);
+  const B = +arg("batch", 512), epochs = +arg("epochs", 1), bufMax = +arg("buffer", 30000), shuffle = !process.argv.includes("--no-shuffle");
+  const rand = rng(+arg("seed", 1));
+  const V = F.buildVocab(root);
+  const stats = { games: 0, droppedGames: 0, droppedDecisions: 0, single: 0, fallback: 0, emitted: 0, batches: 0 };
+  const out = process.stdout;
+  const write = (buf) => new Promise((res) => (out.write(buf) ? res() : out.once("drain", res)));
+  let buf = [];
+  const flush = async (all) => {
+    while (buf.length >= (all ? 1 : bufMax)) {
+      const take = [];
+      for (let i = 0; i < B && buf.length; i++) {
+        const j = shuffle ? Math.floor(rand() * buf.length) : 0;
+        take.push(buf[j]); if (shuffle) { buf[j] = buf[buf.length - 1]; buf.pop(); } else buf.shift();
+      }
+      await write(packBatch(take)); stats.emitted += take.length; stats.batches++;
+      if (!all && buf.length < bufMax) break;
+    }
+  };
+  for (let ep = 0; ep < epochs; ep++) {
+    const order = shards.slice();
+    if (shuffle) for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    for (const f of order) {
+      for await (const e of usableDecisions(f, V, stats)) { buf.push(e); if (buf.length >= bufMax + B) await flush(false); }
+    }
+  }
+  await flush(true);
+  await write(Buffer.from(new Int32Array([MAGIC, 0, 0]).buffer));
+  process.stderr.write(JSON.stringify(stats) + "\n");
+}
