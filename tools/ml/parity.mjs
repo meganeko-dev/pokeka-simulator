@@ -1,4 +1,5 @@
-// JS と Python の点数の一致を確かめる（設計 第6節）。train.py --dump-logits の出力と、同じシャードの先頭から同じ順の判断を比べる。
+// JS と Python の点数の一致を確かめる（設計 第6節）。train.py --dump-logits --dump-f64 の出力（Python の float64）と、同じシャードの先頭から同じ順の判断を比べる。
+// 線: 点数の差の最大が 1×10^-4 以下、最高点の候補が全部同じ（2026-12-20、結果を見てから float32 → float64 に直した。台帳 WP2-TRAIN-1）。
 //   node tools/ml/parity.mjs --weights weights.json --shard x.rec.zst --logits logits.json
 import fs from "node:fs";
 import path from "node:path";

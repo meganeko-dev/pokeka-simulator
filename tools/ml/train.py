@@ -195,7 +195,7 @@ def main():
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--eval-every", type=int, default=10000)
     ap.add_argument("--max-steps", type=int, default=0); ap.add_argument("--eval-only", action="store_true")
     ap.add_argument("--model")
-    ap.add_argument("--dump-logits"); ap.add_argument("--dump-n", type=int, default=2000); ap.add_argument("--dump-shard")
+    ap.add_argument("--dump-logits"); ap.add_argument("--dump-n", type=int, default=2000); ap.add_argument("--dump-shard"); ap.add_argument("--dump-f64", action="store_true")
     ap.add_argument("--export-only", action="store_true")
     a = ap.parse_args()
     torch.manual_seed(a.seed); np.random.seed(a.seed)
@@ -204,15 +204,19 @@ def main():
     model = Model(vocab["nDefs"], vocab["nActs"], vocab["cardStatic"]).to(dev)
     val = shard_list(a.val_dir)
     if a.dump_logits:
-        # JS と Python の一致の確認用。1つのシャードの先頭から順に（入れ替えなし）、CPU で点数を出す
+        # JS と Python の一致の確認用。1つのシャードの先頭から順に（入れ替えなし）、CPU で点数を出す。
+        # --dump-f64: float64 で計算する（2026-12-20 から、一致の確認はこちらと比べる。float32 は点数が大きいと丸めの差が 10^-4 を超えるため）
         model = model.to("cpu"); model.load_state_dict(torch.load(a.model, map_location="cpu")); model.eval()
+        if a.dump_f64: model = model.double()
         rows = []
         with torch.no_grad():
             for nb in feeds([a.dump_shard], 1, 256, 0, 1, shuffle=False):
-                lg = model(to_device(nb, "cpu")).numpy()
+                bt = to_device(nb, "cpu")
+                if a.dump_f64:
+                    for k in ("slotF", "globalF", "ctxF", "candF"): bt[k] = bt[k].double()
+                lg = model(bt).numpy()
                 for i in range(lg.shape[0]):
                     if len(rows) >= a.dump_n: break
-                    C = int(nb["legal"][i].shape[0])
                     rows.append([None if not np.isfinite(x) else float(x) for x in lg[i]])
                 if len(rows) >= a.dump_n: break
         with open(a.dump_logits, "w") as f:
