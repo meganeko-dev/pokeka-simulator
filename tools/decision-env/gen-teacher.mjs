@@ -32,11 +32,12 @@ export function planShards({ decks, look, base, block, shardSeeds, shardFrom, sh
   return { pairs, shards: out };
 }
 
-function runOne(sh, verify, level) {
+function runOne(sh, verify, level, allowEval) {
   return new Promise((resolve) => {
     const args = [path.join(here, "record.mjs"), "--a", sh.a, "--b", sh.b, "--look", sh.look,
       "--seed-start", String(sh.seedStart), "--seed-end", String(sh.seedEnd), "--out", sh.out, "--verify-plain", String(verify)];
     if (level != null) args.push("--level", String(level));
+    if (allowEval) args.push("--allow-eval-seeds");
     const t0 = Date.now();
     const p = spawn(process.execPath, args, { stdio: ["ignore", "pipe", "pipe"] });
     let so = "", se = "";
@@ -56,6 +57,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     shardSeeds: +arg("shard-seeds", 1000), shardFrom, shardTo, outDir });
   const jobs = +arg("jobs", 8), verify = +arg("verify", 40), verifyFirstAll = process.argv.includes("--verify-first-all");
   const level = arg("level") != null ? +arg("level") : null;
+  const allowEval = process.argv.includes("--allow-eval-seeds"); // 教師比較の一致率を測るための記録だけに使う
   fs.mkdirSync(outDir, { recursive: true });
   const todo = plan.shards.filter((s) => !fs.existsSync(s.out));
   console.log(JSON.stringify({ pairs: plan.pairs.length, shards: plan.shards.length, todo: todo.length, jobs }));
@@ -66,7 +68,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     while (next < todo.length) {
       const sh = todo[next++];
       const v = verifyFirstAll && sh.pair === 0 && sh.shard === 0 ? (sh.seedEnd - sh.seedStart + 1) * 4 : verify;
-      const r = await runOne(sh, v, level);
+      const r = await runOne(sh, v, level, allowEval);
       let sum = null;
       try { sum = JSON.parse(r.stdout.split("\n").pop()); } catch {}
       if (r.code !== 0) bad++;
