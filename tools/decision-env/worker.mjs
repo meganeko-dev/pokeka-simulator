@@ -319,6 +319,9 @@ function runOne(job) {
       matchId: out.matchId, seed: out.seed, status: out.status, failure: out.failure || null, winner: out.winner, primary: out.primary,
       turns: out.turns, actions: out.actions, timerCalls: out.timerCalls, ms: out.ms, logHash: out.logHash, logHashNorm: out.logHashNorm,
       legacyTrainer: out.legacyTrainer || {},
+      // WP-2 記録器: 終わり方の全部と、区切り（タイブレーク）ごとの先攻・サイドを取った記録（結果だけ。試合には影響しない）
+      reasons: out.reasons || [], tiebreaks: out.tiebreaks || 0,
+      segments: (out.segments || []).map((g) => ({ index: g.index, matchPhase: g.matchPhase, firstPlayer: g.firstPlayer ?? null, turns: g.turns, prizeLog: g.prizeLog || [] })),
     },
     tally, notes, virtual, sources, actionMoves, presented: seq, act, eff,
     obs: { mode, observed, tracker: tracker.stats },
