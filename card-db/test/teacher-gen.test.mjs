@@ -96,3 +96,8 @@ test("DAgger の正解の付け直し: 先頭が同じなら teacherPick、違�
   assert.equal(relabelStage({ ...C(["a", "b", "c"]), teacherChoice: ["a"], selectedSoFar: ["c", "a"], teacherPick: "STOP" }), null);
   assert.equal(relabelStage({ ...C(["a", "b", "STOP"], [false, true, true]), teacherChoice: ["a", "b"], selectedSoFar: ["c"], teacherPick: "b" }), "b");
 });
+
+test("DAgger の正解の付け直し: 先頭が同じでも teacherPick が合法な候補でなければ null（教師の選択が空で STOP が無い）", async () => {
+  const { relabelStage } = await import("../../tools/decision-env/record.mjs");
+  assert.equal(relabelStage({ candidates: [{ candidateId: "p1" }, { candidateId: "p2" }], legalMask: [true, true], teacherChoice: [], selectedSoFar: [], teacherPick: "STOP" }), null);
+});

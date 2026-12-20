@@ -40,14 +40,14 @@ function deckInfo(root, id) {
  * DAgger の正解の付け直し。複数選択の段階で、モデルがそれまでに選んだ物（selectedSoFar）が教師の選択の先頭と違うとき、
  * 位置で取った teacherPick は意味を持たない（選び済みの物や、出せない STOP を指すことがある）。
  * そのときは、教師の選択からモデルが選び済みの物を（重複を数えて）除いた残りの先頭で合法な物、無ければ合法な STOP を正解にする。
- * どれも合法でなければ null（その段階は記録しない）。先頭が同じなら teacherPick のまま。
+ * どれも合法でなければ null（その段階は記録しない）。先頭が同じなら teacherPick のまま（合法でなければ null）。
  */
 export function relabelStage(d) {
   const tc = d.teacherChoice || [], sel = d.selectedSoFar || [];
-  if (sel.every((x, i) => tc[i] === x)) return d.teacherPick;
+  const legal = (id) => { const i = d.candidates.findIndex((c) => c.candidateId === id); return i >= 0 && d.legalMask[i]; };
+  if (sel.every((x, i) => tc[i] === x)) return legal(d.teacherPick) ? d.teacherPick : null;
   const left = tc.slice();
   for (const x of sel) { const i = left.indexOf(x); if (i >= 0) left.splice(i, 1); }
-  const legal = (id) => { const i = d.candidates.findIndex((c) => c.candidateId === id); return i >= 0 && d.legalMask[i]; };
   for (const x of left) if (legal(x)) return x;
   return legal("STOP") ? "STOP" : null;
 }

@@ -24,7 +24,10 @@ export async function* usableDecisions(file, V, stats) {
       const nLegal = d.legalMask.reduce((s, x) => s + (x ? 1 : 0), 0);
       if (nLegal <= 1) { stats.single++; continue; }
       if (d.fallback) { stats.fallback++; continue; }
-      pending.push(F.encodeDecision(d, V));
+      const e = F.encodeDecision(d, V);
+      // 正解が合法な候補でない判断は外す（DAgger で1件あった。教師の選択が空で STOP が候補に無い choosePokemon。WP2-TRAIN-2）
+      if (!(e.label >= 0 && e.legal[e.label])) { stats.badLabel = (stats.badLabel || 0) + 1; continue; }
+      pending.push(e);
     } else if (r.type === "game") {
       const ok = r.game.result && r.game.result.status === "ok" && !r.game.substitutions;
       if (ok) { stats.games++; for (const e of pending) yield e; } else { stats.droppedGames++; stats.droppedDecisions += pending.length; }
