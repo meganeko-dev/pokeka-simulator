@@ -55,6 +55,14 @@ export class RecordWriter {
     await once(this.out, "finish");
     return { games: this.gameIx, decisions: this.decisions, bytes: fs.statSync(this.file).size };
   }
+
+  /** 途中で止める（E の行を書かない。読むと終わりの行が無いので、使えない物と分かる） */
+  async abort() {
+    if (this.closed) return;
+    this.closed = true;
+    this.z.end();
+    await once(this.out, "close").catch(() => {});
+  }
 }
 
 /** 1行を読んで、種類ごとの値にする。判断は元の値に戻す */
@@ -93,7 +101,10 @@ export function readShardSync(file) {
     if (!text) continue;
     const r = parseLine(dec, JSON.parse(text));
     if (!r) continue;
-    if (r.type === "header") out.header = r.header;
+    if (r.type === "header") {
+      out.header = r.header;
+      if (r.header.formatVersion !== RECORD_FORMAT_VERSION) throw new Error(`記録の形の版が違う: ${r.header.formatVersion}（読めるのは ${RECORD_FORMAT_VERSION}）`);
+    } else if (!out.header) throw new Error("頭の行が無い");
     else if (r.type === "decision") out.decisions.push(r.decision);
     else if (r.type === "game") out.games.push(r.game);
     else out.end = r.end;
