@@ -74,3 +74,25 @@ test("RecordWriter.flush: 試合ごとに呼ぶと、close の前にファイル
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("--pairs-with: 11デッキのうち crustle-v1 を含む組だけ（同じデッキどうし1つを含む11組）。番号は振り直す", () => {
+  const decks = [...TEN, "crustle-v1"];
+  const { pairs, shards } = planShards({ decks, look: "on", base: 410000, block: 5000, shardSeeds: 1000, shardFrom: 0, shardTo: 0, outDir: "/x", pairsWith: "crustle-v1" });
+  assert.equal(pairs.length, 11);
+  assert.ok(pairs.every(([a, b]) => a === "crustle-v1" || b === "crustle-v1"));
+  assert.equal(pairs.filter(([a, b]) => a === b).length, 1);
+  assert.deepEqual(shards.map((s) => s.seedStart), Array.from({ length: 11 }, (_, k) => 410000 + 5000 * k));
+  assert.throws(() => planShards({ decks: TEN, look: "on", base: 1, block: 1, shardSeeds: 1, shardFrom: 0, shardTo: 0, outDir: "/x", pairsWith: "crustle-v1" }), /--decks に無い/);
+});
+
+test("DAgger の正解の付け直し: 先頭が同じなら teacherPick、違えば残りの先頭の合法な物、無ければ STOP、それも無ければ null", async () => {
+  const { relabelStage } = await import("../../tools/decision-env/record.mjs");
+  const C = (ids, mask) => ({ candidates: ids.map((candidateId) => ({ candidateId })), legalMask: mask || ids.map(() => true) });
+  assert.equal(relabelStage({ ...C(["a", "b", "c", "STOP"]), teacherChoice: ["a", "b"], selectedSoFar: ["a"], teacherPick: "b" }), "b");
+  assert.equal(relabelStage({ ...C(["a", "b", "c", "STOP"]), teacherChoice: ["a", "b"], selectedSoFar: ["b"], teacherPick: "b" }), "a");
+  assert.equal(relabelStage({ ...C(["a", "b", "c", "STOP"]), teacherChoice: ["a", "b"], selectedSoFar: ["c"], teacherPick: "b" }), "a");
+  assert.equal(relabelStage({ ...C(["a", "b", "c", "STOP"]), teacherChoice: ["a"], selectedSoFar: ["c"], teacherPick: "STOP" }), "a");
+  assert.equal(relabelStage({ ...C(["a", "b", "c", "STOP"]), teacherChoice: ["a"], selectedSoFar: ["a", "c"], teacherPick: "STOP" }), "STOP");
+  assert.equal(relabelStage({ ...C(["a", "b", "c"]), teacherChoice: ["a"], selectedSoFar: ["c", "a"], teacherPick: "STOP" }), null);
+  assert.equal(relabelStage({ ...C(["a", "b", "STOP"], [false, true, true]), teacherChoice: ["a", "b"], selectedSoFar: ["c"], teacherPick: "b" }), "b");
+});

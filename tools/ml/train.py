@@ -113,8 +113,12 @@ def to_device(b, dev):
     return t
 
 
-def shard_list(d):
-    return sorted(os.path.join(d, f) for f in os.listdir(d) if f.endswith(".rec.zst"))
+def shard_list(dirs):
+    """シャードの置き場所（カンマ区切りで複数可）の .rec.zst を全部並べる"""
+    out = []
+    for d in dirs.split(","):
+        out += [os.path.join(d, f) for f in os.listdir(d) if f.endswith(".rec.zst")]
+    return sorted(out)
 
 
 def feeds(shards, workers, batch, seed, epochs, shuffle=True, buffer=30000):
@@ -197,6 +201,7 @@ def main():
     ap.add_argument("--model")
     ap.add_argument("--dump-logits"); ap.add_argument("--dump-n", type=int, default=2000); ap.add_argument("--dump-shard"); ap.add_argument("--dump-f64", action="store_true")
     ap.add_argument("--export-only", action="store_true")
+    ap.add_argument("--est-decisions", type=int, default=32_000_000)  # 学習率の下げ方の長さ（1周の判断の数の見込み）
     a = ap.parse_args()
     torch.manual_seed(a.seed); np.random.seed(a.seed)
     dev = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
@@ -242,7 +247,7 @@ def main():
     emit({"event": "start", "device": str(dev), "params": n_params, "train": len(train), "val": len(val), "args": vars(a),
           "vocabHash": vocab["hash"], "torch": torch.__version__})
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
-    est_steps = a.max_steps or int(32_000_000 * a.epochs / a.batch)
+    est_steps = a.max_steps or int(a.est_decisions * a.epochs / a.batch)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: max(0.05, 0.5 * (1 + math.cos(math.pi * min(1.0, s / est_steps)))))
     step, seen, run_loss, run_hit, run_n = 0, 0, 0.0, 0, 0
     for nb in feeds(train, a.workers, a.batch, a.seed, a.epochs):
