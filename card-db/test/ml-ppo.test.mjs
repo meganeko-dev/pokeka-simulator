@@ -57,3 +57,11 @@ test("自己対戦のシードは、評価（700,000〜709,999）と最終評価
   await assert.rejects(collect({ root, model: "x", games: 1, seedStart: 699000, seedEnd: 800000, iter: 0, worker: 0, out: "/tmp/never" }), /評価/);
   await assert.rejects(collect({ root, model: "x", games: 1, seedStart: 899990, seedEnd: 900005, iter: 0, worker: 0, out: "/tmp/never" }), /評価/);
 });
+
+test("PPO の学習の止める線（WP2-PPO-4B）", async () => {
+  const { guardReasons } = await import("../../tools/ml/ppo-guard.mjs");
+  const ok = { collect: { games: 20000, failed: 100 }, train: { approxKlOld: 0.0048, klRef: 0.026 } };
+  assert.deepEqual(guardReasons(ok), []);
+  assert.equal(guardReasons({ ...ok, collect: { games: 20000, failed: 101 } }).length, 1);
+  assert.equal(guardReasons({ ...ok, train: { approxKlOld: 0.06, klRef: 0.6 } }).length, 2);
+});

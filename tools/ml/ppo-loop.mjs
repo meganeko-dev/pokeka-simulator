@@ -12,6 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { guardReasons } from "./ppo-guard.mjs";
 import { pairCompare } from "./pair-compare.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -138,7 +139,13 @@ async function main() {
       belowStreak = row.eval["crustle-v1"].vsV2b.diffBySeed.hi < 0 ? belowStreak + 1 : 0;
     }
     row.seconds = (Date.now() - t0) / 1000;
+    const guard = guardReasons(row);
+    if (guard.length) row.guard = guard;
     appendJ(prog, row);
+    if (guard.length) {
+      fs.writeFileSync(path.join(RUN, "STOPPED"), `学習の止める線に当たった（iter ${i}）: ${guard.join("; ")}\n`);
+      log("学習の止める線に当たった: " + guard.join("; ")); process.exit(4);
+    }
     const old = path.join(RUN, "data" + pad(i - 3));
     if (i - 3 >= 0 && fs.existsSync(old)) fs.rmSync(old, { recursive: true, force: true });
     if (belowStreak >= 2) {
