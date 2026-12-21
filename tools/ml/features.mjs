@@ -1,9 +1,9 @@
 // WP-2 模倣学習の特徴量（版1）。判断の段階1つ（観測・候補）を、固定の長さの数の並びにする。
 // 学習（feed.mjs → Python）と、モデルで指すとき（model-policy.mjs）の両方がこの1つの実装を使う。
 // 設計: docs/cpu-ml-wp2-training-2026-12-20.md
-import fs from "node:fs";
-import path from "node:path";
-import crypto from "node:crypto";
+const fs = globalThis.process?.versions?.node ? await import("node:fs") : null;
+const path = globalThis.process?.versions?.node ? await import("node:path") : null;
+const crypto = globalThis.process?.versions?.node ? await import("node:crypto") : null;
 
 export const FEATURE_VERSION = 1;
 export const TYPES = ["grass", "fire", "water", "lightning", "psychic", "fighting", "dark", "metal", "dragon", "colorless", "fairy"];
