@@ -1,19 +1,24 @@
 // WP-2 模倣学習のモデル（版1）の順伝播を JS で行う。train.py の Model.forward と同じ計算（学習の時だけの埋め込みの欠落は無し）。
 // weights.json（train.py の export_weights）を読み、encodeDecision の結果から候補ごとの点数を返す。
-import fs from "node:fs";
+const fs = globalThis.process?.versions?.node ? await import("node:fs") : null;
 import * as F from "./features.mjs";
 
 const D_CARD = 32, D_SLOT = 64, D_ACT = 16, D_STATE = 256, D_CAND = 128, D_HEAD = 128;
 const BAG_SIZES = F.BAGS.map(([, n]) => n);
 
 export function loadModel(file, V) {
-  const obj = JSON.parse(fs.readFileSync(file, "utf8"));
+  return decodeModel(JSON.parse(fs.readFileSync(file, "utf8")), V);
+}
+
+export function decodeModel(obj, V) {
   if (obj.format !== "pokeka-ml-v1") throw new Error("重みの形が違う: " + obj.format);
   if (obj.featureVersion !== F.FEATURE_VERSION) throw new Error("特徴量の版が違う");
   if (V && obj.vocabHash !== V.hash) throw new Error("語彙のハッシュが違う（カードの表が学習の時と違う）");
   const T = {};
   for (const [k, t] of Object.entries(obj.tensors)) {
-    const b = Buffer.from(t.data, "base64");
+    const b = typeof Buffer === "undefined"
+      ? Uint8Array.from(atob(t.data), (c) => c.charCodeAt(0))
+      : Buffer.from(t.data, "base64");
     T[k] = { shape: t.shape, a: new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)) };
   }
   return { T, meta: obj.meta, vocabHash: obj.vocabHash };

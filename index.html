@@ -1594,6 +1594,9 @@ body:not(.verifying) .verifyActions{display:none}
   </div>
   <div class="panelbox">
     <p id="cpuSelectInfo" style="margin-top:0;font-weight:700"></p>
+    <div class="field-row"><label for="cpuOpponent">相手CPU</label><select id="cpuOpponent">
+      <option value="rule">ルールCPU</option><option value="2b">モデル（版2b）</option>
+    </select></div>
     <div class="field-row"><label for="cpuOppDeckSel">相手デッキ</label><select id="cpuOppDeckSel"></select></div>
     <div class="field-row"><label for="cpuOppVerSel">相手のバージョン</label><select id="cpuOppVerSel"></select></div>
     <button class="btn primary" id="btnStartCpu" type="button" style="width:100%;min-height:48px;font-size:16px">CPU対戦を開始</button>
@@ -2568,11 +2571,37 @@ function startSolo(){
   battleCtx={mode:'solo',myDeckId:currentDeckId,myVer:currentVer,oppDeckId:oppId,oppVer:oppVer};
   mode='solo'; newGame();
 }
-function startCpuBattle(){
+var modelSession=null;
+function clearModelSession(){
+ if(modelSession){modelSession.dispose(); modelSession=null;}
+}
+function battleModeLabel(){
+ if(mode!=='cpu')return '1人回し';
+ if(!battleCtx.modelRequested)return 'CPU対戦';
+ return modelSession?'モデル（版2b）':'ルールCPU（モデル読み込み失敗）';
+}
+async function startCpuBattle(){
  if(S&&S.verify)return;
+  var deckId=currentDeckId, ver=currentVer;
   var oppId=document.getElementById('cpuOppDeckSel').value;
   var oppVer=parseInt(document.getElementById('cpuOppVerSel').value,10)||1;
-  battleCtx={mode:'cpu',myDeckId:currentDeckId,myVer:currentVer,oppDeckId:oppId,oppVer:oppVer};
+  var model=null, requested=document.getElementById('cpuOpponent').value==='2b';
+  if(requested){
+    var btn=document.getElementById('btnStartCpu'), ctx=battleCtx;
+    btn.disabled=true; btn.textContent='モデルを読み込み中…';
+    var timer;
+    try{
+      model=await Promise.race([
+        import('./tools/ml/browser.mjs').then(function(m){return m.loadOpponent()}),
+        new Promise(function(_,reject){timer=setTimeout(reject,10000)})
+      ]);
+    }catch(e){ console.warn('モデル（版2b）の読み込み失敗',e); }
+    finally{ clearTimeout(timer); btn.disabled=false; btn.textContent='CPU対戦を開始'; }
+    if(deckId!==currentDeckId||ver!==currentVer||ctx!==battleCtx||document.getElementById('screenCpuSelect').classList.contains('hidden')||
+       document.getElementById('cpuOpponent').value!=='2b'||document.getElementById('cpuOppDeckSel').value!==oppId||
+       Number(document.getElementById('cpuOppVerSel').value)!==oppVer)return;
+  }
+  battleCtx={mode:'cpu',model:model,modelRequested:requested,myDeckId:currentDeckId,myVer:currentVer,oppDeckId:oppId,oppVer:oppVer};
   mode='cpu'; newGame();
 }
 /* ---------- Editor ---------- */
@@ -2705,6 +2734,7 @@ function newGame(){
  var myCards = expandCounts(getVersionCards(battleCtx.myDeckId,battleCtx.myVer));
  var oppCards = expandCounts(getVersionCards(battleCtx.oppDeckId,battleCtx.oppVer));
  if(!myCards.length||!oppCards.length){ toast('対戦に使うデッキがありません。先にデッキを作成してください'); return; }
+ clearModelSession();
  var seed=(Date.now()%900000000)+Math.floor(Math.random()*99999)+11;
  var matchId='m'+Date.now()+'-'+Math.floor(Math.random()*100000);
  S={turn:1,phase:'対戦準備',over:false,stadium:null,started:false,turnActions:{attacked:false,drawn:false,retreated:false},otsukaiUsed:false,recordSaved:false,
@@ -2728,7 +2758,12 @@ function newGame(){
  lastPhaseShown=null; var tb0=document.getElementById('turnBanner'); if(tb0){tb0.classList.add('hidden');tb0.classList.remove('show')}
  undoStack=[];stopCpuTimer();lastCpuAction='';
  document.getElementById('winnerBox').classList.remove('show');
- document.getElementById('modePill').textContent=(mode==='cpu'?'CPU対戦':'1人回し')+' ｜ '+deckName(battleCtx.myDeckId)+' ver.'+battleCtx.myVer+' vs '+deckName(battleCtx.oppDeckId)+' ver.'+battleCtx.oppVer;
+ if(mode==='cpu'&&battleCtx.modelRequested){
+   if(battleCtx.model)modelSession=battleCtx.model(window,getVersionCards(battleCtx.oppDeckId,battleCtx.oppVer));
+   addLog('sys','相手CPU：'+battleModeLabel());
+   if(!modelSession)toast(battleModeLabel());
+ }
+ document.getElementById('modePill').textContent=battleModeLabel()+' ｜ '+deckName(battleCtx.myDeckId)+' ver.'+battleCtx.myVer+' vs '+deckName(battleCtx.oppDeckId)+' ver.'+battleCtx.oppVer;
  var myEl=document.getElementById('menuYou'); if(myEl)myEl.textContent='あなた（YOU）：'+deckName(battleCtx.myDeckId)+' ver.'+battleCtx.myVer;
  var opEl=document.getElementById('menuOpp'); if(opEl)opEl.textContent='相手（'+(mode==='cpu'?'CPU':'1人回し')+'）：'+deckName(battleCtx.oppDeckId)+' ver.'+battleCtx.oppVer;
  addLog('sys','対戦準備開始 — '+deckName(battleCtx.myDeckId)+' ver.'+battleCtx.myVer+' vs '+deckName(battleCtx.oppDeckId)+' ver.'+battleCtx.oppVer+' ／ まず初手を見る前に先攻・後攻を決めます');
@@ -2825,6 +2860,10 @@ function doCoinFlip(){
    setTimeout(function(){
      if(!S||S.setup.step!=='chooseFirst')return;
      var cpuPick=window.cpuChooseFirstFor?window.cpuChooseFirstFor('cpu'):'cpu'; /* 方針の chooseFirst。既定は先攻 */
+     if(modelSession){
+       var firstChoice=window.__decisionTap({kind:'firstPlayer',actor:'cpu',chosen:cpuPick});
+       if(firstChoice&&firstChoice.override)cpuPick=firstChoice.value;
+     }
      document.getElementById('coinResultText').textContent='コインの結果：CPUが当たり、'+(cpuPick==='cpu'?'先攻':'後攻')+'を選びました';
      document.getElementById('coinDlgText').textContent='まもなく対戦準備に入ります。';
      setTimeout(function(){chooseFirst(cpuPick)},800);
@@ -3079,6 +3118,7 @@ function doUndo(){
  stopCpuTimer(); /* 進行中のCPUステップ連鎖を止める */
  for(var i=snap.logLen;i<logLines.length;i++){ if(logLines[i])logLines[i].cancelled=true; }
  S=snap.S;
+ if(modelSession)modelSession.reset();
  lastPhaseShown=S.phase; /* 巻き戻しではターンバナーを出さない */
  seedRng(S.rngState||S.rngSeed||1); /* RNG状態も巻き戻す（リプレイ整合） */
  if(S.pending&&S.pending.kind==='targetPokemon'){ S.pending=null; }
@@ -5534,6 +5574,7 @@ document.getElementById('btnBackHome2').addEventListener('click',function(){
   closeBattleMenu();
   if(S&&S.verify){ verification.leave(); return; }
   if(S&&!S.over&&!S.recordSaved){ S.recordSaved=true; pushHistoryRecord(buildHistoryRecord(null,false)); }
+  if(modelSession){ stopCpuTimer(); clearModelSession(); }
   renderDeckDetail(); showScreen('screenDeck');
 });
 document.getElementById('playVerSel').addEventListener('change',function(){ currentVer=parseInt(this.value,10); renderDeckDetail(); });
@@ -5588,7 +5629,7 @@ document.getElementById('btnMenu').addEventListener('click',function(){
   var d=document.getElementById('battleMenu'); if(!d)return;
   if(S&&S.verify)verification.menu();
   else {
-  var mp=document.getElementById('modePill'); if(mp)mp.textContent=(mode==='cpu'?'CPU対戦':'1人回し')+' ｜ '+deckName(battleCtx.myDeckId)+' ver.'+battleCtx.myVer+' vs '+deckName(battleCtx.oppDeckId)+' ver.'+battleCtx.oppVer;
+  var mp=document.getElementById('modePill'); if(mp)mp.textContent=battleModeLabel()+' ｜ '+deckName(battleCtx.myDeckId)+' ver.'+battleCtx.myVer+' vs '+deckName(battleCtx.oppDeckId)+' ver.'+battleCtx.oppVer;
   var myM=document.getElementById('menuYou'); if(myM)myM.textContent='あなた（YOU）：'+deckName(battleCtx.myDeckId)+' ver.'+battleCtx.myVer;
   var opM=document.getElementById('menuOpp'); if(opM)opM.textContent='相手（'+(mode==='cpu'?'CPU':'1人回し')+'）：'+deckName(battleCtx.oppDeckId)+' ver.'+battleCtx.oppVer;
   }
