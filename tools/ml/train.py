@@ -12,6 +12,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 MAGIC = 0x57503242
 N_SLOTS, SLOT_F, GLOBAL_F, CTX_F, CAND_F, CARD_F, BAG_LEN = 18, 32, 40, 26, 44, 32, 228
 BAGS = [32, 60, 60, 60, 6, 10]
+AGROUPS = ["attack", "attachEnergy", "trainer", "evolve", "retreat", "endTurn", "other"]  # action-groups.mjs と同じ順
 DKINDS = ["setupActive", "setupBench", "action", "search", "choosePokemon", "promote:attackKO", "promote:catalogKO",
           "handCost", "chooseCards", "retreatPayment", "benchOverflow", "extraDraw", "lookTop", "chooseOption", "optional", "chooseNumber"]
 D_CARD, D_SLOT, D_ACT, D_STATE, D_CAND, D_HEAD = 32, 64, 16, 256, 128, 128
@@ -95,7 +96,7 @@ def read_batch(f):
     spec = [("slotF", np.float32, (B, N_SLOTS, SLOT_F)), ("slotIdx", np.int16, (B, N_SLOTS, 2)), ("globalF", np.float32, (B, GLOBAL_F)),
             ("ctxF", np.float32, (B, CTX_F)), ("idx", np.int16, (B, 2)), ("bags", np.int16, (B, BAG_LEN)),
             ("candF", np.float32, (B, K, CAND_F)), ("candIdx", np.int16, (B, K, 2)), ("legal", np.uint8, (B, K)),
-            ("label", np.int16, (B,)), ("kind", np.int16, (B,))]
+            ("label", np.int16, (B,)), ("kind", np.int16, (B,)), ("grp", np.int16, (B,))]
     out = {}
     for name, dt, shape in spec:
         n = int(np.prod(shape)) * np.dtype(dt).itemsize
@@ -107,7 +108,7 @@ def to_device(b, dev):
     t = {}
     for k in ("slotF", "globalF", "ctxF", "candF"):
         t[k] = torch.from_numpy(b[k].copy()).to(dev)
-    for k in ("slotIdx", "idx", "bags", "candIdx", "label", "kind"):
+    for k in ("slotIdx", "idx", "bags", "candIdx", "label", "kind", "grp"):
         t[k] = torch.from_numpy(b[k].astype(np.int64)).to(dev)
     t["legal"] = torch.from_numpy(b["legal"].astype(bool)).to(dev)
     return t
@@ -166,6 +167,7 @@ def feeds(shards, workers, batch, seed, epochs, shuffle=True, buffer=30000, keep
 def evaluate(model, shards, dev, workers=4, batch=1024):
     model.eval()
     n = np.zeros(len(DKINDS) + 1); hit = np.zeros(len(DKINDS) + 1); loss_sum = 0.0
+    gn = np.zeros(len(AGROUPS)); gh = np.zeros(len(AGROUPS))
     for nb in feeds(shards, workers, batch, 0, 1, shuffle=False):
         b = to_device(nb, dev)
         logits = model(b)
@@ -176,9 +178,14 @@ def evaluate(model, shards, dev, workers=4, batch=1024):
             m = kind == k
             n[k] += m.sum(); hit[k] += ok[m].sum()
         n[-1] += len(ok); hit[-1] += ok.sum()
+        g = nb["grp"].astype(int)
+        for k in range(len(AGROUPS)):
+            m = g == k
+            gn[k] += m.sum(); gh[k] += ok[m].sum()
     model.train()
     res = {"decisions": int(n[-1]), "agreement": float(hit[-1] / max(1, n[-1])), "loss": loss_sum / max(1, n[-1]),
            "byKind": {DKINDS[k]: {"n": int(n[k]), "agreement": float(hit[k] / n[k])} for k in range(len(DKINDS)) if n[k]},
+           "byActionGroup": {AGROUPS[k]: {"n": int(gn[k]), "agreement": float(gh[k] / gn[k])} for k in range(len(AGROUPS)) if gn[k]},
            "stats": getattr(feeds, "last_stats", None)}
     return res
 
@@ -203,6 +210,7 @@ def main():
     ap.add_argument("--dump-logits"); ap.add_argument("--dump-n", type=int, default=2000); ap.add_argument("--dump-shard"); ap.add_argument("--dump-f64", action="store_true")
     ap.add_argument("--export-only", action="store_true")
     ap.add_argument("--keep-seed-mod", type=int, default=0)  # 学習のデータだけ、シード % M == 0 の試合に絞る（WP2-TRAIN-3。確認データには使わない）
+    ap.add_argument("--group-weights", default="")  # 例 attachEnergy=3,attack=3,retreat=3。教師の手がその群の番の行動の判断の損失に掛ける（WP2-TRAIN-4）
     ap.add_argument("--est-decisions", type=int, default=32_000_000)  # 学習率の下げ方の長さ（1周の判断の数の見込み）
     a = ap.parse_args()
     torch.manual_seed(a.seed); np.random.seed(a.seed)
@@ -251,11 +259,24 @@ def main():
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
     est_steps = a.max_steps or int(a.est_decisions * a.epochs / a.batch)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: max(0.05, 0.5 * (1 + math.cos(math.pi * min(1.0, s / est_steps)))))
+    gw = None
+    if a.group_weights:
+        wv = [1.0] * (len(AGROUPS) + 1)  # 先頭は action 以外（grp = -1）
+        for kv in a.group_weights.split(","):
+            k, v = kv.split("=")
+            if k not in AGROUPS:
+                raise SystemExit("知らない群: " + k)
+            wv[AGROUPS.index(k) + 1] = float(v)
+        gw = torch.tensor(wv, device=dev)
     step, seen, run_loss, run_hit, run_n = 0, 0, 0.0, 0, 0
     for nb in feeds(train, a.workers, a.batch, a.seed, a.epochs, keep_mod=a.keep_seed_mod):
         b = to_device(nb, dev)
         logits = model(b)
-        loss = Fn.cross_entropy(logits, b["label"])
+        if gw is None:
+            loss = Fn.cross_entropy(logits, b["label"])
+        else:
+            w = gw[(b["grp"] + 1).clamp(min=0)]
+            loss = (Fn.cross_entropy(logits, b["label"], reduction="none") * w).sum() / w.sum()
         opt.zero_grad(set_to_none=True); loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step(); sched.step(); step += 1; seen += len(nb["label"])

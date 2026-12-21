@@ -3,13 +3,14 @@
 // 学習から外す物: 失敗した試合（時間切れ等）の判断、合法な候補が1つ以下の判断、教師の手への置き換えがある判断。
 // バッチの形（リトルエンディアン）: int32 の頭 [MAGIC, B, K]、続けて下の順の配列（features.mjs の大きさ）。
 //   slotF f32[B,18,32] slotIdx i16[B,36] globalF f32[B,40] ctxF f32[B,26] idx i16[B,2] bags i16[B,228]
-//   candF f32[B,K,44] candIdx i16[B,K,2] legal u8[B,K] label i16[B] kind i16[B]
+//   candF f32[B,K,44] candIdx i16[B,K,2] legal u8[B,K] label i16[B] kind i16[B] grp i16[B]（教師の手の番の行動の群、action-groups.mjs の番号。action 以外は -1）
 // 最後に MAGIC, 0, 0 の頭（終わりの印）と、標準エラーに数の要約（JSON）。
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readShard } from "../decision-env/recorder.mjs";
 import * as F from "./features.mjs";
+import { ACTION_GROUPS, actionGroupOf } from "./action-groups.mjs";
 
 export const MAGIC = 0x57503242;
 
@@ -27,6 +28,7 @@ export async function* usableDecisions(file, V, stats, keep = null) {
       const e = F.encodeDecision(d, V);
       // 正解が合法な候補でない判断は外す（DAgger で1件あった。教師の選択が空で STOP が候補に無い choosePokemon。WP2-TRAIN-2）
       if (!(e.label >= 0 && e.legal[e.label])) { stats.badLabel = (stats.badLabel || 0) + 1; continue; }
+      e.grp = d.kind === "action" ? ACTION_GROUPS.indexOf(actionGroupOf(d.candidates[e.label].candidateId)) : -1;
       pending.push(e);
     } else if (r.type === "game") {
       const ok = r.game.result && r.game.result.status === "ok" && !r.game.substitutions;
@@ -53,6 +55,7 @@ export function packBatch(list) {
   cat(Uint8Array, K, (e) => e.legal);
   parts.push(Int16Array.from(list, (e) => e.label));
   parts.push(Int16Array.from(list, (e) => e.kind));
+  parts.push(Int16Array.from(list, (e) => e.grp ?? -1));
   return Buffer.concat(parts.map((a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength)));
 }
 
