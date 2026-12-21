@@ -4,6 +4,11 @@
 #   python tools/ml/train.py --eval-only --model DIR/model.pt --val-dir DIR   （一致率だけ測る）
 # 案4 段4A（docs/cpu-ml-wp2-value-ppo-design-2026-12-21.md 第2節）: --value-head で価値の頭（盤面 256 → 128 → 1、tanh）を足し、
 #   方策の損失 + --value-weight × 価値の平均二乗誤差 で学ぶ。--init で既存の重み（例 版2b）から始める（価値の頭は新しく作る）。
+# 案4 段4B（同 第3節）: --ppo で、ppo-collect.mjs の記録から PPO の1回りを学ぶ。
+#   python tools/ml/train.py --ppo --model cur/model.pt --ref v2b/model.pt --train-dir iterN --val-dir DIR --out iterN+1 \
+#     [--epochs 3] [--batch 1024] [--lr 1e-4] [--clip 0.2] [--vf-coef 0.5] [--ent-coef 0.01] [--kl-coef 0.1] [--gae-lambda 0.95]
+#   損失 = PPO のクリップ（利得はバッチの中で標準化）+ vf × (価値 − ret)^2 − ent × エントロピー + kl × KL(今の方策 ‖ 版2b の方策)。
+#   KL は合法な候補の全部で正確に出す。--val-dir の一致率（教師との）も最後に測る（方策が教師から離れた量の目安）。
 import argparse, base64, hashlib, json, math, os, queue, subprocess, sys, threading, time
 import numpy as np
 import torch
@@ -104,7 +109,8 @@ def read_batch(f):
     spec = [("slotF", np.float32, (B, N_SLOTS, SLOT_F)), ("slotIdx", np.int16, (B, N_SLOTS, 2)), ("globalF", np.float32, (B, GLOBAL_F)),
             ("ctxF", np.float32, (B, CTX_F)), ("idx", np.int16, (B, 2)), ("bags", np.int16, (B, BAG_LEN)),
             ("candF", np.float32, (B, K, CAND_F)), ("candIdx", np.int16, (B, K, 2)), ("legal", np.uint8, (B, K)),
-            ("label", np.int16, (B,)), ("kind", np.int16, (B,)), ("grp", np.int16, (B,)), ("val", np.float32, (B,)), ("prog", np.float32, (B,))]
+            ("label", np.int16, (B,)), ("kind", np.int16, (B,)), ("grp", np.int16, (B,)), ("val", np.float32, (B,)), ("prog", np.float32, (B,)),
+            ("oldlp", np.float32, (B,)), ("adv", np.float32, (B,)), ("ret", np.float32, (B,))]
     out = {}
     for name, dt, shape in spec:
         n = int(np.prod(shape)) * np.dtype(dt).itemsize
@@ -114,7 +120,7 @@ def read_batch(f):
 
 def to_device(b, dev):
     t = {}
-    for k in ("slotF", "globalF", "ctxF", "candF", "val"):
+    for k in ("slotF", "globalF", "ctxF", "candF", "val", "oldlp", "adv", "ret"):
         t[k] = torch.from_numpy(b[k].copy()).to(dev)
     for k in ("slotIdx", "idx", "bags", "candIdx", "label", "kind", "grp"):
         t[k] = torch.from_numpy(b[k].astype(np.int64)).to(dev)
@@ -130,7 +136,7 @@ def shard_list(dirs):
     return sorted(out)
 
 
-def feeds(shards, workers, batch, seed, epochs, shuffle=True, buffer=30000, keep_mod=0):
+def feeds(shards, workers, batch, seed, epochs, shuffle=True, buffer=30000, keep_mod=0, gae_lambda=0.95):
     """シャードを workers 個の feed.mjs に分け、出てくるバッチを1つの列にまとめる"""
     q = queue.Queue(maxsize=workers * 4)
     groups = [shards[i::workers] for i in range(workers)]
@@ -140,7 +146,7 @@ def feeds(shards, workers, batch, seed, epochs, shuffle=True, buffer=30000, keep
     def run(g, i):
         args = ["node", os.path.join(ROOT, "tools/ml/feed.mjs"), "--shards", ",".join(g), "--batch", str(batch),
                 "--seed", str(seed * 1000 + i), "--epochs", str(epochs), "--buffer", str(buffer)] + ([] if shuffle else ["--no-shuffle"]) \
-            + (["--keep-seed-mod", str(keep_mod)] if keep_mod else [])
+            + (["--keep-seed-mod", str(keep_mod)] if keep_mod else []) + ["--gae-lambda", str(gae_lambda)]
         p = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=1 << 20)
         procs.append(p)
         while True:
@@ -235,6 +241,75 @@ def export_weights(model, vocab, path, meta):
     return hashlib.sha256(open(path, "rb").read()).hexdigest()
 
 
+def masked_logp(logits, legal):
+    lp = Fn.log_softmax(logits, -1)
+    return lp.masked_fill(~legal, 0.0)
+
+
+def ppo_train(a, vocab, dev, val):
+    """PPO の1回り。--model（今の方策、価値の頭つき）から始め、--train-dir の記録を --epochs 周学ぶ"""
+    # 埋め込みを落とすと、集めたときの方策と確率が変わり、比（ratio）がずれる。PPO では既定で落とさない（--ppo-emb-dropout）
+    model = load_model(a.model, vocab, dev, emb_dropout=a.ppo_emb_dropout)
+    if not model.value_head:
+        raise SystemExit("--model に価値の頭が無い")
+    ref = load_model(a.ref, vocab, dev); ref.eval()
+    for p_ in ref.parameters():
+        p_.requires_grad_(False)
+    os.makedirs(a.out, exist_ok=True)
+    log = open(os.path.join(a.out, "train-log.jsonl"), "a")
+    t0 = time.time()
+    def emit(o):
+        o["t"] = round(time.time() - t0, 1); line = json.dumps(o, ensure_ascii=False); print(line, flush=True); log.write(line + "\n"); log.flush()
+    emit({"event": "start", "mode": "ppo", "device": str(dev), "args": vars(a), "vocabHash": vocab["hash"], "torch": torch.__version__})
+    opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
+    train = shard_list(a.train_dir)
+    step, seen = 0, 0
+    keys = ["loss", "pg", "vloss", "entropy", "klRef", "approxKlOld", "clipFrac", "advMean", "retMean"]
+    run = {k: 0.0 for k in keys}; run_n = 0; tot = {k: 0.0 for k in keys}; tot_n = 0
+    v_pred, v_ret = [], []
+    for nb in feeds(train, a.workers, a.batch, a.seed, a.epochs, gae_lambda=a.gae_lambda):
+        b = to_device(nb, dev)
+        logits, v = model(b, with_value=True)
+        lpa = masked_logp(logits, b["legal"])
+        lp = lpa.gather(1, b["label"].unsqueeze(1)).squeeze(1)
+        adv = b["adv"]; adv_n = (adv - adv.mean()) / (adv.std() + 1e-8)
+        ratio = torch.exp(lp - b["oldlp"])
+        pg = -torch.min(ratio * adv_n, ratio.clamp(1 - a.clip, 1 + a.clip) * adv_n).mean()
+        vloss = Fn.mse_loss(v, b["ret"])
+        p = lpa.exp() * b["legal"]
+        ent = -(p * lpa).sum(-1).mean()
+        with torch.no_grad():
+            lref = masked_logp(ref(b), b["legal"])
+        kl = (p * (lpa - lref)).sum(-1).mean()
+        loss = pg + a.vf_coef * vloss - a.ent_coef * ent + a.kl_coef * kl
+        opt.zero_grad(set_to_none=True); loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        opt.step(); step += 1; n = len(nb["label"]); seen += n
+        with torch.no_grad():
+            vals = {"loss": loss.item(), "pg": pg.item(), "vloss": vloss.item(), "entropy": ent.item(), "klRef": kl.item(),
+                    "approxKlOld": (b["oldlp"] - lp).mean().item(), "clipFrac": ((ratio - 1).abs() > a.clip).float().mean().item(),
+                    "advMean": adv.mean().item(), "retMean": b["ret"].mean().item()}
+        for k in keys:
+            run[k] += vals[k] * n; tot[k] += vals[k] * n
+        run_n += n; tot_n += n
+        if len(v_pred) < 200:
+            v_pred.append(v.detach().cpu().numpy()); v_ret.append(nb["ret"].copy())
+        if step == 1 or step % 200 == 0:
+            emit({"event": "train", "step": step, "seen": seen, **{k: run[k] / run_n for k in keys}})
+            run = {k: 0.0 for k in keys}; run_n = 0
+        if a.max_ppo_steps and step >= a.max_ppo_steps:
+            break
+    vp = np.concatenate(v_pred) if v_pred else np.zeros(1); vr = np.concatenate(v_ret) if v_ret else np.zeros(1)
+    ev = float(1 - np.var(vr - vp) / max(1e-8, np.var(vr)))
+    emit({"event": "trainStats", "stats": getattr(feeds, "last_stats", None), "steps": step, "seen": seen,
+          "mean": {k: tot[k] / max(1, tot_n) for k in keys}, "valueExplainedVar": ev})
+    torch.save(model.state_dict(), os.path.join(a.out, "model.pt"))
+    if val:
+        emit({"event": "val", "final": True, **evaluate(model, val, dev)})
+    h = export_weights(model, vocab, os.path.join(a.out, "weights.json"), {"ppo": True, "steps": step, "seen": seen, "args": vars(a)})
+    emit({"event": "exported", "weightsSha256": h})
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--train-dir"); ap.add_argument("--val-dir", required=True); ap.add_argument("--out")
@@ -252,6 +327,11 @@ def main():
     ap.add_argument("--value-weight", type=float, default=0.5)
     ap.add_argument("--init")  # 学習の初めの重み（方策の部分。価値の頭が無ければ新しく作る）
     ap.add_argument("--emb-dropout", type=float, default=0.1)  # カードの埋め込みを学習中に落とす割合（設計 5.3 の2）
+    ap.add_argument("--ppo", action="store_true"); ap.add_argument("--ref")
+    ap.add_argument("--clip", type=float, default=0.2); ap.add_argument("--vf-coef", type=float, default=0.5)
+    ap.add_argument("--ent-coef", type=float, default=0.01); ap.add_argument("--kl-coef", type=float, default=0.1)
+    ap.add_argument("--gae-lambda", type=float, default=0.95); ap.add_argument("--ppo-emb-dropout", type=float, default=0.0)
+    ap.add_argument("--max-ppo-steps", type=int, default=0)
     a = ap.parse_args()
     torch.manual_seed(a.seed); np.random.seed(a.seed)
     dev = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
@@ -288,6 +368,8 @@ def main():
         os.makedirs(a.out, exist_ok=True)
         print(json.dumps({"weightsSha256": export_weights(model, vocab, os.path.join(a.out, "weights.json"), {"from": a.model})}))
         return
+    if a.ppo:
+        return ppo_train(a, vocab, dev, val)
     if a.eval_only:
         model = load_model(a.model, vocab, dev)
         print(json.dumps(evaluate(model, val, dev), ensure_ascii=False))

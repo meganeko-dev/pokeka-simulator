@@ -5,6 +5,9 @@
 //   slotF f32[B,18,32] slotIdx i16[B,36] globalF f32[B,40] ctxF f32[B,26] idx i16[B,2] bags i16[B,228]
 //   candF f32[B,K,44] candIdx i16[B,K,2] legal u8[B,K] label i16[B] kind i16[B] grp i16[B]（教師の手の番の行動の群、action-groups.mjs の番号。action 以外は -1）
 //   val f32[B]（その判断を指した側から見た試合の結果。勝ち +1・負け −1・引き分け 0。案4 段4A） prog f32[B]（試合の中の判断の位置 0〜1、確認の区分け用）
+//   oldlp f32[B] adv f32[B] ret f32[B]（PPO の記録だけ。集めたときの選んだ確率の対数、GAE の利得、価値の目標。ほかの記録は0）
+// PPO の記録（ppo-collect.mjs。試合の行に ppo: {lp, v} がある）: 指した側ごとに判断を順に並べ、報酬は試合の終わりの結果だけ（γ = 1）、
+//   GAE（λ = --gae-lambda、既定 0.95）で adv を出す。ret = adv + 集めたときの価値。
 // 最後に MAGIC, 0, 0 の頭（終わりの印）と、標準エラーに数の要約（JSON）。
 import fs from "node:fs";
 import path from "node:path";
@@ -18,7 +21,22 @@ export const MAGIC = 0x57503242;
 function rng(seed) { let x = seed >>> 0 || 1; return () => ((x ^= x << 13), (x ^= x >>> 17), (x ^= x << 5), (x >>> 0) / 4294967296); }
 
 /** 1つのシャードから、使う判断を符号化して順に返す（試合ごとにまとめ、失敗した試合は捨てる） */
-export async function* usableDecisions(file, V, stats, keep = null) {
+/** 1試合の判断（指した側・集めたときの価値・結果 val を持つ）に、指した側ごとの GAE の adv と ret を付ける */
+export function addGae(list, lambda) {
+  const bySide = new Map();
+  for (const e of list) { if (!bySide.has(e.actor)) bySide.set(e.actor, []); bySide.get(e.actor).push(e); }
+  for (const traj of bySide.values()) {
+    let next = 0, adv = 0; // 最後の判断の次は終わり（価値0、報酬＝結果）
+    for (let t = traj.length - 1; t >= 0; t--) {
+      const e = traj[t], r = t === traj.length - 1 ? e.val : 0;
+      const delta = r + next - e.oldv;
+      adv = delta + lambda * adv;
+      e.adv = adv; e.ret = adv + e.oldv; next = e.oldv;
+    }
+  }
+}
+
+export async function* usableDecisions(file, V, stats, keep = null, { lambda = 0.95 } = {}) {
   let pending = [];
   for await (const r of readShard(file)) {
     if (r.type === "decision") {
@@ -42,8 +60,14 @@ export async function* usableDecisions(file, V, stats, keep = null) {
           const e = pending[i];
           e.val = w ? (w === e.actor ? 1 : -1) : 0;
           e.prog = pending.length > 1 ? i / (pending.length - 1) : 0;
-          yield e;
         }
+        const ppo = r.game.ppo;
+        if (ppo) {
+          if (ppo.lp.length !== pending.length) throw new Error(`PPO の記録の数が判断の数と合わない: ${ppo.lp.length} 対 ${pending.length}（${r.game.gameId}）`);
+          pending.forEach((e, i) => { e.oldlp = ppo.lp[i]; e.oldv = ppo.v[i]; });
+          addGae(pending, lambda);
+        }
+        for (const e of pending) yield e;
       } else { stats.droppedGames++; stats.droppedDecisions += pending.length; }
       pending = [];
     }
@@ -69,6 +93,9 @@ export function packBatch(list) {
   parts.push(Int16Array.from(list, (e) => e.grp ?? -1));
   parts.push(Float32Array.from(list, (e) => e.val ?? 0));
   parts.push(Float32Array.from(list, (e) => e.prog ?? 0));
+  parts.push(Float32Array.from(list, (e) => e.oldlp ?? 0));
+  parts.push(Float32Array.from(list, (e) => e.adv ?? 0));
+  parts.push(Float32Array.from(list, (e) => e.ret ?? 0));
   return Buffer.concat(parts.map((a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength)));
 }
 
@@ -81,6 +108,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // データ量の確認（WP2-TRAIN-3）: --keep-seed-mod M は、シード % M が --keep-seed-rem（既定0）の試合だけ使う（4通りはまとめて残るか外れる）
   const km = +arg("keep-seed-mod", 0), kr = +arg("keep-seed-rem", 0);
   const keep = km > 0 ? (g) => ((g.seed % km) + km) % km === kr : null;
+  const lambda = +arg("gae-lambda", 0.95);
   const V = F.buildVocab(root);
   const stats = { games: 0, droppedGames: 0, droppedDecisions: 0, single: 0, fallback: 0, emitted: 0, batches: 0 };
   const out = process.stdout;
@@ -101,7 +129,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const order = shards.slice();
     if (shuffle) for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
     for (const f of order) {
-      for await (const e of usableDecisions(f, V, stats, keep)) { buf.push(e); if (buf.length >= bufMax + B) await flush(false); }
+      for await (const e of usableDecisions(f, V, stats, keep, { lambda })) { buf.push(e); if (buf.length >= bufMax + B) await flush(false); }
     }
   }
   await flush(true);

@@ -1,0 +1,59 @@
+// 案4（価値学習・PPO）の部品の試験: GAE の利得、softmax からの選び方、デッキを混ぜて変える道具、自己対戦のシードの決まり。
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { addGae } from "../../tools/ml/feed.mjs";
+import { sampleIndex, rng, collect } from "../../tools/ml/ppo-collect.mjs";
+import { TRAIN_DECKS, HOLDOUT_DECKS, loadDeckFile, buildPool, mutateDeck, checkDeck } from "../../tools/ml/deck-mutate.mjs";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+test("GAE: 指した側ごとに、報酬は最後の結果だけ（γ = 1）。手で計算した値と合う", () => {
+  // you: 価値 0.2 → 0.5、結果は勝ち（+1）。cpu: 価値 −0.1 の1判断、結果は負け（−1）。順番は混ざっている
+  const L = [{ actor: "you", oldv: 0.2, val: 1 }, { actor: "cpu", oldv: -0.1, val: -1 }, { actor: "you", oldv: 0.5, val: 1 }];
+  addGae(L, 0.95);
+  assert.ok(Math.abs(L[2].adv - 0.5) < 1e-12 && Math.abs(L[2].ret - 1.0) < 1e-12);
+  assert.ok(Math.abs(L[0].adv - (0.3 + 0.95 * 0.5)) < 1e-12 && Math.abs(L[0].ret - 0.975) < 1e-12);
+  assert.ok(Math.abs(L[1].adv - (-0.9)) < 1e-12 && Math.abs(L[1].ret - (-1)) < 1e-12);
+});
+
+test("softmax から選ぶ: 合法でない候補は選ばず、確率の対数は点数から出した値と合い、選ぶ割合が確率に近い", () => {
+  const scores = [1.0, -Infinity, 0.0, 2.0];
+  const z = Math.exp(1) + Math.exp(0) + Math.exp(2);
+  const r = rng(11), n = [0, 0, 0, 0];
+  for (let t = 0; t < 20000; t++) {
+    const s = sampleIndex(scores, r, 1);
+    assert.notEqual(s.index, 1);
+    assert.ok(Math.abs(s.logp - (scores[s.index] - Math.log(z))) < 1e-12);
+    n[s.index]++;
+  }
+  assert.ok(Math.abs(n[3] / 20000 - Math.exp(2) / z) < 0.02, String(n));
+  assert.equal(sampleIndex([-Infinity, -Infinity], r).index, -1);
+});
+
+test("デッキを混ぜて変える: 60枚・同じ名前の上限・ACE SPEC 1枚まで。トレーナーズだけを同じ種類で入れ替え、材料にホールドアウトだけのカードは無い", () => {
+  const P = buildPool(root);
+  const trainNames = new Set(TRAIN_DECKS.flatMap((id) => loadDeckFile(root, id).cards.map((c) => c.name)));
+  for (const id of HOLDOUT_DECKS) for (const c of loadDeckFile(root, id).cards) {
+    if (trainNames.has(c.name)) continue;
+    for (const g of Object.values(P.pool)) assert.ok(!g.some((p) => p.name === c.name), `ホールドアウトだけのカード ${c.name} が材料にある`);
+  }
+  const r = rng(12);
+  for (const id of TRAIN_DECKS) {
+    const deck = loadDeckFile(root, id);
+    for (let t = 0; t < 20; t++) {
+      const m = mutateDeck(deck, P, r, 3 + Math.floor(r() * 10));
+      assert.equal(checkDeck(m.deck, P.defOf), null, id);
+      const nonTrainer = (d) => JSON.stringify(d.cards.filter((c) => c.kind !== "trainer"));
+      assert.equal(nonTrainer(m.deck), nonTrainer(deck), id);
+      for (const [a, b] of m.swaps) assert.equal(P.defOf(a).subCategory.replace("ポケモンの", ""), P.defOf(b).subCategory.replace("ポケモンの", ""));
+    }
+  }
+});
+
+test("自己対戦のシードは、評価（700,000〜709,999）と最終評価（900,000〜）に入れない", async () => {
+  await assert.rejects(collect({ root, model: "x", games: 1, seedStart: 705000, seedEnd: 705010, iter: 0, worker: 0, out: "/tmp/never" }), /評価/);
+  await assert.rejects(collect({ root, model: "x", games: 1, seedStart: 699000, seedEnd: 800000, iter: 0, worker: 0, out: "/tmp/never" }), /評価/);
+  await assert.rejects(collect({ root, model: "x", games: 1, seedStart: 899990, seedEnd: 900005, iter: 0, worker: 0, out: "/tmp/never" }), /評価/);
+});
