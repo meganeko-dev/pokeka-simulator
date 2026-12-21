@@ -4,6 +4,7 @@
 // バッチの形（リトルエンディアン）: int32 の頭 [MAGIC, B, K]、続けて下の順の配列（features.mjs の大きさ）。
 //   slotF f32[B,18,32] slotIdx i16[B,36] globalF f32[B,40] ctxF f32[B,26] idx i16[B,2] bags i16[B,228]
 //   candF f32[B,K,44] candIdx i16[B,K,2] legal u8[B,K] label i16[B] kind i16[B] grp i16[B]（教師の手の番の行動の群、action-groups.mjs の番号。action 以外は -1）
+//   val f32[B]（その判断を指した側から見た試合の結果。勝ち +1・負け −1・引き分け 0。案4 段4A） prog f32[B]（試合の中の判断の位置 0〜1、確認の区分け用）
 // 最後に MAGIC, 0, 0 の頭（終わりの印）と、標準エラーに数の要約（JSON）。
 import fs from "node:fs";
 import path from "node:path";
@@ -29,11 +30,21 @@ export async function* usableDecisions(file, V, stats, keep = null) {
       // 正解が合法な候補でない判断は外す（DAgger で1件あった。教師の選択が空で STOP が候補に無い choosePokemon。WP2-TRAIN-2）
       if (!(e.label >= 0 && e.legal[e.label])) { stats.badLabel = (stats.badLabel || 0) + 1; continue; }
       e.grp = d.kind === "action" ? ACTION_GROUPS.indexOf(actionGroupOf(d.candidates[e.label].candidateId)) : -1;
+      e.actor = d.actor;
       pending.push(e);
     } else if (r.type === "game") {
       const ok = r.game.result && r.game.result.status === "ok" && !r.game.substitutions;
       if (keep && !keep(r.game)) { stats.skippedGames = (stats.skippedGames || 0) + 1; pending = []; continue; }
-      if (ok) { stats.games++; for (const e of pending) yield e; } else { stats.droppedGames++; stats.droppedDecisions += pending.length; }
+      if (ok) {
+        stats.games++;
+        const w = r.game.result.winner;
+        for (let i = 0; i < pending.length; i++) {
+          const e = pending[i];
+          e.val = w ? (w === e.actor ? 1 : -1) : 0;
+          e.prog = pending.length > 1 ? i / (pending.length - 1) : 0;
+          yield e;
+        }
+      } else { stats.droppedGames++; stats.droppedDecisions += pending.length; }
       pending = [];
     }
   }
@@ -56,6 +67,8 @@ export function packBatch(list) {
   parts.push(Int16Array.from(list, (e) => e.label));
   parts.push(Int16Array.from(list, (e) => e.kind));
   parts.push(Int16Array.from(list, (e) => e.grp ?? -1));
+  parts.push(Float32Array.from(list, (e) => e.val ?? 0));
+  parts.push(Float32Array.from(list, (e) => e.prog ?? 0));
   return Buffer.concat(parts.map((a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength)));
 }
 
