@@ -12,15 +12,26 @@ export function unpack({ weights, vocab }) {
   return { M, V };
 }
 
-let cached;
-export async function loadOpponent() {
-  if (!cached) {
-    const response = await fetch(new URL("./v2b.json", import.meta.url));
+// 画面で選べるモデル。重みは package-browser.mjs が名前ごとの sha256 を確かめて作る。
+export const MODELS = {
+  "2b": { file: "v2b.json", label: "モデル（版2b）", sha256: "c394911f1f8223f668dd5aa0b6721a0c88c774e2f9070a2598df5fdbb5c8166b" },
+  m035: { file: "m035.json", label: "モデル（m035）", sha256: "69804732d7149f9f639445daf38597e8b59cf4a8bf1819b567d4388a061477da" },
+};
+
+const cached = new Map();
+export async function loadOpponent(name = "2b") {
+  const spec = MODELS[name];
+  if (!spec) throw new Error("知らないモデル: " + name);
+  if (!cached.has(name)) {
+    const response = await fetch(new URL("./" + spec.file, import.meta.url));
     if (!response.ok) throw new Error("HTTP " + response.status);
-    cached = unpack(await response.json());
+    const pkg = await response.json();
+    // 版2b と m035 の取り違えを防ぐ。
+    if (pkg.sourceSha256 !== spec.sha256) throw new Error(spec.label + " の重みが違います");
+    cached.set(name, unpack(pkg));
   }
-  const { M, V } = cached;
-  return (win, deck) => installOpponent(win, deck, d => scoreCandidates(M, encodeDecision(d, V)));
+  const { M, V } = cached.get(name);
+  return (win, deck) => installOpponent(win, deck, d => scoreCandidates(M, encodeDecision(d, V)), spec.label);
 }
 
 // 行動本体・教師の手・エンジンの参照は特徴量に渡さない。
@@ -37,7 +48,7 @@ function actionDecision(win, rec, ids) {
   };
 }
 
-export function installOpponent(win, deck, score) {
+export function installOpponent(win, deck, score, label = MODELS["2b"].label) {
   const { shuffle, addLog, __decisionTap } = win;
   let tracker, seen, ids;
   function dispose() {
@@ -53,7 +64,7 @@ export function installOpponent(win, deck, score) {
   }
   function fallback(kind) {
     // override を返さなければエンジンが既に選んだルールCPUの手を使う。
-    addLog("sys", "モデル（版2b）→ ルールCPU（今回の判断：" + kind + "）");
+    addLog("sys", label + "→ ルールCPU（今回の判断：" + kind + "）");
   }
   function tap(rec) {
     if (!Tracker.ready(win.S) || win.S.verify || win.mode !== "cpu" || rec.actor !== "cpu") return;
