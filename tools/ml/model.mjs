@@ -1,9 +1,10 @@
 // WP-2 模倣学習のモデル（版1）の順伝播を JS で行う。train.py の Model.forward と同じ計算（学習の時だけの埋め込みの欠落は無し）。
 // weights.json（train.py の export_weights）を読み、encodeDecision の結果から候補ごとの点数を返す。
+// 価値の頭（案4 段4A）がある重みでは evaluateDecision が価値（指す側から見た勝ちの見込み −1〜+1）も返す。指すだけなら scoreCandidates（価値は計算しない）。
 const fs = globalThis.process?.versions?.node ? await import("node:fs") : null;
 import * as F from "./features.mjs";
 
-const D_CARD = 32, D_SLOT = 64, D_ACT = 16, D_STATE = 256, D_CAND = 128, D_HEAD = 128;
+const D_CARD = 32, D_SLOT = 64, D_ACT = 16, D_STATE = 256, D_CAND = 128, D_HEAD = 128, D_VALUE = 128;
 const BAG_SIZES = F.BAGS.map(([, n]) => n);
 
 export function loadModel(file, V) {
@@ -21,7 +22,7 @@ export function decodeModel(obj, V) {
       : Buffer.from(t.data, "base64");
     T[k] = { shape: t.shape, a: new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)) };
   }
-  return { T, meta: obj.meta, vocabHash: obj.vocabHash };
+  return { T, meta: obj.meta, vocabHash: obj.vocabHash, hasValue: !!T["v1.weight"] };
 }
 
 // y = W x + b（W は [out, in]）。relu を付けるか選べる
@@ -54,6 +55,11 @@ function cardVec(M, cache, i, out, o) {
 
 /** 候補ごとの点数（合法でない候補は -Infinity） */
 export function scoreCandidates(M, e) {
+  return evaluateDecision(M, e, false).scores;
+}
+
+/** 候補ごとの点数と、withValue なら価値（価値の頭が無い重みでは null） */
+export function evaluateDecision(M, e, withValue = true) {
   const cache = M._cache || (M._cache = new Map());
   const slotH = new Float32Array(F.N_SLOTS * D_SLOT);
   const xs = new Float32Array(F.SLOT_F + 2 * D_CARD), t1 = new Float32Array(D_SLOT);
@@ -110,7 +116,14 @@ export function scoreCandidates(M, e) {
     linear(M.T, "h2", zh, 0, D_HEAD, y, 0, false);
     scores[i] = y[0];
   }
-  return scores;
+  let value = null;
+  if (withValue && M.hasValue) {
+    const hv = new Float32Array(D_VALUE), yv = new Float32Array(1);
+    linear(M.T, "v1", s, 0, D_STATE, hv, 0, true);
+    linear(M.T, "v2", hv, 0, D_VALUE, yv, 0, false);
+    value = Math.tanh(yv[0]);
+  }
+  return { scores, value };
 }
 
 /** 合法な候補の中で点数が最も高い物の番号（同点は前の物） */
