@@ -16,6 +16,7 @@ import { createDecisionEnv } from "../decision-env/env.mjs";
 import { jobFactory, VARIANTS } from "../decision-env/jobs.mjs";
 import { isEvalSeed } from "../decision-env/record.mjs";
 import * as F from "./features.mjs";
+import { ACTION_GROUPS, actionGroupOf } from "./action-groups.mjs";
 import { loadModel, scoreCandidates, pickIndex } from "./model.mjs";
 
 const youWin = (o) => (o.status !== "ok" ? null : o.winner === "you" ? 1 : o.winner === "cpu" ? 0 : 0.5);
@@ -29,14 +30,7 @@ export function takeoverMatcher({ only = null, not = null } = {}) {
   return () => false;
 }
 
-/** 番の行動の候補ID を、切り分け（WP2-DIAG-2）の群に分ける */
-export const ACTION_GROUPS = ["attack", "attachEnergy", "trainer", "evolve", "retreat", "endTurn", "other"];
-export function actionGroupOf(candidateId) {
-  const t = String(candidateId).split(":")[0];
-  if (t === "playTrainer") return "trainer";
-  if (["attack", "attachEnergy", "evolve", "retreat", "endTurn"].includes(t)) return t;
-  return "other"; // playBasic・attachTool・useAbility・useHandAbility・useGrantedAction
-}
+export { ACTION_GROUPS, actionGroupOf };
 
 export async function evalRange({ root, model, a, b, look, seedStart, seedEnd, out, onGame, takeover = () => false, actionGroups = null, noTeacher = false }) {
   const loaded = loadSources(root);
