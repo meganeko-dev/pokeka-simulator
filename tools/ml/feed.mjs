@@ -1,5 +1,5 @@
 // 記録（シャード）を読み、特徴量のバッチを標準出力に流す（Python の学習が読む）。
-//   node tools/ml/feed.mjs --shards a.rec.zst,b.rec.zst --batch 512 --seed 1 [--epochs 1] [--buffer 30000] [--no-shuffle]
+//   node tools/ml/feed.mjs --shards a.rec.zst,b.rec.zst --batch 512 --seed 1 [--epochs 1] [--buffer 30000] [--no-shuffle] [--keep-seed-mod 2 --keep-seed-rem 0]
 // 学習から外す物: 失敗した試合（時間切れ等）の判断、合法な候補が1つ以下の判断、教師の手への置き換えがある判断。
 // バッチの形（リトルエンディアン）: int32 の頭 [MAGIC, B, K]、続けて下の順の配列（features.mjs の大きさ）。
 //   slotF f32[B,18,32] slotIdx i16[B,36] globalF f32[B,40] ctxF f32[B,26] idx i16[B,2] bags i16[B,228]
@@ -16,7 +16,7 @@ export const MAGIC = 0x57503242;
 function rng(seed) { let x = seed >>> 0 || 1; return () => ((x ^= x << 13), (x ^= x >>> 17), (x ^= x << 5), (x >>> 0) / 4294967296); }
 
 /** 1つのシャードから、使う判断を符号化して順に返す（試合ごとにまとめ、失敗した試合は捨てる） */
-export async function* usableDecisions(file, V, stats) {
+export async function* usableDecisions(file, V, stats, keep = null) {
   let pending = [];
   for await (const r of readShard(file)) {
     if (r.type === "decision") {
@@ -30,6 +30,7 @@ export async function* usableDecisions(file, V, stats) {
       pending.push(e);
     } else if (r.type === "game") {
       const ok = r.game.result && r.game.result.status === "ok" && !r.game.substitutions;
+      if (keep && !keep(r.game)) { stats.skippedGames = (stats.skippedGames || 0) + 1; pending = []; continue; }
       if (ok) { stats.games++; for (const e of pending) yield e; } else { stats.droppedGames++; stats.droppedDecisions += pending.length; }
       pending = [];
     }
@@ -61,6 +62,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const shards = arg("shards").split(",").filter(Boolean);
   const B = +arg("batch", 512), epochs = +arg("epochs", 1), bufMax = +arg("buffer", 30000), shuffle = !process.argv.includes("--no-shuffle");
   const rand = rng(+arg("seed", 1));
+  // データ量の確認（WP2-TRAIN-3）: --keep-seed-mod M は、シード % M が --keep-seed-rem（既定0）の試合だけ使う（4通りはまとめて残るか外れる）
+  const km = +arg("keep-seed-mod", 0), kr = +arg("keep-seed-rem", 0);
+  const keep = km > 0 ? (g) => ((g.seed % km) + km) % km === kr : null;
   const V = F.buildVocab(root);
   const stats = { games: 0, droppedGames: 0, droppedDecisions: 0, single: 0, fallback: 0, emitted: 0, batches: 0 };
   const out = process.stdout;
@@ -81,7 +85,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const order = shards.slice();
     if (shuffle) for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
     for (const f of order) {
-      for await (const e of usableDecisions(f, V, stats)) { buf.push(e); if (buf.length >= bufMax + B) await flush(false); }
+      for await (const e of usableDecisions(f, V, stats, keep)) { buf.push(e); if (buf.length >= bufMax + B) await flush(false); }
     }
   }
   await flush(true);

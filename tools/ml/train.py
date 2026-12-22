@@ -121,7 +121,7 @@ def shard_list(dirs):
     return sorted(out)
 
 
-def feeds(shards, workers, batch, seed, epochs, shuffle=True, buffer=30000):
+def feeds(shards, workers, batch, seed, epochs, shuffle=True, buffer=30000, keep_mod=0):
     """シャードを workers 個の feed.mjs に分け、出てくるバッチを1つの列にまとめる"""
     q = queue.Queue(maxsize=workers * 4)
     groups = [shards[i::workers] for i in range(workers)]
@@ -130,7 +130,8 @@ def feeds(shards, workers, batch, seed, epochs, shuffle=True, buffer=30000):
 
     def run(g, i):
         args = ["node", os.path.join(ROOT, "tools/ml/feed.mjs"), "--shards", ",".join(g), "--batch", str(batch),
-                "--seed", str(seed * 1000 + i), "--epochs", str(epochs), "--buffer", str(buffer)] + ([] if shuffle else ["--no-shuffle"])
+                "--seed", str(seed * 1000 + i), "--epochs", str(epochs), "--buffer", str(buffer)] + ([] if shuffle else ["--no-shuffle"]) \
+            + (["--keep-seed-mod", str(keep_mod)] if keep_mod else [])
         p = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=1 << 20)
         procs.append(p)
         while True:
@@ -201,6 +202,7 @@ def main():
     ap.add_argument("--model")
     ap.add_argument("--dump-logits"); ap.add_argument("--dump-n", type=int, default=2000); ap.add_argument("--dump-shard"); ap.add_argument("--dump-f64", action="store_true")
     ap.add_argument("--export-only", action="store_true")
+    ap.add_argument("--keep-seed-mod", type=int, default=0)  # 学習のデータだけ、シード % M == 0 の試合に絞る（WP2-TRAIN-3。確認データには使わない）
     ap.add_argument("--est-decisions", type=int, default=32_000_000)  # 学習率の下げ方の長さ（1周の判断の数の見込み）
     a = ap.parse_args()
     torch.manual_seed(a.seed); np.random.seed(a.seed)
@@ -250,7 +252,7 @@ def main():
     est_steps = a.max_steps or int(a.est_decisions * a.epochs / a.batch)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: max(0.05, 0.5 * (1 + math.cos(math.pi * min(1.0, s / est_steps)))))
     step, seen, run_loss, run_hit, run_n = 0, 0, 0.0, 0, 0
-    for nb in feeds(train, a.workers, a.batch, a.seed, a.epochs):
+    for nb in feeds(train, a.workers, a.batch, a.seed, a.epochs, keep_mod=a.keep_seed_mod):
         b = to_device(nb, dev)
         logits = model(b)
         loss = Fn.cross_entropy(logits, b["label"])

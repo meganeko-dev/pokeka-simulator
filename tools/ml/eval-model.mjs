@@ -5,6 +5,8 @@
 // 時間切れの試合は、同じシードで最大2回まで流し直す（機械が止まったときのため。回数は記録する）。合法の外は選ばない。
 // 切り分け（WP2-DIAG-1）: --teacher-kinds a,b:c は、その種別（kind か kind:subtype）の you 側の判断だけ教師の手（teacherPick）を指す。
 // --teacher-kinds-not a,b は、挙げた種別以外を教師が指す。--no-teacher は教師どうしの試合を回さない（同じシードの別の行を対照にする）。
+// 切り分け（WP2-DIAG-2）: --teacher-action-groups attack,trainer は、you 側の番の行動でモデルの手が教師と違い、教師の手かモデルの手の
+// どちらかがその群（ACTION_GROUPS）のときだけ教師の手を指す。数は taken の action:群 に入る。
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,7 +29,16 @@ export function takeoverMatcher({ only = null, not = null } = {}) {
   return () => false;
 }
 
-export async function evalRange({ root, model, a, b, look, seedStart, seedEnd, out, onGame, takeover = () => false, noTeacher = false }) {
+/** 番の行動の候補ID を、切り分け（WP2-DIAG-2）の群に分ける */
+export const ACTION_GROUPS = ["attack", "attachEnergy", "trainer", "evolve", "retreat", "endTurn", "other"];
+export function actionGroupOf(candidateId) {
+  const t = String(candidateId).split(":")[0];
+  if (t === "playTrainer") return "trainer";
+  if (["attack", "attachEnergy", "evolve", "retreat", "endTurn"].includes(t)) return t;
+  return "other"; // playBasic・attachTool・useAbility・useHandAbility・useGrantedAction
+}
+
+export async function evalRange({ root, model, a, b, look, seedStart, seedEnd, out, onGame, takeover = () => false, actionGroups = null, noTeacher = false }) {
   const loaded = loadSources(root);
   const V = F.buildVocab(root);
   const M = loadModel(model, V);
@@ -48,10 +59,18 @@ export async function evalRange({ root, model, a, b, look, seedStart, seedEnd, o
         const e = F.encodeDecision(d, V);
         const i = pickIndex(scoreCandidates(M, e));
         if (i < 0) throw new Error("合法な候補が無い");
-        pick = d.candidates[i].candidateId;
-        const k = d.kind + (d.subtype ? ":" + d.subtype : "");
-        n[k] = (n[k] || 0) + 1; if (pick === d.teacherPick) agree[k] = (agree[k] || 0) + 1;
-        decisions++;
+        const mp = d.candidates[i].candidateId;
+        const g = actionGroups && d.kind === "action" && mp !== d.teacherPick
+          ? [actionGroupOf(d.teacherPick), actionGroupOf(mp)].find((x) => actionGroups.includes(x)) : null;
+        if (g) {
+          const k = "action:" + g;
+          taken[k] = (taken[k] || 0) + 1;
+        } else {
+          pick = mp;
+          const k = d.kind + (d.subtype ? ":" + d.subtype : "");
+          n[k] = (n[k] || 0) + 1; if (pick === d.teacherPick) agree[k] = (agree[k] || 0) + 1;
+          decisions++;
+        }
       }
       const r = env.submit(d.decisionId, pick);
       if (!r.ok) throw new Error("判断環境が選択を拒否した: " + JSON.stringify(r).slice(0, 300));
@@ -89,7 +108,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let n = 0;
   const list = (k) => (arg(k) ? arg(k).split(",").filter(Boolean) : null);
   const takeover = takeoverMatcher({ only: list("teacher-kinds"), not: list("teacher-kinds-not") });
-  await evalRange({ takeover, noTeacher: process.argv.includes("--no-teacher"), root, model: arg("model"), a: arg("a"), b: arg("b"), look: arg("look", "on") === "on", seedStart, seedEnd, out: arg("out"),
+  const actionGroups = list("teacher-action-groups");
+  if (actionGroups) { for (const g of actionGroups) if (!ACTION_GROUPS.includes(g)) throw new Error("知らない群: " + g); if (list("teacher-kinds") || list("teacher-kinds-not")) throw new Error("--teacher-action-groups は種別の指定と一緒に使えない"); }
+  await evalRange({ takeover, actionGroups, noTeacher: process.argv.includes("--no-teacher"), root, model: arg("model"), a: arg("a"), b: arg("b"), look: arg("look", "on") === "on", seedStart, seedEnd, out: arg("out"),
     onGame: () => { if (++n % 100 === 0) process.stderr.write(`${n} games ${Math.round((Date.now() - t0) / 1000)}s\n`); } });
   console.log(JSON.stringify({ games: n, ms: Date.now() - t0, evalSeeds: isEvalSeed(seedStart) }));
 }
