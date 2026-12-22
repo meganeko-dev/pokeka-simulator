@@ -18,7 +18,8 @@ let n = 0, maxDiff = 0, argmaxSame = 0, argmaxTie = 0, argmaxDiff = 0;
 const t0 = process.hrtime.bigint();
 for await (const e of usableDecisions(arg("shard"), V, stats)) {
   if (n >= py.length) break;
-  const js = scoreCandidates(M, e), p = py[n];
+  // 価値の頭のある重み（m035 など）の書き出しは {s: 点数, v: 価値} の行。方策の点数だけを比べる。
+  const js = scoreCandidates(M, e), p = Array.isArray(py[n]) ? py[n] : py[n].s;
   for (let i = 0; i < e.C; i++) {
     const a = js[i], b = p[i] == null ? -Infinity : p[i];
     if (a === -Infinity || b === -Infinity) { if (a !== b) maxDiff = Infinity; continue; }

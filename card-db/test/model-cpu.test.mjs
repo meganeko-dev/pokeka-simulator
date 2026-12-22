@@ -117,3 +117,62 @@ test("版2b: 相手の手札・山札・サイドの中身を変えても最初�
   assert.equal(inputs.length, 2);
   assert.deepEqual(inputs[0], inputs[1]);
 });
+
+// m035（WP2-PPO-4C で第2段階に合格した重み）。版2b と同じ仕組みで、重みだけが違う。
+const pkg035 = JSON.parse(fs.readFileSync(new URL("../../tools/ml/m035.json", import.meta.url)));
+const model035 = unpack(pkg035);
+
+test("m035: WP2-PPO-4C の m035 の重みを配信し、版2b と取り違えない", async () => {
+  const { MODELS } = await import("../../tools/ml/browser.mjs");
+  assert.equal(pkg035.sourceSha256, "69804732d7149f9f639445daf38597e8b59cf4a8bf1819b567d4388a061477da");
+  assert.equal(MODELS.m035.sha256, pkg035.sourceSha256);
+  assert.equal(MODELS["2b"].sha256, pkg.sourceSha256);
+  assert.notEqual(pkg035.sourceSha256, pkg.sourceSha256);
+  assert.equal(MODELS.m035.label, "モデル（m035）");
+  assert.ok(!pkg035.weights.meta);
+  assert.equal(model035.V.hash, buildVocab(root).hash);
+});
+
+test("m035: 判断環境で指した対戦と、画面の仕組みで指した対戦が同じログになる", () => {
+  const V = buildVocab(root);
+  const env = createDecisionEnv({ root });
+  let expected, differences = 0, differs2b = 0;
+  const training = [], browser = [];
+  const inputs = ({ label, ...rest }) => rest;
+  try {
+    env.start(job);
+    let d = env.advanceUntilDecision();
+    while (!d.terminal) {
+      let pick = d.teacherPick;
+      if (d.actor === "cpu") {
+        const e = encodeDecision(d, V);
+        training.push(inputs(e));
+        pick = d.candidates[pickIndex(scoreCandidates(model035.M, e))].candidateId;
+        if (pick !== d.teacherPick) differences++;
+        if (pick !== d.candidates[pickIndex(scoreCandidates(model.M, e))].candidateId) differs2b++;
+      }
+      const r = env.submit(d.decisionId, pick);
+      assert.ok(r.ok);
+      d = r.next;
+    }
+    expected = d.result.out;
+  } finally { env.close(); }
+  assert.equal(expected.status, "ok");
+  assert.ok(differences > 0);
+  assert.ok(differs2b > 0, "版2b と同じ手しか指さない（重みの取り違えの疑い）");
+  const logs = [];
+  const actual = playMatch({ ...job, loaded, onEngine(win) {
+    const add = win.addLog;
+    win.addLog = (k, t) => { logs.push(String(t)); return add(k, t); };
+    installOpponent(win, job.decks.cpu.cards, d => {
+      const e = encodeDecision(d, model035.V);
+      browser.push(inputs(e));
+      return scoreCandidates(model035.M, e);
+    }, "モデル（m035）");
+  } });
+  assert.equal(actual.status, "ok", JSON.stringify(actual.failure));
+  assert.equal(actual.logHashNorm, expected.logHashNorm);
+  assert.deepEqual(browser, training);
+  assert.ok(logs.length > 0);
+  for (const t of logs.filter(t => t.includes("→ ルールCPU"))) assert.match(t, /^モデル（m035）→ ルールCPU/);
+});

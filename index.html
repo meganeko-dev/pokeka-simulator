@@ -1595,7 +1595,7 @@ body:not(.verifying) .verifyActions{display:none}
   <div class="panelbox">
     <p id="cpuSelectInfo" style="margin-top:0;font-weight:700"></p>
     <div class="field-row"><label for="cpuOpponent">相手CPU</label><select id="cpuOpponent">
-      <option value="rule">ルールCPU</option><option value="2b">モデル（版2b）</option>
+      <option value="rule">ルールCPU</option><option value="2b">モデル（版2b）</option><option value="m035">モデル（m035）</option>
     </select></div>
     <div class="field-row"><label for="cpuOppDeckSel">相手デッキ</label><select id="cpuOppDeckSel"></select></div>
     <div class="field-row"><label for="cpuOppVerSel">相手のバージョン</label><select id="cpuOppVerSel"></select></div>
@@ -2575,30 +2575,31 @@ var modelSession=null;
 function clearModelSession(){
  if(modelSession){modelSession.dispose(); modelSession=null;}
 }
+var MODEL_LABELS={'2b':'モデル（版2b）','m035':'モデル（m035）'};
 function battleModeLabel(){
  if(mode!=='cpu')return '1人回し';
  if(!battleCtx.modelRequested)return 'CPU対戦';
- return modelSession?'モデル（版2b）':'ルールCPU（モデル読み込み失敗）';
+ return modelSession?MODEL_LABELS[battleCtx.modelRequested]:'ルールCPU（'+MODEL_LABELS[battleCtx.modelRequested]+'の読み込み失敗）';
 }
 async function startCpuBattle(){
  if(S&&S.verify)return;
   var deckId=currentDeckId, ver=currentVer;
   var oppId=document.getElementById('cpuOppDeckSel').value;
   var oppVer=parseInt(document.getElementById('cpuOppVerSel').value,10)||1;
-  var model=null, requested=document.getElementById('cpuOpponent').value==='2b';
+  var model=null, choice=document.getElementById('cpuOpponent').value, requested=MODEL_LABELS[choice]?choice:null;
   if(requested){
     var btn=document.getElementById('btnStartCpu'), ctx=battleCtx;
     btn.disabled=true; btn.textContent='モデルを読み込み中…';
     var timer;
     try{
       model=await Promise.race([
-        import('./tools/ml/browser.mjs').then(function(m){return m.loadOpponent()}),
+        import('./tools/ml/browser.mjs').then(function(m){return m.loadOpponent(requested)}),
         new Promise(function(_,reject){timer=setTimeout(reject,10000)})
       ]);
-    }catch(e){ console.warn('モデル（版2b）の読み込み失敗',e); }
+    }catch(e){ console.warn(MODEL_LABELS[requested]+'の読み込み失敗',e); }
     finally{ clearTimeout(timer); btn.disabled=false; btn.textContent='CPU対戦を開始'; }
     if(deckId!==currentDeckId||ver!==currentVer||ctx!==battleCtx||document.getElementById('screenCpuSelect').classList.contains('hidden')||
-       document.getElementById('cpuOpponent').value!=='2b'||document.getElementById('cpuOppDeckSel').value!==oppId||
+       document.getElementById('cpuOpponent').value!==requested||document.getElementById('cpuOppDeckSel').value!==oppId||
        Number(document.getElementById('cpuOppVerSel').value)!==oppVer)return;
   }
   battleCtx={mode:'cpu',model:model,modelRequested:requested,myDeckId:currentDeckId,myVer:currentVer,oppDeckId:oppId,oppVer:oppVer};
