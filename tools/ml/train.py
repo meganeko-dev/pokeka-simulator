@@ -267,7 +267,11 @@ def ppo_train(a, vocab, dev, val):
     keys = ["loss", "pg", "vloss", "entropy", "klRef", "approxKlOld", "clipFrac", "advMean", "retMean"]
     run = {k: 0.0 for k in keys}; run_n = 0; tot = {k: 0.0 for k in keys}; tot_n = 0
     v_pred, v_ret = [], []
+    skipped_small = 0
     for nb in feeds(train, a.workers, a.batch, a.seed, a.epochs, gae_lambda=a.gae_lambda):
+        if len(nb["label"]) < 2:
+            # 1判断だけのバッチは利得の標準偏差が NaN になり、重みが壊れる（WP2-PPO-4C の m036）。学ばずに飛ばす。
+            skipped_small += 1; continue
         b = to_device(nb, dev)
         logits, v = model(b, with_value=True)
         lpa = masked_logp(logits, b["legal"])
@@ -282,6 +286,8 @@ def ppo_train(a, vocab, dev, val):
             lref = masked_logp(ref(b), b["legal"])
         kl = (p * (lpa - lref)).sum(-1).mean()
         loss = pg + a.vf_coef * vloss - a.ent_coef * ent + a.kl_coef * kl
+        if not torch.isfinite(loss):
+            raise RuntimeError(f"PPO の損失が有限でない（step {step + 1}、バッチ {len(nb['label'])} 判断）。重みを書かずに止める")
         opt.zero_grad(set_to_none=True); loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step(); step += 1; n = len(nb["label"]); seen += n
@@ -301,7 +307,7 @@ def ppo_train(a, vocab, dev, val):
             break
     vp = np.concatenate(v_pred) if v_pred else np.zeros(1); vr = np.concatenate(v_ret) if v_ret else np.zeros(1)
     ev = float(1 - np.var(vr - vp) / max(1e-8, np.var(vr)))
-    emit({"event": "trainStats", "stats": getattr(feeds, "last_stats", None), "steps": step, "seen": seen,
+    emit({"event": "trainStats", "stats": getattr(feeds, "last_stats", None), "steps": step, "seen": seen, "skippedSmallBatches": skipped_small,
           "mean": {k: tot[k] / max(1, tot_n) for k in keys}, "valueExplainedVar": ev})
     torch.save(model.state_dict(), os.path.join(a.out, "model.pt"))
     if val:
