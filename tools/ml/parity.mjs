@@ -1,12 +1,13 @@
 // JS と Python の点数の一致を確かめる（設計 第6節）。train.py --dump-logits --dump-f64 の出力（Python の float64）と、同じシャードの先頭から同じ順の判断を比べる。
 // 線: 点数の差の最大が 1×10^-4 以下、最高点の候補が全部同じ（2026-12-20、結果を見てから float32 → float64 に直した。台帳 WP2-TRAIN-1）。
+// 価値の頭がある重み（案4 段4A）: Python の1行は {"s": 点数, "v": 価値}。価値の差の最大も 1×10^-4 以下を線にする。
 //   node tools/ml/parity.mjs --weights weights.json --shard x.rec.zst --logits logits.json
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as F from "./features.mjs";
 import { usableDecisions } from "./feed.mjs";
-import { loadModel, scoreCandidates, pickIndex } from "./model.mjs";
+import { loadModel, evaluateDecision, pickIndex } from "./model.mjs";
 
 const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i >= 0 ? process.argv[i + 1] : d; };
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -14,11 +15,13 @@ const V = F.buildVocab(root);
 const M = loadModel(arg("weights"), V);
 const py = JSON.parse(fs.readFileSync(arg("logits"), "utf8"));
 const stats = { games: 0, droppedGames: 0, droppedDecisions: 0, single: 0, fallback: 0 };
-let n = 0, maxDiff = 0, argmaxSame = 0, argmaxTie = 0, argmaxDiff = 0;
+let n = 0, maxDiff = 0, argmaxSame = 0, argmaxTie = 0, argmaxDiff = 0, valueMaxDiff = null;
 const t0 = process.hrtime.bigint();
 for await (const e of usableDecisions(arg("shard"), V, stats)) {
   if (n >= py.length) break;
-  const js = scoreCandidates(M, e), p = py[n];
+  const row = py[n], p = Array.isArray(row) ? row : row.s;
+  const r = evaluateDecision(M, e, !Array.isArray(row)), js = r.scores;
+  if (!Array.isArray(row)) valueMaxDiff = Math.max(valueMaxDiff ?? 0, r.value == null ? Infinity : Math.abs(r.value - row.v));
   for (let i = 0; i < e.C; i++) {
     const a = js[i], b = p[i] == null ? -Infinity : p[i];
     if (a === -Infinity || b === -Infinity) { if (a !== b) maxDiff = Infinity; continue; }
@@ -29,6 +32,6 @@ for await (const e of usableDecisions(arg("shard"), V, stats)) {
   n++;
 }
 const usPer = Number(process.hrtime.bigint() - t0) / 1000 / n;
-const ok = maxDiff <= 1e-4 && argmaxDiff === 0 && n === py.length;
-console.log(JSON.stringify({ decisions: n, maxAbsDiff: maxDiff, argmaxSame, argmaxTie, argmaxDiff, jsMicrosPerDecision: +usPer.toFixed(0), ok }));
+const ok = maxDiff <= 1e-4 && argmaxDiff === 0 && n === py.length && (valueMaxDiff == null || valueMaxDiff <= 1e-4);
+console.log(JSON.stringify({ decisions: n, maxAbsDiff: maxDiff, argmaxSame, argmaxTie, argmaxDiff, ...(valueMaxDiff == null ? {} : { valueMaxAbsDiff: valueMaxDiff }), jsMicrosPerDecision: +usPer.toFixed(0), ok }));
 process.exit(ok ? 0 : 1);
