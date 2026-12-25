@@ -47,7 +47,7 @@ const attacksOf = (win, name) => Array.from(win.pk(name).attacks || []);
 /** デッキにある、この名前から進化するカードの名前（その先も） */
 function evolutionsIn(win, names, from) {
   const out = [];
-  const walk = (f) => { for (const n of names) if (win.pk(n).evolvesFrom === f && !out.includes(n)) { out.push(n); walk(n); } };
+  const walk = (f) => { for (const n of names) if (win.pk(n).evolvesFrom === win.officialCardName(f) && !out.includes(n)) { out.push(n); walk(n); } };
   walk(from);
   return out;
 }
@@ -121,7 +121,7 @@ function grantedSwitch(win, view, key, p) {
 /** p が前に出たとして、次の自分の番までにワザを使える見込み／入れ替わって下がれる見込み */
 export function plans(win, S, view, key, p, midTurn) {
   const side = view[key], res = resources(win, S, view, key, p, midTurn);
-  const evo = side.hand.filter((c) => c.kind === "pokemon" && win.pk(c.name).evolvesFrom === p.name).map((c) => c.name);
+  const evo = side.hand.filter((c) => c.kind === "pokemon" && win.pk(c.name).evolvesFrom === win.officialCardName(p.name)).map((c) => c.name);
   const attack = [p.name, ...evo].some((f) => attacksOf(win, f).some((a) => canPay(missingFor(win, view, key, p, a, f), res)));
   const now = attacksOf(win, p.name).some((a) => !missingFor(win, view, key, p, a).length);
   const cost = win.catalogRetreatCost(view, key, p);

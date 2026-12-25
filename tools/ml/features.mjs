@@ -29,14 +29,32 @@ export const BAG_LEN = BAGS.reduce((s, [, n]) => s + n, 0);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const oneHot = (arr, off, list, v) => { const i = list.indexOf(v); if (i >= 0) arr[off + i] = 1; return off + list.length; };
 
-/** 語彙: 定義ID・カード名・行動ID（1 から。0 は無し・不明）と、カードの静的な属性の表 */
+// 語彙を固定した後に足したカード。学習済みのモデルは知らないので、同じ公式名の元のカードの番号で読む
+// （HP や付いたエネルギーなど場の数は、番号とは別に実際の値が入る）。ここに無い新しいカードは 0（不明）になる
+export const VOCAB_ALIASES = [{ definitionId: "riolu-svm064", name: "リオル（SVM-064）", base: "riolu" }];
+export function addAliases(V) {
+  for (const a of VOCAB_ALIASES) {
+    const i = V.defIndex.get(a.base);
+    if (i && !V.defIndex.has(a.definitionId)) { V.defIndex.set(a.definitionId, i); V.nameIndex.set(a.name, i); }
+  }
+  return V;
+}
+
+/**
+ * 語彙: 定義ID・カード名・行動ID（1 から。0 は無し・不明）と、カードの静的な属性の表。
+ * 番号は学習した時のカードの一覧（tools/ml/vocab-v1.json）で決める。カードを足しても、学習済みの重みの番号がずれないようにするため
+ */
 export function buildVocab(root) {
   const seed = JSON.parse(fs.readFileSync(path.join(root, "card-db/seed/decks-3-seed.json"), "utf8"));
-  const defs = [...seed.definitions].sort((a, b) => (a.definitionId < b.definitionId ? -1 : 1));
+  const fixed = JSON.parse(fs.readFileSync(path.join(root, "tools/ml/vocab-v1.json"), "utf8"));
+  const inVocab = new Set(fixed.definitionIds), actInVocab = new Set(fixed.actionIds);
+  const defs = seed.definitions.filter((d) => inVocab.has(d.definitionId)).sort((a, b) => (a.definitionId < b.definitionId ? -1 : 1));
+  if (defs.length !== inVocab.size) throw new Error("語彙のカードがカードデータに無い");
   const defIndex = new Map(defs.map((d, i) => [d.definitionId, i + 1]));
   const nameIndex = new Map();
   for (const d of defs) if (!nameIndex.has(d.name)) nameIndex.set(d.name, defIndex.get(d.definitionId));
-  const actions = seed.actions.map((a) => a.id).sort();
+  const actions = seed.actions.map((a) => a.id).filter((id) => actInVocab.has(id)).sort();
+  if (actions.length !== actInVocab.size) throw new Error("語彙の行動がカードデータに無い");
   const actIndex = new Map(actions.map((a, i) => [a, i + 1]));
   const cardStatic = new Float32Array((defs.length + 1) * CARD_F);
   defs.forEach((d, i) => {
@@ -57,7 +75,7 @@ export function buildVocab(root) {
   });
   const h = crypto.createHash("sha256");
   h.update(JSON.stringify([FEATURE_VERSION, defs.map((d) => d.definitionId), actions])); h.update(Buffer.from(cardStatic.buffer));
-  return { defIndex, nameIndex, actIndex, nDefs: defs.length + 1, nActs: actions.length + 1, cardStatic, hash: h.digest("hex") };
+  return addAliases({ defIndex, nameIndex, actIndex, nDefs: defs.length + 1, nActs: actions.length + 1, cardStatic, hash: h.digest("hex") });
 }
 
 function slotFeatures(p, out, o) {

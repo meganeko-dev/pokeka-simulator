@@ -1729,6 +1729,9 @@ export const DEFINITION_CATEGORIES = new Set(["pokemon", "trainer", "energy"]);
 export const ACTION_KINDS = new Set(["ability", "attack", "trainer_effect", "stadium_effect", "tool_effect", "energy_effect"]);
 
 function normalizeSubCategoryForCheck(sub) { return sub === "stadium" ? "スタジアム" : sub; }
+/** アプリの中でカードを見分ける名前。variant が無ければ公式の名前のまま（docs/same-name-cards-plan-2026-12-18.md） */
+export const identityName = (def) => (def.variant ? `${def.name}（${def.variant}）` : def.name);
+
 export function validateCardSeedFile(seed, path = "cardSeed") {
   const errors = [];
   if (!isPlainObject(seed)) {
@@ -1746,7 +1749,8 @@ export function validateCardSeedFile(seed, path = "cardSeed") {
     addError(errors, `${path}.actions`, "actions-missing", "actions は配列でなければならない");
     return makeResult(errors);
   }
-  const defIds = new Set();
+  const defIds = new Set(), identityNames = new Set();
+  const baseNames = new Set(seed.definitions.filter((d) => isPlainObject(d) && d.variant === undefined).map((d) => d.name));
   seed.definitions.forEach((def, i) => {
     const p = `${path}.definitions[${i}]`;
     if (!isPlainObject(def)) { addError(errors, p, "definition-not-object", "性能定義はオブジェクトでなければならない"); return; }
@@ -1776,6 +1780,15 @@ export function validateCardSeedFile(seed, path = "cardSeed") {
       } else if (def.regulationMarks.length === 0 && !(typeof def.regulationMarksNote === "string" && def.regulationMarksNote.length > 0)) {
         addError(errors, `${p}.regulationMarksNote`, "definition-regulation-unknown", "regulationMarks が空（未確認）の場合は regulationMarksNote に理由が必須");
       }
+    }
+    // 同じ名前で中身が違うカード: variant（例 "SVM-064"）で見分ける。番号なしの定義を1つ残し、識別名は重ねない
+    if (def.variant !== undefined && !(typeof def.variant === "string" && /^[0-9A-Za-z-]+$/.test(def.variant))) {
+      addError(errors, `${p}.variant`, "definition-variant", "variant は英数字とハイフンの文字列でなければならない");
+    } else {
+      const identity = identityName(def);
+      if (identityNames.has(identity)) addError(errors, `${p}.name`, "definition-name-duplicate", `識別名が重複している（variant で分ける）: ${identity}`);
+      identityNames.add(identity);
+      if (def.variant !== undefined && !baseNames.has(def.name)) addError(errors, `${p}.variant`, "definition-variant-base", `variant のない定義「${def.name}」が必要`);
     }
     for (const [j, src] of (def.verificationSources ?? []).entries()) {
       if (src && src.regulationMark !== undefined && !(typeof src.regulationMark === "string" && /^[A-Z]$/.test(src.regulationMark))) {

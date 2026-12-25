@@ -140,7 +140,7 @@ const verifyBoard = (() => {
       check(!p.conditions.length || !specialConditionProtection(p),'現在のカード効果では特殊状態を維持できません。');
       if (changed) {
         check(p.energies.every(e=>catalogCanAttachEnergy(e.name,p)), 'エネルギーの付け先が現在の定義と異なります。');
-        check((p.evo||[]).every((n,i)=>pk(p.evo[i+1]||p.name).evolvesFrom===n),
+        check((p.evo||[]).every((n,i)=>pk(p.evo[i+1]||p.name).evolvesFrom===officialCardName(n)),
           '進化元を現在の定義で確認できません。');
       }
     }

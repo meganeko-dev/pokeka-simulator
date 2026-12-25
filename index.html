@@ -1842,6 +1842,14 @@ function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
    保存済みデッキや入力テキストに残る旧名を読み込み・参照時に新名へ寄せる。 */
 var CARD_NAME_ALIASES={'オーガポンex（みどりのめん）':'オーガポン みどりのめんex','オーガポンex（いどのめん）':'オーガポン いどのめんex','オーガポンex（いしずえのめん）':'オーガポン いしずえのめんex','スイッチ':'ポケモンいれかえ','グレートキャッチャーネット':'大漁ネット','ケイコウオ':'ナミイルカ','ノココッチ（進化）':'ノココッチ','リスキールイン':'危ない廃墟','チームロケットの監視塔':'ロケット団の監視塔','特性レッドカード':'スペシャルレッドカード'};
 function normalizeCardName(name){ return CARD_NAME_ALIASES[name]||name; }
+/* 同じ名前で中身が違うカードは、識別名（例「リオル（SVM-064）」）で見分ける。ルール上の「同じ名前」（進化元、同名4枚まで、
+   カード名を指定する効果）は公式の名前で判定する（docs/same-name-cards-plan-2026-12-18.md） */
+function officialCardName(name){ var d=window.CATALOG_DEF_BY_NAME&&window.CATALOG_DEF_BY_NAME[name]; return d&&d.officialName||name; }
+/* 番号なしの名前に対する、中身の違う収録版の識別名 */
+function otherVersionNames(name){
+ var defs=window.CATALOG_DEF_BY_NAME||{};
+ return Object.keys(defs).filter(function(n){ return defs[n].officialName===name; });
+}
 function escAttr(s){ return esc(s).replace(/"/g,'&quot;'); }
 
 /* ===== カード画像（js/card-images.js の静的マッピング。カタログ本体とは分離） =====
@@ -1947,11 +1955,13 @@ function candidateCardName(cand){
  var t=label.replace(/^(自分|相手)の\s*/,'');
  var ix=t.indexOf('についている ');
  if(ix>=0)t=t.slice(ix+'についている '.length);
- t=t.replace(/（[^）]*）\s*$/,'').trim();
  var known={};
  Object.keys(PK).forEach(function(n){known[n]=1});
  Object.keys(TRAINER_TXT).forEach(function(n){known[normalizeCardName(n)]=1});
  if(window.CATALOG_DEF_BY_NAME)Object.keys(window.CATALOG_DEF_BY_NAME).forEach(function(n){known[normalizeCardName(n)]=1});
+ /* 「リオル（SVM-064）」のように名前そのものに括弧があるカードを先に見る。そのあとで末尾の補足の括弧を外す */
+ if(known[normalizeCardName(t)])return normalizeCardName(t);
+ t=t.replace(/（[^）]*）\s*$/,'').trim();
  if(known[normalizeCardName(t)])return normalizeCardName(t);
  var names=Object.keys(known).sort(function(a,b){return b.length-a.length});
  for(var i=0;i<names.length;i++){ if(t.indexOf(names[i])===0)return names[i]; }
@@ -2044,7 +2054,7 @@ function attackInfoOf(a){ return window.catalogAttackInfo?window.catalogAttackIn
 function attackDamageShort(a){
  var info=attackInfoOf(a), f=a&&a.formula;
  if(info.perCount!=null)return info.perCount+'×';
- if(f&&f.op==='coinFlipTimes')return (f.flips||1)>1?(f.perHeads||0)+'×':String(f.perHeads||0);
+ if(f&&f.op==='coinFlipTimes'&&!a.dmg)return (f.flips||1)>1?(f.perHeads||0)+'×':String(f.perHeads||0);
  if(f&&f.op==='addPerCount'&&!a.dmg)return (f.per||0)+'×'; /* カードの印刷と同じ（数だけで決まるワザ） */
  if(f)return (a.dmg||0)+'+';
  if(!info.dealsDamage)return '';
@@ -2333,11 +2343,11 @@ function regulationWarnings(counts){
   return w;
 }
 function validateCounts(counts){
-  var total=0,errors=[],byName={};
-  counts.forEach(function(c){ total+=c.count; byName[c.name]=c.count; });
+  var total=0,errors=[],byName={}; /* 同名の枚数は公式の名前で合計する */
+  counts.forEach(function(c){ var n=officialCardName(c.name); total+=c.count; byName[n]=(byName[n]||0)+c.count; });
   if(total!==60)errors.push('合計は60枚である必要があります（現在 '+total+' 枚）');
-  counts.forEach(function(c){
-    if(c.count>4&&!isBasicEnergyName(c.name))errors.push('「'+c.name+'」が '+c.count+' 枚です（同名は4枚まで、基本エネルギーを除く）');
+  Object.keys(byName).forEach(function(n){
+    if(byName[n]>4&&!isBasicEnergyName(n))errors.push('「'+n+'」が '+byName[n]+' 枚です（同名は4枚まで、基本エネルギーを除く）');
   });
   var hasBasic=counts.some(function(c){ return c.kind==='pokemon'&&isBasicPokemon(c.name)&&c.count>0; });
   if(!hasBasic)errors.push('たねポケモンが1枚も入っていません（対戦準備が終わりません）');
@@ -2671,13 +2681,17 @@ function parseTextList(txt){
   var added=0,warns=[];
   txt.split(/\n/).forEach(function(line){
     line=line.trim(); if(!line)return;
-    var m=line.match(/^(.+?)\s*[×xX]\s*(\d+)$/)||line.match(/^(.+?)\s+(\d+)$/)||line.match(/^(\d+)\s+(.+)$/);
-    if(!m){warns.push('解釈できませんでした：'+line);return;}
-    var name,count;
-    if(/^\d+$/.test(m[1])){count=parseInt(m[1],10);name=m[2].trim();}else{name=m[1].trim();count=parseInt(m[2],10);}
-    name=normalizeCardName(name);
+    /* 「メガルカリオZex 2」の末尾の x は名前の一部。読み方が2通りあるときは、登録済みのカード名になる方を選ぶ */
+    var reads=[[/^(.+?)\s*[×xX]\s*(\d+)$/,1,2],[/^(.+?)\s+(\d+)$/,1,2],[/^(\d+)\s+(.+)$/,2,1]].map(function(f){ /* [形, 名前の位置, 枚数の位置] */
+      var m=line.match(f[0]); return m?{name:normalizeCardName(m[f[1]].trim()),count:parseInt(m[f[2]],10)}:null;
+    }).filter(Boolean);
+    if(!reads.length){warns.push('解釈できませんでした：'+line);return;}
+    var known=reads.filter(function(r){ return CATALOG.some(function(c){return c.name===r.name}); })[0]||reads[0];
+    var name=known.name,count=known.count;
     var hit=CATALOG.find(function(c){return c.name===name});
     if(!hit){warns.push('内蔵データにないカード名です：'+name+'（そのまま追加します。同名カードが複数ある場合は収録版の確認が必要です）');}
+    var others=otherVersionNames(name);
+    if(others.length)warns.push('「'+name+'」には中身の違う収録版があります（'+others.join('、')+'）。違う版を使う場合は、その名前で入れ直してください');
     editing.counts[name]=(editing.counts[name]||0)+count; added+=count;
   });
   return {added:added,warns:warns};
@@ -3286,7 +3300,7 @@ function legalMoves(state,playerKey){
        push({type:'playBasic',player:playerKey,handIndex:i,cardName:c.name,legal:myTurn&&!full,reason:!myTurn?turnReason:(full?'ベンチがいっぱいです（5匹まで）':'')});
      }else{
        var d=pk(c.name);
-       var targets=allPokesOf(side).filter(function(x){return x.p.name===d.evolvesFrom});
+       var targets=allPokesOf(side).filter(function(x){return officialCardName(x.p.name)===d.evolvesFrom});
        var okT=targets.some(function(x){return canEvolveNow(x.p,side)});
        push({type:'evolve',player:playerKey,handIndex:i,cardName:c.name,legal:myTurn&&okT,reason:!myTurn?turnReason:(!targets.length?'進化元（'+d.evolvesFrom+'）が場にいません':(!okT?'出したばかりなので進化できません（場に出た番は進化できません）':''))});
      }
@@ -3330,7 +3344,7 @@ function legalMoves(state,playerKey){
 /* 手札の進化カードを重ねられるポケモン（{p, zone, idx} の一覧） */
 function evolveTargets(side,cardName){
  var from=pk(cardName).evolvesFrom;
- return allPokesOf(side).filter(function(x){return x.p.name===from&&canEvolveNow(x.p,side)});
+ return allPokesOf(side).filter(function(x){return officialCardName(x.p.name)===from&&canEvolveNow(x.p,side)});
 }
 function sameSpot(x,t){ return x.zone===t.zone&&(x.zone==='active'||x.idx===t.idx); }
 function findLegalMove(state,move){
@@ -3591,7 +3605,7 @@ function cpuPrizeAdj(st, key, name, kind, deckCount){
  if(kind==='search'&&deckCount===1&&(prized[name]||0)>=1)adj+=pc.lastCopyBonus;
  /* 例B: 進化先（リストにある、このたねから進化するカード）の写しがすべてサイドにあるたねポケモン → 下げる */
  if(!d.evolvesFrom){
-   var evos=Object.keys(info.list).filter(function(n){ var e=PK[n]; return e&&e.evolvesFrom===name; });
+   var evos=Object.keys(info.list).filter(function(n){ var e=PK[n]; return e&&e.evolvesFrom===officialCardName(name); });
    if(evos.length&&evos.every(function(n){ return (prized[n]||0)>=info.list[n]; }))adj-=pc.deadBasicPenalty;
  }
  return adj;
@@ -4102,6 +4116,7 @@ function attackDamagePreviewText(a){
  if(a.formula){
    var f=a.formula;
    if(f.op==='coinFlipUntilTails')return a.dmg+'+（ウラが出るまでコインを投げ、オモテ×'+(f.perHeads||0)+'追加）';
+   if(f.op==='coinFlipTimes'&&a.dmg)return a.dmg+'+（コインを'+(f.flips||1)+'回投げ、オモテ×'+(f.perHeads||0)+'追加）';
    if(f.op==='coinFlipTimes')return 'コインを'+(f.flips||1)+'回投げ、オモテ×'+(f.perHeads||0)+'ダメージ';
    if(S&&S.cpu&&S.cpu.active&&S.you.active){
      var res=calcAttackDamage(S.you,S.cpu,a);
@@ -4133,7 +4148,7 @@ function renderCmdSheet(){
  /* 手札にこのポケモンの進化カードがある場合：進化コマンドを出す。出た番は理由つきで選べない */
  /* 実行可否と不可理由はすべてエンジン（legalMoves）由来。UIは表示するだけ */
  var lm=legalMoves(S,'you');
- var evoIdx=S.you.hand.findIndex(function(c){return c.kind==='pokemon'&&pk(c.name).evolvesFrom===p.name});
+ var evoIdx=S.you.hand.findIndex(function(c){return c.kind==='pokemon'&&pk(c.name).evolvesFrom===officialCardName(p.name)});
  if(evoIdx>=0){
    /* メニューを開いたポケモンが進化する */
    var evm=findLegalMove(S,{type:'evolve',player:'you',handIndex:evoIdx,target:{zone:zone,idx:boardSel.idx}});
@@ -4269,13 +4284,13 @@ function doAction(act,target){
    if(evs.length>1){ startEvolveSelection(selHand,evs); return; }
    var tgt=evs[0];
    if(!tgt){
-     var anyTgt=all.some(function(x){return x.p&&x.p.name===d.evolvesFrom});
+     var anyTgt=all.some(function(x){return x.p&&officialCardName(x.p.name)===d.evolvesFrom});
      toast(anyTgt?'出したばかりなので進化できません（場に出た番は進化できません）':'進化元（'+d.evolvesFrom+'）が場にいません');return}
    pushUndo();
    y.hand.splice(selHand,1); var nd=pk(c.name);
-   var keepDmg=tgt.p.dmg, keepEn=tgt.p.energies;
+   var keepDmg=tgt.p.dmg, keepEn=tgt.p.energies, fromName=tgt.p.name;
    evolvePokeInto(tgt.p,c.name); tgt.p.maxhp=nd.hp; tgt.p.hp=nd.hp; tgt.p.dmg=keepDmg; tgt.p.energies=keepEn; tgt.p.abilityUsed=false; tgt.p.enteredTurn=y.ownTurns; tgt.p.conditions=[];
-   addLog('you','自分 '+d.evolvesFrom+' を '+c.name+' に進化（HP '+nd.hp+'・特殊状態は回復）');
+   addLog('you','自分 '+fromName+' を '+c.name+' に進化（HP '+nd.hp+'・特殊状態は回復）');
    selHand=-1;renderAll();return;
  }
  if(act==='attach'){ if(y.attachedTurn){toast('エネルギーの手貼りは1ターンに1枚までです');return} if(!y.active&&!y.bench.length){toast('場にポケモンがいません');return} attachMode=true; renderAll(); return; }
@@ -4319,7 +4334,7 @@ function rareCandyOptions(state,playerKey){
    var d=pk(c.name); if(d.stage!=='2進化'||!d.evolvesFrom)return;
    var mid=PK[d.evolvesFrom], basicName=mid&&mid.evolvesFrom; if(!basicName)return;
    allPokesOf(side).forEach(function(x){
-     if(x.p.name===basicName&&canEvolveNow(x.p,side))out.push({handIndex:hi,cardName:c.name,zone:x.zone,idx:x.idx,targetName:x.p.name});
+     if(officialCardName(x.p.name)===basicName&&canEvolveNow(x.p,side))out.push({handIndex:hi,cardName:c.name,zone:x.zone,idx:x.idx,targetName:x.p.name});
    });
  });
  return out;
@@ -4547,11 +4562,11 @@ function cpuHandCardUseScore(view,playerKey,card){
  if(card.kind==='pokemon'){
    var d=pk(card.name);
    if(d.evolvesFrom){
-     score+=cpuFieldOf(side).some(function(x){return x.p.name===d.evolvesFrom})?90:15;
+     score+=cpuFieldOf(side).some(function(x){return officialCardName(x.p.name)===d.evolvesFrom})?90:15;
      if(/ex/.test(card.name))score+=25;
    }else{
      score+=cpuBenchSpaceView(view,playerKey)>0?70:20;
-     if(Object.keys(PK).some(function(n){return PK[n].evolvesFrom===card.name}))score+=25;
+     if(Object.keys(PK).some(function(n){return PK[n].evolvesFrom===officialCardName(card.name)}))score+=25;
      if(/ex/.test(card.name))score+=10;
      if(card.name==='ニャースex')score+=20;
    }

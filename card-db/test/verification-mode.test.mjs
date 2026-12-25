@@ -64,7 +64,7 @@ test('全定義をデッキなしで開始・再開始。乱数、山札、定�
   const {w,start} = setup();
   w.store.decks = [];
   const raw = JSON.stringify(w.VERIFY_SCENARIOS);
-  assert.equal(w.VERIFY_SCENARIOS.length,18);
+  assert.equal(w.VERIFY_SCENARIOS.length,22);
   for (const def of w.VERIFY_SCENARIOS) {
     await start(def.id);
     const first = JSON.stringify(w.S.you);
@@ -322,6 +322,59 @@ test('ストリンダー：なかまをよぶ、バッドアッパー、デス�
   assert.equal(w.S.you.hand.length,size-1+3);
 });
 
+test('メガルカリオZex：2種類のリオル、特性とワザ、メタグロス、支えるトレーナーズ',async()=>{
+  const {w,start,move,select,pick,can} = setup(), SVM = 'リオル（SVM-064）';
+  const shown = () => names(w.S.pending.candidates.filter(c=>!c.disabled).map(c=>c.value));
+  await start('pool-riolu');
+  assert.deepEqual([w.S.you.active.hp,w.S.you.bench[0].hp],[70,80]);
+  move('playTrainer','なかよしポフィン');
+  assert.deepEqual(shown().sort(),['ダンバル',SVM].sort());
+  pick(SVM,'ダンバル');
+  assert.equal(w.S.you.bench.length,3);
+  assert.equal(w.evolveTargets(w.S.you,'メガルカリオZex').length,2);
+  await start('pool-riolu');
+  move('attack','でんこうせっか');
+  assert.ok([10,30].includes(w.S.cpu.active.dmg));
+
+  for (const [supporter,damage] of [[null,240],['からておうの稽古',280],['コルニの本気',300]]) {
+    await start('pool-lucarioz');
+    move('useAbility','メガルカリオZex');
+    assert.deepEqual(shown().sort(),['からておうの稽古','コルニの本気']);
+    pick(supporter || 'からておうの稽古');
+    if (supporter) move('playTrainer',supporter);
+    move('attack','ダンシングフィスト');
+    assert.equal(w.S.cpu.active.dmg, damage, String(supporter));
+  }
+
+  await start('pool-metagross');
+  move('attack','はねかえす');
+  assert.equal(w.S.pending.responder,'cpu'); // 出すポケモンは相手が選ぶ（1人回しなので画面に出る）
+  pick('ニャースex');
+  assert.equal(w.S.cpu.active.name,'ニャースex');
+  assert.equal(w.S.cpu.bench.find(p=>p.name==='メガサメハダーex').dmg,60);
+  for (const [picks,damage,left] of [[[0],150,4],[[1,2,3],300,1]]) { // 0番は「使わない」
+    await start('pool-metagross');
+    move('attack','メタリックハンマー');
+    select(...picks);
+    assert.deepEqual([w.S.cpu.active.dmg,w.S.you.active.energies.length],[damage,left]);
+  }
+
+  await start('pool-lucarioz-support');
+  move('playTrainer','ファイトアリーナ');
+  move('useGrantedAction');
+  assert.deepEqual([w.S.you.active.dmg,w.S.you.bench[0].dmg,w.S.you.bench[1].dmg],[200,10,30]);
+  assert.equal(can('useGrantedAction'),false);
+  move('playTrainer','タケシのスカウト');
+  assert.equal(w.S.pending.candidates.length,2);
+  pick('進化'); pick('メガルカリオZex');
+  assert.ok(names(w.S.you.hand).includes('メガルカリオZex'));
+  await start('pool-lucarioz-support');
+  move('playTrainer','ミツルの思いやり');
+  if (w.S.pending) pick('メガルカリオZex');
+  assert.deepEqual([w.S.you.active.dmg,w.S.you.active.energies.length],[0,0]);
+  assert.equal(names(w.S.you.hand).filter(n=>n==='基本鋼エネルギー').length,2);
+});
+
 // 全出所共通。新規の確認対象に前提チェックがなければ登録テストを失敗させる。
 // 既知不具合は直前の状態までを確認し、修正後の結果はここで要求しない。
 test('キュー全件の登録前確認・再開始・対戦履歴の分離',async()=>{
@@ -342,6 +395,25 @@ test('キュー全件の登録前確認・再開始・対戦履歴の分離',asy
       select(1,2); select(0);
       move('playTrainer','シアノ');
       assert.equal(w.S.pending.purpose,'catalog:cyrano#a1'); // WP-1B B5: シアノはカタログの効果の選択（旧処理の専用の画面ではない）
+    },
+    'pool-riolu'(){
+      assert.deepEqual([w.S.you.active.hp,w.S.you.bench[0].hp],[70,80]);
+      assert.equal(w.evolveTargets(w.S.you,'メガルカリオZex').length,2);
+      move('playTrainer','なかよしポフィン');
+      assert.equal(w.S.pending.candidates.length,2);
+    },
+    'pool-lucarioz'(){
+      move('useAbility','メガルカリオZex');
+      assert.equal(w.S.pending.candidates.length,2);
+    },
+    'pool-metagross'(){
+      move('attack','はねかえす');
+      assert.equal(w.S.pending.responder,'cpu');
+    },
+    'pool-lucarioz-support'(){
+      move('playTrainer','ファイトアリーナ');
+      move('useGrantedAction');
+      assert.deepEqual([w.S.you.active.dmg,w.S.you.bench[0].dmg,w.S.you.bench[1].dmg],[200,10,30]);
     }
   };
   for (const item of w.VERIFY_QUEUE) {

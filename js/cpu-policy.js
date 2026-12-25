@@ -221,7 +221,7 @@
       }
       case 'activeCanAttack': return c.who==='opp'?null:cpuAttackOptions(view, me, legal||[]).length>0;
       case 'oppActiveKoReachable': return cpuAttackOptions(view, me, legal||[]).some(function(o){return o.ko});
-      case 'hasOnField': return [sd.active].concat(sd.bench).some(function(p){return p&&p.name===c.name});
+      case 'hasOnField': return [sd.active].concat(sd.bench).some(function(p){return p&&officialCardName(p.name)===c.name});
       case 'activeName': return sd.active?sd.active.name:null;
       case 'isFirstPlayer': return view.firstPlayer===(c.who==='opp'?op:me);
       case 'stadium': return view.stadium||null;

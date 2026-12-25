@@ -503,7 +503,7 @@ window.evalCatalogDamageFormula=function(formula, base, attSide, defSide, atk){
     var heads2=0, flips2=[];
     for(var i=0;i<(f.flips||1);i++){ var h2=rng()<0.5; flips2.push(h2?'オモテ':'ウラ'); if(h2)heads2++; }
     notes.push('コイン：'+flips2.join(' → ')+'（オモテ'+heads2+'枚）');
-    return {dmg:heads2*(f.perHeads||0), notes:notes};
+    return {dmg:base+heads2*(f.perHeads||0), notes:notes}; /* 「10＋」のワザは基本のダメージに足す。「◯×」のワザは base が 0 */
   }
   if(f.op==='addIfCondition'||f.op==='setIfCondition'){
     /* 条件は宣言要件と同じ評価器で判定する（evalDeclaration）。持ち主は攻撃側基準、発生源は攻撃するポケモン。
@@ -522,7 +522,7 @@ window.evalCatalogDamageFormula=function(formula, base, attSide, defSide, atk){
 
 /* ---------- 継続効果の実効値計算（試作レジストリの考え方を接続） ---------- */
 function sidePokesArr(side){ var a=[]; if(side.active)a.push(side.active); return a.concat(side.bench); }
-function hasInField(side, name){ return sidePokesArr(side).some(function(p){return p.name===name}); }
+function hasInField(side, name){ return sidePokesArr(side).some(function(p){return officialCardName(p.name)===name}); }
 /* にげるコスト: add 合算 → setToZero があれば 0 → 0 未満にならない（設計書 7.1 の適用規則） */
 window.catalogRetreatCost=function(state, sideKey, poke){
   if(!poke)return 0;
@@ -1473,8 +1473,8 @@ function cardMatchesFilter(card, filter){
       var cat=def?def.category:(card.kind==='pokemon'?'pokemon':card.kind==='energy'?'energy':'trainer');
       if(cat!==v)return false;
     }
-    else if(key==='name'){ if(card.name!==v)return false; }
-    else if(key==='nameIncludes'){ if(card.name.indexOf(v)<0)return false; }
+    else if(key==='name'){ if(officialCardName(card.name)!==v)return false; }
+    else if(key==='nameIncludes'){ if(officialCardName(card.name).indexOf(v)<0)return false; }
     else if(key==='subCategory'){ if(!def||normSub(def.subCategory)!==normSub(v))return false; }
     else if(key==='types'){
       var ts=def&&def.category==='pokemon'?def.types.map(catType):[energyType(card.name)];
@@ -1514,8 +1514,8 @@ function pokeMatchesFilterImpl(p, filter, effectiveTypes, state){
     if(key==='hasDamage'){ if((p.dmg>0)!==v)return false; }
     else if(key==='category'){ if(v!=='pokemon')return false; }
     else if(key==='isTerastal'){ if(!!((def&&def.isTerastal)||pk(p.name).terastal)!==v)return false; }
-    else if(key==='nameIncludes'){ if(p.name.indexOf(v)<0)return false; }
-    else if(key==='name'){ if(p.name!==v)return false; }
+    else if(key==='nameIncludes'){ if(officialCardName(p.name).indexOf(v)<0)return false; }
+    else if(key==='name'){ if(officialCardName(p.name)!==v)return false; }
     else if(key==='isPokemonEx'){ if(!!(def&&def.isPokemonEx)!==v)return false; }
     else if(key==='isPokemonV'){ if(!!(def&&def.isPokemonV)!==v)return false; }
     else if(key==='and'){ if(!v.every(function(f){return pokeMatchesFilterImpl(p,f,effectiveTypes,state)}))return false; }
@@ -1628,7 +1628,7 @@ function mustPickOne(ctx, step){
 }
 function requestSelection(ctx, spec){
   if(!spec.candidates.length){ spec.onPick([]); return false; }
-  var chooserKey=spec.chooser||ctx.actorKey; /* 「相手が選ぶ」効果（chooseCards の chooser: opponent）では、選ぶのは相手 */
+  var chooserKey=spec.chooser||ctx.actorKey; /* 「相手が選ぶ」効果（byOpponent、chooseCards の chooser: opponent）では、選ぶのは相手 */
   if(!humanOperates(chooserKey)){
     var picked=spec.auto?spec.auto(spec.candidates):spec.candidates.slice(0,spec.max).map(function(c){return c.value});
     if(spec.mustPick&&!picked.length)picked=[spec.candidates[0].value]; /* 0枚は選べない */
@@ -2078,12 +2078,12 @@ function cpuCardUseScore(ctx, card){
   if(kind==='pokemon'){
     var d=pk(card.name);
     if(d.evolvesFrom){
-      var hasBase=cpuFieldPokes(side).some(function(p){return p.name===d.evolvesFrom});
+      var hasBase=cpuFieldPokes(side).some(function(p){return officialCardName(p.name)===d.evolvesFrom});
       score+=hasBase?90:15;
       if(/ex/.test(card.name))score+=25;
     }else{
       score+=cpuBenchSpace(side, ctx.actorKey)>0?70:20;
-      var isBaseOf=Object.keys(PK).some(function(n){return PK[n].evolvesFrom===card.name});
+      var isBaseOf=Object.keys(PK).some(function(n){return PK[n].evolvesFrom===officialCardName(card.name)});
       if(isBaseOf)score+=25;
       if(/ex/.test(card.name))score+=10;
       if(card.name==='ニャースex')score+=20; /* おくのてキャッチでサポートを引ける */
@@ -2407,6 +2407,14 @@ function cpuSearchAuto(ctx, step, cands, maxN){
   }
   return ordered.slice(0, limit);
 }
+/* 相手が選ぶ効果で、選ぶ側がCPUのとき。自分のポケモンの中から、きぜつの後に次を選ぶときと同じ点数で選ぶ */
+function byOpponentAutoPick(chooserKey, cands, need){
+  var pokes=cands.map(function(c){ return resolvePokeRef(c.value); });
+  var scoreFn=function(bp){ return cpuPokeRemain(bp)+(cpuAttackDeficit(bp).deficit===0?200:0); };
+  var ix=window.cpuPromoteIndex?window.cpuPromoteIndex(chooserKey, pokes, 'catalogKO', scoreFn):0;
+  var order=[cands[ix<0?0:ix]].concat(cands.filter(function(c,i){ return i!==ix; }));
+  return order.slice(0, need).map(function(c){ return c.value; });
+}
 function cpuChoosePokemonAuto(ctx, step, cands, need){
   var t=step.target||{};
   var refs=cands.map(function(c){return c.value});
@@ -2578,7 +2586,7 @@ function cpuChooseOptionAuto(ctx, step, ids){
     /* 場が2匹以上いて、場のポケモンから進化でき、まだ手札に無い進化ポケモンが山札にあれば進化ポケモン。なければたね。
        山札から選ぶ効果の途中なので、自分の山札を見てよい */
     var bsSide=actorSideOf(ctx), bsField=sidePokesArr(bsSide);
-    var evo=bsSide.deck.some(function(c){ var d=c.kind==='pokemon'&&pk(c.name); return d&&d.evolvesFrom&&bsField.some(function(p){return p.name===d.evolvesFrom})&&!bsSide.hand.some(function(h){return h.name===c.name}); });
+    var evo=bsSide.deck.some(function(c){ var d=c.kind==='pokemon'&&pk(c.name); return d&&d.evolvesFrom&&bsField.some(function(p){return officialCardName(p.name)===d.evolvesFrom})&&!bsSide.hand.some(function(h){return h.name===c.name}); });
     var basic=bsSide.deck.some(function(c){ return c.kind==='pokemon'&&isBasicPokemon(c.name); });
     return (evo&&(bsField.length>=2||!basic))||!basic?'evolution':'basic';
   }
@@ -2670,7 +2678,7 @@ function resolveSourceFilter(f, ctx){
 if(!f||typeof f!=='object')return f;
 if(Array.isArray(f))return f.map(function(x){ return resolveSourceFilter(x, ctx); });
 var o={};
-for(var k in f){ if(k==='evolvesFromSource'&&f[k]===true)o.evolvesFrom=(ctx&&ctx.sourcePoke&&ctx.sourcePoke.name)||'\u0000'; else o[k]=resolveSourceFilter(f[k], ctx); }
+for(var k in f){ if(k==='evolvesFromSource'&&f[k]===true)o.evolvesFrom=officialCardName((ctx&&ctx.sourcePoke&&ctx.sourcePoke.name)||'\u0000'); else o[k]=resolveSourceFilter(f[k], ctx); }
 return o;
 }
 function execStep(ctx, step){
@@ -2683,7 +2691,7 @@ case 'evolveSource':{
 var esrc=ctx.sourcePoke, eCard=(resolveBound(ctx, step.cards)||[])[0];
 if(!esrc||!locatePoke(esrc)||!eCard){ if(esrc&&!eCard)addLog(ctx.actorKey, sideLabel(ctx.actorKey)+' '+ctx.actionName+'：進化させるカードを選ばなかった'); return null; }
 var ecd=itemAsCard(eCard), end=pk(ecd.name), efrom=esrc.name;
-if(!end||end.evolvesFrom!==efrom){ addLog(ctx.actorKey, sideLabel(ctx.actorKey)+' '+ctx.actionName+'：'+ecd.name+' は '+efrom+' から進化しない'); return null; }
+if(!end||end.evolvesFrom!==officialCardName(efrom)){ addLog(ctx.actorKey, sideLabel(ctx.actorKey)+' '+ctx.actionName+'：'+ecd.name+' は '+efrom+' から進化しない'); return null; }
 removeItem(ctx, eCard);
 evolvePokeInto(esrc, ecd.name); esrc.maxhp=end.hp; esrc.hp=end.hp; esrc.abilityUsed=false; esrc.enteredTurn=side.ownTurns; esrc.conditions=[];
 if(esrc.paralyzedAtOwnTurns!=null)delete esrc.paralyzedAtOwnTurns;
@@ -2899,12 +2907,16 @@ if(t2.selection==='auto'){ if(step.bind)ctx.vars[step.bind]=cands.map(resolvePok
 var need=Math.min(t2.max||1, cands.length);
 var minP=t2.min!=null?t2.min:need;
 /* accumulate: くり返して選んだポケモンを、重なりも残して1つのリストに集める（オイルマシンガン） */
+/* byOpponent（「バトル場に出すポケモンは相手が選ぶ」など）: 選ぶのは相手。相手がCPUなら、
+   きぜつの後に次のポケモンを選ぶときと同じ判断（方針の promote.catalogKO）で選ぶ */
+var chooser=t2.selection==='byOpponent'?oppKeyOf(ctx.actorKey):ctx.actorKey;
 var acc=step.accumulate?(ctx.vars[step.bind]||(ctx.vars[step.bind]=[])):null;
 /* 1枚ずつくり返す効果では、何枚目かと、途中でやめられることを見出しに出す */
 var share=sharing?'エネルギーをつけるポケモンを選ぶ（'+ctx.actionName+'・'+(ctx.shareNo=(ctx.shareNo||0)+1)+'枚目'+(t2.min?'':'。選ばずに決定すると終わり')+'）':null;
 return requestSelection(ctx,{decisionKind:'choosePokemon', repeatIndex:acc?acc.length:null, label:share||step.label||('ポケモンを選ぶ（'+ctx.actionName+(acc?'・'+(acc.length+1)+'回目':'')+'）'), min:Math.min(minP,cands.length), max:need,
-candidates:cands.map(function(r){ var o=resolvePokeRef(r); return{value:r, label:(acc&&acc.indexOf(o)>=0?'［'+acc.filter(function(q){ return q===o; }).length+'回選択済み］':'')+(r.sideKey===ctx.actorKey?'自分':'相手')+'の '+r.name+'（HP残り'+(o?o.hp-o.dmg:'?')+'）'};}),
-auto:ctx.chooseTargetAuto?function(cc){return ctx.chooseTargetAuto(cc)}:function(cc){return cpuChoosePokemonAuto(ctx, step, cc, need)},
+candidates:cands.map(function(r){ var o=resolvePokeRef(r); return{value:r, label:(acc&&acc.indexOf(o)>=0?'［'+acc.filter(function(q){ return q===o; }).length+'回選択済み］':'')+(r.sideKey===chooser?'自分':'相手')+'の '+r.name+'（HP残り'+(o?o.hp-o.dmg:'?')+'）'};}),
+chooser:chooser,
+auto:chooser!==ctx.actorKey?function(cc){ return byOpponentAutoPick(chooser, cc, need); }:ctx.chooseTargetAuto?function(cc){return ctx.chooseTargetAuto(cc)}:function(cc){return cpuChoosePokemonAuto(ctx, step, cc, need)},
 onPick:function(sel){ if(sharing&&!sel.length)endSharing(ctx); var got=sel.map(resolvePokeRef).filter(Boolean); if(acc)got.forEach(function(p){ acc.push(p); }); else if(step.bind)ctx.vars[step.bind]=got;}})?CAT_SUSPEND:null;
 }
 case 'switchActive':{

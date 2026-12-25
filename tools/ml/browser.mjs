@@ -2,12 +2,13 @@ import { buildActionCandidates, EntityIds } from "../decision-env/action-candida
 import { buildEffectDecision, isPortedEffect } from "../decision-env/effect-candidates.mjs";
 import { Tracker, attachTracker, buildObservation } from "../decision-env/observation-core.mjs";
 import { selectionStage, selectionDone } from "../decision-env/selection.mjs";
-import { encodeDecision } from "./features.mjs";
+import { addAliases, encodeDecision } from "./features.mjs";
 import { decodeModel, scoreCandidates, pickIndex } from "./model.mjs";
 
 export function unpack({ weights, vocab }) {
   const V = { hash: vocab.hash };
   for (const key of ["defIndex", "nameIndex", "actIndex"]) V[key] = new Map(vocab[key]);
+  addAliases(V);
   const M = decodeModel(weights, V);
   return { M, V };
 }

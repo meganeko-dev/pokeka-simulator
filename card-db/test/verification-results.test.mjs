@@ -32,7 +32,9 @@ test('版・対象・カード定義・盤面・手順と順序を照合。省�
       scenario.you.flags={supporterUsed:false};
       scenario.you.deckRest=Object.fromEntries(Object.entries(scenario.you.deckRest).reverse());
       assert.equal(await hash({scenario}),before);
-      scenario.you.deckTop.reverse();
+      // 山札の上の順の違いも見分ける。並べ替えられない盤面（0〜1枚）では1枚足す
+      if(new Set(scenario.you.deckTop).size>1) scenario.you.deckTop.reverse();
+      else scenario.you.deckTop.push('ケーシィ');
       assert.notEqual(await hash({scenario}),before);
     }
   }

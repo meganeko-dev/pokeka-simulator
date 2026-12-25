@@ -76,7 +76,9 @@ test("基本鋼エネルギーは行動なし・鋼タイプ", () => {
   assert.deepEqual(def("basic-metal-energy").actions, []);
 });
 
-test("リオルSVM-064版は同名定義を追加していない（名前引き上書きのブロッカー）", () => {
-  assert.equal(seed.definitions.filter((d) => d.name === "リオル").length, 1);
-  assert.equal(def("riolu").hp, 80); // 既存M1L-028版のまま
+test("リオルは SVM-064 版を別に持ち、既存の M1L-028 版は変わらない", () => {
+  assert.equal(seed.definitions.filter((d) => d.name === "リオル").length, 2);
+  assert.deepEqual([def("riolu").hp, def("riolu").retreatCost, def("riolu").variant], [80, 2, undefined]);
+  assert.deepEqual([def("riolu-svm064").hp, def("riolu-svm064").retreatCost, def("riolu-svm064").variant], [70, 1, "SVM-064"]);
+  assert.deepEqual(act("riolu-svm064#a1").damage, { base: 10, formula: { op: "coinFlipTimes", flips: 1, perHeads: 20 } });
 });
