@@ -13,6 +13,7 @@ import { toDecision } from "./shadow.mjs";
 import { EntityIds, buildActionCandidates, teacherCandidateId, expectationOf } from "./action-candidates.mjs";
 import { buildEffectDecision, isPortedEffect, B5_CARDS } from "./effect-candidates.mjs";
 import { legacyReached } from "./kinds.mjs";
+import { attachBadMoveProbe } from "../ml/bad-moves.mjs";
 import { Tracker, buildObservation, attachTracker } from "./observation.mjs";
 
 const ch = childChannel(workerData.buffers);
@@ -82,7 +83,7 @@ function runOne(job) {
     if (d.selectionConstraints.ordered && d.teacherChoice.length > 1) bump(notes, "orderedMulti");
     if (d.extra.chosenNotInLegal || d.extra.chosenNotInCandidates) bump(notes, "chosenNotInCandidates:" + d.kind);
     if (d.effectOwner && d.actor && d.effectOwner !== d.actor) bump(notes, "effectOwnerDiffers");
-    const present = !d.autoResolvedReason && job.present !== false;
+    const present = !d.autoResolvedReason && job.present !== false && (!job.presentSide || job.presentSide === d.actor);
     const fp = stateFingerprint(win, { full: present });
     const stop = detector.onDecision(fp, d.kind + ":" + d.teacherChoice.join(","));
     if (stop) throw new StopMatch("loopDetected", stop.reason + ": " + stop.detail);
@@ -124,7 +125,7 @@ function runOne(job) {
     bump(actionMoves, candidates[ti].kind + (t.filled === "implicitStop" ? "(implicitStop)" : ""));
     act.candidates += candidates.length; act.maxCandidates = Math.max(act.maxCandidates, candidates.length);
     const teacherChoice = [candidates[ti].candidateId];
-    const present = candidates.length >= 2 && job.present !== false;
+    const present = candidates.length >= 2 && job.present !== false && (!job.presentSide || job.presentSide === actor);
     const fp = stateFingerprint(win, { full: present });
     if (!present) {
       r.single++;
@@ -184,7 +185,7 @@ function runOne(job) {
       if (stop) throw new StopMatch("loopDetected", stop.reason + ": " + stop.detail);
       return undefined; // 外に出さない: 教師の選択のまま
     }
-    if (job.present === false) { r.presented++; return undefined; }
+    if (job.present === false || (job.presentSide && job.presentSide !== d.actor)) { r.presented++; return undefined; } // presentSide: その側の判断だけ外に出す（WP2-DIAG-3。もう片方は教師のまま進む）
     r.presented++; bump(eff.presented, kindKey); b5("presented");
     eff.maxCandidates = Math.max(eff.maxCandidates, d.candidates.length);
     seq++;
@@ -292,6 +293,7 @@ function runOne(job) {
     return [];
   }
 
+  let probe = null; // 悪い手の分類（WP2-DIAG-3。job.badMoves があるときだけ。記録だけで、選択は変えない）
   const out = playMatch({
     ...job,
     loaded,
@@ -304,6 +306,7 @@ function runOne(job) {
         const sh = win.shuffle;
         if (typeof sh === "function") win.shuffle = function (arr) { watch(arr); return sh.apply(this, arguments); };
       } else trackSeen = attachTracker(win, tracker, { onShuffle: watch });
+      if (job.badMoves) probe = attachBadMoveProbe(win, { decks: job.decks, details: job.badMoves });
     },
     onPump(win) {
       const stop = detector.onPump(stateFingerprint(win, { full: false }), win.S ? win.S.turn : null);
@@ -325,6 +328,7 @@ function runOne(job) {
     },
     tally, notes, virtual, sources, actionMoves, presented: seq, act, eff,
     obs: { mode, observed, tracker: tracker.stats },
+    ...(probe ? { badMoves: probe.result() } : {}),
   };
 }
 
