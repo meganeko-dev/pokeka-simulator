@@ -395,6 +395,25 @@ test('キュー全件の登録前確認・再開始・対戦履歴の分離',asy
       select(1,2); select(0);
       move('playTrainer','シアノ');
       assert.equal(w.S.pending.purpose,'catalog:cyrano#a1'); // WP-1B B5: シアノはカタログの効果の選択（旧処理の専用の画面ではない）
+    },
+    'pool-riolu'(){
+      assert.deepEqual([w.S.you.active.hp,w.S.you.bench[0].hp],[70,80]);
+      assert.equal(w.evolveTargets(w.S.you,'メガルカリオZex').length,2);
+      move('playTrainer','なかよしポフィン');
+      assert.equal(w.S.pending.candidates.length,2);
+    },
+    'pool-lucarioz'(){
+      move('useAbility','メガルカリオZex');
+      assert.equal(w.S.pending.candidates.length,2);
+    },
+    'pool-metagross'(){
+      move('attack','はねかえす');
+      assert.equal(w.S.pending.responder,'cpu');
+    },
+    'pool-lucarioz-support'(){
+      move('playTrainer','ファイトアリーナ');
+      move('useGrantedAction');
+      assert.deepEqual([w.S.you.active.dmg,w.S.you.bench[0].dmg,w.S.you.bench[1].dmg],[200,10,30]);
     }
   };
   for (const item of w.VERIFY_QUEUE) {
