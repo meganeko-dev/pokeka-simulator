@@ -22,6 +22,7 @@ const RUN = path.resolve(arg("run-dir"));
 const START = path.resolve(arg("start")), REF = path.resolve(arg("ref"));
 const ITERS = +arg("iters", 30), GAMES = +arg("games", 20000), WORKERS = +arg("workers", 8);
 const SEED0 = +arg("seed-start", 800000), SEED1 = +arg("seed-end", 899999);
+const SEED_SCHEME = arg("seed-scheme", "legacy"); // sequential: 範囲を使い切るまでシードが重ならない（ppo-collect.mjs の gameSeed）
 const EVAL_EVERY = +arg("eval-every", 5), ES0 = +arg("eval-seed-start", 705000), ES1 = +arg("eval-seed-end", 705499);
 const EVAL_BASE = arg("eval-base") ? path.resolve(arg("eval-base")) : null;
 const KL0 = +arg("kl-coef", 0.1), KLD = +arg("kl-decay", 0.95), KLMIN = +arg("kl-min", 0.02);
@@ -52,7 +53,7 @@ async function collect(i, frozen) {
     if (fs.existsSync(out) && fs.existsSync(out + ".json")) return Promise.resolve();
     return run("node", ["tools/ml/ppo-collect.mjs", "--model", path.join(mdir(i), "weights.json"), "--frozen", frozen.join(","),
       "--games", String(per), "--seed-start", String(SEED0), "--seed-end", String(SEED1), "--iter", String(i), "--worker", String(k),
-      "--mix", MIX, "--mutate", MUTATE, "--out", out], { out: out + ".json" });
+      "--seed-scheme", SEED_SCHEME, "--workers", String(WORKERS), "--mix", MIX, "--mutate", MUTATE, "--out", out], { out: out + ".json" });
   }));
   const tally = { games: 0, failed: 0, decisions: 0, byOpp: { self: 0, frozen: 0, rule: 0 }, ruleGames: 0, ruleWins: 0, ruleDraws: 0, mutated: 0, deckOutLossLearner: 0 };
   for (let k = 0; k < WORKERS; k++) {

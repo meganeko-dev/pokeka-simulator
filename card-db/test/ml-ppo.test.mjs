@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { addGae } from "../../tools/ml/feed.mjs";
-import { sampleIndex, rng, collect } from "../../tools/ml/ppo-collect.mjs";
+import { sampleIndex, rng, collect, gameSeed } from "../../tools/ml/ppo-collect.mjs";
 import { TRAIN_DECKS, HOLDOUT_DECKS, loadDeckFile, buildPool, mutateDeck, checkDeck } from "../../tools/ml/deck-mutate.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -56,6 +56,24 @@ test("自己対戦のシードは、評価（700,000〜709,999）と最終評価
   await assert.rejects(collect({ root, model: "x", games: 1, seedStart: 705000, seedEnd: 705010, iter: 0, worker: 0, out: "/tmp/never" }), /評価/);
   await assert.rejects(collect({ root, model: "x", games: 1, seedStart: 699000, seedEnd: 800000, iter: 0, worker: 0, out: "/tmp/never" }), /評価/);
   await assert.rejects(collect({ root, model: "x", games: 1, seedStart: 899990, seedEnd: 900005, iter: 0, worker: 0, out: "/tmp/never" }), /評価/);
+});
+
+test("自己対戦のシードの決め方: legacy は元の式のまま（35回りで2,623種類）、sequential は範囲を使い切るまで重ならない", () => {
+  const count = (scheme, i0, i1) => {
+    const n = new Map();
+    for (let iter = i0; iter <= i1; iter++) for (let worker = 0; worker < 8; worker++) for (let g = 0; g < 2500; g++) {
+      const s = gameSeed({ scheme, seedStart: 800000, seedEnd: 899999, iter, worker, workers: 8, games: 2500, g });
+      assert.ok(s >= 800000 && s <= 899999);
+      n.set(s, (n.get(s) || 0) + 1);
+    }
+    return { kinds: n.size, max: Math.max(...n.values()) };
+  };
+  assert.equal(gameSeed({ seedStart: 800000, seedEnd: 899999, iter: 37, worker: 1, games: 2500, g: 5 }), 800000 + ((37 * 1000003 + 100003 + 5) % 100000));
+  assert.deepEqual(count("legacy", 0, 34), { kinds: 2623, max: 280 });
+  assert.deepEqual(count("sequential", 35, 39), { kinds: 100000, max: 1 });
+  assert.deepEqual(count("sequential", 0, 34), { kinds: 100000, max: 7 });
+  assert.throws(() => gameSeed({ scheme: "sequential", seedStart: 800000, seedEnd: 899999, iter: 0, worker: 0, games: 1, g: 0 }), /workers/);
+  assert.throws(() => gameSeed({ scheme: "x", seedStart: 800000, seedEnd: 899999, iter: 0, worker: 0, games: 1, g: 0 }), /知らない/);
 });
 
 test("PPO の学習の止める線（WP2-PPO-4B）", async () => {

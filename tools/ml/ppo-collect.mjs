@@ -9,7 +9,9 @@
 // 記録: 今の方策が学ぶ側の、合法な候補が2つ以上の判断だけを書く。選んだ候補を teacherPick に入れる（feed.mjs の label になる）。
 //   試合の行の ppo に、書いた判断と同じ順で、選んだ確率の対数（lp）と価値（v、指す側から見た勝ちの見込み）を持つ。
 // シード: 評価（700,000〜709,999）・最終評価（900,000〜）は使えない。試合 g（このワーカーの何番目か）のシードは
-//   seed-start + ((iter × 1,000,003 + worker × 100,003 + g) mod 範囲の大きさ)。同じシードでもデッキ・相手・選ぶ乱数が違う。
+//   seed-start + ((iter × 1,000,003 + worker × 100,003 + g) mod 範囲の大きさ)。同じシードでもデッキ・相手・選ぶ乱数が違う（--seed-scheme legacy、既定）。
+//   legacy は範囲が 100,000 のとき、回りもワーカーも3つずつしかずれない（m035 までの70万試合で 2,623種類）。同じシード・デッキ・席なら初期の手札・サイド・山札の順もほぼ同じ。
+//   --seed-scheme sequential --workers W は、全体の通し番号 (iter × W + worker) × games + g を範囲の中で順に使う。範囲を使い切るまで重ならない。
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,6 +29,15 @@ import { TRAIN_DECKS, loadDeckFile, buildPool, mutateDeck, checkDeck } from "./d
 
 export function rng(seed) { let x = seed >>> 0 || 1; return () => ((x ^= x << 13), (x ^= x >>> 17), (x ^= x << 5), (x >>> 0) / 4294967296); }
 
+/** 試合のシード。legacy は m040 までの学習を再現するための元の式。sequential は範囲を使い切るまで重ならない */
+export function gameSeed({ scheme = "legacy", seedStart, seedEnd, iter, worker, workers, games, g }) {
+  const span = seedEnd - seedStart + 1;
+  if (scheme === "legacy") return seedStart + ((iter * 1000003 + worker * 100003 + g) % span);
+  if (scheme !== "sequential") throw new Error("知らないシードの決め方: " + scheme);
+  if (!(Number.isInteger(workers) && worker < workers)) throw new Error("sequential には --workers（全体の並列数）が要る");
+  return seedStart + (((iter * workers + worker) * games + g) % span);
+}
+
 /** 点数から温度 temp の softmax で1つ選ぶ。{ index, logp }（合法でない候補は -Infinity） */
 export function sampleIndex(scores, rand, temp = 1) {
   let mx = -Infinity;
@@ -41,11 +52,11 @@ export function sampleIndex(scores, rand, temp = 1) {
 }
 
 export async function collect(opts) {
-  const { root, model, frozen = [], games, seedStart, seedEnd, iter, worker, mix = [0.5, 0.25, 0.25], mutate = 0.3, temp = 1, out } = opts;
+  const { root, model, frozen = [], games, seedStart, seedEnd, iter, worker, mix = [0.5, 0.25, 0.25], mutate = 0.3, temp = 1, out, seedScheme = "legacy", workers } = opts;
   if (!(seedEnd >= seedStart)) throw new Error("シードの範囲が無い");
   for (const s of [seedStart, seedEnd]) if (isEvalSeed(s)) throw new Error(`シード ${s} は評価・最終評価の範囲`);
   if (seedStart <= 709999 && seedEnd >= 700000) throw new Error("シードの範囲が評価の範囲 700,000〜709,999 に重なる");
-  const span = seedEnd - seedStart + 1;
+  gameSeed({ scheme: seedScheme, seedStart, seedEnd, iter, worker, workers, games, g: 0 }); // 決め方の指定が正しいか、始める前に見る
   const loaded = loadSources(root);
   const V = F.buildVocab(root);
   const cur = loadModel(model, V);
@@ -64,7 +75,7 @@ export async function collect(opts) {
   const env = createDecisionEnv({ root });
   const header = { createdAt: new Date().toISOString(), tool: "ml/ppo-collect", engineSourceHash: env.ready.sourceHash, catalogHash: env.ready.catalogHash,
     contentHash: env.ready.contentHash, modelHash: sha256(fs.readFileSync(model)), frozen: frozen.map((f) => sha256(fs.readFileSync(f))),
-    iter, worker, games, seedStart, seedEnd, mix: mixN, mutate, temp, policy: "ppo-selfplay" };
+    iter, worker, games, seedStart, seedEnd, seedScheme, ...(workers ? { workers } : {}), mix: mixN, mutate, temp, policy: "ppo-selfplay" };
   fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
   const part = out + ".part";
   const w = new RecordWriter(part, header);
@@ -72,7 +83,7 @@ export async function collect(opts) {
   const t0 = Date.now();
   try {
     for (let g = 0; g < games; g++) {
-      const seed = seedStart + ((iter * 1000003 + worker * 100003 + g) % span);
+      const seed = gameSeed({ scheme: seedScheme, seedStart, seedEnd, iter, worker, workers, games, g });
       const aId = TRAIN_DECKS[Math.floor(rand() * TRAIN_DECKS.length)], bId = TRAIN_DECKS[Math.floor(rand() * TRAIN_DECKS.length)];
       const aSide = rand() < 0.5 ? "you" : "cpu", first = rand() < 0.5 ? "you" : "cpu";
       const u = rand(), opp = u < mixN[0] ? "self" : u < mixN[0] + mixN[1] ? "frozen" : "rule";
@@ -153,6 +164,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
   const r = await collect({ root, model: arg("model"), frozen: (arg("frozen") || "").split(",").filter(Boolean), games: +arg("games", 10),
     seedStart: +arg("seed-start"), seedEnd: +arg("seed-end"), iter: +arg("iter", 0), worker: +arg("worker", 0),
-    mix: arg("mix", "0.5,0.25,0.25").split(",").map(Number), mutate: +arg("mutate", 0.3), temp: +arg("temp", 1), out: arg("out") });
+    mix: arg("mix", "0.5,0.25,0.25").split(",").map(Number), mutate: +arg("mutate", 0.3), temp: +arg("temp", 1), out: arg("out"),
+    seedScheme: arg("seed-scheme", "legacy"), workers: arg("workers") ? +arg("workers") : undefined });
   console.log(JSON.stringify({ out: arg("out"), ...r }));
 }
