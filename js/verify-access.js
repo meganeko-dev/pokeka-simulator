@@ -79,6 +79,17 @@ function createVerifyAccess(client, currentUser, notify) {
       get status() { return status; },
       allowed,
       checkedAt, saveCheck,
+      boardLibrary() {
+        if (!allowed()) return null;
+        const user = owner, session = sessionGeneration;
+        return createVerifyLibrary('pokeka_verify_board_v1:'+user+':',
+          ()=>session === sessionGeneration && user === owner && allowed(),boardSummary,true);
+      },
+      freeLibrary() {
+        if (!allowed()) return null;
+        const user = owner, session = sessionGeneration;
+        return createFreeLibrary(user,()=>session === sessionGeneration && user === owner && allowed());
+      },
       queueResults() {
         if (!allowed()) return null;
         const user = owner, session = sessionGeneration;

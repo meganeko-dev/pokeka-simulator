@@ -59,9 +59,8 @@ test("全行動が効果プログラムか継続効果宣言のどちらかを�
     // 無理に空プログラム化せず、未実装として明示する（理由と拡張案は
     // docs/card-collection-mega-lucario-z-2026-12-13.md）。一覧外の未作成は許さない。
     const UNIMPLEMENTED = [ 
-      // 2026-12-13 イワパレス対応（理由と拡張案は docs/card-collection-crustle-2026-12-13.md）
-      "dwebble#a1",
-      "xerosics-machinations#a1",
+      // dwebble#a1（かくせい）は 2026-12-20 に宣言した
+      // xerosics-machinations#a1 は WP-2 準備（2026-12-20）で宣言した
       
       // 2026-12-13 フーディン対応（理由と拡張案は docs/card-collection-alakazam-2026-12-13.md）
       "abra#a1", 

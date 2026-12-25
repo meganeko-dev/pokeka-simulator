@@ -7,3 +7,10 @@ mkdirSync('dist',{recursive:true});
 cpSync('js','dist/js',{recursive:true});
 writeFileSync('dist/index.html',readFileSync('index.html','utf8').replace('<head>',
   '<head>\n<meta name="verify-build" content="'+stage+' '+commit+'">'));
+
+// モデルCPUの遅延読み込み用。訓練スクリプトや対戦データは配信しない。
+for (const file of [
+  'ml/browser.mjs', 'ml/features.mjs', 'ml/model.mjs', 'ml/v2b.json', 'ml/m035.json',
+  'decision-env/action-candidates.mjs', 'decision-env/effect-candidates.mjs',
+  'decision-env/observation-core.mjs', 'decision-env/selection.mjs',
+]) cpSync('tools/' + file, 'dist/tools/' + file);

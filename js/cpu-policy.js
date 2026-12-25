@@ -52,14 +52,25 @@
        2026-12-13: G-L09 の保留出しを既定にした（P3-02・P3-03 をユーザーが採用。
        docs/experiments/ledger.md）。それまでの既定は attackKO:'front'、catalogKO:'scored'
        （方針 promote-front-scored で再現できる） */
-    promote:{attackKO:'retreatZeroHold', catalogKO:'retreatZeroHold', holdFallback:null},
+    promote:{attackKO:'retreatZeroHold', catalogKO:'retreatZeroHold', holdFallback:null, leadFirst:null},
+    /* promote.leadFirst（2026-12-18、Basic Box行動計画 BB-01。docs/basicbox-play-plan-ab-plan-2026-12-18.md）。
+       null なら使わない（既定）。{name, whenOnField:[名前…], paths:['attackKO'], exceptKo:[名前…]} のとき、
+       経路が paths のどれかで、きぜつしたポケモンが exceptKo に入っておらず、whenOnField の全部と name が
+       ベンチ（バトル場が空いた後の自分の場）にいれば、mode より先に name を出す */
     /* にげる・入れ替え（段 switch の cpuSwitchDecision）。2026-12-13、指針の後半（G-L09 後半）。
        mode: 'baseline'（今の判断）/ 'holdSwap'（保留出しの直後の番だけ swapWhen と targetOrder で判断）。
        swapWhen: 'attackerReady'（攻撃できる入れ替え先がいれば）/ 'always'（いなければ残りHPが最大のもの）/ 'never'。
        targetOrder: 'maxDamage'（推定ダメージ最大。今の選び方）/ 'koFirst'（相手をきぜつさせられるものを優先）。
        holdExceptions: バトル場がこの名前のときは、入れ替え先で相手をきぜつさせられるときだけ入れ替える。
        先読みの「にげてから続ける」には当てない。仕様は docs/cpu-retreat-rule-spec-2026-12-13.md */
-    retreat:{mode:'baseline', swapWhen:'attackerReady', targetOrder:'maxDamage', holdExceptions:[]},
+    retreat:{mode:'baseline', swapWhen:'attackerReady', targetOrder:'maxDamage', holdExceptions:[], leadSwap:null},
+    /* retreat.leadSwap（2026-12-18、BB-03 の後半）。null なら使わない（既定）。{name, whenOnField:[名前…], untilOwnTurn, ability, minDeck} のとき、
+       自分の番の数が untilOwnTurn 以下で、name がベンチにいてバトル場にいない、whenOnField が全部自分の場にいる、
+       この番まだ ability（おつかいダッシュ）を使っておらず山札が minDeck 枚以上なら、name をバトル場に出す入れ替えをする */
+    /* searchPriority（2026-12-18、BB-03 の前半）。null なら使わない（既定）。{names:[名前…], untilOwnTurn, bonus} のとき、
+       自分の番の数が untilOwnTurn 以下なら、山札のサーチ先の選択（効果プログラムのサーチ cpuSearchAuto。ハイパーボール・シアノもここを通る。index.html の cpuSearchPriorityBonus）で、自分の場にも手札にもない names のカードに
+       bonus を足す（同じ名前は1枚だけ） */
+    searchPriority:null,
     /* 攻撃者の順序の近似（2026-12-14、docs/cpu-attacker-priority-design-2026-12-13.md）。
        attackerPriority: カード名 → 優先度（0〜1）。空なら加点なし。
        attackerPriorityBonus: 優先度1のときの加点の大きさ。判断ごとに今の点数の尺度に合わせる。
@@ -82,9 +93,69 @@
   };
   window.CPU_POLICY_BASELINE=BASELINE;
 
+  /* ---------- デッキ別の既定（2026-12-18、docs/basicbox-bb-01-review-2026-12-18.md） ----------
+     測ったデッキだけに当てる既定の上書き。デッキは60枚の中身（カード名を読み替えた後の名前ごとの枚数）が
+     cards とちょうど同じときだけ一致とみなす（1枚でも違えば当てない。測っていないリストの動きを変えないため）。
+     rules は方針ファイルの param 規則と同じ形（target は既定の方針の項目、value はその値）。
+     - 画面の対戦（window.CPU_POLICIES なし）: newGame で各側のデッキに一致する項目を探し、既定に重ねて使う。
+     - 自己対戦: 方針を解決するとき（tools/selfplay/policy.mjs）に、既定の次・方針ファイルの規則の前に重ねる。 */
+  var DECK_DEFAULTS=[
+    {id:'basicbox-v3', name:'Basic Box（採用リスト）',
+     source:'BB-01・BB-01R（採用 2026-12-18、museレビュー docs/basicbox-bb-01-review-2026-12-18.md）、BB-03・BB-03R（採用 2026-12-19、docs/basicbox-bb-03-review-2026-12-18.md）',
+     cards:{"アカマツ":4,"アンフェアスタンプ":1,"エネルギーつけかえ":4,"オーガポン いどのめんex":1,"オーガポン みどりのめんex":2,"カプ・コケコex":1,"ガラスのラッパ":1,"キチキギスex":1,"コライドンex":1,"シアノ":2,"スペシャルレッドカード":1,"ゼロの大空洞":3,"タケルライコex":1,"テツノイサハex":1,"ニャースex":3,"ハイパーボール":4,"パオジアン":1,"ファイアローex":1,"ボスの指令":2,"メガガルーラex":4,"ラティアスex":2,"リーリエのピッピex":2,"基本水エネルギー":1,"基本草エネルギー":6,"基本超エネルギー":3,"基本闘エネルギー":2,"基本雷エネルギー":2,"夜のタンカ":2,"暗号マニアの解読":1},
+     rules:[{id:'D-BB01', target:'promote.leadFirst',
+       value:{name:'メガガルーラex', whenOnField:['ラティアスex'], paths:['attackKO'], exceptKo:['メガガルーラex']}},
+      {id:'D-BB03-1', target:'searchPriority',
+       value:{names:['メガガルーラex','ラティアスex'], untilOwnTurn:2, bonus:1000}},
+      {id:'D-BB03-2', target:'retreat.leadSwap',
+       value:{name:'メガガルーラex', whenOnField:['ラティアスex'], untilOwnTurn:2, ability:'おつかいダッシュ', minDeck:3}}]}
+  ];
+  window.CPU_DECK_DEFAULTS=DECK_DEFAULTS;
+  /* cards: [{name, count}]（デッキの書き方）または [{name}]（1枚ずつ）。一致した項目の rules を返す（なければ空） */
+  function deckCounts(cards){
+    var o={};
+    (cards||[]).forEach(function(c){
+      var n=(typeof normalizeCardName==='function')?normalizeCardName(c.name):c.name;
+      o[n]=(o[n]||0)+(c.count==null?1:c.count);
+    });
+    return o;
+  }
+  function sameCounts(a, b){
+    var ka=Object.keys(a), kb=Object.keys(b);
+    return ka.length===kb.length&&ka.every(function(k){ return a[k]===b[k]; });
+  }
+  window.cpuDeckDefaultEntry=function(cards){
+    var c=deckCounts(cards);
+    for(var i=0;i<DECK_DEFAULTS.length;i++)if(sameCounts(c, DECK_DEFAULTS[i].cards))return DECK_DEFAULTS[i];
+    return null;
+  };
+  function applyRules(base, rules){
+    var o=JSON.parse(JSON.stringify(base));
+    (rules||[]).forEach(function(r){
+      var ks=r.target.split('.'), x=o;
+      for(var i=0;i<ks.length-1;i++){ if(x[ks[i]]==null||typeof x[ks[i]]!=='object')x[ks[i]]={}; x=x[ks[i]]; }
+      x[ks[ks.length-1]]=JSON.parse(JSON.stringify(r.value));
+    });
+    return o;
+  }
+  /* 画面の対戦で使う、各側のデッキ別の既定（newGame で決める）。一致しなければ null（既定のまま） */
+  var deckPolicies={you:null, cpu:null};
+  window.cpuSetDeckDefaults=function(cardsBySide){
+    ['you','cpu'].forEach(function(k){
+      var e=window.cpuDeckDefaultEntry(cardsBySide[k]);
+      deckPolicies[k]=e?applyRules(BASELINE, e.rules):null;
+      if(deckPolicies[k])deckPolicies[k].id='baseline+'+e.id;
+    });
+  };
+
+  /* 判断が変わった回数の記録（自己対戦の集計用。実際の対戦の状態だけ数える）。newGame で 0 に戻す */
+  function emptyTrace(){ var z=function(){ return {you:{applied:0, changed:0}, cpu:{applied:0, changed:0}}; }; return {searchPriority:z()}; }
+  window.CPU_TRACE=emptyTrace();
+  window.cpuResetTrace=function(){ window.CPU_TRACE=emptyTrace(); };
+
   function cpuPolicyFor(playerKey){
     var ps=window.CPU_POLICIES;
-    return (ps&&ps[playerKey])||BASELINE;
+    return (ps&&ps[playerKey])||deckPolicies[playerKey]||BASELINE;
   }
   window.cpuPolicyFor=cpuPolicyFor;
 
@@ -227,9 +298,15 @@
   window.cpuAttackerBonus=function(playerKey, name, kind){ return cpuAttackerBonus(cpuPolicyFor(playerKey), name, kind); };
   /* 保留出しで、にげるコスト0のポケモンがいないときの経路ごとの選び方（G-L09 を既定にする前の既定） */
   var PROMOTE_FALLBACK={attackKO:'front', catalogKO:'scored'};
-  window.cpuPromoteIndex=function(playerKey, bench, path, scoreFn){
+  window.cpuPromoteIndex=function(playerKey, bench, path, scoreFn, info){
     if(!bench.length)return -1;
     var pol=cpuPolicyFor(playerKey), pr=pol.promote||{};
+    var lf=pr.leadFirst;
+    if(lf&&lf.name&&(lf.paths||['attackKO']).indexOf(path)>=0&&!(info&&info.koName&&(lf.exceptKo||[]).indexOf(info.koName)>=0)){
+      var names=bench.map(function(bp){ return bp&&bp.name; });
+      var li=names.indexOf(lf.name);
+      if(li>=0&&(lf.whenOnField||[]).every(function(n){ return names.indexOf(n)>=0; }))return li;
+    }
     var mode=pr[path]||BASELINE.promote[path];
     function byMode(md){
       if(md==='scored'&&scoreFn)return pickScored(bench, function(bp){ return scoreFn(bp)+cpuAttackerBonus(pol, bp.name, 'promote'); });

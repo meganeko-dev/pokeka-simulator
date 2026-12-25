@@ -81,7 +81,32 @@ function canonicalize(v){
 }
 var CAT_DEF_ID_BY_NAME={};
 SNAP.definitions.forEach(function(d){ CAT_DEF_ID_BY_NAME[d.name]=d.definitionId; });
+/* カード名から定義ID を引く（CPU の同点の処理を安定順にするため。WP-1B） */
+window.catalogDefinitionId=function(name){ return CAT_DEF_ID_BY_NAME[name]||null; };
+/* 自己対戦の実行環境（tools/selfplay/engine-host.mjs）は、1試合ごとに新しい
+   vm を作るため、ここで覚えても試合ごとに消える。そこでホストが覚え置きの口
+   window.__snapshotHashMemo(key, compute) と、カタログ本文の sha256
+   window.__catalogSnapshotSha256 を渡す。口が無いとき（ブラウザ）は従来どおり
+   毎回計算する。値の作り方は変えない
+   （docs/cpu-ml-snapshot-hash-cache-proposal-2026-12-19.md） */
 function computeSnapshotHash(deckNamesBySide){
+  var memo=window.__snapshotHashMemo, srcSha=window.__catalogSnapshotSha256;
+  if(typeof memo!=='function'||typeof srcSha!=='string'||!/^[0-9a-f]{64}$/.test(srcSha))
+    return computeSnapshotHashUncached(deckNamesBySide);
+  var keyDecks={};
+  ['you','cpu'].forEach(function(k){
+    var list=(deckNamesBySide[k]||[]).map(String), cnt={};
+    list.forEach(function(n){ cnt[n]=(cnt[n]||0)+1; });
+    /* 値に効くのは枚数だけ。並び（order）は安全側として足す */
+    keyDecks[k]={counts:Object.keys(cnt).sort().map(function(n){ return [n, cnt[n]]; }), order:list};
+  });
+  var key=JSON.stringify({v:1, releaseId:SNAP.releaseId, catalogSnapshotSha256:srcSha,
+    schemaVersion:SNAP.schemaVersion==null?null:SNAP.schemaVersion,
+    engineSourceHash:typeof window.__engineSourceHash==='string'?window.__engineSourceHash:null,
+    decks:keyDecks});
+  return memo(key, function(){ return computeSnapshotHashUncached(deckNamesBySide); });
+}
+function computeSnapshotHashUncached(deckNamesBySide){
   var counts={};
   ['you','cpu'].forEach(function(k){
     counts[k]={};
@@ -236,7 +261,7 @@ window.energyType=function(name){
    opts.source: 発生源（攻撃する）ポケモン、opts.defender: 相手のバトルポケモンの代わりに見るポケモン、
    opts.target: 効果を受けている1匹、opts.vars: 手順の中で束縛した数、opts.card: 使ったカード自身。
    検証器の COUNT_KINDS／DAMAGE_COUNT_KINDS と同じ種類を扱う（card-db/test/extension-2a-counts.test.mjs で照合する） */
-var CAT_COUNT_KINDS=['fixed','upTo','all','any','variable','perCount','prizesTaken','cardsInZone','pokemonInZone',
+var CAT_COUNT_KINDS=['fixed','upTo','all','any','variable','perCount','excess','prizesTaken','cardsInZone','pokemonInZone',
   'damageCounters','attachedEnergy','attachedEnergyOnActive','retreatCost'];
 window.CAT_COUNT_KINDS=CAT_COUNT_KINDS.slice();
 /* ---------- エネルギーの数え方と支払い（第3弾 3b） ----------
@@ -425,6 +450,7 @@ function catalogCount(state, actorKey, spec, opts){
     case 'all': case 'any': return Infinity; /* all は候補の全量（選ぶ余地が無い）、any は0枚以上を好きなだけ */
     case 'variable': return (opts.vars&&opts.vars[spec.ref])||0;
     case 'perCount': return (spec.base||0)+(spec.per||0)*catalogCount(state, actorKey, spec.of, opts);
+    case 'excess': return Math.max(0, catalogCount(state, actorKey, spec.of, opts)-(spec.limit||0)); /* limit を超える分（クセロシキのたくらみ） */
     case 'prizesTaken': return add(countSides(state, actorKey, spec.side), function(sd){ return Math.max(0, RULE_PARAMS.prizeCount-(sd.prizes||[]).length); });
     case 'cardsInZone': { /* 相手の手札は枚数だけが公開情報なので、filter は付けられない（検証器で拒否する） */
       var n=add(countSides(state, actorKey, spec.side), function(sd){
@@ -449,7 +475,7 @@ function catalogCount(state, actorKey, spec, opts){
 }
 /* 数え方を全部知っているか（知らない数え方を含む手順は実行しない） */
 function countSupported(spec){
-  return !spec||typeof spec!=='object'||(CAT_COUNT_KINDS.indexOf(spec.kind)>=0&&(spec.kind!=='perCount'||countSupported(spec.of)));
+  return !spec||typeof spec!=='object'||(CAT_COUNT_KINDS.indexOf(spec.kind)>=0&&((spec.kind!=='perCount'&&spec.kind!=='excess')||countSupported(spec.of)));
 }
 window.catalogCount=catalogCount;
 /* ダメージ式の条件（addIfCondition / setIfCondition）が成立しているか。attacker は攻撃するポケモン、
@@ -911,8 +937,31 @@ function normalizeAttachedEnergies(p){
   p.energies=p.energies.map(normalizeAttachedEnergyRecord);
   return p.energies;
 }
+/* スタジアムの継続効果による特殊状態の予防・回復（お祭り会場「エネルギーがついているおたがいのポケモン全員は、
+   特殊状態にならず、受けている特殊状態は、すべて回復する」）。seed の宣言（kind: prohibition / appliesTo: 場の TargetSpec /
+   modify.field: specialConditions / operation: preventAndRemove）を持つスタジアムが場にあり、ポケモンが
+   appliesTo.filter（お祭り会場は minAttachedEnergy: 1）に合うかで判定する */
+function stadiumConditionProtection(p){
+  if(typeof S==='undefined'||!S||!S.stadium)return null;
+  var def=CAT_DEF_BY_NAME[S.stadium];
+  if(!def)return null;
+  var acts=CAT_ACTIONS_BY_DEF[def.definitionId]||[];
+  for(var ai=0;ai<acts.length;ai++){
+    var effs=acts[ai].continuousEffects||[];
+    for(var ei=0;ei<effs.length;ei++){
+      var eff=effs[ei], mod=eff.modify||{}, at=eff.appliesTo;
+      if(eff.kind!=='prohibition'||!at||typeof at!=='object'||at.zone!=='field'||mod.field!=='specialConditions'||mod.operation!=='preventAndRemove')continue;
+      if(at.owner!=='both'){ var pl=locatePoke(p); var rel=pl?(pl.sideKey===S.stadiumOwner?'self':'opponent'):null; if(rel!==at.owner)continue; }
+      if(at.filter&&!pokeMatchesFilter(p, at.filter, S))continue;
+      return {record:{name:S.stadium}, definition:def, action:acts[ai], effect:eff, stadium:true};
+    }
+  }
+  return null;
+}
 function specialConditionProtection(p){
   if(!p)return null;
+  var stProt=stadiumConditionProtection(p);
+  if(stProt)return stProt;
   var records=normalizeAttachedEnergies(p);
   var hostDef=CAT_DEF_BY_NAME[p.name];
   var hostTypes=hostDef?(hostDef.types||[]).map(catType):[pk(p.name).type];
@@ -1346,7 +1395,7 @@ window.drawCards=function(side, who, n, why){
    盤面ポケモンはオブジェクト同一性で追跡する（エンジン本体と同じ前提）。 */
 var CAT_SUSPEND={suspend:true};
 var catPendingSel=null, catRunCtx=null;
-var SUPPORTED_OPS=['draw','searchDeck','revealCards','moveCards','shuffleDeck','discard',
+var SUPPORTED_OPS=['rareCandyCard','rareCandyTarget','evolveSource','draw','searchDeck','revealCards','moveCards','shuffleDeck','discard',
   'chooseCards','attachEnergy','choosePokemon','chooseTarget','switchActive',
   'placeDamageCounters','damage','heal','chooseNumber','coinFlip','if','forEach',
   'repeat','optional','addModifier','lookAtDeck','moveEnergy',
@@ -1396,7 +1445,7 @@ function basicEnergyCardName(type){
 function normSub(sub){ return sub==='basic'?'基本エネルギー':sub==='ポケモンのどうぐ'?'どうぐ':sub; }
 /* 2つのフィルタ照合が扱うキー。知らないキーは黙って無視せず、キーごとに1回だけ警告する
    （照合されない条件は「一致」と同じに働くため。card-db/test/cpu-policy-filter-keys.test.mjs で種データと照合する） */
-var CAT_CARD_FILTER_KEYS=['category','name','nameIncludes','subCategory','types','isPokemonEx','isPokemonV','isTerastal','isBasicPokemon','hpAtMost','hasAbility','isMegaEvolutionEx','isRuleBox','and','or','not'];
+var CAT_CARD_FILTER_KEYS=['category','name','nameIncludes','subCategory','types','isPokemonEx','isPokemonV','isTerastal','isBasicPokemon','hpAtMost','hasAbility','isMegaEvolutionEx','isRuleBox','evolvesFrom','evolvesFromSource','and','or','not'];
 var CAT_POKE_FILTER_KEYS=['category','isTerastal','hasDamage','nameIncludes','name','isPokemonEx','isPokemonV','and','or','types','isBasicPokemon','hpAtMost','minAttachedEnergy','stage','hasAbility','isMegaEvolutionEx','isRuleBox','hasCondition','not'];
 window.CAT_FILTER_KEYS={card:CAT_CARD_FILTER_KEYS.slice(), poke:CAT_POKE_FILTER_KEYS.slice()};
 var catFilterWarned={};
@@ -1442,6 +1491,10 @@ function cardMatchesFilter(card, filter){
     else if(key==='hasAbility'){ if(!defHasAbility(def, v))return false; }
     else if(key==='isMegaEvolutionEx'){ if(defIsMegaEx(def)!==v)return false; }
     else if(key==='isRuleBox'){ if(defIsRuleBox(def)!==v)return false; }
+    else if(key==='evolvesFromSource'){ return false; } /* searchDeck が発生源の名前の evolvesFrom に置き換える。置き換えられないまま来たら、何にも一致しない */
+    else if(key==='evolvesFrom'){ /* このポケモンから進化するカード（かくせい。evolvesFromSource を置き換えた値） */
+      var efr=def&&def.category==='pokemon'?def.evolvesFrom:((card.kind==='pokemon'&&typeof pk==='function'&&pk(card.name))?pk(card.name).evolvesFrom:null);
+      if(!efr||efr!==v)return false; }
     else if(key==='and'){ if(!v.every(function(f){return cardMatchesFilter(card,f)}))return false; }
     else if(key==='or'){ if(!v.some(function(f){return cardMatchesFilter(card,f)}))return false; }
     else if(key==='not'){ if(cardMatchesFilter(card,v))return false; }
@@ -1575,10 +1628,12 @@ function mustPickOne(ctx, step){
 }
 function requestSelection(ctx, spec){
   if(!spec.candidates.length){ spec.onPick([]); return false; }
-  var chooserKey=spec.chooser||ctx.actorKey; /* 「相手が選ぶ」効果（byOpponent）では、選ぶのは相手 */
+  var chooserKey=spec.chooser||ctx.actorKey; /* 「相手が選ぶ」効果（byOpponent、chooseCards の chooser: opponent）では、選ぶのは相手 */
   if(!humanOperates(chooserKey)){
     var picked=spec.auto?spec.auto(spec.candidates):spec.candidates.slice(0,spec.max).map(function(c){return c.value});
     if(spec.mustPick&&!picked.length)picked=[spec.candidates[0].value]; /* 0枚は選べない */
+    /* WP-1B: 判断の点（B1 は影の記録、B3 から外の方策の選択に差し替えられる）。選ぶ側は spec.chooser（相手が選ぶ効果）か効果の持ち主 */
+    if(window.__decisionTap){ var extS=window.__decisionTap({kind:spec.decisionKind||'select', actor:spec.chooser||ctx.actorKey, effectOwner:ctx.actorKey, ctx:ctx, spec:spec, chosenValues:picked}); if(extS&&extS.override)picked=extS.values; }
     spec.onPick(picked);
     return false;
   }
@@ -1737,6 +1792,7 @@ function processMightyChangeQueue(){
     }
     /* CPU: 誘発したら常に使う（修正依頼1）。山札にイルカマンexが残っているかは知り得ない情報なので見ない。
        山札に無ければ、山札を確認して切るだけで入れ替えは起きない（不発） */
+    if(window.__decisionTap){ var extM=window.__decisionTap({kind:'mightyChange', actor:item.sideKey, actionId:ab.id, actionName:ab.name, chosen:'use'}); if(extM&&extM.override&&extM.value==='decline')continue; } /* WP-1B B3: 外の方策は使わない方も選べる */
     item.poke.abilityUsed=true;
     clog(sideLabel(item.sideKey)+' 特性「'+ab.name+'」（'+item.poke.name+'）を使った'); /* 不発でも使ったことは公開される */
     runCatalogProgram({actorKey:item.sideKey, actionId:ab.id, actionName:ab.name, sourcePoke:item.poke, mcConditions:item.conditions},
@@ -2259,6 +2315,17 @@ function cpuChooseCardsAuto(ctx, step, cands, maxC){
     });
     return oppOrdered.slice(0, maxC);
   }
+  if(from.zone==='hand'&&from.owner==='opponent'&&(CAT_ACTION_BY_ID[ctx.actionId]||{}).kind==='trainer_effect'){
+    var oppKC=oppKeyOf(ctx.actorKey);
+    if(step.chooser==='opponent'){
+      /* 相手が自分の手札から選んでトラッシュする（クセロシキのたくらみ）: 選ぶ側（相手）にとって有用度の低い順（ハイパーボールのコストと同じ点数） */
+      var vC=projectView(S, oppKC);
+      return cpuSortByScore(ctx, items, function(it){ return -cpuHandCardUseScore(vC, oppKC, it); }).slice(0, maxC);
+    }
+    /* 相手の手札を見て選び、トラッシュする（ビワ）: 相手にとって有用度の高い順。点数は自分のビューの盤面で相手の側として数える */
+    var vA=projectView(S, ctx.actorKey);
+    return cpuSortByScore(ctx, items, function(it){ return cpuHandCardUseScore(vA, oppKC, it); }).slice(0, maxC);
+  }
   if(from.zone==='hand'){
     /* 手札を好きなだけトラッシュして、その枚数でダメージが決まるワザ（ロケットフェザー）: きぜつに足りる枚数だけ。
        届かないときは2枚まで（きょくらいごう型と同じ線） */
@@ -2296,8 +2363,25 @@ function cpuSearchAuto(ctx, step, cands, maxN){
     if(side.deck.length<=2)limit=0;          /* 山札切れを早めるサーチはしない */
     else if(side.deck.length<=5)limit=Math.min(limit,1);
   }
-  if(limit<=0)return [];
   var items=cands.map(function(c){return c.value});
+  if(ctx.actionName==='ハイパーボール'||ctx.actionName==='シアノ'){
+    /* WP-1B B5: 旧処理から移した2枚は、旧処理と同じ規則で選ぶ（山札の枚数による制限は付けない）。
+       手札の有用度（cpuHandCardUseScore、本人のビュー）の高い順に G-L08 の項を足し、上限まで。
+       手札に加える順も旧処理と同じ（山札の位置の大きい方から） */
+    var lView=projectView(S, ctx.actorKey), ldc={};
+    side.deck.forEach(function(cd){ ldc[cd.name]=(ldc[cd.name]||0)+1; });
+    var lc=items.map(function(it){ return {ix:side.deck.indexOf(it), c:it}; });
+    /* BB-03 前半（方針 searchPriority）。旧処理にあった加点をここへ移した。既定では何もしない */
+    var spL=window.cpuSearchPriorityBonus?window.cpuSearchPriorityBonus(S, ctx.actorKey, lc, function(x){return x.c.name}, function(x){return cpuHandCardUseScore(lView, ctx.actorKey, x.c)}, ctx.actionName==='シアノ'?3:1):null;
+    if(window.cpuPrizeOrder)lc=cpuPrizeOrder(S, ctx.actorKey, lc, function(x){return cpuHandCardUseScore(lView, ctx.actorKey, x.c)+(spL?spL(x):0)},
+      function(x){return cpuPrizeAdj(S, ctx.actorKey, x.c.name, 'search', ldc[x.c.name])}, ctx.actionName==='シアノ'?3:1);
+    var picks=lc.slice(0, maxN), desc=picks.slice().sort(function(a,b){ return b.ix-a.ix; });
+    /* 同じ名前のカードどうしは、山札の位置の小さい順に並べ直す（名前の並びは変えない）。判断環境が候補ID を
+       カードに戻す規則（同じ定義のうち、まだ選んでいない、候補の並びの先頭）と同じ物になる */
+    var asc={}; picks.slice().sort(function(a,b){ return a.ix-b.ix; }).forEach(function(x){ (asc[x.c.name]||(asc[x.c.name]=[])).push(x.c); });
+    return desc.map(function(x){ return asc[x.c.name].shift(); });
+  }
+  if(limit<=0)return [];
   if(ctx.actionName==='ロケット団のレシーバー'||ctx.actionName==='ハドウシーカー'){
     /* サポートを探す効果: この番まだ使えるなら、今いちばん使いたいサポート。使えないときは下の有用度の順 */
     if(!side.supporterUsed){
@@ -2311,11 +2395,15 @@ function cpuSearchAuto(ctx, step, cands, maxN){
     items=cpuSortByScore(ctx, items, function(it){return cpuCardUseScore(ctx, it)}).filter(function(it){ return (pcN[it.name]=(pcN[it.name]||0)+1)<=2; });
   }
   var ordered=cpuSortByScore(ctx, items, function(it){return cpuCardUseScore(ctx, it)});
+  /* BB-03 前半（方針 searchPriority）。既定では何もしない */
+  var spBonus=window.cpuSearchPriorityBonus?window.cpuSearchPriorityBonus(S, ctx.actorKey, ordered, function(it){return it&&it.name}, function(it){return cpuCardUseScore(ctx, it)}, limit):null;
+  if(spBonus)ordered=cpuSortByScore(ctx, ordered, function(it){ return cpuCardUseScore(ctx, it)+spBonus(it); });
   /* G-L08 例A・B（方針 prizeCheck.use が真のときだけ項が付く。山札の枚数はサーチで見えている） */
   if(window.cpuPrizeOrder){
     var dc={}; side.deck.forEach(function(cd){ dc[cd.name]=(dc[cd.name]||0)+1; });
-    ordered=cpuPrizeOrder(S, ctx.actorKey, ordered, function(it){return cpuCardUseScore(ctx, it)},
-      function(it){return it&&it.name?cpuPrizeAdj(S, ctx.actorKey, it.name, 'search', dc[it.name]):0}, limit);
+    ordered=cpuPrizeOrder(S, ctx.actorKey, ordered, function(it){return cpuCardUseScore(ctx, it)+(spBonus?spBonus(it):0)},
+      function(it){return it&&it.name?cpuPrizeAdj(S, ctx.actorKey, it.name, 'search', dc[it.name]):0}, limit,
+      {keepInputTies:true}); // 同点は cpuSortByScore の名前の順のまま（山札の並びに依らない）
   }
   return ordered.slice(0, limit);
 }
@@ -2549,9 +2637,9 @@ function chooseEnergyUnits(ctx, step, pool){
   var sizes=pool.map(itemUnits).sort(function(a,b){return b-a}), minC=0, n=0;
   while(minC<sizes.length&&n<need)n+=sizes[minC++];
   var optional=step.selectionRequirement==='optional', prev=step.__got||[];
-  return requestSelection(ctx,{label:(step.label||'エネルギーを選ぶ（'+ctx.actionName+'）')+'：あと'+Math.min(need,all)+'個ぶん', min:optional?0:minC, max:Math.min(need, pool.length), exact:step.selectionRequirement==='mandatoryExact',
+  return requestSelection(ctx,{decisionKind:'energyUnits', unitsNeed:Math.min(need,all), label:(step.label||'エネルギーを選ぶ（'+ctx.actionName+'）')+'：あと'+Math.min(need,all)+'個ぶん', min:optional?0:minC, max:Math.min(need, pool.length), exact:step.selectionRequirement==='mandatoryExact',
     /* 「2個ぶん」は、幅の狭い選択欄でも切れないように先頭に出す */
-    candidates:pool.map(function(it){return {value:it, label:(itemUnits(it)>1?'【'+itemUnits(it)+'個ぶん】':'')+itemLabel(it)}}),
+    candidates:pool.map(function(it){return {value:it, units:itemUnits(it), label:(itemUnits(it)>1?'【'+itemUnits(it)+'個ぶん】':'')+itemLabel(it)}}), /* units・unitsNeed は判断環境が読む（WP-1B B3） */
     auto:function(cands){ return takeUnits(cpuChooseCardsAuto(ctx, step, cands, pool.length), need); },
     onPick:function(sel){
       var got=prev.concat(takeUnits(sel, need)), left=need-sumUnits(sel);
@@ -2580,9 +2668,56 @@ function energyLeftToShare(ctx){
 }
 
 /* ---- 各 op の実行 ---- */
+/* ふしぎなアメ（WP-1B B5、L-01）の CPU の選択: 旧処理と同じ規則。ex・バトル場・付いているエネルギーの多い対象を優先し、
+   同じ点なら選択肢の並び（手札の順 → 場の順）の先 */
+function rareCandyScore(sideKey, o){ var sd=sideOfKey(S, sideKey), t=o.zone==='active'?sd.active:sd.bench[o.idx]; return (/ex$/.test(o.cardName)?50:0)+(o.zone==='active'?30:0)+(t?t.energies.length*15:0); }
+function rareCandyBest(sideKey, opts){ var best=null, bs=-1e9; opts.forEach(function(o){ var v=rareCandyScore(sideKey, o); if(v>bs){ bs=v; best=o; } }); return best; }
+/* フィルタの evolvesFromSource: true を、効果の発生源（ワザを使ったポケモン）の名前の evolvesFrom に置き換える（かくせい）。
+   発生源が無ければ、何にも一致しない名前にする */
+function resolveSourceFilter(f, ctx){
+if(!f||typeof f!=='object')return f;
+if(Array.isArray(f))return f.map(function(x){ return resolveSourceFilter(x, ctx); });
+var o={};
+for(var k in f){ if(k==='evolvesFromSource'&&f[k]===true)o.evolvesFrom=officialCardName((ctx&&ctx.sourcePoke&&ctx.sourcePoke.name)||'\u0000'); else o[k]=resolveSourceFilter(f[k], ctx); }
+return o;
+}
 function execStep(ctx, step){
 var side=actorSideOf(ctx);
 switch(step.op){
+case 'evolveSource':{
+/* 山札から選んだカードを、効果の発生源のポケモンにのせて進化させる（イシズマイ「かくせい」）。
+   ふつうの進化と同じく、ダメカン・エネルギー・どうぐは引き継ぎ、特殊状態は回復する。手札から出す進化ではないので、
+   「手札から出して進化させたとき」の特性（on_evolve）は使わない。この番にもう一度進化はできない（enteredTurn） */
+var esrc=ctx.sourcePoke, eCard=(resolveBound(ctx, step.cards)||[])[0];
+if(!esrc||!locatePoke(esrc)||!eCard){ if(esrc&&!eCard)addLog(ctx.actorKey, sideLabel(ctx.actorKey)+' '+ctx.actionName+'：進化させるカードを選ばなかった'); return null; }
+var ecd=itemAsCard(eCard), end=pk(ecd.name), efrom=esrc.name;
+if(!end||end.evolvesFrom!==officialCardName(efrom)){ addLog(ctx.actorKey, sideLabel(ctx.actorKey)+' '+ctx.actionName+'：'+ecd.name+' は '+efrom+' から進化しない'); return null; }
+removeItem(ctx, eCard);
+evolvePokeInto(esrc, ecd.name); esrc.maxhp=end.hp; esrc.hp=end.hp; esrc.abilityUsed=false; esrc.enteredTurn=side.ownTurns; esrc.conditions=[];
+if(esrc.paralyzedAtOwnTurns!=null)delete esrc.paralyzedAtOwnTurns;
+addLog(ctx.actorKey, sideLabel(ctx.actorKey)+' '+ctx.actionName+'：'+efrom+' を山札の '+ecd.name+' に進化（特殊状態は回復）');
+return null;
+}
+case 'rareCandyCard':{
+var rcOpts=rareCandyOptions(S, ctx.actorKey);
+ctx.vars.rcOpts=rcOpts; ctx.vars.rcOpt=null;
+if(!rcOpts.length){ addLog(ctx.actorKey, sideLabel(ctx.actorKey)+' ふしぎなアメ：進化できるポケモンがいなかった'); return null; }
+var rcCards=[]; rcOpts.forEach(function(o){ var c=side.hand[o.handIndex]; if(c&&rcCards.indexOf(c)<0)rcCards.push(c); });
+return requestSelection(ctx,{decisionKind:'chooseCards', label:'ふしぎなアメ：進化させる2進化ポケモンを選ぶ', min:1, max:1, mustPick:true,
+candidates:rcCards.map(function(c){ return {value:c, label:c.name}; }),
+auto:function(){ var b=rareCandyBest(ctx.actorKey, rcOpts); return b?[side.hand[b.handIndex]]:[]; },
+onPick:function(sel){ ctx.vars.rcCard=sel[0]||null; }})?CAT_SUSPEND:null;
+}
+case 'rareCandyTarget':{
+var rcCard=ctx.vars.rcCard, rcHi=rcCard?side.hand.indexOf(rcCard):-1;
+var rcT=(ctx.vars.rcOpts||[]).filter(function(o){ return o.handIndex===rcHi; });
+if(!rcT.length)return null;
+var refOf=function(o){ return {__pokeRef:true, sideKey:ctx.actorKey, zone:o.zone, idx:o.idx, name:o.targetName}; };
+return requestSelection(ctx,{decisionKind:'choosePokemon', label:'ふしぎなアメ：進化させるたねポケモンを選ぶ（'+rcCard.name+'）', min:1, max:1, mustPick:true,
+candidates:rcT.map(function(o){ return {value:refOf(o), label:'自分の '+o.targetName+'（'+(o.zone==='active'?'バトル場':'ベンチ'+(o.idx+1))+'）'}; }),
+auto:function(cc){ var b=rareCandyBest(ctx.actorKey, rcT); return cc.filter(function(c){ return b&&c.value.zone===b.zone&&c.value.idx===b.idx; }).map(function(c){ return c.value; }).slice(0,1); },
+onPick:function(sel){ var r=sel[0]; ctx.vars.rcOpt=r?rcT.filter(function(o){ return o.zone===r.zone&&o.idx===r.idx; })[0]||null:null; }})?CAT_SUSPEND:null;
+}
 case 'draw':{
 var key=step.owner==='opponent'?oppKeyOf(ctx.actorKey):ctx.actorKey;
 /* until: 手札がその枚数になるように引く（すでに多ければ引かない） */
@@ -2591,7 +2726,8 @@ if(n>0)drawCards(sideOfKey(S,key), sideLabel(key), n, ctx.actionName+'');
 return null;
 }
 case 'searchDeck':{
-var pool=side.deck.filter(function(cd){return cardMatchesFilter(cd, step.filter)});
+var sdFilter=resolveSourceFilter(step.filter, ctx);
+var pool=side.deck.filter(function(cd){return cardMatchesFilter(cd, sdFilter)});
 if(step.excludeTypesOf){
 /* v1.2.9: 束縛済みリストのカードとタイプが重なる候補を除外する
    （例: アカマツ「それぞれちがうタイプの基本エネルギー」） */
@@ -2613,11 +2749,11 @@ var space=Math.max(0, window.catalogBenchLimit(S, ctx.actorKey)-side.bench.lengt
 maxN=Math.min(maxN, space);
 }
 if(window.cpuNotePrizeMemo)cpuNotePrizeMemo(S, ctx.actorKey); /* G-L08: 山札全体を見た時点（サーチする人は山札全体を見られる） */
-if(!pool.length||maxN<=0){ if(step.bind)ctx.vars[step.bind]=[]; return null;}
+if(!pool.length||maxN<=0){ if(step.bind)ctx.vars[step.bind]=[]; if(window.__decisionTap&&!humanOperates(ctx.actorKey))window.__decisionTap({kind:'search', empty:true, actor:ctx.actorKey, effectOwner:ctx.actorKey, ctx:ctx}); return null;} /* WP-1B B3: 候補0件は判断を出さず、記録だけ（仕様書 第2.7節） */
 if(ctx.onEvolve&&onlyOneName(pool, step)){ ctx.vars[step.bind]=pool.slice(0, maxN); return null; }
 var minN=(step.count.kind==='fixed'&&step.selectionRequirement!=='optional')?maxN:0;
 var selSpec=catSelectionSpec(ctx, step, '山札から選ぶ（'+ctx.actionName+'）', maxN);
-return requestSelection(ctx,{label:selSpec.label, ordered:selSpec.ordered, min:minN, max:maxN,
+return requestSelection(ctx,{decisionKind:'search', label:selSpec.label, ordered:selSpec.ordered, min:minN, max:maxN,
 candidates:pool.map(function(cd){return{value:cd, label:cd.name}}),
 auto:function(cands){return cpuSearchAuto(ctx, step, cands, maxN)},
 onPick:function(sel){ if(step.bind)ctx.vars[step.bind]=sel;}})?CAT_SUSPEND:null;
@@ -2634,7 +2770,7 @@ var fits=top.filter(function(cd){ return !!step.pick&&cardMatchesFilter(cd, pick
 var maxL=Math.min(step.pick?countVal(pick.count, ctx):0, fits.length);
 var free=step.selectionRequirement==='optional'||(pick.count&&pick.count.kind!=='fixed'); /* 選ばなくてもよい */
 var minL=Math.min(free?(pick.min||0):maxL, maxL);
-return requestSelection(ctx,{label:'山札の上から '+top.length+' 枚を見て、'+(fits.length?maxL+' 枚'+(minL<maxL?'まで':'')+(pick.to==='hand'?(minL<maxL?'手札に加える':'を手札に加える'):(minL<maxL?'選ぶ':'を選ぶ')):'選べるカードがありません')+'（'+ctx.actionName+'）',
+return requestSelection(ctx,{decisionKind:'lookTop', label:'山札の上から '+top.length+' 枚を見て、'+(fits.length?maxL+' 枚'+(minL<maxL?'まで':'')+(pick.to==='hand'?(minL<maxL?'手札に加える':'を手札に加える'):(minL<maxL?'選ぶ':'を選ぶ')):'選べるカードがありません')+'（'+ctx.actionName+'）',
 min:minL, max:maxL,
 candidates:top.map(function(cd){return{value:cd, label:cd.name, cardName:cd.name, disabled:fits.indexOf(cd)<0}}), /* 選べないカードも見せる */
 auto:function(){ return cpuLookAutoPick(ctx, step, fits, minL, maxL); },
@@ -2740,7 +2876,8 @@ if(exactC&&ctx.optionalDepth>0&&pool2.length<step.count.value){ declineOptional(
 var mustC=mustPickOne(ctx, step);
 var minC=mustC?1:step.selectionRequirement==='optional'||step.count.kind==='upTo'||step.count.kind==='any'?0:Math.min(countVal(step.count, ctx), pool2.length);
 var selSpecC=catSelectionSpec(ctx, step, step.label||('カードを選ぶ（'+ctx.actionName+'）'), maxC);
-return requestSelection(ctx,{label:selSpecC.label, ordered:selSpecC.ordered, min:minC, max:maxC, exact:exactC, mustPick:mustC,
+var chooserC=step.chooser==='opponent'?oppKeyOf(ctx.actorKey):null; /* 相手が自分のカードから選ぶ（クセロシキのたくらみ） */
+return requestSelection(ctx,{decisionKind:'chooseCards', label:chooserC?(ctx.actionName+'：トラッシュする手札を'+maxC+'枚選んでください'):selSpecC.label, ordered:selSpecC.ordered, min:minC, max:maxC, exact:exactC, mustPick:mustC, chooser:chooserC||undefined,
 candidates:pool2.map(function(it){return{value:it, label:(step.from&&step.from.owner==='both'?sideLabel(ownerKeyOfItem(ctx, it))+'の ':'')+itemLabel(it)}}),
 /* 自動選択（CPU）: 案Bの方針で選ぶ（cpuChooseCardsAuto）。
    資源を移す任意選択は上限まで、付着エネルギーの消費・移動は必要分だけ */
@@ -2776,7 +2913,7 @@ var chooser=t2.selection==='byOpponent'?oppKeyOf(ctx.actorKey):ctx.actorKey;
 var acc=step.accumulate?(ctx.vars[step.bind]||(ctx.vars[step.bind]=[])):null;
 /* 1枚ずつくり返す効果では、何枚目かと、途中でやめられることを見出しに出す */
 var share=sharing?'エネルギーをつけるポケモンを選ぶ（'+ctx.actionName+'・'+(ctx.shareNo=(ctx.shareNo||0)+1)+'枚目'+(t2.min?'':'。選ばずに決定すると終わり')+'）':null;
-return requestSelection(ctx,{label:share||step.label||('ポケモンを選ぶ（'+ctx.actionName+(acc?'・'+(acc.length+1)+'回目':'')+'）'), min:Math.min(minP,cands.length), max:need,
+return requestSelection(ctx,{decisionKind:'choosePokemon', repeatIndex:acc?acc.length:null, label:share||step.label||('ポケモンを選ぶ（'+ctx.actionName+(acc?'・'+(acc.length+1)+'回目':'')+'）'), min:Math.min(minP,cands.length), max:need,
 candidates:cands.map(function(r){ var o=resolvePokeRef(r); return{value:r, label:(acc&&acc.indexOf(o)>=0?'［'+acc.filter(function(q){ return q===o; }).length+'回選択済み］':'')+(r.sideKey===chooser?'自分':'相手')+'の '+r.name+'（HP残り'+(o?o.hp-o.dmg:'?')+'）'};}),
 chooser:chooser,
 auto:chooser!==ctx.actorKey?function(cc){ return byOpponentAutoPick(chooser, cc, need); }:ctx.chooseTargetAuto?function(cc){return ctx.chooseTargetAuto(cc)}:function(cc){return cpuChoosePokemonAuto(ctx, step, cc, need)},
@@ -2892,9 +3029,11 @@ var nAuto=maxN3;
 var srcArr=ctx.vars.sourcePokemon, dstArr=ctx.vars.destPokemon;
 if(Array.isArray(srcArr)&&srcArr.length&&srcArr[0])nAuto=Math.min(nAuto, Math.floor(window.cpuMovableDamage(srcArr[0])/10));
 if(Array.isArray(dstArr)&&dstArr.length&&dstArr[0])nAuto=Math.min(nAuto, Math.ceil(cpuPokeRemain(dstArr[0])/10));
-ctx.vars[step.bind]=Math.max(minN3, nAuto); return null;}
+var nPick=Math.max(minN3, nAuto);
+if(window.__decisionTap){ var extN=window.__decisionTap({kind:'chooseNumber', actor:ctx.actorKey, ctx:ctx, min:minN3, max:maxN3, chosenN:nPick}); if(extN&&extN.override)nPick=extN.value; }
+ctx.vars[step.bind]=nPick; return null;}
 var cands3=[]; for(var nv=minN3;nv<=maxN3;nv++)cands3.push({value:nv, label:String(nv)});
-return requestSelection(ctx,{label:'数を選ぶ（'+ctx.actionName+'）', min:1, max:1,
+return requestSelection(ctx,{decisionKind:'chooseNumber', label:'数を選ぶ（'+ctx.actionName+'）', min:1, max:1,
 candidates:cands3,
 auto:function(cc){return [cc[cc.length-1].value]},
 onPick:function(sel){ ctx.vars[step.bind]=sel[0];}})?CAT_SUSPEND:null;
@@ -2904,7 +3043,7 @@ case 'chooseOption':{
    requires の条件を満たさない選択肢は選べない。選べるものが1つも無ければ、何も起きない */
 var optsOk=step.options.filter(function(id){ return !(step.requires&&step.requires[id])||evalDeclaration(S, ctx.actorKey, step.requires[id], null, {source:ctx.sourcePoke||null}); });
 if(!optsOk.length){ ctx.vars[step.bind]=null; return null; }
-return requestSelection(ctx,{label:'使う効果を選ぶ（'+ctx.actionName+'）', min:1, max:1, exact:true,
+return requestSelection(ctx,{decisionKind:'chooseOption', label:'使う効果を選ぶ（'+ctx.actionName+'）', min:1, max:1, exact:true,
 candidates:step.options.map(function(id){ return {value:id, label:(step.labels&&step.labels[id])||id, disabled:optsOk.indexOf(id)<0}; }),
 auto:function(){ return [cpuChooseOptionAuto(ctx, step, optsOk)]; },
 onPick:function(sel){
@@ -2959,11 +3098,13 @@ return null;
 }
 case 'repeat':{
 var cnt2=typeof step.times==='number'?step.times:countVal(step.times, ctx);
-if(cnt2>0)ctx.stack.push({steps:step.steps||[], i:0, kind:'repeat', data:{left:cnt2}});
+if(cnt2>0)ctx.stack.push({steps:step.steps||[], i:0, kind:'repeat', data:{left:cnt2, total:cnt2}}); /* total: 何回目かを判断環境が読む（WP-1B B3） */
 return null;
 }
 case 'optional':{
-if(cpuDeclineOptional(ctx, step))return null;
+var optDecl=cpuDeclineOptional(ctx, step);
+if(window.__decisionTap&&!humanOperates(ctx.actorKey)){ var extO=window.__decisionTap({kind:'optional', actor:ctx.actorKey, ctx:ctx, chosen:optDecl?'decline':'use'}); if(extO&&extO.override)optDecl=extO.value==='decline'; }
+if(optDecl)return null;
 var optFrame={steps:step.steps||[], i:0, kind:'optional'};
 ctx.stack.push(optFrame);
 ctx.optionalDepth++;
@@ -2971,7 +3112,7 @@ ctx.optionalDepth++;
    使うかどうかを先に聞く */
 var first=(step.steps||[])[0], asks=['chooseCards','choosePokemon','chooseTarget','searchDeck','chooseNumber','chooseOption'];
 if(first&&(ctx.onEvolve||asks.indexOf(first.op)<0)&&humanOperates(ctx.actorKey)){
-return requestSelection(ctx,{label:'「'+ctx.actionName+'」の効果を使いますか', min:1, max:1, exact:true, candidates:[{value:'__use__', label:'使う'}],
+return requestSelection(ctx,{decisionKind:'optional', label:'「'+ctx.actionName+'」の効果を使いますか', min:1, max:1, exact:true, candidates:[{value:'__use__', label:'使う'}],
 onPick:function(sel){
 if(!sel.length){ declineOptional(ctx); return; }
 optFrame.kind='seq'; ctx.optionalDepth--; /* 使うと決めた後の選択に「使わない」は出さない */
@@ -3081,7 +3222,16 @@ var CAT_TRAINER_PROGRAMS=['ボスの指令','リーリエの決心','暗号マ�
 'ロケット団のアテナ','ハッサク','探検家の先導',
 /* 第2弾 2b */ 'からておうの稽古','コルニの本気','ジャンボアイス','ロケット団のアポロ',
 /* メガサメハダーex */ 'ロケット団のラムダ',
-/* 第3弾 3a */ 'ロケット団のレシーバー','エネルギーリサイクル','プレシャスキャリー','ジプソ','タケシのスカウト','スグリ'];
+/* 第3弾 3a */ 'ロケット団のレシーバー','エネルギーリサイクル','プレシャスキャリー','ジプソ','タケシのスカウト','スグリ',
+/* WP-1B B5: 旧処理（index.html の applyTrainer の分岐）から移した。定義の効果の手順で動く（L-02・L-03・L-04） */
+'ハイパーボール','シアノ',
+/* WP-2 準備（2026-12-20）: 主評価の対面（crustle-v1）の未実装2枚 */ 'ビワ','クセロシキのたくらみ'];
+/* WP-1B B5: ふしぎなアメ（L-01）。定義に効果の手順が無い（effectStatus: engine-builtin-evolution。進化の規則は
+   エンジンの rareCandyOptions／doRareCandy が持つ）ので、カードのデータは変えず、選ぶところだけをエンジンが持つ
+   手順として、カタログの効果の実行（選択の画面・CPU の自動選択・判断の口）に載せる。
+   進化させる2進化ポケモン（手札）→ のせるたねポケモン（場）の順に選び、手順が終わってから進化させる
+   （進化したときの特性が別の効果として動くので、この手順の外で進化させる）。 */
+var CAT_BUILTIN_TRAINER_PROGRAMS={'ふしぎなアメ':[{op:'rareCandyCard'},{op:'rareCandyTarget'}]};
 /* きぜつしているか: HPが0か、「きぜつさせる」効果（knockOut）を受けた印がある */
 window.catalogIsKnockedOut=function(p){ return !!p.knockedOut||p.dmg>=p.hp; };
 /* HPが0になっているポケモン（最大HPの修正を反映した後） */
@@ -3147,7 +3297,19 @@ return;
 var cview=projectView(S, whoKey);
 var cidx=cside.hand.map(function(hc,i){return {i:i, s:cpuHandCardUseScore(cview, whoKey, hc)}})
 .sort(function(a,b){return a.s-b.s}).slice(0,costN).map(function(x){return x.i});
+if(window.__decisionTap){ var extH=window.__decisionTap({kind:'handCost', actor:whoKey, cardName:name, cands:cside.hand, chosenIdxs:cidx, n:costN}); if(extH&&extH.override)cidx=extH.values; }
 window.catalogPayHandCostAndRun(name, whoKey, cidx);
+return;
+}
+if(CAT_BUILTIN_TRAINER_PROGRAMS[name]&&!S.pending){
+var bAct=CAT_DEF_BY_NAME[name]&&trainerActionOf(CAT_DEF_BY_NAME[name]);
+var bctx={actorKey:whoKey, actionId:bAct?bAct.id:name, actionName:name, targetOwnerKey:whoKey};
+runCatalogProgram(bctx, CAT_BUILTIN_TRAINER_PROGRAMS[name], function(){
+if(bctx.vars.rcOpt)window.doRareCandy(whoKey, bctx.vars.rcOpt);
+window.catalogSettleKO();
+renderAll();
+if(typeof updateStuck==='function')updateStuck();
+});
 return;
 }
 if(CAT_TRAINER_PROGRAMS.indexOf(name)>=0&&!S.pending){
@@ -3159,6 +3321,8 @@ runTrainerProgram(act, name, whoKey, prog);
 return;
 }
 }
+/* 旧処理（index.html の applyTrainer の本体）に入る所。自己対戦の記録が到達を数える（WP-1B B5。仕様書 第1.4節） */
+if(window.__legacyTrainerTap)window.__legacyTrainerTap(name, whoKey);
 return __origApplyTrainer(name, whoKey);
 };
 /* ================= 特性のカタログ接続 ================= */
@@ -3245,6 +3409,7 @@ candidates:sd.bench.map(function(bp,i){return{value:i, benchIndex:i, label:bp.na
 /* 選び方は方針の promote.catalogKO（js/cpu-policy.js。既定 'scored' はこの点数） */
 var scoreFnP=function(bp){ return cpuPokeRemain(bp)+(cpuAttackDeficit(bp).deficit===0?200:0); };
 var bestIx=window.cpuPromoteIndex?window.cpuPromoteIndex(playerKey, sd.bench, 'catalogKO', scoreFnP):0;
+if(window.__decisionTap){ var extP=window.__decisionTap({kind:'promote', actor:playerKey, path:'catalogKO', cands:sd.bench, chosenIdx:bestIx}); if(extP&&extP.override)bestIx=extP.value; }
 if(window.cpuNoteHeldPromotion)window.cpuNoteHeldPromotion(playerKey, sd.bench[bestIx], 'catalogKO', sd.ownTurns);
 var promoted=sd.bench.splice(bestIx,1)[0];
 sd.active=promoted;
@@ -3298,7 +3463,7 @@ if(!ab||!ab.trigger||ab.trigger.type!=='on_evolve'||S.over||S.pending||abilityNe
 var prog=ab.effectProgram&&ab.effectProgram.steps;
 if(!prog||programSupport(prog).length||!onEvolveUseful(sideKey, prog))return;
 var ctx={actorKey:sideKey, actionId:ab.id, actionName:ab.name, sourcePoke:poke, onEvolve:true};
-if(!humanOperates(sideKey)&&!cpuUseOnEvolve(ctx, prog))return;
+if(!humanOperates(sideKey)){ var useOE=cpuUseOnEvolve(ctx, prog); if(window.__decisionTap){ var extE=window.__decisionTap({kind:'optional', subtype:'onEvolve', actor:sideKey, ctx:ctx, chosen:useOE?'use':'decline'}); if(extE&&extE.override)useOE=extE.value!=='decline'; } if(!useOE)return; }
 addLog(sideKey, sideLabel(sideKey)+' 特性「'+ab.name+'」（'+poke.name+'）'+(humanOperates(sideKey)?'が使える':'を使った'));
 runCatalogProgram(ctx, [{op:'optional', steps:prog}], function(){ window.catalogSettleKO(); renderAll(); });
 }
@@ -3455,6 +3620,7 @@ return;
 }
 var view=projectView(S,takerKey); /* CPUはビュー内の位置IDだけから選ぶ（中身は知らない） */
 var positions=view[takerKey].prizes.map(function(pp){return pp.prizePos}).slice(0,count);
+if(window.__decisionTap){ var extZ=window.__decisionTap({kind:'prizePosition', actor:takerKey, path:'benchKO', nPrizes:taker.prizes.length, chosen:positions}); if(extZ&&extZ.override)positions=Array.from(extZ.values); } /* WP-1B B4 */
 takePrizesAtPositions(takerKey, positions);
 next();
 }
@@ -3909,6 +4075,9 @@ window.projectView=function(state, viewerKey){
     if(realSide&&realSide.__habUsed&&v[viewerKey])v[viewerKey].__habUsed=JSON.parse(JSON.stringify(realSide.__habUsed));
     if(realSide&&realSide.__abilityNameUsed&&v[viewerKey])v[viewerKey].__abilityNameUsed=JSON.parse(JSON.stringify(realSide.__abilityNameUsed));
     if(state.__damageMods)v.__damageMods=JSON.parse(JSON.stringify(state.__damageMods)); /* この番だけの加算（使ったカードは公開情報）。CPUの打点見積もりが使う */
+    /* グッズ禁止（むずむずかふん。公開情報）。これが無いと CPU のビュー上の legalMoves がグッズを使えると判定し、
+       実際の盤面の applyMove に拒否されて選び直していた（WP-1B B2 の結果の文書 第2節） */
+    if(state.catalogItemBan)v.catalogItemBan=JSON.parse(JSON.stringify(state.catalogItemBan));
   }
   return v;
 };
@@ -4372,7 +4541,9 @@ function processOneBenchOverflow(item, next){
     if(ra!==rb)return ra-rb;
     return prizeValueOf(a.name)-prizeValueOf(b.name);
   });
-  for(var i=0;i<excess&&i<sorted.length;i++)trashBenchPokeForOverflow(item.sideKey, sorted[i], 'ゼロの大空洞の後段処理');
+  var trashList=sorted.slice(0,excess);
+  if(window.__decisionTap){ var extV=window.__decisionTap({kind:'benchOverflow', actor:item.sideKey, cands:sd.bench, chosen:trashList, excess:excess}); if(extV&&extV.override)trashList=Array.from(extV.values); } /* WP-1B B4: 外の方策がトラッシュするポケモンを選べる */
+  for(var i=0;i<trashList.length;i++)trashBenchPokeForOverflow(item.sideKey, trashList[i], 'ゼロの大空洞の後段処理');
   next();
 }
 function drainBenchOverflow(done){

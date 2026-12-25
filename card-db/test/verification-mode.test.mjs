@@ -162,7 +162,7 @@ test('ハイパーボールのコストと検索後にシアノを使う。選�
     select(1,2); select(0);
     assert.equal(w.S.you.hand[0].name,'シアノ');
     move('playTrainer','シアノ');
-    assert.equal(w.S.pending.purpose,'cyrano');
+    assert.equal(w.S.pending.purpose,'catalog:cyrano#a1'); // WP-1B B5: シアノはカタログの効果の選択（旧処理の専用の画面ではない）
     if(restart) await start('search');
     else {
       const selection = w.S.you.deck.filter(c=>c.kind==='pokemon');
@@ -394,7 +394,7 @@ test('キュー全件の登録前確認・再開始・対戦履歴の分離',asy
       move('playTrainer','ハイパーボール');
       select(1,2); select(0);
       move('playTrainer','シアノ');
-      assert.equal(w.S.pending.purpose,'cyrano');
+      assert.equal(w.S.pending.purpose,'catalog:cyrano#a1'); // WP-1B B5: シアノはカタログの効果の選択（旧処理の専用の画面ではない）
     }
   };
   for (const item of w.VERIFY_QUEUE) {

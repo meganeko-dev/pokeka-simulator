@@ -1,0 +1,168 @@
+{
+ "tool": "decision-env/baseline14",
+ "group": "main",
+ "decks": [
+  "dragapult-fire-v2",
+  "basicbox-v3"
+ ],
+ "lookahead": false,
+ "policy": "teacher",
+ "seedStart": 4100,
+ "seedEnd": 4199,
+ "games": 400,
+ "sourceHash": "a9be49d7631bc45a00b3d5ac11471bc3a4b105f8871c9879d6c7a04513ddfd9c",
+ "norm": "d4b7afceafbdcbc7",
+ "raw": "891ffa8d3f1e9d18",
+ "ms": 104294,
+ "presented": 53945,
+ "ported": 34258,
+ "differs": 0,
+ "substitutions": 0,
+ "failures": {},
+ "act": {
+  "dropped": {
+   "playTrainer:相手のワザの効果で、この番グッズは使えません（むずむずかふん）": 6186
+  },
+  "filled": {
+   "implicitStop": 2601,
+   "evolveTarget": 2345
+  },
+  "teacherRejected": 751,
+  "teacherRejectedBy": {
+   "playTrainer:相手のワザの効果で、この番グッズは使えません（むずむずかふん）": 751
+  },
+  "injected": 34258,
+  "injectedDiffers": 0,
+  "injectedRejected": 0,
+  "checked": 32036,
+  "candidates": 419054,
+  "maxCandidates": 66
+ },
+ "notes": {
+  "orderedMulti": 148,
+  "actionRejected": 751
+ },
+ "tally": {
+  "setupActive": {
+   "reached": 800,
+   "presented": 550,
+   "single": 250,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "setupBench": {
+   "reached": 800,
+   "presented": 550,
+   "single": 0,
+   "empty": 250,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "action": {
+   "reached": 34637,
+   "presented": 34258,
+   "single": 379,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "search": {
+   "reached": 5591,
+   "presented": 5591,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "choosePokemon": {
+   "reached": 5472,
+   "presented": 4922,
+   "single": 550,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "lookTop": {
+   "reached": 2057,
+   "presented": 2057,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "chooseCards": {
+   "reached": 2165,
+   "presented": 1811,
+   "single": 354,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "retreatPayment": {
+   "reached": 310,
+   "presented": 49,
+   "single": 260,
+   "empty": 1,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "prizePosition:activeKO": {
+   "reached": 1920,
+   "presented": 0,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 1920,
+   "teacherIllegal": 0
+  },
+  "promote:attackKO": {
+   "reached": 1973,
+   "presented": 1933,
+   "single": 40,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "chooseNumber": {
+   "reached": 538,
+   "presented": 538,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "prizePosition:benchKO": {
+   "reached": 101,
+   "presented": 0,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 101,
+   "teacherIllegal": 0
+  },
+  "benchOverflow": {
+   "reached": 90,
+   "presented": 90,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "extraDraw": {
+   "reached": 88,
+   "presented": 88,
+   "single": 0,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  },
+  "promote:catalogKO": {
+   "reached": 98,
+   "presented": 97,
+   "single": 1,
+   "empty": 0,
+   "hiddenPositions": 0,
+   "teacherIllegal": 0
+  }
+ },
+ "virtual": {}
+}

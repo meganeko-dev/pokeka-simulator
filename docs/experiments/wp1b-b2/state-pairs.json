@@ -1,0 +1,254 @@
+{
+ "tool": "decision-env/state-pairs",
+ "seeds": [
+  9320,
+  9324
+ ],
+ "perGame": 20,
+ "results": {
+  "main-off": {
+   "points": 100,
+   "restoredSame": true,
+   "teacherRecomputeDiffers": 0,
+   "axis5": {
+    "n": 100,
+    "idSetDiffers": 0
+   },
+   "axis6": {
+    "n": 100,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis9": {
+    "n": 100,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis13": {
+    "n": 96,
+    "classDiffers": 1,
+    "exactIdDiffers": 3
+   },
+   "examples": [
+    {
+     "axis": 13,
+     "seed": 9321,
+     "turn": 3,
+     "base": "playTrainer:h2",
+     "x": "playTrainer:h29",
+     "baseClass": "[\"playTrainer\",\"ガラスのラッパ\",null,null,null,null,null,null,null]",
+     "xClass": "[\"playTrainer\",\"ハイパーボール\",null,null,null,null,null,null,null]"
+    }
+   ]
+  },
+  "main-on": {
+   "points": 100,
+   "restoredSame": true,
+   "teacherRecomputeDiffers": 0,
+   "axis5": {
+    "n": 100,
+    "idSetDiffers": 0
+   },
+   "axis6": {
+    "n": 100,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis9": {
+    "n": 100,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis13": {
+    "n": 96,
+    "classDiffers": 1,
+    "exactIdDiffers": 3
+   },
+   "examples": [
+    {
+     "axis": 13,
+     "seed": 9321,
+     "turn": 3,
+     "base": "playTrainer:h2",
+     "x": "playTrainer:h29",
+     "baseClass": "[\"playTrainer\",\"ガラスのラッパ\",null,null,null,null,null,null,null]",
+     "xClass": "[\"playTrainer\",\"ハイパーボール\",null,null,null,null,null,null,null]"
+    }
+   ]
+  },
+  "light-off": {
+   "points": 100,
+   "restoredSame": true,
+   "teacherRecomputeDiffers": 0,
+   "axis5": {
+    "n": 100,
+    "idSetDiffers": 0
+   },
+   "axis6": {
+    "n": 100,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis9": {
+    "n": 100,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis13": {
+    "n": 95,
+    "classDiffers": 0,
+    "exactIdDiffers": 4
+   },
+   "examples": []
+  },
+  "light-on": {
+   "points": 100,
+   "restoredSame": true,
+   "teacherRecomputeDiffers": 0,
+   "axis5": {
+    "n": 100,
+    "idSetDiffers": 0
+   },
+   "axis6": {
+    "n": 100,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis9": {
+    "n": 100,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis13": {
+    "n": 95,
+    "classDiffers": 0,
+    "exactIdDiffers": 4
+   },
+   "examples": []
+  },
+  "heavy-off": {
+   "points": 100,
+   "restoredSame": true,
+   "teacherRecomputeDiffers": 0,
+   "axis5": {
+    "n": 100,
+    "idSetDiffers": 0
+   },
+   "axis6": {
+    "n": 100,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis9": {
+    "n": 100,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis13": {
+    "n": 100,
+    "classDiffers": 4,
+    "exactIdDiffers": 5
+   },
+   "examples": [
+    {
+     "axis": 13,
+     "seed": 9320,
+     "turn": 1,
+     "base": "attachEnergy:h1>p2",
+     "x": "attachEnergy:h3>p2",
+     "baseClass": "[\"attachEnergy\",\"グロウ草エネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"スパイクエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9321,
+     "turn": 3,
+     "base": "playTrainer:h12",
+     "x": "playTrainer:h14",
+     "baseClass": "[\"playTrainer\",\"ビワ\",null,null,null,null,null,null,null]",
+     "xClass": "[\"playTrainer\",\"クセロシキのたくらみ\",null,null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9321,
+     "turn": 3,
+     "base": "attachEnergy:h3>p2",
+     "x": "attachEnergy:h5>p2",
+     "baseClass": "[\"attachEnergy\",\"スパイクエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"ミストエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9322,
+     "turn": 4,
+     "base": "attachEnergy:h11>p8",
+     "x": "attachEnergy:h12>p8",
+     "baseClass": "[\"attachEnergy\",\"基本草エネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"基本水エネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]"
+    }
+   ]
+  },
+  "heavy-on": {
+   "points": 100,
+   "restoredSame": true,
+   "teacherRecomputeDiffers": 0,
+   "axis5": {
+    "n": 100,
+    "idSetDiffers": 0
+   },
+   "axis6": {
+    "n": 100,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis9": {
+    "n": 100,
+    "idsDiffer": 0,
+    "teacherDiffers": 0
+   },
+   "axis13": {
+    "n": 100,
+    "classDiffers": 4,
+    "exactIdDiffers": 5
+   },
+   "examples": [
+    {
+     "axis": 13,
+     "seed": 9320,
+     "turn": 1,
+     "base": "attachEnergy:h1>p2",
+     "x": "attachEnergy:h3>p2",
+     "baseClass": "[\"attachEnergy\",\"グロウ草エネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"スパイクエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9321,
+     "turn": 3,
+     "base": "playTrainer:h12",
+     "x": "playTrainer:h14",
+     "baseClass": "[\"playTrainer\",\"ビワ\",null,null,null,null,null,null,null]",
+     "xClass": "[\"playTrainer\",\"クセロシキのたくらみ\",null,null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9321,
+     "turn": 3,
+     "base": "attachEnergy:h3>p2",
+     "x": "attachEnergy:h5>p2",
+     "baseClass": "[\"attachEnergy\",\"スパイクエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"ミストエネルギー\",{\"zone\":\"active\",\"idx\":0},null,null,null,null,null,null]"
+    },
+    {
+     "axis": 13,
+     "seed": 9322,
+     "turn": 4,
+     "base": "attachEnergy:h11>p10",
+     "x": "attachEnergy:h12>p10",
+     "baseClass": "[\"attachEnergy\",\"基本草エネルギー\",{\"zone\":\"bench\",\"idx\":1},null,null,null,null,null,null]",
+     "xClass": "[\"attachEnergy\",\"基本水エネルギー\",{\"zone\":\"bench\",\"idx\":1},null,null,null,null,null,null]"
+    }
+   ]
+  }
+ }
+}

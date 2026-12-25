@@ -62,6 +62,8 @@ export const ALLOWED_OPS = new Set([
   "discardDeckTop",
   // ポケモンをきぜつさせる（2026-12-16 第3弾 3c。例：カースドボム）。
   "knockOut",
+  // 山札から選んだカードを、効果の発生源のポケモンにのせて進化させる（2026-12-20。例：イシズマイ「かくせい」）。
+  "evolveSource",
 ]);
 
 // 選択待ち（pendingSelection）を発生させ得る op。
@@ -112,6 +114,7 @@ const FILTER_KEYS = new Set([
   "name",
   "nameIncludes",
   "evolvesFrom",
+  "evolvesFromSource", // 2026-12-20 追加。効果の発生源のポケモンから進化するカード（例: イシズマイ「かくせい」）
   "hasDamage",
   "notSelf",
   "excludeSourceCard",
@@ -207,7 +210,7 @@ function addError(errors, path, code, message) {
 export const BOARD_COUNT_KINDS = new Set([
   "prizesTaken", "cardsInZone", "pokemonInZone", "damageCounters", "attachedEnergy", "attachedEnergyOnActive", "retreatCost",
 ]);
-export const COUNT_KINDS = new Set(["fixed", "upTo", "all", "any", "variable", "perCount", ...BOARD_COUNT_KINDS]);
+export const COUNT_KINDS = new Set(["fixed", "upTo", "all", "any", "variable", "perCount", "excess", ...BOARD_COUNT_KINDS]);
 
 function validateBoardCount(count, path, errors) {
   const onAllowed = { damageCounters: ["source", "defender", "target"], attachedEnergy: ["source", "defender"], retreatCost: ["source", "defender"] }[count.kind];
@@ -278,6 +281,14 @@ export function validateCountSpec(count, path = "count") {
         addError(errors, `${path}.of`, "count-of", `perCount の of は盤面から数える count（${[...BOARD_COUNT_KINDS].join(" / ")}）でなければならない`);
       } else validateBoardCount(count.of, `${path}.of`, errors);
       break;
+    case "excess":
+      // 盤面から数えた数が limit を超える分（0未満にはならない）。例: 手札が3枚になるようにトラッシュ（クセロシキのたくらみ）
+      if (!Number.isInteger(count.limit) || count.limit < 0) addError(errors, `${path}.limit`, "count-limit", "excess の limit は0以上の整数でなければならない");
+      if (!isPlainObject(count.of) || !BOARD_COUNT_KINDS.has(count.of.kind)) {
+        addError(errors, `${path}.of`, "count-of", `excess の of は盤面から数える count（${[...BOARD_COUNT_KINDS].join(" / ")}）でなければならない`);
+      } else validateBoardCount(count.of, `${path}.of`, errors);
+      for (const key of Object.keys(count)) if (!["kind", "limit", "of"].includes(key)) addError(errors, `${path}.${key}`, "count-key", `excess の未知のキー: ${key}`);
+      break;
     default:
       if (BOARD_COUNT_KINDS.has(count.kind)) validateBoardCount(count, path, errors);
       else addError(errors, `${path}.kind`, "count-kind", `未知の count.kind: ${String(count.kind)}`);
@@ -305,7 +316,7 @@ export function validateFilterExpr(filter, path = "filter") {
   ) {
     addError(errors, `${path}.types`, "filter-types", "filter.types は文字列の配列でなければならない");
   }
-  for (const key of ["isPokemonEx", "isPokemonV", "isBasicPokemon", "isTerastal", "hasDamage", "notSelf", "excludeSourceCard", "isMegaEvolutionEx", "isRuleBox"]) {
+  for (const key of ["isPokemonEx", "isPokemonV", "isBasicPokemon", "isTerastal", "hasDamage", "notSelf", "excludeSourceCard", "isMegaEvolutionEx", "isRuleBox", "evolvesFromSource"]) {
     if (filter[key] !== undefined && typeof filter[key] !== "boolean") {
       addError(errors, `${path}.${key}`, "filter-boolean", `filter.${key} は真偽値でなければならない`);
     }
@@ -320,6 +331,10 @@ export function validateFilterExpr(filter, path = "filter") {
   }
   if (filter.minAttachedEnergy !== undefined && !(Number.isInteger(filter.minAttachedEnergy) && filter.minAttachedEnergy > 0)) {
     addError(errors, `${path}.minAttachedEnergy`, "filter-min-attached-energy", "filter.minAttachedEnergy は正の整数でなければならない");
+  }
+  // evolvesFrom（2026-12-20 エンジンにつないだ）: その名前のポケモンから進化するカード。
+  if (filter.evolvesFrom !== undefined && !(typeof filter.evolvesFrom === "string" && filter.evolvesFrom.length > 0 && !filter.evolvesFrom.startsWith("$"))) {
+    addError(errors, `${path}.evolvesFrom`, "filter-evolves-from", "filter.evolvesFrom はポケモンの名前でなければならない（発生源から進化するカードは evolvesFromSource: true）");
   }
   // hasCondition（v1.2.7で追加）: その特殊状態になっているポケモンに絞る。
   // 特殊状態名1つ、または名前の配列（いずれか1つでもなっていれば一致）。
@@ -1024,6 +1039,10 @@ function validateStep(step, path, context, errors) {
       && (step.op !== "chooseCards" || step.from.attachedZone !== "bench" || step.from.zone !== "attached" || step.from.owner !== "self" || step.from.attachedTo !== undefined)) {
       addError(errors, `${path}.from.attachedZone`, "choose-cards-attached-zone", "from.attachedZone は、chooseCards で自分のついているカードを選ぶときの \"bench\" だけを許可する（attachedTo とは併用できない）");
     }
+    // chooser: 選ぶのは誰か（既定は効果の持ち主）。"opponent" は「相手は相手自身の手札を…」のように、相手が自分のカードから選ぶとき
+    if (step.chooser !== undefined && (step.op !== "chooseCards" || step.chooser !== "opponent" || !isPlainObject(step.from) || step.from.owner !== "opponent")) {
+      addError(errors, `${path}.chooser`, "choose-cards-chooser", "chooser は、相手のカードから選ぶ chooseCards に付ける \"opponent\" だけを許可する");
+    }
     if (step.op === "chooseCards" && isPlainObject(step.count)) {
       if (step.count.kind === "upTo" && requirement !== undefined && requirement !== "optional") {
         addError(errors, `${path}.selectionRequirement`, "choose-cards-requirement", "count が upTo の chooseCards は optional でなければならない");
@@ -1153,6 +1172,9 @@ function validateStep(step, path, context, errors) {
         "chooseOption は selectionRequirement: \"mandatoryExact\", skipIfNoCandidates: false でなければならない",
       );
     }
+  }
+  if (step.op === "evolveSource") {
+    if (typeof step.cards !== "string" || !/^\$[A-Za-z_][A-Za-z0-9_]*$/.test(step.cards)) addError(errors, `${path}.cards`, "evolve-source-cards", "evolveSource.cards は束縛した変数（$名前）でなければならない");
   }
   if (step.op === "knockOut") {
     const t = step.target;

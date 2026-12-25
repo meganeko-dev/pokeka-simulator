@@ -27,7 +27,7 @@ export const DEFAULT_LIMITS = {
 
 const REASON_ORDER = ["prizes", "noPokemon", "deckOut", "tiebreakPrizes"];
 
-class StopMatch extends Error {
+export class StopMatch extends Error {
   constructor(reason, detail) { super(reason + (detail ? ": " + detail : "")); this.reason = reason; this.detail = detail; }
 }
 
@@ -60,7 +60,19 @@ export const WRAPPERS = `
         return ev.length>0&&ev.every(function(m){ return (pr[m]||0)>=list[m]; }); });
       T.prizeRel[k]={relA:relA, relB:relB};
     });
+    if(mv&&mv.player&&st&&st.matchId!=='lookahead'&&st.setupComplete&&T.activeTurns&&T.activeTurns[mv.player]&&st[mv.player]){
+      var ow=st[mv.player].ownTurns||0;
+      if(ow!==T.lastOwnTurn[mv.player]&&st[mv.player].active&&((mv.player==='you')===(st.phase==='自分の番'))){ T.lastOwnTurn[mv.player]=ow; var an=st[mv.player].active.name, at=T.activeTurns[mv.player]; at[an]=(at[an]||0)+1; }
+    }
+    /* 起動型特性を使ったカードの名前（CLI 1.12.0）。適用の前に見る */
+    var abName=null;
+    if(mv&&mv.type==='useAbility'&&st&&st.matchId!=='lookahead'&&mv.player&&st[mv.player]){ var as=st[mv.player]; var ap=mv.zone==='active'?as.active:as.bench[mv.idx]; abName=ap&&ap.name; }
     var r=am.apply(this, arguments);
+    if(abName&&r&&r.ok&&T.abilityUses&&T.abilityUses[mv.player]){ var au=T.abilityUses[mv.player]; au[abName]=(au[abName]||0)+1; }
+    if(r&&r.ok&&mv&&mv.type==='attack'&&st&&st.matchId!=='lookahead'&&mv.player&&T.promoToAttack&&T.promoToAttack[mv.player]){
+      var own=(st[mv.player]&&st[mv.player].ownTurns)||0;
+      T.promoToAttack[mv.player].forEach(function(q){ if(q.d==null)q.d=own-q.at; });
+    }
     if(heldRet&&r&&r.ok&&T.switches[heldRet])T.switches[heldRet].heldRetreats++;
     if(atkName&&r&&r.ok&&T.firstAttacker&&T.firstAttacker[mv.player]==null)T.firstAttacker[mv.player]=atkName;
     /* 最初の攻撃の番（CLI 1.8.0、P3-05）。攻撃した側の何番目の自分の番か（ownTurns） */
@@ -89,35 +101,45 @@ export const WRAPPERS = `
     if(real()){ var c=conds(); T.drawn={you:list(c.you), cpu:list(c.cpu), matchPhase:S.matchPhase}; }
     return hd.apply(this, arguments);
   };
-  /* 古いトレーナー処理（カタログで処理できなかったとき）に入った回数（第15.5節） */
-  if(typeof __origApplyTrainer==='function'){
-    var ot=__origApplyTrainer;
-    __origApplyTrainer=function(name, who){ if(real()){ T.legacy[name]=(T.legacy[name]||0)+1; } return ot.apply(this, arguments); };
-  }
+  /* 古いトレーナー処理（カタログで処理できなかったとき）に入った回数（第15.5節）。
+     WP-1B B5: 以前は js/catalog-engine.js の関数の中の変数（__origApplyTrainer）を外から包もうとしていて、
+     その変数は外から見えないので、一度も数えていなかった。エンジンの口（__legacyTrainerTap）で数える */
+  window.__legacyTrainerTap=function(name, who){ if(real()){ T.legacy[name]=(T.legacy[name]||0)+1; } };
   /* きぜつ後の繰り上げ（CLI 1.4.0、P3-02）。経路（attackKO / catalogKO）ごとに、回数と、ベンチに
      2匹以上いた回数、既定の方針（CPU_POLICY_BASELINE）なら違うポケモンを選んでいた回数を数える。
      既定の方針の選択は、同じ引数で方針だけ外して呼び直して求める（盤面も乱数も変えない）。
      CLI 1.6.0: --promo-ref を付けたときは、既定の代わりにその方針（window.__spPromoRef）で呼び直す。
      項目名は diffFromBaseline のまま（比べた相手は meta.json の promoRef に記録） */
   T.promotions={you:{}, cpu:{}};
+  if(typeof window.catalogPrizesForKO==='function'){
+    var cpk=window.catalogPrizesForKO;
+    window.catalogPrizesForKO=function(ko, cause, sideKey){
+      var n=cpk.apply(this, arguments);
+      if(real()&&ko&&T.koPrizes&&T.koPrizes[sideKey]){ var kp=T.koPrizes[sideKey]; kp[ko.name]=(kp[ko.name]||0)+n; }
+      return n;
+    };
+  }
   /* 先読みの仮の盤面での繰り上げ（CLI 1.5.0）。先読みは相手の繰り上げも、その相手の方針で予想する。
      処置の方針が相手の先読みを通じて相手の判断を変える経路を数える */
   T.lookPromotions={you:{}, cpu:{}};
   if(typeof window.cpuPromoteIndex==='function'){
     var cpi=window.cpuPromoteIndex;
-    window.cpuPromoteIndex=function(pk, bench, path, scoreFn){
+    window.cpuPromoteIndex=function(pk, bench, path, scoreFn, info){
       var r=cpi.apply(this, arguments);
       if(!real()&&bench&&bench.length&&T.lookPromotions[pk]){
         var sv=window.CPU_POLICIES, bl=r;
-        try{ window.CPU_POLICIES=window.__spPromoRef||null; bl=cpi(pk, bench, path, scoreFn); } finally { window.CPU_POLICIES=sv; }
+        try{ window.CPU_POLICIES=window.__spPromoRef||null; bl=cpi(pk, bench, path, scoreFn, info); } finally { window.CPU_POLICIES=sv; }
         var lo=T.lookPromotions[pk], le=lo[path]||(lo[path]={n:0, diffFromBaseline:0});
         le.n++; if(bl!==r)le.diffFromBaseline++;
       }
       if(real()&&bench&&bench.length&&T.promotions[pk]){
         var saved=window.CPU_POLICIES, base=r;
-        try{ window.CPU_POLICIES=window.__spPromoRef||null; base=cpi(pk, bench, path, scoreFn); } finally { window.CPU_POLICIES=saved; }
+        try{ window.CPU_POLICIES=window.__spPromoRef||null; base=cpi(pk, bench, path, scoreFn, info); } finally { window.CPU_POLICIES=saved; }
         var o=T.promotions[pk], e=o[path]||(o[path]={n:0, multi:0, diffFromBaseline:0});
         e.n++; if(bench.length>1)e.multi++; if(base!==r)e.diffFromBaseline++;
+        /* CLI 1.12.0: 繰り上げから、その側の次の攻撃までの自分の番の数（BB-01 の過程指標）。攻撃しなければ d は null のまま */
+        var ps=window.S&&window.S[pk];
+        if(ps&&T.promoToAttack[pk]){ T.promoToAttack[pk].push({path:path, name:bench[r]&&bench[r].name, diff:base!==r, at:ps.ownTurns||0, d:null}); }
       }
       return r;
     };
@@ -152,6 +174,12 @@ export const WRAPPERS = `
      呼び直して求める（閉じていて攻撃が合法なときだけ呼び直す）。先読みの中のロールアウトは段の判断を直接呼ぶので、
      この外側を通らない（制約は先読みより外側でだけ効く） */
   T.firstAttack={you:null, cpu:null};
+  T.promoToAttack={you:[], cpu:[]};
+  /* CLI 1.13.0（BB-02 の過程指標）: 自分の番の最初の手のときにバトル場にいたポケモン（名前ごとの番の数）と、
+     きぜつしたポケモンごとに相手に取られたサイドの枚数（取れる枚数で頭打ちする前の値） */
+  T.activeTurns={you:{}, cpu:{}}; T.lastOwnTurn={you:-1, cpu:-1};
+  T.koPrizes={you:{}, cpu:{}};
+  T.abilityUses={you:{}, cpu:{}};
   T.firstAttacker={you:null, cpu:null};
   /* G-L08（CLI 1.10.0）: 判断に関わるカードがサイドにあったか。準備が終わった最初の実際の手の時点で、実際のサイドから数える。
      記録だけで、判断には使わない（CPUの判断は S.prizeInfo の記憶だけを読む）。
@@ -231,6 +259,8 @@ export function playMatch(cfg) {
   const limits = { ...DEFAULT_LIMITS, ...(cfg.limits || {}) };
   const t0 = Date.now();
   const { win, ctrl } = createEngine(cfg.loaded);
+  // 判断環境（tools/decision-env、WP-1B B1）が影の記録を付けるための口。無ければ何もしない
+  if (cfg.onEngine) cfg.onEngine(win, ctrl);
   installSetupHelpers(win);
   runIn(win, WRAPPERS, "selfplay-wrappers.js");
   const T = win.__spTrace;
@@ -279,6 +309,7 @@ export function playMatch(cfg) {
       ctrl.timerCalls++;
       if (ctrl.timerCalls > limits.timerLimit) throw new StopMatch("timerLimit");
       f();
+      if (cfg.onPump) cfg.onPump(win); // 判断環境のループ検出（WP-1B B1）。無ければ何もしない
       if (T.drawn) return; // 引き分け: 残りの処理は捨ててタイブレークへ（下の startSegment）
     }
     checkTime();
@@ -400,6 +431,11 @@ export function playMatch(cfg) {
   out.gate = T.gate;
   out.firstAttack = T.firstAttack;
   out.firstAttacker = T.firstAttacker;
+  out.promoToAttack = T.promoToAttack;
+  out.activeTurns = T.activeTurns;
+  out.searchPriority = win.CPU_TRACE ? JSON.parse(JSON.stringify(win.CPU_TRACE.searchPriority)) : null;
+  out.koPrizes = T.koPrizes;
+  out.abilityUses = T.abilityUses;
   out.attaches = T.attaches;
   out.prizeCheck = (function(){ var o={}; ['you','cpu'].forEach(function(k){
     var info=win.S&&win.S.prizeInfo&&win.S.prizeInfo[k];
