@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { addGae } from "../../tools/ml/feed.mjs";
-import { sampleIndex, rng, collect, gameSeed } from "../../tools/ml/ppo-collect.mjs";
+import { sampleIndex, rng, collect, gameSeed, collectRandSeed } from "../../tools/ml/ppo-collect.mjs";
 import { TRAIN_DECKS, HOLDOUT_DECKS, loadDeckFile, buildPool, mutateDeck, checkDeck } from "../../tools/ml/deck-mutate.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -74,6 +74,14 @@ test("自己対戦のシードの決め方: legacy は元の式のまま（35回
   assert.deepEqual(count("sequential", 0, 34), { kinds: 100000, max: 7 });
   assert.throws(() => gameSeed({ scheme: "sequential", seedStart: 800000, seedEnd: 899999, iter: 0, worker: 0, games: 1, g: 0 }), /workers/);
   assert.throws(() => gameSeed({ scheme: "x", seedStart: 800000, seedEnd: 899999, iter: 0, worker: 0, games: 1, g: 0 }), /知らない/);
+});
+
+test("--run-seed: 0 は元の乱数のまま。違う番号なら、回り・ワーカー・番号の組ごとに種が違う", () => {
+  const old = rng(((3 + 1) * 2654435761) ^ ((5 + 1) * 40503) ^ 0x5bd1e995), now = rng(collectRandSeed(3, 5));
+  for (let i = 0; i < 5; i++) assert.equal(now(), old());
+  const s = new Set();
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 40; i++) for (let w = 0; w < 8; w++) s.add(collectRandSeed(i, w, r));
+  assert.equal(s.size, 960);
 });
 
 test("PPO の学習の止める線（WP2-PPO-4B）", async () => {

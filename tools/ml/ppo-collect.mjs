@@ -51,8 +51,11 @@ export function sampleIndex(scores, rand, temp = 1) {
   return { index: idx, logp: Math.log(w[idx] / z) };
 }
 
+/** デッキ・相手・手の選び方の乱数の種。runSeed 0 は m040 までと同じ。試合のシード（gameSeed）は変えない */
+export const collectRandSeed = (iter, worker, runSeed = 0) => (((iter + 1) * 2654435761) ^ ((worker + 1) * 40503) ^ 0x5bd1e995 ^ Math.imul(runSeed, 0x2545f491)) >>> 0;
+
 export async function collect(opts) {
-  const { root, model, frozen = [], games, seedStart, seedEnd, iter, worker, mix = [0.5, 0.25, 0.25], mutate = 0.3, temp = 1, out, seedScheme = "legacy", workers } = opts;
+  const { root, model, frozen = [], games, seedStart, seedEnd, iter, worker, mix = [0.5, 0.25, 0.25], mutate = 0.3, temp = 1, out, seedScheme = "legacy", workers, runSeed = 0 } = opts;
   if (!(seedEnd >= seedStart)) throw new Error("シードの範囲が無い");
   for (const s of [seedStart, seedEnd]) if (isEvalSeed(s)) throw new Error(`シード ${s} は評価・最終評価の範囲`);
   if (seedStart <= 709999 && seedEnd >= 700000) throw new Error("シードの範囲が評価の範囲 700,000〜709,999 に重なる");
@@ -71,11 +74,11 @@ export async function collect(opts) {
   const decks = Object.fromEntries(TRAIN_DECKS.map((id) => [id, loadDeckFile(root, id)]));
   const ddCache = new Map(), polCache = new Map();
   const deckDefaultOf = (id) => { if (!ddCache.has(id)) ddCache.set(id, deckDefaultFor(loaded, decks[id])); return ddCache.get(id); };
-  const rand = rng(((iter + 1) * 2654435761) ^ ((worker + 1) * 40503) ^ 0x5bd1e995);
+  const rand = rng(collectRandSeed(iter, worker, runSeed));
   const env = createDecisionEnv({ root });
   const header = { createdAt: new Date().toISOString(), tool: "ml/ppo-collect", engineSourceHash: env.ready.sourceHash, catalogHash: env.ready.catalogHash,
     contentHash: env.ready.contentHash, modelHash: sha256(fs.readFileSync(model)), frozen: frozen.map((f) => sha256(fs.readFileSync(f))),
-    iter, worker, games, seedStart, seedEnd, seedScheme, ...(workers ? { workers } : {}), mix: mixN, mutate, temp, policy: "ppo-selfplay" };
+    iter, worker, games, seedStart, seedEnd, seedScheme, ...(workers ? { workers } : {}), runSeed, mix: mixN, mutate, temp, policy: "ppo-selfplay" };
   fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
   const part = out + ".part";
   const w = new RecordWriter(part, header);
@@ -165,6 +168,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const r = await collect({ root, model: arg("model"), frozen: (arg("frozen") || "").split(",").filter(Boolean), games: +arg("games", 10),
     seedStart: +arg("seed-start"), seedEnd: +arg("seed-end"), iter: +arg("iter", 0), worker: +arg("worker", 0),
     mix: arg("mix", "0.5,0.25,0.25").split(",").map(Number), mutate: +arg("mutate", 0.3), temp: +arg("temp", 1), out: arg("out"),
-    seedScheme: arg("seed-scheme", "legacy"), workers: arg("workers") ? +arg("workers") : undefined });
+    seedScheme: arg("seed-scheme", "legacy"), workers: arg("workers") ? +arg("workers") : undefined, runSeed: +arg("run-seed", 0) });
   console.log(JSON.stringify({ out: arg("out"), ...r }));
 }
