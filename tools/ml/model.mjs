@@ -7,13 +7,15 @@ import * as F from "./features.mjs";
 const D_CARD = 32, D_SLOT = 64, D_ACT = 16, D_STATE = 256, D_CAND = 128, D_HEAD = 128, D_VALUE = 128;
 const BAG_SIZES = F.BAGS.map(([, n]) => n);
 
+const stateIn = (v2) => 6 * D_SLOT + BAG_SIZES.length * D_CARD + F.GLOBAL_F + F.CTX_F + D_CARD + D_ACT + (v2 ? F.GLOBAL2_F : 0);
+
 export function loadModel(file, V) {
   return decodeModel(JSON.parse(fs.readFileSync(file, "utf8")), V);
 }
 
 export function decodeModel(obj, V) {
   if (obj.format !== "pokeka-ml-v1") throw new Error("重みの形が違う: " + obj.format);
-  if (obj.featureVersion !== F.FEATURE_VERSION) throw new Error("特徴量の版が違う");
+  if (obj.featureVersion !== F.FEATURE_VERSION && obj.featureVersion !== F.FEATURE_VERSION_2) throw new Error("特徴量の版が違う");
   if (V && obj.vocabHash !== V.hash) throw new Error("語彙のハッシュが違う（カードの表が学習の時と違う）");
   const T = {};
   for (const [k, t] of Object.entries(obj.tensors)) {
@@ -22,7 +24,12 @@ export function decodeModel(obj, V) {
       : Buffer.from(t.data, "base64");
     T[k] = { shape: t.shape, a: new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)) };
   }
-  return { T, meta: obj.meta, vocabHash: obj.vocabHash, hasValue: !!T["v1.weight"] };
+  // 特徴量の版と重みの大きさの組み合わせを確かめる（旧モデルに新しい特徴量、またはその逆を、読み込み時に断る）
+  const v2 = obj.featureVersion === F.FEATURE_VERSION_2;
+  const nIn = { "st1.weight": stateIn(v2), "c1.weight": F.CAND_F + D_CARD + D_SLOT + (v2 ? F.CAND2_F : 0) };
+  for (const [k, n] of Object.entries(nIn)) if (!T[k] || T[k].shape[1] !== n) throw new Error(`特徴量の版 ${obj.featureVersion} と重み ${k} の大きさが合わない`);
+  if (v2 && V && !V.rules) throw new Error("版2の特徴量に要るカードの規則が無い");
+  return { T, meta: obj.meta, vocabHash: obj.vocabHash, hasValue: !!T["v1.weight"], v2 };
 }
 
 // y = W x + b（W は [out, in]）。relu を付けるか選べる
@@ -71,7 +78,9 @@ export function evaluateDecision(M, e, withValue = true) {
     linear(M.T, "slot1", xs, 0, xs.length, t1, 0, true);
     linear(M.T, "slot2", t1, 0, D_SLOT, slotH, n * D_SLOT, true);
   }
-  const dIn = 6 * D_SLOT + BAG_SIZES.length * D_CARD + F.GLOBAL_F + F.CTX_F + D_CARD + D_ACT;
+  const X = M.v2 ? e.extra : null;
+  if (M.v2 && !X) throw new Error("版2のモデルに、追加の特徴量が渡っていない");
+  const dIn = stateIn(M.v2);
   const x = new Float32Array(dIn);
   let o = 0;
   const pool = (start, count) => {
@@ -96,11 +105,12 @@ export function evaluateDecision(M, e, withValue = true) {
   cardVec(M, cache, e.idx[0], x, o); o += D_CARD;
   if (e.idx[1]) x.set(M.T["A.weight"].a.subarray(e.idx[1] * D_ACT, (e.idx[1] + 1) * D_ACT), o);
   o += D_ACT;
+  if (X) x.set(X.globalX, o);
   const h1 = new Float32Array(D_STATE), s = new Float32Array(D_STATE);
   linear(M.T, "st1", x, 0, dIn, h1, 0, true);
   linear(M.T, "st2", h1, 0, D_STATE, s, 0, true);
   const scores = new Float64Array(e.C);
-  const xc = new Float32Array(F.CAND_F + D_CARD + D_SLOT), c = new Float32Array(D_CAND);
+  const xc = new Float32Array(F.CAND_F + D_CARD + D_SLOT + (X ? F.CAND2_F : 0)), c = new Float32Array(D_CAND);
   const z = new Float32Array(D_STATE + D_CAND), zh = new Float32Array(D_HEAD), y = new Float32Array(1);
   z.set(s, 0);
   for (let i = 0; i < e.C; i++) {
@@ -110,6 +120,7 @@ export function evaluateDecision(M, e, withValue = true) {
     cardVec(M, cache, e.candIdx[i * 2], xc, F.CAND_F);
     const ref = e.candIdx[i * 2 + 1];
     if (ref > 0) xc.set(slotH.subarray((ref - 1) * D_SLOT, ref * D_SLOT), F.CAND_F + D_CARD);
+    if (X) xc.set(X.candX.subarray(i * F.CAND2_F, (i + 1) * F.CAND2_F), F.CAND_F + D_CARD + D_SLOT);
     linear(M.T, "c1", xc, 0, xc.length, c, 0, true);
     z.set(c, D_STATE);
     linear(M.T, "h1", z, 0, z.length, zh, 0, true);

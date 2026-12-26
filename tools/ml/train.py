@@ -18,6 +18,7 @@ import torch.nn.functional as Fn
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 MAGIC = 0x57503242
 N_SLOTS, SLOT_F, GLOBAL_F, CTX_F, CAND_F, CARD_F, BAG_LEN = 18, 32, 40, 26, 44, 32, 228
+GLOBAL2_F, CAND2_F = 40, 30  # 版2の追加の数（features2.mjs）。入力の末尾に付く
 BAGS = [32, 60, 60, 60, 6, 10]
 AGROUPS = ["attack", "attachEnergy", "trainer", "evolve", "retreat", "endTurn", "other"]  # action-groups.mjs と同じ順
 DKINDS = ["setupActive", "setupBench", "action", "search", "choosePokemon", "promote:attackKO", "promote:catalogKO",
@@ -38,8 +39,9 @@ process.stdout.write(JSON.stringify({ nDefs: V.nDefs, nActs: V.nActs, hash: V.ha
 
 
 class Model(nn.Module):
-    def __init__(self, n_defs, n_acts, card_static, emb_dropout=0.1, value_head=False):
+    def __init__(self, n_defs, n_acts, card_static, emb_dropout=0.1, value_head=False, extra=False):
         super().__init__()
+        self.extra = extra
         self.value_head = value_head
         self.emb_dropout = emb_dropout
         self.E = nn.Embedding(n_defs, D_CARD)
@@ -50,10 +52,10 @@ class Model(nn.Module):
         nn.init.normal_(self.A.weight, std=0.02)
         self.slot1 = nn.Linear(SLOT_F + 2 * D_CARD, D_SLOT)
         self.slot2 = nn.Linear(D_SLOT, D_SLOT)
-        d_state_in = 6 * D_SLOT + len(BAGS) * D_CARD + GLOBAL_F + CTX_F + D_CARD + D_ACT
+        d_state_in = 6 * D_SLOT + len(BAGS) * D_CARD + GLOBAL_F + CTX_F + D_CARD + D_ACT + (GLOBAL2_F if extra else 0)
         self.st1 = nn.Linear(d_state_in, D_STATE)
         self.st2 = nn.Linear(D_STATE, D_STATE)
-        self.c1 = nn.Linear(CAND_F + D_CARD + D_SLOT, D_CAND)
+        self.c1 = nn.Linear(CAND_F + D_CARD + D_SLOT + (CAND2_F if extra else 0), D_CAND)
         self.h1 = nn.Linear(D_STATE + D_CAND, D_HEAD)
         self.h2 = nn.Linear(D_HEAD, 1)
         if value_head:
@@ -78,12 +80,12 @@ class Model(nn.Module):
         for n in BAGS:
             bags.append(self.card(b["bags"][:, o:o + n]).sum(1) / 10.0); o += n
         act = self.A(b["idx"][:, 1]) * (b["idx"][:, 1:2] > 0)
-        x = torch.cat([pool] + bags + [b["globalF"], b["ctxF"], self.card(b["idx"][:, 0]), act], -1)
+        x = torch.cat([pool] + bags + [b["globalF"], b["ctxF"], self.card(b["idx"][:, 0]), act] + ([b["globalX"]] if self.extra else []), -1)
         s = Fn.relu(self.st2(Fn.relu(self.st1(x))))
         ref = b["candIdx"][:, :, 1]
         hz = torch.cat([torch.zeros(B, 1, D_SLOT, device=h.device), h], 1)
         sref = torch.gather(hz, 1, ref.unsqueeze(-1).expand(-1, -1, D_SLOT))
-        c = Fn.relu(self.c1(torch.cat([b["candF"], self.card(b["candIdx"][:, :, 0]), sref], -1)))
+        c = Fn.relu(self.c1(torch.cat([b["candF"], self.card(b["candIdx"][:, :, 0]), sref] + ([b["candX"]] if self.extra else []), -1)))
         K = c.shape[1]
         z = Fn.relu(self.h1(torch.cat([s.unsqueeze(1).expand(-1, K, -1), c], -1)))
         logits = self.h2(z).squeeze(-1).masked_fill(~b["legal"], float("-inf"))
@@ -99,7 +101,7 @@ def read_exact(f, n):
     return data
 
 
-def read_batch(f):
+def read_batch(f, extra=False):
     head = np.frombuffer(read_exact(f, 12), dtype=np.int32)
     if head[0] != MAGIC:
         raise ValueError("バッチの頭が違う")
@@ -108,7 +110,7 @@ def read_batch(f):
         return None
     spec = [("slotF", np.float32, (B, N_SLOTS, SLOT_F)), ("slotIdx", np.int16, (B, N_SLOTS, 2)), ("globalF", np.float32, (B, GLOBAL_F)),
             ("ctxF", np.float32, (B, CTX_F)), ("idx", np.int16, (B, 2)), ("bags", np.int16, (B, BAG_LEN)),
-            ("candF", np.float32, (B, K, CAND_F)), ("candIdx", np.int16, (B, K, 2)), ("legal", np.uint8, (B, K)),
+            ("candF", np.float32, (B, K, CAND_F)), ("candIdx", np.int16, (B, K, 2))] + ([("globalX", np.float32, (B, GLOBAL2_F)), ("candX", np.float32, (B, K, CAND2_F))] if extra else []) + [("legal", np.uint8, (B, K)),
             ("label", np.int16, (B,)), ("kind", np.int16, (B,)), ("grp", np.int16, (B,)), ("val", np.float32, (B,)), ("prog", np.float32, (B,)),
             ("oldlp", np.float32, (B,)), ("adv", np.float32, (B,)), ("ret", np.float32, (B,))]
     out = {}
@@ -120,7 +122,7 @@ def read_batch(f):
 
 def to_device(b, dev):
     t = {}
-    for k in ("slotF", "globalF", "ctxF", "candF", "val", "oldlp", "adv", "ret"):
+    for k in ("slotF", "globalF", "ctxF", "candF", "val", "oldlp", "adv", "ret") + (("globalX", "candX") if "globalX" in b else ()):
         t[k] = torch.from_numpy(b[k].copy()).to(dev)
     for k in ("slotIdx", "idx", "bags", "candIdx", "label", "kind", "grp"):
         t[k] = torch.from_numpy(b[k].astype(np.int64)).to(dev)
@@ -137,6 +139,7 @@ def shard_list(dirs):
 
 
 def feeds(shards, workers, batch, seed, epochs, shuffle=True, buffer=30000, keep_mod=0, gae_lambda=0.95):
+    extra = feeds.extra
     """シャードを workers 個の feed.mjs に分け、出てくるバッチを1つの列にまとめる"""
     q = queue.Queue(maxsize=workers * 4)
     groups = [shards[i::workers] for i in range(workers)]
@@ -146,11 +149,11 @@ def feeds(shards, workers, batch, seed, epochs, shuffle=True, buffer=30000, keep
     def run(g, i):
         args = ["node", os.path.join(ROOT, "tools/ml/feed.mjs"), "--shards", ",".join(g), "--batch", str(batch),
                 "--seed", str(seed * 1000 + i), "--epochs", str(epochs), "--buffer", str(buffer)] + ([] if shuffle else ["--no-shuffle"]) \
-            + (["--keep-seed-mod", str(keep_mod)] if keep_mod else []) + ["--gae-lambda", str(gae_lambda)]
+            + (["--keep-seed-mod", str(keep_mod)] if keep_mod else []) + ["--gae-lambda", str(gae_lambda)] + (["--extra"] if extra else [])
         p = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=1 << 20)
         procs.append(p)
         while True:
-            b = read_batch(p.stdout)
+            b = read_batch(p.stdout, extra)
             if b is None:
                 break
             q.put(b)
@@ -175,6 +178,9 @@ def feeds(shards, workers, batch, seed, epochs, shuffle=True, buffer=30000, keep
             raise b
         yield b
     feeds.last_stats = stats
+
+
+feeds.extra = False  # 版2のモデルを読んだら True にする（load_model）。版1の参照モデルは追加の数を読まないだけ
 
 
 @torch.no_grad()
@@ -224,17 +230,30 @@ def evaluate(model, shards, dev, workers=4, batch=1024):
     return res
 
 
+def is_v2(sd):
+    """重みの大きさから特徴量の版を決める。どちらの版の大きさでもなければ断る"""
+    base = {"c1.weight": CAND_F + D_CARD + D_SLOT, "st1.weight": 6 * D_SLOT + len(BAGS) * D_CARD + GLOBAL_F + CTX_F + D_CARD + D_ACT}
+    more = {"c1.weight": CAND2_F, "st1.weight": GLOBAL2_F}
+    got = {k: sd[k].shape[1] - base[k] for k in base}
+    if got == more:
+        return True
+    if all(v == 0 for v in got.values()):
+        return False
+    raise SystemExit(f"重みの大きさが特徴量のどの版とも合わない: {got}")
+
+
 def load_model(path, vocab, dev, **kw):
     """保存した重みを読む。価値の頭の有無は重みの中身で決める"""
     sd = torch.load(path, map_location=dev)
-    m = Model(vocab["nDefs"], vocab["nActs"], vocab["cardStatic"], value_head="v1.weight" in sd, **kw).to(dev)
+    m = Model(vocab["nDefs"], vocab["nActs"], vocab["cardStatic"], value_head="v1.weight" in sd, extra=is_v2(sd), **kw).to(dev)
+    feeds.extra = feeds.extra or m.extra
     m.load_state_dict(sd)
     return m
 
 
 def export_weights(model, vocab, path, meta):
     sd = {k: v.detach().cpu().numpy().astype(np.float32) for k, v in model.state_dict().items()}
-    obj = {"format": "pokeka-ml-v1", "featureVersion": vocab["version"], "vocabHash": vocab["hash"], "meta": meta,
+    obj = {"format": "pokeka-ml-v1", "featureVersion": 2 if model.extra else vocab["version"], "vocabHash": vocab["hash"], "meta": meta,
            "tensors": {k: {"shape": list(a.shape), "data": base64.b64encode(a.tobytes()).decode()} for k, a in sd.items()}}
     with open(path, "w") as f:
         json.dump(obj, f)
@@ -355,7 +374,7 @@ def main():
             for nb in feeds([a.dump_shard], 1, 256, 0, 1, shuffle=False):
                 bt = to_device(nb, "cpu")
                 if a.dump_f64:
-                    for k in ("slotF", "globalF", "ctxF", "candF"): bt[k] = bt[k].double()
+                    for k in ("slotF", "globalF", "ctxF", "candF") + (("globalX", "candX") if "globalX" in bt else ()): bt[k] = bt[k].double()
                 if model.value_head:
                     lg, vv = model(bt, with_value=True); lg = lg.numpy(); vv = vv.numpy()
                 else:

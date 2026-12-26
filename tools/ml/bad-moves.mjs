@@ -241,10 +241,16 @@ function moveText(view, key, m) {
   return m.type + ":" + (m.attackName || m.stadiumName || m.cardName || (m.handIndex != null && side.hand[m.handIndex] ? side.hand[m.handIndex].name : "")) + (tgt ? "→" + tgt.name : "");
 }
 
-export function attachBadMoveProbe(win, { decks, details = null } = {}) {
+/** 罰の対象（WP2-TRAIN-5 の D）: 分類1・3・4・5 の厳しい定義。[分類, 札] */
+export const PENALTY_TAGS = [["c1", "main"], ["c3", "main"], ["c4", "main"], ["c5", "main"]];
+
+// tapInfo: 判断環境が、いまの判断の番号を返す関数（{ seq, auto }）。あれば、罰の対象に当たった判断を moves に残す。
+// seq が null で auto が true は、選ぶ余地が無く自動で決まった判断
+export function attachBadMoveProbe(win, { decks, details = null, tapInfo = null } = {}) {
   const inner = win.__decisionTap || null;
   const mk = () => ({ n: {}, k: {}, by: {} });
-  const R = { you: mk(), cpu: mk() }, ex = [], errors = {};
+  const R = { you: mk(), cpu: mk() }, ex = [], errors = {}, moves = [];
+  let tap = null;
   const names = {}; for (const k of ["you", "cpu"]) names[k] = uniq(decks[k].cards.map((c) => win.normalizeCardName(c.name)));
   const energy = {};
   for (const k of ["you", "cpu"]) { energy[k] = {}; for (const c of decks[k].cards) if (c.kind === "energy") energy[k][win.normalizeCardName(c.name)] = (energy[k][win.normalizeCardName(c.name)] || 0) + c.count; }
@@ -255,6 +261,10 @@ export function attachBadMoveProbe(win, { decks, details = null } = {}) {
   function commit(ev) {
     const r = R[ev.key];
     for (const d of ev.denom) bump(r.n, d);
+    if (tapInfo) {
+      const cls = PENALTY_TAGS.filter(([c, t]) => ev.hits.some((h) => h[0] === c && h[1] === t)).map(([c]) => c);
+      if (cls.length) moves.push({ key: ev.key, cls, ...(ev.tap || { seq: null, auto: false }) });
+    }
     for (const [cls, tag, info, name] of ev.hits) {
       if (!tag) continue;
       bump(r.k, cls + "." + tag); bump(r.by, cls + "." + tag + "|" + name);
@@ -309,7 +319,7 @@ export function attachBadMoveProbe(win, { decks, details = null } = {}) {
     if (v.zone === "bench" && flat.some((s) => s.op === "switchActive" && s.withPokemon === "$" + sel.bind)) {
       const view = viewOf(key), b = view[key].bench;
       const cands = rec.spec && rec.spec.candidates ? Array.from(rec.spec.candidates).map((c) => b[(c.value || c).idx]).filter(Boolean) : b.slice();
-      commit(front(key, view, b[v.idx], cands.length ? cands : b.slice(), true, "switch", rec.ctx.actionName + "→" + b[v.idx].name));
+      commit({ ...front(key, view, b[v.idx], cands.length ? cands : b.slice(), true, "switch", rec.ctx.actionName + "→" + b[v.idx].name), tap });
       return;
     }
     const st = flat.find((s) => s.op === "attachEnergy");
@@ -338,6 +348,7 @@ export function attachBadMoveProbe(win, { decks, details = null } = {}) {
     if (win.S.setupComplete) match.ready = true;
   }
   function observe(rec, ret) {
+    tap = tapInfo ? tapInfo() : null;
     const S = win.S;
     if (!S || S.matchId === "lookahead" || !S.you || !S.cpu) return;
     if (!match || match.id !== S.matchId || match.S !== S) { match = { id: S.matchId, S, ready: false }; known = new WeakSet(); pending = null; }
@@ -350,13 +361,13 @@ export function attachBadMoveProbe(win, { decks, details = null } = {}) {
     }
     scanBench();
     const over = ret && ret.override;
-    if (rec.kind === "action") return onAction(rec, over ? ret.move : rec.chosen);
+    if (rec.kind === "action") { onAction(rec, over ? ret.move : rec.chosen); if (pending) pending.tap = tap; return; }
     if (rec.kind === "promote") {
       if (!S[other(rec.actor)].prizes.length) { bump(R[rec.actor].n, "promoteDecided"); return; } // 相手がサイドを取り切った後（勝敗は決まっている）
       if (rec.cands.length < 2) { bump(R[rec.actor].n, "promoteForced"); return; }
       const key = rec.actor, view = viewOf(key), b = view[key].bench, i = over ? ret.value : rec.chosenIdx;
       const own = (key === "you") === (S.phase === "自分の番");
-      commit(front(key, view, b[i], b.slice(), rec.path === "catalogKO" && own, "promote", "繰り上げ→" + b[i].name));
+      commit({ ...front(key, view, b[i], b.slice(), rec.path === "catalogKO" && own, "promote", "繰り上げ→" + b[i].name), tap });
       return;
     }
     if (rec.spec) onChoose(rec, over ? ret.values : rec.chosenValues);
@@ -366,5 +377,5 @@ export function attachBadMoveProbe(win, { decks, details = null } = {}) {
     try { observe(rec, ret); } catch (e) { bump(errors, "exception:" + String((e && e.stack) || e).split("\n").slice(0, 2).join(" ")); }
     return ret;
   };
-  return { result: () => ({ sides: R, examples: ex, errors }) };
+  return { result: () => ({ sides: R, examples: ex, errors, ...(tapInfo ? { moves } : {}) }) };
 }

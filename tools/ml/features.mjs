@@ -4,8 +4,13 @@
 const fs = globalThis.process?.versions?.node ? await import("node:fs") : null;
 const path = globalThis.process?.versions?.node ? await import("node:path") : null;
 const crypto = globalThis.process?.versions?.node ? await import("node:crypto") : null;
+// 追加の特徴量（版2、WP2-TRAIN-5）。ブラウザでは読まない（版1のモデルだけを使う）
+const F2 = globalThis.process?.versions?.node ? await import("./features2.mjs") : null;
 
-export const FEATURE_VERSION = 1;
+export const FEATURE_VERSION = 1;   // 語彙のハッシュに入る。版2は版1の末尾に数を足しただけなので、語彙は同じ
+export const FEATURE_VERSION_2 = 2;
+export const GLOBAL2_F = 40, CAND2_F = 30; // features2.mjs の数（読み込み時に照合する）
+if (F2 && (F2.GLOBAL2_F !== GLOBAL2_F || F2.CAND2_F !== CAND2_F)) throw new Error("features2.mjs の数の大きさが違う");
 export const TYPES = ["grass", "fire", "water", "lightning", "psychic", "fighting", "dark", "metal", "dragon", "colorless", "fairy"];
 export const CONDS = ["asleep", "burned", "confused", "paralyzed", "poisoned"];
 export const DKINDS = ["setupActive", "setupBench", "action", "search", "choosePokemon", "promote:attackKO", "promote:catalogKO",
@@ -75,7 +80,7 @@ export function buildVocab(root) {
   });
   const h = crypto.createHash("sha256");
   h.update(JSON.stringify([FEATURE_VERSION, defs.map((d) => d.definitionId), actions])); h.update(Buffer.from(cardStatic.buffer));
-  return addAliases({ defIndex, nameIndex, actIndex, nDefs: defs.length + 1, nActs: actions.length + 1, cardStatic, hash: h.digest("hex") });
+  return addAliases({ defIndex, nameIndex, actIndex, nDefs: defs.length + 1, nActs: actions.length + 1, cardStatic, hash: h.digest("hex"), rules: F2.buildRules(root) });
 }
 
 function slotFeatures(p, out, o) {
@@ -202,5 +207,9 @@ export function encodeDecision(d, V) {
     candIdx[i * 2 + 1] = ref + 1;
   });
   const label = d.teacherIndex ?? d.candidates.findIndex((c) => c.candidateId === d.teacherPick);
-  return { slotF, slotIdx, globalF, ctxF, idx, bags, candF, candIdx, legal, C, label, kind: DKINDS.indexOf(dk) };
+  const e = { slotF, slotIdx, globalF, ctxF, idx, bags, candF, candIdx, legal, C, label, kind: DKINDS.indexOf(dk) };
+  // 追加の数（版2）は、使うモデルのときだけ計算する
+  let extra = null;
+  Object.defineProperty(e, "extra", { enumerable: false, get: () => (extra ??= V.rules && F2 ? F2.extraFeatures(d, V.rules) : null) });
+  return e;
 }

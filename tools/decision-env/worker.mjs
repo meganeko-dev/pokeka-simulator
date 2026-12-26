@@ -26,6 +26,7 @@ function runOne(job) {
   const tally = {}; // 種別（と小区分）ごとの数
   const notes = {}, virtual = {}, sources = {}, actionMoves = {};
   let seq = 0, aborted = false;
+  let tapInfo = { seq: null, auto: true }; // いまの判断の番号（外に出さなかったら null）。罰の対応付け用（WP2-TRAIN-5）
   const ents = new EntityIds();
   const act = { dropped: {}, filled: {}, teacherRejected: 0, teacherRejectedBy: {}, injected: 0, injectedDiffers: 0, injectedRejected: 0, checked: 0, substitutions: [], candidates: 0, maxCandidates: 0 };
   let expect = null; // 流し込んだ手の、実行の後に確かめること
@@ -69,6 +70,13 @@ function runOne(job) {
     }
     if (rec.kind === "evolveTarget") { bump(notes, "evolveWithoutTarget"); return; } // 対象のない進化（流し込んだ手には必ず相手がある）
     trackSeen(rec);
+    const seq0 = seq;
+    tapInfo = { seq: null, auto: true };
+    try { return decide(win, rec); }
+    finally { if (seq !== seq0) tapInfo = { seq, auto: false }; }
+  };
+
+  function decide(win, rec) {
     if (effExpect.length) checkEffExpect(win);
     if (rec.kind === "action") return actionTap(win, rec);
     // job.shadowKinds: 口を付けた種別でも、影の記録として扱う（B1 の影の記録の試験のため。普通の実行では無い）
@@ -97,7 +105,7 @@ function runOne(job) {
     if (reply.cmd === "abort") { aborted = true; throw new StopMatch("aborted", "親が試合を止めた"); }
     if (reply.cmd !== "continue") throw new Error("判断環境: 想定外の返事 " + reply.cmd);
     // B1 は影の記録なので、エンジンは教師（今の CPU）の選択のまま続ける。外の選択を流し込む口は B2 以降
-  };
+  }
 
   // 番の行動（B2）。返り値の {override, move} を cpuRunTurn が実行する
   function actionTap(win, rec) {
@@ -306,7 +314,7 @@ function runOne(job) {
         const sh = win.shuffle;
         if (typeof sh === "function") win.shuffle = function (arr) { watch(arr); return sh.apply(this, arguments); };
       } else trackSeen = attachTracker(win, tracker, { onShuffle: watch });
-      if (job.badMoves) probe = attachBadMoveProbe(win, { decks: job.decks, details: job.badMoves });
+      if (job.badMoves) probe = attachBadMoveProbe(win, { decks: job.decks, details: job.badMoves === true ? null : job.badMoves, tapInfo: job.badMoveSeq ? () => tapInfo : null });
     },
     onPump(win) {
       const stop = detector.onPump(stateFingerprint(win, { full: false }), win.S ? win.S.turn : null);

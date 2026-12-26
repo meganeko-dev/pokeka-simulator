@@ -54,8 +54,37 @@ export function sampleIndex(scores, rand, temp = 1) {
 /** デッキ・相手・手の選び方の乱数の種。runSeed 0 は m040 までと同じ。試合のシード（gameSeed）は変えない */
 export const collectRandSeed = (iter, worker, runSeed = 0) => (((iter + 1) * 2654435761) ^ ((worker + 1) * 40503) ^ 0x5bd1e995 ^ Math.imul(runSeed, 0x2545f491)) >>> 0;
 
+// 罰（WP2-TRAIN-5 の D）: 判断1つにつき最大1回、1試合・片側の合計は5回分まで
+export const PENALTY_CAP = 5;
+/**
+ * 検出器が当てた判断（moves）を、学ぶ判断の並びの番号へ対応付ける。
+ * learned: Map(判断の番号 → { actor, index })。index は lp の並びの番号、選ぶ余地が無く記録しなかった判断は null。
+ * 返り値の pen は [並びの番号, 罰の大きさ, 分類] の並び（番号の順）。unmatched・duplicate・wrongSide は、どれも0でなければならない
+ */
+export function assignPenalties(moves, learned, learnSides, penalty) {
+  const r = { pen: [], hits: 0, forced: 0, capped: 0, overlap: 0, unmatched: 0, duplicate: 0, wrongSide: 0 };
+  const seen = new Set(), n = {};
+  for (const m of moves) {
+    if (!learnSides.includes(m.key)) continue; // 学ばない側（ルールCPU・過去の重み）の手には付けない
+    r.hits++;
+    if (m.seq == null) { if (m.auto) r.forced++; else r.unmatched++; continue; }
+    const t = learned.get(m.seq);
+    if (!t) { r.unmatched++; continue; } // 直前の判断に寄せない
+    if (t.actor !== m.key) { r.wrongSide++; continue; }
+    if (seen.has(m.seq)) { r.duplicate++; continue; }
+    seen.add(m.seq);
+    if (t.index == null) { r.forced++; continue; }
+    if (m.cls.length > 1) r.overlap++; // 重なっても1回だけ（どの分類も同じ大きさなので、最大値も同じ）
+    n[m.key] = (n[m.key] || 0) + 1;
+    if (n[m.key] > PENALTY_CAP) { r.capped++; continue; }
+    r.pen.push([t.index, penalty, m.cls.join("+")]);
+  }
+  r.pen.sort((a, b) => a[0] - b[0]);
+  return r;
+}
+
 export async function collect(opts) {
-  const { root, model, frozen = [], games, seedStart, seedEnd, iter, worker, mix = [0.5, 0.25, 0.25], mutate = 0.3, temp = 1, out, seedScheme = "legacy", workers, runSeed = 0 } = opts;
+  const { root, model, frozen = [], games, seedStart, seedEnd, iter, worker, mix = [0.5, 0.25, 0.25], mutate = 0.3, temp = 1, out, seedScheme = "legacy", workers, runSeed = 0, penalty = 0 } = opts;
   if (!(seedEnd >= seedStart)) throw new Error("シードの範囲が無い");
   for (const s of [seedStart, seedEnd]) if (isEvalSeed(s)) throw new Error(`シード ${s} は評価・最終評価の範囲`);
   if (seedStart <= 709999 && seedEnd >= 700000) throw new Error("シードの範囲が評価の範囲 700,000〜709,999 に重なる");
@@ -78,11 +107,12 @@ export async function collect(opts) {
   const env = createDecisionEnv({ root });
   const header = { createdAt: new Date().toISOString(), tool: "ml/ppo-collect", engineSourceHash: env.ready.sourceHash, catalogHash: env.ready.catalogHash,
     contentHash: env.ready.contentHash, modelHash: sha256(fs.readFileSync(model)), frozen: frozen.map((f) => sha256(fs.readFileSync(f))),
-    iter, worker, games, seedStart, seedEnd, seedScheme, ...(workers ? { workers } : {}), runSeed, mix: mixN, mutate, temp, policy: "ppo-selfplay" };
+    iter, worker, games, seedStart, seedEnd, seedScheme, ...(workers ? { workers } : {}), runSeed, penalty, mix: mixN, mutate, temp, policy: "ppo-selfplay" };
   fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
   const part = out + ".part";
   const w = new RecordWriter(part, header);
-  const tally = { games: 0, failed: 0, decisions: 0, byOpp: { self: 0, frozen: 0, rule: 0 }, ruleGames: 0, ruleWins: 0, ruleDraws: 0, mutated: 0, deckOutLossLearner: 0 };
+  const tally = { games: 0, failed: 0, decisions: 0, byOpp: { self: 0, frozen: 0, rule: 0 }, ruleGames: 0, ruleWins: 0, ruleDraws: 0, mutated: 0, deckOutLossLearner: 0,
+    ...(penalty ? { pen: { applied: 0, hits: 0, forced: 0, capped: 0, overlap: 0, unmatched: 0, duplicate: 0, wrongSide: 0, probeErrors: 0 } } : {}) };
   const t0 = Date.now();
   try {
     for (let g = 0; g < games; g++) {
@@ -115,13 +145,16 @@ export async function collect(opts) {
         decks: { you: youDeck, cpu: cpuDeck },
         lookahead: { you: ctl.you === "rule" ? ruleLook : false, cpu: ctl.cpu === "rule" ? ruleLook : false }, lookaheadConfig: lookCfg,
         policies: { you: pol(youId, cpuId, youDeck), cpu: pol(cpuId, youId, cpuDeck) }, effectOrder: "stable",
+        ...(penalty ? { badMoves: true, badMoveSeq: true } : {}),
       };
       env.start(job);
       let d = env.advanceUntilDecision();
-      const lp = [], vv = [];
+      const lp = [], vv = [], learned = new Map();
+      let firstIx; // いまの判断で、最初の1つを選んだ段階の並びの番号（複数選択の罰はここに付ける）
       while (!d.terminal) {
         const c = ctl[d.actor];
-        let pick = d.teacherPick;
+        let pick = d.teacherPick, index = null;
+        const actor = d.actor, nRec = env.records.length;
         if (c !== "rule") {
           const M = c === "cur" ? cur : frozenM[fz];
           const e = F.encodeDecision(d, V);
@@ -131,16 +164,26 @@ export async function collect(opts) {
           const sIx = sampleIndex(r.scores, rand, temp);
           if (sIx.index < 0) throw new Error("合法な候補が無い");
           pick = d.candidates[sIx.index].candidateId;
-          if (learn) { w.decision({ ...d, teacherPick: pick }); lp.push(sIx.logp); vv.push(r.value); }
+          if (learn) { w.decision({ ...d, teacherPick: pick }); index = lp.length; lp.push(sIx.logp); vv.push(r.value); }
         }
         const res = env.submit(d.decisionId, pick);
         if (!res.ok) throw new Error("判断環境が選択を拒否した: " + JSON.stringify(res).slice(0, 300));
+        if (firstIx === undefined) firstIx = index;
+        if (env.records.length > nRec) { learned.set(env.records[nRec].workerSeq, { actor, index: firstIx }); firstIx = undefined; }
         d = res.next;
       }
       const R = d.result, o = R ? R.out : { status: "failed", failure: { reason: d.reason } };
       const result = resultOf(o, aSide);
+      let pen = null;
+      if (penalty && result.status === "ok") {
+        const bad = R.badMoves, a = assignPenalties(bad.moves, learned, opp === "self" ? ["you", "cpu"] : [learner], penalty);
+        pen = a.pen;
+        tally.pen.applied += pen.length;
+        for (const k of ["hits", "forced", "capped", "overlap", "unmatched", "duplicate", "wrongSide"]) tally.pen[k] += a[k];
+        tally.pen.probeErrors += Object.entries(bad.errors).filter(([k]) => k.startsWith("exception")).reduce((s, [, v]) => s + v, 0);
+      }
       w.game({ gameId: job.matchId, seed, aSide, first, decks: { A: aId, B: bId, swapsA, swapsB }, opp, ctl, frozenIx: fz, ruleLook,
-        result, substitutions: env.substitutions, ppo: { lp, v: vv } });
+        result, substitutions: env.substitutions, ppo: { lp, v: vv, ...(pen ? { pen } : {}) } });
       tally.games++; tally.decisions += lp.length; tally.byOpp[opp]++;
       if (result.status !== "ok") tally.failed++;
       else {
@@ -168,6 +211,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const r = await collect({ root, model: arg("model"), frozen: (arg("frozen") || "").split(",").filter(Boolean), games: +arg("games", 10),
     seedStart: +arg("seed-start"), seedEnd: +arg("seed-end"), iter: +arg("iter", 0), worker: +arg("worker", 0),
     mix: arg("mix", "0.5,0.25,0.25").split(",").map(Number), mutate: +arg("mutate", 0.3), temp: +arg("temp", 1), out: arg("out"),
-    seedScheme: arg("seed-scheme", "legacy"), workers: arg("workers") ? +arg("workers") : undefined, runSeed: +arg("run-seed", 0) });
+    seedScheme: arg("seed-scheme", "legacy"), workers: arg("workers") ? +arg("workers") : undefined, runSeed: +arg("run-seed", 0), penalty: +arg("penalty", 0) });
   console.log(JSON.stringify({ out: arg("out"), ...r }));
 }
