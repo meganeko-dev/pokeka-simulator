@@ -1,0 +1,36 @@
+// eval5-run.mjs を、シードの区切り × 対面で並列に回す。1つでも異常で終わったら、自分が起動した残りを止めて ANOMALY を書き、終了コード 3 で終わる。
+//   node tools/ml/eval5-drive.mjs --players … --decks a,b --opps a,b --seed-start S --seed-end E --chunk 10 --workers 8 --out-dir DIR [--judge]
+// 終わった区切り（*.jsonl）は飛ばすので、同じ引数で続きから回せる。DIR に ANOMALY があれば始めない（報告してから、人が決める）。
+import fs from "node:fs";
+import path from "node:path";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i >= 0 ? process.argv[i + 1] : d; };
+const here = path.dirname(fileURLToPath(import.meta.url)), DIR = path.resolve(arg("out-dir")), S0 = +arg("seed-start"), S1 = +arg("seed-end"), C = +arg("chunk", 10), W = +arg("workers", 8);
+fs.mkdirSync(DIR, { recursive: true });
+const stop = path.join(DIR, "ANOMALY");
+if (fs.existsSync(stop)) { console.log("ANOMALY がある: " + fs.readFileSync(stop, "utf8")); process.exit(3); }
+const jobs = [];
+for (let s = S0; s <= S1; s += C) for (const d of arg("decks").split(",")) for (const o of arg("opps").split(",")) jobs.push({ d, o, s, e: Math.min(S1, s + C - 1), out: path.join(DIR, `${d}--${o}--${s}.jsonl`) });
+const todo = jobs.filter((j) => !fs.existsSync(j.out)), live = new Set(), t0 = Date.now();
+let done = 0, failed = false;
+console.log(`${new Date().toISOString()} 区切り ${jobs.length}、残り ${todo.length}`);
+function next() {
+  if (failed || !todo.length) return;
+  const j = todo.shift(), log = fs.openSync(j.out + ".log", "w");
+  const p = spawn("node", [path.join(here, "eval5-run.mjs"), "--players", arg("players"), "--base", arg("base", "m035"), "--sample", arg("sample", "0.25"), "--deck", j.d, "--opp", j.o,
+    "--seed-start", String(j.s), "--seed-end", String(j.e), "--out", j.out, ...(process.argv.includes("--judge") ? ["--judge"] : [])], { stdio: ["ignore", log, log] });
+  live.add(p);
+  p.on("exit", (code) => {
+    fs.closeSync(log); live.delete(p);
+    if (code !== 0 && !failed) {
+      failed = true;
+      fs.writeFileSync(stop, `${new Date().toISOString()} ${path.basename(j.out)} code ${code}\n${fs.readFileSync(j.out + ".log", "utf8").slice(-1500)}`);
+      for (const q of live) q.kill();
+    }
+    if (code === 0 && ++done % 25 === 0) console.log(`${new Date().toISOString()} ${done} 終わり、残り ${todo.length + live.size}、${Math.round((Date.now() - t0) / 60000)}分`);
+    if (!live.size && (failed || !todo.length)) { console.log(failed ? "異常で止めた\n" + fs.readFileSync(stop, "utf8") : `ALLDONE ${done} ${Math.round((Date.now() - t0) / 60000)}分`); process.exit(failed ? 3 : 0); }
+    next();
+  });
+}
+if (!todo.length) console.log("ALLDONE 0"); else for (let i = 0; i < W; i++) next();

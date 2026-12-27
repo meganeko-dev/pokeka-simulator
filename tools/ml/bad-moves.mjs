@@ -246,10 +246,11 @@ export const PENALTY_TAGS = [["c1", "main"], ["c3", "main"], ["c4", "main"], ["c
 
 // tapInfo: 判断環境が、いまの判断の番号を返す関数（{ seq, auto }）。あれば、罰の対象に当たった判断を moves に残す。
 // seq が null で auto が true は、選ぶ余地が無く自動で決まった判断
+// tapInfo の alts（[{ id, ret }]）があれば、同じ盤面でその候補を選んだときの判定だけを alts に残す（同じ盤面の比較。数には入れない）
 export function attachBadMoveProbe(win, { decks, details = null, tapInfo = null } = {}) {
   const inner = win.__decisionTap || null;
   const mk = () => ({ n: {}, k: {}, by: {} });
-  const R = { you: mk(), cpu: mk() }, ex = [], errors = {}, moves = [];
+  const R = { you: mk(), cpu: mk() }, ex = [], errors = {}, moves = [], alts = [];
   let tap = null;
   const names = {}; for (const k of ["you", "cpu"]) names[k] = uniq(decks[k].cards.map((c) => win.normalizeCardName(c.name)));
   const energy = {};
@@ -262,8 +263,8 @@ export function attachBadMoveProbe(win, { decks, details = null, tapInfo = null 
     const r = R[ev.key];
     for (const d of ev.denom) bump(r.n, d);
     if (tapInfo) {
-      const cls = PENALTY_TAGS.filter(([c, t]) => ev.hits.some((h) => h[0] === c && h[1] === t)).map(([c]) => c);
-      if (cls.length) moves.push({ key: ev.key, cls, ...(ev.tap || { seq: null, auto: false }) });
+      const cls = penaltyClasses(ev);
+      if (cls.length) moves.push({ key: ev.key, cls, seq: ev.tap ? ev.tap.seq : null, auto: ev.tap ? ev.tap.auto : false });
     }
     for (const [cls, tag, info, name] of ev.hits) {
       if (!tag) continue;
@@ -271,6 +272,7 @@ export function attachBadMoveProbe(win, { decks, details = null, tapInfo = null 
       if (keep(ev.key, cls, tag)) ex.push({ cls, tag, key: ev.key, name, info, chosen: ev.chosen, cands: ev.cands, board: boardText(ev.view, ev.key) });
     }
   }
+  const penaltyClasses = (ev) => PENALTY_TAGS.filter(([c, t]) => ev.hits.some((h) => h[0] === c && h[1] === t)).map(([c]) => c);
   const viewOf = (key) => win.projectView(win.S, key);
   function front(key, view, p, cands, midTurn, route, chosen, extraDenom = []) {
     const j = judgeFront(win, win.S, view, key, p, cands, midTurn);
@@ -285,51 +287,50 @@ export function attachBadMoveProbe(win, { decks, details = null, tapInfo = null 
   }
   function onAction(rec, mv) {
     const key = rec.actor;
-    pending = null;
-    if (!mv) return;
+    if (!mv) return null;
     const view = viewOf(key), side = view[key], cands = rec.legal.filter((m) => m.legal).map((m) => moveText(view, key, m)), chosen = moveText(view, key, mv);
     const card = mv.handIndex != null ? side.hand[mv.handIndex] : null;
     if (mv.type === "attachEnergy") {
       const tg = mv.target || { zone: "active", idx: 0 }, p = at(side, tg.zone, tg.idx);
       const j = judgeAttach(win, view, key, p, card.name, names[key], energy[key]), info = { ...j.info, energy: card.name };
-      pending = { key, denom: ["attach"], hits: [["c1", j.c1, info, p.name], ["c4", j.c4, info, p.name]], view, chosen: `${card.name}→${p.name}`, cands };
+      return { key, denom: ["attach"], hits: [["c1", j.c1, info, p.name], ["c4", j.c4, info, p.name]], view, chosen: `${card.name}→${p.name}`, cands };
     } else if (mv.type === "attachTool") {
       const p = at(side, mv.targetZone, mv.targetIdx), j = judgeTool(win, view, key, p, card.name);
-      pending = { key, denom: ["tool"], hits: [["c2", j.c2, { ...j.info, tool: card.name }, p.name]], view, chosen: `${card.name}→${p.name}`, cands };
+      return { key, denom: ["tool"], hits: [["c2", j.c2, { ...j.info, tool: card.name }, p.name]], view, chosen: `${card.name}→${p.name}`, cands };
     } else if (mv.type === "retreat") {
-      pending = front(key, view, side.bench[mv.benchIndex || 0], side.bench.slice(), true, "retreat", chosen);
+      return front(key, view, side.bench[mv.benchIndex || 0], side.bench.slice(), true, "retreat", chosen);
     } else if (mv.type === "useGrantedAction" && mv.targetIdx >= 0) {
-      pending = front(key, view, side.bench[mv.targetIdx], side.bench.slice(), true, "switch", chosen);
+      return front(key, view, side.bench[mv.targetIdx], side.bench.slice(), true, "switch", chosen);
     } else if (mv.type === "playBasic") {
       const j = judgeBench(win, view, key, card.name), denom = ["bench"];
       if (j.info.risky) denom.push("benchRisky");
       const hits = [["c6", j.c6, j.info, card.name]];
       if (j.c6 && !j.info.already) hits.push(["c6new", j.c6, j.info, card.name]);
-      pending = { key, denom, hits, view, chosen, cands, card: card.name };
+      return { key, denom, hits, view, chosen, cands, card: card.name };
     }
+    return null;
   }
   /** 効果の選択: 自分の入れ替え（いれかえ、しはいのくさり）と、効果でエネルギーを付ける先 */
-  function onChoose(rec, values) {
+  function onChoose(rec, values, dry = false) {
     const act = rec.ctx && win.CATALOG_SNAPSHOT.actions.find((a) => a.id === rec.ctx.actionId);
     const v = values && values[0];
-    if (!act || !act.effectProgram || (rec.effectOwner && rec.effectOwner !== rec.actor) || !v || !v.__pokeRef || v.sideKey !== rec.actor) return;
+    if (!act || !act.effectProgram || (rec.effectOwner && rec.effectOwner !== rec.actor) || !v || !v.__pokeRef || v.sideKey !== rec.actor) return null;
     const flat = []; (function walk(ss) { for (const s of ss || []) { flat.push(s); if (s.steps) walk(s.steps); } })(act.effectProgram.steps);
     const key = rec.actor, sel = flat.find((s) => (s.op === "choosePokemon" || s.op === "chooseTarget") && s.target);
-    if (!sel) return;
+    if (!sel) return null;
     if (v.zone === "bench" && flat.some((s) => s.op === "switchActive" && s.withPokemon === "$" + sel.bind)) {
       const view = viewOf(key), b = view[key].bench;
       const cands = rec.spec && rec.spec.candidates ? Array.from(rec.spec.candidates).map((c) => b[(c.value || c).idx]).filter(Boolean) : b.slice();
-      commit({ ...front(key, view, b[v.idx], cands.length ? cands : b.slice(), true, "switch", rec.ctx.actionName + "→" + b[v.idx].name), tap });
-      return;
+      return front(key, view, b[v.idx], cands.length ? cands : b.slice(), true, "switch", rec.ctx.actionName + "→" + b[v.idx].name);
     }
     const st = flat.find((s) => s.op === "attachEnergy");
-    if (!st) return;
+    if (!st) return null;
     const ref = String(Array.isArray(st.cards) ? st.cards[0] : st.cards).replace("$", ""), got = rec.ctx.vars && rec.ctx.vars[ref];
     const item = Array.isArray(got) || (got && got.length != null && typeof got !== "string") ? got[0] : got;
     const e = item && (item.name || (item.card && item.card.name));
-    if (!e) { bump(R[key].n, "effectAttachUnjudged"); return; } // ガラスのラッパは、付ける先を選んだ後でカードを選ぶ
+    if (!e) { if (!dry) bump(R[key].n, "effectAttachUnjudged"); return null; } // ガラスのラッパは、付ける先を選んだ後でカードを選ぶ
     const view = viewOf(key), p = at(view[key], v.zone, v.idx), j = judgeAttach(win, view, key, p, e, names[key], energy[key]);
-    commit({ key, denom: ["effectAttach"], hits: [["c4effect", j.c4, { ...j.info, energy: e }, p.name]], view, chosen: `${rec.ctx.actionName}: ${e}→${p.name}`, cands: field(view[key]).map((x) => pokeText(x.p)) });
+    return { key, denom: ["effectAttach"], hits: [["c4effect", j.c4, { ...j.info, energy: e }, p.name]], view, chosen: `${rec.ctx.actionName}: ${e}→${p.name}`, cands: field(view[key]).map((x) => pokeText(x.p)) };
   }
   /** なかよしポフィンなどの効果でベンチに出たポケモン（手札から出したもの以外）を、次の判断の時点で見つける */
   function scanBench() {
@@ -360,22 +361,29 @@ export function attachBadMoveProbe(win, { decks, details = null, tapInfo = null 
       return;
     }
     scanBench();
-    const over = ret && ret.override;
-    if (rec.kind === "action") { onAction(rec, over ? ret.move : rec.chosen); if (pending) pending.tap = tap; return; }
+    if (rec.kind === "action") pending = null;
+    const ev = judge(rec, ret);
+    if (rec.kind === "action") { pending = ev; if (pending) pending.tap = tap; }
+    else if (ev) commit({ ...ev, tap });
+    if (tap && tap.alts) alts.push({ seq: tap.seq, key: rec.actor, j: tap.alts.map((a) => { const x = judge(rec, a.ret, true); return { id: a.id, rel: !!x && x.denom.some((d) => d === "attach" || d === "front"), cls: x ? penaltyClasses(x) : [] }; }) });
+  }
+  /** この判断で ret を選んだときの判定（盤面も数も変えない。dry でなければ、判定しなかった理由だけは数える） */
+  function judge(rec, ret, dry = false) {
+    const S = win.S, over = ret && ret.override;
+    if (rec.kind === "action") return onAction(rec, over ? ret.move : rec.chosen);
     if (rec.kind === "promote") {
-      if (!S[other(rec.actor)].prizes.length) { bump(R[rec.actor].n, "promoteDecided"); return; } // 相手がサイドを取り切った後（勝敗は決まっている）
-      if (rec.cands.length < 2) { bump(R[rec.actor].n, "promoteForced"); return; }
+      if (!S[other(rec.actor)].prizes.length) { if (!dry) bump(R[rec.actor].n, "promoteDecided"); return null; } // 相手がサイドを取り切った後（勝敗は決まっている）
+      if (rec.cands.length < 2) { if (!dry) bump(R[rec.actor].n, "promoteForced"); return null; }
       const key = rec.actor, view = viewOf(key), b = view[key].bench, i = over ? ret.value : rec.chosenIdx;
       const own = (key === "you") === (S.phase === "自分の番");
-      commit({ ...front(key, view, b[i], b.slice(), rec.path === "catalogKO" && own, "promote", "繰り上げ→" + b[i].name), tap });
-      return;
+      return front(key, view, b[i], b.slice(), rec.path === "catalogKO" && own, "promote", "繰り上げ→" + b[i].name);
     }
-    if (rec.spec) onChoose(rec, over ? ret.values : rec.chosenValues);
+    return rec.spec ? onChoose(rec, over ? ret.values : rec.chosenValues, dry) : null;
   }
   win.__decisionTap = function (rec) {
     const ret = inner ? inner(rec) : undefined;
     try { observe(rec, ret); } catch (e) { bump(errors, "exception:" + String((e && e.stack) || e).split("\n").slice(0, 2).join(" ")); }
     return ret;
   };
-  return { result: () => ({ sides: R, examples: ex, errors, ...(tapInfo ? { moves } : {}) }) };
+  return { result: () => ({ sides: R, examples: ex, errors, ...(tapInfo ? { moves, alts } : {}) }) };
 }
