@@ -1,9 +1,8 @@
 // WP2-TRAIN-5 の追加の特徴量（特徴量の版2）。版1（features.mjs）の数はそのままで、末尾に足す数だけをここで作る。
 // 入力は、判断の観測・公開の候補・カードの静的な定義だけ。エンジンの盤面（win.S）には触れない。
 // 限り: ワザやにげるコスト・ダメージ・エネルギーを変える効果（特性・スタジアム・道具・条件つきの特殊エネルギー）は反映しない。台帳の WP2-TRAIN-5 を参照。
-import fs from "node:fs";
-import path from "node:path";
-import { canPay } from "./bad-moves.mjs";
+// ブラウザでも読む（browser.mjs）。カードの規則は、Node ではカードデータの元（seed）から、ブラウザではアプリの CATALOG_SNAPSHOT から同じ関数で作る。
+import { canPay } from "./energy-pay.mjs";
 
 export const ETYPES = ["grass", "fire", "water", "lightning", "psychic", "fighting", "dark", "metal"];
 export const GLOBAL2 = ["hand", "trash", "deckMin", "deckMax", "deckExact"].flatMap((k) => ETYPES.map((t) => k + ":" + t));
@@ -19,17 +18,19 @@ const IX = Object.fromEntries(CAND2.map((n, i) => [n, i]));
 const conv = (t) => (t === "darkness" ? "dark" : t);
 const ALL = [...ETYPES, "colorless", "dragon", "fairy"];
 
-export function buildRules(root) {
-  const seed = JSON.parse(fs.readFileSync(path.join(root, "card-db/seed/decks-3-seed.json"), "utf8"));
+/** catalog: { definitions, actions }。seed の name は公式名、CATALOG_SNAPSHOT の name は variant 付きの名前なので、どちらでも同じ規則にする */
+export function buildRules(catalog) {
   const byDef = new Map(), byName = new Map(), selfSwitch = new Set(), switchCards = new Set();
   const acts = new Map();
-  for (const a of seed.actions) { if (!acts.has(a.definitionId)) acts.set(a.definitionId, []); acts.get(a.definitionId).push(a); }
-  for (const d of seed.definitions) {
-    const own = acts.get(d.definitionId) || [], name = d.variant ? `${d.name}（${d.variant}）` : d.name;
+  for (const a of catalog.actions) { if (!acts.has(a.definitionId)) acts.set(a.definitionId, []); acts.get(a.definitionId).push(a); }
+  for (const d of catalog.definitions) {
+    // ワザの並びは定義の actions の順にそろえる（seed と CATALOG_SNAPSHOT で、行動の一覧の並びが違うカードがある）
+    const own = (acts.get(d.definitionId) || []).sort((a, b) => d.actions.indexOf(a.id) - d.actions.indexOf(b.id)), suffix = d.variant ? `（${d.variant}）` : "";
+    const official = suffix && d.name.endsWith(suffix) ? d.name.slice(0, -suffix.length) : d.name, name = official + suffix;
     const prov = own.flatMap((a) => a.continuousEffects || []).find((e) => (e.modify || {}).field === "energyProvision" && e.modify.operation === "countsAs" && e.appliesTo === "$host");
     const v = prov && prov.modify.value;
     const r = {
-      id: d.definitionId, name, official: d.name, category: d.category, types: (d.types || []).map(conv), hp: d.hp || 0, prize: d.prizeValue || 1,
+      id: d.definitionId, name, official, category: d.category, types: (d.types || []).map(conv), hp: d.hp || 0, prize: d.prizeValue || 1,
       retreat: Array.isArray(d.retreatCost) ? d.retreatCost.length : +d.retreatCost || 0, evolvesFrom: d.evolvesFrom || null, weak: d.weakness ? conv(d.weakness.type) : null,
       attacks: own.filter((a) => a.kind === "attack").map((a) => ({ cost: (a.costs || []).flatMap((c) => (c.kind === "energy" ? c.energy.types.map(conv) : [])), base: (a.damage && a.damage.base) || 0 })),
       units: d.category !== "energy" ? null : v ? Array.from({ length: v.count || 1 }, () => (v.types.includes("any") ? ALL : v.types.map(conv))) : null,

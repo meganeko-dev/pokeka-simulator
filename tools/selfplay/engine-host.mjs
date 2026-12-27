@@ -47,6 +47,13 @@ export function loadSources(root = repoRoot()) {
   };
 }
 
+/** アプリが読む CATALOG_SNAPSHOT（js/catalog-snapshot.js）だけを取り出す。 */
+export function loadCatalog(root = repoRoot()) {
+  const window = {};
+  vm.runInNewContext(fs.readFileSync(path.join(root, "js/catalog-snapshot.js"), "utf8"), { window });
+  return window.CATALOG_SNAPSHOT;
+}
+
 export const SNAPSHOT_HASH_MEMO_LIMIT = 256;
 const SNAPSHOT_HASH_KEY_MAX = 64 * 1024;
 const SNAPSHOT_HASH_VALUE = /^[0-9a-f]{64}$/;

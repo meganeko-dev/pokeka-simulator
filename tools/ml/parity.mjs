@@ -2,17 +2,21 @@
 // 線: 点数の差の最大が 1×10^-4 以下、最高点の候補が全部同じ（2026-12-20、結果を見てから float32 → float64 に直した。台帳 WP2-TRAIN-1）。
 // 価値の頭がある重み（案4 段4A）: Python の1行は {"s": 点数, "v": 価値}。価値の差の最大も 1×10^-4 以下を線にする。
 //   node tools/ml/parity.mjs --weights weights.json --shard x.rec.zst --logits logits.json
+// --browser d005-2: --weights の代わりに、配信する重みと語彙（browser.mjs の unpack）と、アプリの CATALOG_SNAPSHOT から作った規則で計算する
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as F from "./features.mjs";
 import { usableDecisions } from "./feed.mjs";
 import { loadModel, evaluateDecision, pickIndex } from "./model.mjs";
+import { MODELS, unpack } from "./browser.mjs";
+import { loadCatalog } from "../selfplay/engine-host.mjs";
 
 const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i >= 0 ? process.argv[i + 1] : d; };
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const V = F.buildVocab(root);
-const M = loadModel(arg("weights"), V);
+const name = arg("browser"), pkg = name && JSON.parse(fs.readFileSync(new URL("./" + MODELS[name].file, import.meta.url)));
+if (pkg && pkg.sourceSha256 !== MODELS[name].sha256) throw new Error("重みのハッシュが違う");
+const V0 = F.buildVocab(root), { M, V } = pkg ? unpack(pkg, loadCatalog(root)) : { M: loadModel(arg("weights"), V0), V: V0 };
 const py = JSON.parse(fs.readFileSync(arg("logits"), "utf8"));
 const stats = { games: 0, droppedGames: 0, droppedDecisions: 0, single: 0, fallback: 0 };
 let n = 0, maxDiff = 0, argmaxSame = 0, argmaxTie = 0, argmaxDiff = 0, valueMaxDiff = null;
