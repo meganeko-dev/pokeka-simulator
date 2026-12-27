@@ -120,3 +120,23 @@ test("集計: シード単位の対の差、悪化チェックの停止と保留
   assert.throws(() => T.add({ player: "m035", deck: "a", opp: "a", seed: 1, side: "you", first: "first" }), /2回/);
   assert.throws(() => T.add({ player: "m035", seed: 41 }), /範囲/);
 });
+
+test("判定: 合否の線（減り10%・区間・同じ盤面・悪化チェック・異常）", async () => {
+  const { Table } = await import("../../tools/ml/eval5-summary.mjs"), { judge } = await import("../../tools/ml/eval5-judge.mjs");
+  /** 悪い判断は20試合に、m035 が10件、新モデルが b1 件 */
+  const make = ({ b1, win = 0, an = {}, improved = 2, c6 = 0 }) => {
+    const T = new Table(1, 20); let i = 0;
+    for (const p of ["m035", "n"]) { i = 0; for (const deck of ["a", "b"]) for (const opp of ["a", "b"]) for (const side of ["you", "cpu"]) for (const first of ["first", "second"]) { i++; for (let seed = 1; seed <= 20; seed++) {
+      const n = p === "n", bad = i % 20 < (n ? b1 : 10) ? 1 : 0, w = seed % 2 && !(n && i % 100 < win) ? 1 : 0; i += 7;
+      T.add({ player: p, deck, opp, seed, side, first, status: "ok", win: w, reasons: [], an: n && seed === 1 ? an : {}, bad, forced: 0, relevant: 5, mon: { attach: 4, attacks: 5, endCanAttack: 0 }, k: { ...(bad ? { "c1.main": 1 } : {}), "c6.main": n ? c6 : 0 }, by: {}, board: n ? { n: { sampled: 3, improved, worse: 1 } } : {} });
+    } } }
+    return judge(T, "n");
+  };
+  const v = (o) => { const j = make(o); return [j.verdict, j.rows.map((r) => r[1]).join()]; };
+  assert.deepEqual(v({ b1: 8 }), ["合格", "pass,pass,pass,pass,pass,pass"]);
+  assert.equal(make({ b1: 10 }).rows[2][1], "fail"); assert.equal(make({ b1: 10 }).verdict, "不合格");
+  assert.equal(make({ b1: 8, improved: 1 }).rows[3][1], "fail");
+  assert.equal(make({ b1: 8, c6: 1 }).rows[4][1], "fail");
+  assert.equal(make({ b1: 8, win: 60 }).rows[0][1], "fail");
+  assert.deepEqual([make({ b1: 8, an: { substitution: 1 } }).rows[5][1], make({ b1: 8, an: { substitution: 1 } }).verdict], ["fail", "不合格"]);
+});

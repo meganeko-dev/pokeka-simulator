@@ -89,9 +89,19 @@ export function limitChecks(T, ids, base = "m035") {
   }
   return out;
 }
+/** 出力の場所を読んで表にする。そろっていなければ止まる */
+export async function readTable(dir, s0, s1) {
+  if (fs.existsSync(path.join(dir, "ANOMALY"))) throw new Error("ANOMALY がある。集計しない");
+  const T = new Table(s0, s1);
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".jsonl")).sort()) for await (const l of readline.createInterface({ input: fs.createReadStream(path.join(dir, f)), crlfDelay: Infinity })) if (l) T.add(JSON.parse(l));
+  T.players.sort((a, b) => (a === "m035" ? -1 : b === "m035" ? 1 : 0));
+  const bad = T.check();
+  if (bad.length) throw new Error(`そろっていない組み合わせが ${bad.length}: ${bad.slice(0, 5).join(" ")}`);
+  return T;
+}
 /** 台帳の「選び方」。1〜4 */
 export function select(T, groups = GROUPS, cands = CANDIDATES, base = "m035") {
-  const rows = cands.filter((g) => groups[g].every((x) => T.players.includes(x))).map((g) => {
+  const rows = cands.filter((g) => groups[g] && groups[g].every((x) => T.players.includes(x))).map((g) => {
     const win = T.diff(groups[g], base, "win"), checks = limitChecks(T, groups[g], base), stops = checks.filter((c) => c.verdict === "stop"), holds = checks.filter((c) => c.verdict === "hold");
     return { g, win, winOk: win.lo > -0.02, stops, holds, bad: T.mean(groups[g], "bad"), pass: win.lo > -0.02 && !stops.length };
   });
@@ -100,8 +110,8 @@ export function select(T, groups = GROUPS, cands = CANDIDATES, base = "m035") {
   return { rows, group: g && g.g, run };
 }
 
-const sg = (x, k = 3) => (x < 0 ? "−" : "+") + Math.abs(x).toFixed(k), cit = (c, k = 3, s = 1) => `${sg(c.diff * s, k)} [${sg(c.lo * s, k)}, ${sg(c.hi * s, k)}]`;
-const table = (h, b) => [`| ${h.join(" | ")} |`, `|${h.map(() => "---").join("|")}|`, ...b.map((r) => `| ${r.join(" | ")} |`)].join("\n");
+export const sg = (x, k = 3) => (x < 0 ? "−" : "+") + Math.abs(x).toFixed(k), cit = (c, k = 3, s = 1) => `${sg(c.diff * s, k)} [${sg(c.lo * s, k)}, ${sg(c.hi * s, k)}]`;
+export const table = (h, b) => [`| ${h.join(" | ")} |`, `|${h.map(() => "---").join("|")}|`, ...b.map((r) => `| ${r.join(" | ")} |`)].join("\n");
 
 export function report(T, groups = GROUPS, base = "m035") {
   const out = [], G = Object.entries(groups).filter(([, v]) => v.every((x) => T.players.includes(x))), who = [["m035", base], ...G.flatMap(([, v]) => v.map((x) => [x, x]))], all = [...G.map(([g, v]) => [g, v]), ...G.flatMap(([, v]) => v.map((x) => [x, x]))];
@@ -111,9 +121,9 @@ export function report(T, groups = GROUPS, base = "m035") {
   const line = (ids, f) => [(100 * T.mean(ids, "win", f)).toFixed(1) + "%", T.mean(ids, "bad", f).toFixed(4), ((100 * T.mean(ids, "bad", f)) / T.mean(ids, "relevant", f)).toFixed(2), T.mean(ids, "sum4", f).toFixed(4)];
   const vs = (ids, f) => { const w = T.diff(ids, base, "win", f), b = T.diff(ids, base, "bad", f); return [cit(w, 1, 100), cit(b, 4), sg((100 * b.diff) / T.mean(base, "bad", f), 1) + "%"]; };
   const main = (f = {}, list = all) => table(["組・モデル", "勝率", "悪い判断/試合", "同/関係100判断", "4分類の合計/試合", "勝率 − m035（pt）", "悪い判断 − m035", "割合"], [["m035", ...line(base, f), "—", "—", "—"], ...list.map(([n, ids]) => [n, ...line(ids, f), ...vs(ids, f)])]);
-  sect("全体（25通りの平均）", main());
-  sect("組どうしの差（B − A 追加のPPO、B − 甲 シード、C − B 特徴量、D − C 罰）", table(["差", "勝率（pt）", "悪い判断/試合"], [["B（乙）", null], ["甲", null], ["B（乙）", "甲"], ["C", "B（乙）"], ["D005", "C"], ["D010", "C"]].filter(([a, b]) => groups[a] && T.players.includes(groups[a][0]) && (!b || (groups[b] && T.players.includes(groups[b][0])))).map(([a, b]) => [`${a} − ${b || "A（m035）"}`, cit(T.diff(groups[a], b ? groups[b] : base, "win"), 1, 100), cit(T.diff(groups[a], b ? groups[b] : base, "bad"), 4)])));
-  sect("2本の差（学習の揺れ。1本目 − 2本目）", table(["組", "勝率（pt）", "悪い判断/試合"], G.map(([g, v]) => [g, cit(T.diff(v[0], v[1], "win"), 1, 100), cit(T.diff(v[0], v[1], "bad"), 4)])));
+  sect(`全体（${T.decks.length * T.opps.length}通りの平均）`, main());
+  if (groups === GROUPS) sect("組どうしの差（B − A 追加のPPO、B − 甲 シード、C − B 特徴量、D − C 罰）", table(["差", "勝率（pt）", "悪い判断/試合"], [["B（乙）", null], ["甲", null], ["B（乙）", "甲"], ["C", "B（乙）"], ["D005", "C"], ["D010", "C"]].filter(([a, b]) => groups[a] && T.players.includes(groups[a][0]) && (!b || (groups[b] && T.players.includes(groups[b][0])))).map(([a, b]) => [`${a} − ${b || "A（m035）"}`, cit(T.diff(groups[a], b ? groups[b] : base, "win"), 1, 100), cit(T.diff(groups[a], b ? groups[b] : base, "bad"), 4)])));
+  if (G.some(([, v]) => v.length > 1)) sect("2本の差（学習の揺れ。1本目 − 2本目）", table(["組", "勝率（pt）", "悪い判断/試合"], G.map(([g, v]) => [g, cit(T.diff(v[0], v[1], "win"), 1, 100), cit(T.diff(v[0], v[1], "bad"), 4)])));
   sect("分類別（厳しい定義、1試合あたり。組 − m035）", table(["分類", "m035", ...G.map(([g]) => g)], [["1 無駄な手貼り", "c1"], ["3 重いポケモンの繰り上げ", "c3"], ["4 ワザに届かない手貼り", "c4"], ["5 算段なしで前へ（算段のある候補がいて、下がる算段もない）", "c5"], ["6 負け筋のベンチ出し（監視だけ）", "c6"]].map(([n, m]) => [n, T.mean(base, m).toFixed(4), ...G.map(([, v]) => cit(T.diff(v, base, m), 4))])));
   for (const d of T.decks) sect(`指す側 ${d}`, main({ deck: d }, G) + "\n\n" + table(["分類", "m035", ...G.map(([g]) => g)], ["c1", "c3", "c4", "c5", "c6"].map((m) => [m, T.mean(base, m, { deck: d }).toFixed(4), ...G.map(([, v]) => cit(T.diff(v, base, m, { deck: d }), 4))])));
   for (const o of T.opps) sect(`相手 ${o}`, main({ opp: o }, G));
@@ -127,18 +137,13 @@ export function report(T, groups = GROUPS, base = "m035") {
   const lc = all.flatMap(([n, ids]) => limitChecks(T, ids, base).filter((c) => c.verdict !== "ok").map((c) => [n, c.deck, c.name, cit(c, 4), sg(c.lim, 3), c.verdict === "stop" ? "採用停止" : "判定保留"]));
   sect("悪化チェックに当たったもの", lc.length ? table(["組・モデル", "デッキ", "見るもの", "差 [95%区間]", "許容幅", "扱い"], lc) : "なし");
   const sel = select(T, groups, CANDIDATES, base);
-  sect("選び方（台帳の1〜4）", table(["組", "勝率 − m035（pt）", "下限 > −2", "採用停止", "判定保留", "悪い判断/試合", "残るか"], sel.rows.map((r) => [r.g, cit(r.win, 1, 100), r.winOk ? "はい" : "いいえ", r.stops.length, r.holds.length, r.bad.toFixed(4), r.pass ? "残る" : "外す"])) + `\n\n判定に出す候補: ${sel.run ? `**${sel.run}**（組 ${sel.group}）` : "**なし**"}`);
+  if (sel.rows.length) sect("選び方（台帳の1〜4）", table(["組", "勝率 − m035（pt）", "下限 > −2", "採用停止", "判定保留", "悪い判断/試合", "残るか"], sel.rows.map((r) => [r.g, cit(r.win, 1, 100), r.winOk ? "はい" : "いいえ", r.stops.length, r.holds.length, r.bad.toFixed(4), r.pass ? "残る" : "外す"])) + `\n\n判定に出す候補: ${sel.run ? `**${sel.run}**（組 ${sel.group}）` : "**なし**"}`);
   return { text: out.join("\n"), select: sel };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i >= 0 ? process.argv[i + 1] : d; };
-  const dir = arg("dir"), T = new Table(+arg("seed-start"), +arg("seed-end"));
-  if (fs.existsSync(path.join(dir, "ANOMALY"))) throw new Error("ANOMALY がある。集計しない");
-  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".jsonl")).sort()) for await (const l of readline.createInterface({ input: fs.createReadStream(path.join(dir, f)), crlfDelay: Infinity })) if (l) T.add(JSON.parse(l));
-  T.players.sort((a, b) => (a === "m035" ? -1 : b === "m035" ? 1 : 0));
-  const bad = T.check();
-  if (bad.length) throw new Error(`そろっていない組み合わせが ${bad.length}: ${bad.slice(0, 5).join(" ")}`);
+  const T = await readTable(arg("dir"), +arg("seed-start"), +arg("seed-end"));
   const r = report(T);
   console.log(`試合 ${T.rows}\n` + r.text);
   if (arg("json")) fs.writeFileSync(arg("json"), JSON.stringify(r.select, null, 1));
