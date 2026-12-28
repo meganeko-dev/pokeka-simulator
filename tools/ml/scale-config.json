@@ -8,7 +8,7 @@
   "series": ["s1", "s2"],
   "tolerance": { "ppoLogp": 0.001, "ppoValue": 0.0001, "parityScoreA": 0.0001, "parityScoreC0": 0.001, "parityValue": 0.0001, "parityTieA": 0.00001, "parityTieC0": 0.001 },
   "ppo": { "games": 20000, "chunk": 625, "epochs": 3, "batch": 1024, "lr": 0.0001, "clip": 0.2, "vfCoef": 0.5, "entCoef": 0.01, "klCoef": 0.02, "klMin": 0.02, "gaeLambda": 0.95,
-    "penalty": 0.005, "temp": 1, "dropout": 0, "mix": "0.5,0.25,0.25", "mutate": 0.3, "gateIters": 5, "maxIters": 20, "maxDropRate": 0.005 },
+    "penalty": 0.005, "temp": 1, "dropout": 0, "mix": "0.5,0.25,0.25", "mutate": 0.3, "gateIters": 5, "maxIters": 20, "maxDropRate": 0.001 },
   "distill": { "epochs": 1, "batch": 1024, "embDropout": 0.1, "weightDecay": 0.0001, "warmupSteps": 500, "minLrRatio": 0.05,
     "loss": { "policyKl": 1.0, "a0Value": 0.25, "outcome": 0.25 },
     "manifestListSha256": "077ddab4f5787b69d736e50274b8f8ce4acabd85d1f6bcf8360e9a1c1a90ddbd", "excludeSha256": "a73a72732bd325950a36266b56b1d3c27af8a3d07e6184331ecc7b9ba719c612",

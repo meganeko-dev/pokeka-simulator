@@ -98,11 +98,14 @@ export function readDone(dir) {
   return d;
 }
 
-// ---- 集めた後、学ぶ前の判定。置き換え・失敗の試合は学習に入れない（feed.mjs が外す）。多すぎるときと、罰の対応の誤りは、重みを更新する前に止める
-export function collectReasons(t, games, cfg = CFG) {
+// ---- 集めた後、学ぶ前の判定。置き換え・失敗の試合は学習に入れない（feed.mjs が外す）。合計が maxDropRate（0.1%）を超えるときと、
+// 罰の対応の誤り・非公開情報の漏れの1件は、重みを更新する前に止める。候補の異常と記録の欠陥の1件は、同じく更新の前の全件の検査（feed.mjs --check、train.py の match_check）が止める
+export function collectReasons(t, games, { dropped, hidden } = {}, cfg = CFG) {
   const r = [], n = t.failed + (t.substituted || 0);
   if (t.games !== games) r.push(`試合の数 ${t.games}（予定 ${games}）`);
   if (!Number.isFinite(n) || n / games > cfg.ppo.maxDropRate) r.push(`学習に使えない試合 ${n}/${games}（失敗 ${t.failed}、置き換え ${t.substituted}）`);
+  if (!Array.isArray(dropped) || dropped.length !== n) r.push(`外した試合の一覧 ${dropped ? dropped.length : "無し"} が、数 ${n} と合わない`);
+  if (!hidden || hidden.ok !== true) r.push("非公開情報の漏れの検査: " + (hidden ? `漏れ ${hidden.leaks}、記憶の誤り ${hidden.trackerBad}、戻せない ${hidden.notRestored}、点 ${hidden.points}` : "結果が無い"));
   if (cfg.ppo.penalty && !t.pen) r.push("罰の数の記録が無い");
   for (const k of ["unmatched", "duplicate", "wrongSide", "probeErrors"]) if (t.pen && t.pen[k] !== 0) r.push(`罰の対応付け ${k} ${t.pen[k]}`);
   return r;

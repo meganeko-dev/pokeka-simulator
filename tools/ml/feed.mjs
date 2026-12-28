@@ -20,6 +20,7 @@ import { sha256, hash8 } from "../decision-env/record-format.mjs";
 import { selectionStage } from "../decision-env/selection.mjs";
 import { distSaved } from "./series-seed.mjs";
 import { cardSets, scanDecision } from "./card-scan.mjs";
+import { hiddenProblems } from "./hidden-scan.mjs";
 
 export const MAGIC = 0x57503242;
 
@@ -89,7 +90,7 @@ export async function* usableDecisions(file, V, stats, keep = null, { lambda = 0
     if (r.type === "end") { ended = r.end.games === games && r.end.decisions === rows; if (!ended) throw new Error(`終わりの行の数が合わない（${file}: 試合 ${games}/${r.end.games}、判断 ${rows}/${r.end.decisions}）`); }
     if (r.type === "decision") {
       const d = r.decision; rows++;
-      if (verify) { for (const k of recordProblems(d, prev)) problem(k); for (const k of scanDecision(d, cards)) problem("card:" + k); prev = d; }
+      if (verify) { for (const k of recordProblems(d, prev)) problem(k); for (const k of scanDecision(d, cards)) problem("card:" + k); for (const k of hiddenProblems(d)) problem("hidden:" + k); prev = d; }
       const nLegal = d.legalMask.reduce((s, x) => s + (x ? 1 : 0), 0);
       if (nLegal <= 1) { stats.single++; continue; }
       if (d.fallback) { stats.fallback++; continue; }

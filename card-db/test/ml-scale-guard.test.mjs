@@ -15,6 +15,9 @@ import { recordProblems, usableDecisions } from "../../tools/ml/feed.mjs";
 import { collect } from "../../tools/ml/ppo-collect.mjs";
 import { assertEvalComplete, distinctPlayers, PLAN_FILE, scaleTask } from "../../tools/ml/eval-plan.mjs";
 import { cardSets, scanDecision } from "../../tools/ml/card-scan.mjs";
+import { dynamicCheck, hiddenProblems } from "../../tools/ml/hidden-scan.mjs";
+import { hash8 } from "../../tools/decision-env/record-format.mjs";
+import { hashOf } from "../../tools/decision-env/observation.mjs";
 import { gameDiff } from "../../tools/ml/distill-dup.mjs";
 import * as B from "../../tools/ml/scale-budget.mjs";
 import { TRAIN_DECKS, buildPool } from "../../tools/ml/deck-mutate.mjs";
@@ -85,10 +88,14 @@ test("PPO の道具: 比較系列では、固定した値を引数で変えら�
   const r = await Promise.all([[...b, ...all, "--match-tol", "1"], [...b, ...all, "--penalty", "0"], [...b, ...all, "--lr", "1"], [...b, "--a0", "x", "--budget", "b"], [...b, "--a0", "x", "--exo-store", "e"]].map((a) => run("node", a)));
   r.slice(0, 3).forEach((x) => { assert.notEqual(x.code, 0); assert.match(x.err, /指定できない/); }); r.slice(3).forEach((x) => { assert.notEqual(x.code, 0); assert.match(x.err, /--exo-store・--budget が要る/); });
 });
-test("学ぶ前の判定: 失敗・置き換えが多すぎる、試合の数が違う、罰の対応の誤りは、重みを更新する前に止める", () => {
-  const pen = { applied: 9, hits: 9, forced: 0, capped: 0, overlap: 0, unmatched: 0, duplicate: 0, wrongSide: 0, probeErrors: 0 }, ok = { games: 20000, failed: 10, substituted: 20, pen }, n = (x) => G.collectReasons({ ...ok, ...x }, 20000).length;
-  assert.equal(n({}), 0); assert.equal(n({ failed: 81 }), 1); assert.equal(n({ substituted: undefined, failed: NaN }), 1); assert.equal(n({ games: 19999 }), 1); assert.equal(n({ pen: undefined }), 1);
+test("学ぶ前の判定: 失敗と置き換えの合計が 0.1% を超える・試合の数が違う・罰の対応の誤り1件・漏れ1件は、重みを更新する前に止める", () => {
+  assert.equal(CFG.ppo.maxDropRate, 0.001); assert.equal(CFG.ppo.games, 20000);
+  const pen = { applied: 9, hits: 9, forced: 0, capped: 0, overlap: 0, unmatched: 0, duplicate: 0, wrongSide: 0, probeErrors: 0 }, ok = { games: 20000, failed: 8, substituted: 12, pen }, hidden = { ok: true, points: 9, leaks: 0, trackerBad: 0, notRestored: 0 };
+  const n = (x, more = {}) => { const t = { ...ok, ...x }; return G.collectReasons(t, 20000, { dropped: Array(t.failed + t.substituted || 0).fill({}), hidden, ...more }).length; };
+  assert.equal(n({}), 0); assert.equal(n({ failed: 9 }), 1); assert.equal(n({ substituted: 13 }), 1); assert.equal(n({ failed: 20, substituted: 0 }), 0); assert.equal(n({ failed: 0, substituted: 21 }), 1); // 20試合ちょうどは続け、21試合で止める
+  assert.ok(n({ substituted: undefined, failed: NaN }) >= 1); assert.equal(n({ games: 19999 }), 1); assert.equal(n({ pen: undefined }), 1);
   for (const k of ["unmatched", "duplicate", "wrongSide", "probeErrors"]) assert.equal(n({ pen: { ...pen, [k]: 1 } }), 1, k); assert.equal(n({ pen: { ...pen, unmatched: undefined } }), 1);
+  assert.equal(n({}, { hidden: { ...hidden, ok: false, leaks: 1 } }), 1); assert.equal(n({}, { hidden: null }), 1); assert.equal(n({}, { dropped: [{}] }), 1); assert.equal(n({}, { dropped: undefined }), 1); // 外した試合の記録が欠けても止める
 });
 test("できあがりの印: 無い・書きかけ・中身が違う物は、完成とみなさない", () => {
   const d = path.join(tmp, "done"); fs.mkdirSync(d); for (const f of ["model.pt", "weights.json"]) fs.writeFileSync(path.join(d, f), f); assert.equal(G.readDone(d), null);
@@ -232,7 +239,7 @@ const make = () => (made ??= (async () => {
   const w = path.join(tmp, "w"); const r = await py(["tools/ml/train.py", "--init-arch", "b0", "--out", w]); assert.equal(r.code, 0, r.err);
   const dir = path.join(tmp, "data"); fs.mkdirSync(dir);
   const c = await collect({ root, model: path.join(w, "weights.json"), frozen: [path.join(w, "weights.json")], seedScheme: "series", series: "s1", iter: 0, gamesPerIter: 3, indexStart: 0, indexEnd: 2, penalty: 0.005, out: path.join(dir, "c000.rec.zst") });
-  assert.equal(c.tally.failed, 0); const u = c.tally.usable, plan = { games: 3, droppedGames: c.tally.substituted, decisions: u.decisions, byKind: u.byKind }; assert.equal(Object.values(u.byKind).reduce((a, b) => a + b, 0), u.decisions); assert.equal(u.decisions, c.tally.decisions);
+  assert.equal(c.tally.failed, 0); assert.equal(c.dropped.length, c.tally.failed + c.tally.substituted); const u = c.tally.usable, plan = { games: 3, droppedGames: c.tally.substituted, decisions: u.decisions, byKind: u.byKind }; assert.equal(Object.values(u.byKind).reduce((a, b) => a + b, 0), u.decisions); assert.equal(u.decisions, c.tally.decisions);
   return { w, dir, f: path.join(dir, "c000.rec.zst"), plan };
 })());
 
@@ -247,6 +254,18 @@ test("記録の検査: マスク・選択済み・残り枚数・段階の順・
   const s = L.find((d) => d.candidates.some((x) => x.candidateId === "STOP")); if (s) { b = c(s); b.candidates = b.candidates.filter((x) => x.candidateId !== "STOP"); b.legalMask = b.legalMask.slice(0, b.candidates.length); has(b, "stopCandidate"); }
 });
 
+test("非公開情報の漏れの検査: 許した項目だけの記録は通り、相手の手札・乱数・サイドなどを1か所でも足せば見つける", { skip }, async () => {
+  const { f } = await make(), L = readShardSync(f).decisions; for (const d of L) assert.deepEqual(hiddenProblems(d), [], d.kind);
+  const d0 = L.find((d) => d.kind === "action" && d.observation.global.setupComplete), n = L[0].observation.self.hand[0], put = {
+    oppHand: (d) => { d.observation.opp.hand = [n]; }, oppDeck: (d) => { d.observation.opp.deck = [n]; }, prizes: (d) => { d.observation.self.prizes = [n]; }, rng: (d) => { d.observation.global.rngState = 1; }, id: (d) => { d.observation.matchId = "x"; }, deckList: (d) => { d.observation.opponentDeckList = { cards: [] }; }, mode: (d) => { d.observation.mode = "opponentKnown"; },
+    nested: (d) => { d.observation.opp.handCount = { cards: [n] }; }, tracker: (d) => { d.observation.tracker.oppPrizes = [n]; }, slot: (d) => { d.observation.opp.field.active = { name: n, secret: 1 }; }, history: (d) => { d.observation.history = [{ who: "opp", handIndex: 3 }]; }, faceDown: (d) => { d.observation.global.setupComplete = false; d.observation.opp.field.active = { name: n }; }, faceDownExtra: (d) => { d.observation.opp.field.active = { hidden: true, name: n }; },
+    derived: (d) => { d.observation.tracker.selfPrizes = null; d.observation.tracker.selfDeck.source = "derived"; }, known: (d) => { d.observation.tracker.oppKnownHand.cards = [{ name: n, count: d.observation.opp.handCount + 1 }]; }, payload: (d) => { d.candidates[0].payload.handIndex = 2; }, payloadDeep: (d) => { d.candidates[0].payload.name = { n }; }, prize: (d) => { d.candidates[0] = { candidateId: "x", kind: "prize", payload: { known: false, name: n } }; } };
+  for (const [k, g] of Object.entries(put)) { const d = structuredClone(d0); g(d); assert.equal(hiddenProblems(d).length, 1, k + JSON.stringify(hiddenProblems(d))); }
+});
+test("非公開情報の漏れの検査: 実際の試合で、非公開の部分だけを入れ替えても観測・候補が同じ。違いが出れば不合格になる", async () => {
+  const pairs = [["dragapult-fire-v2", "basicbox-v3"]], a = await dynamicCheck(root, 0, { perGame: 15, pairs }); assert.equal(a.ok, true, JSON.stringify(a)); assert.ok(a.points >= 10);
+  let k = 0; const b = await dynamicCheck(root, 0, { perGame: 15, pairs, inspect: () => String(k++) }); assert.equal(b.ok, false); assert.ok(b.leaks > 0);
+});
 test("PPO の異常系: 欠け・重なり・不正なマスク・有限でない値・許容差を超えるずれは、最初の更新の前に止まり、重みを書かない", { skip, timeout: 300000 }, async () => {
   const { w, dir, f, plan } = await make(), base = lines(f), V = F.buildVocab(root), jobs = [], k0 = Object.keys(plan.byKind)[0], plans = { "plan-kind": { ...plan, byKind: { ...plan.byKind, [k0]: plan.byKind[k0] - 1, chooseNumber: (plan.byKind.chooseNumber || 0) + 1 } }, "plan-decisions": { ...plan, decisions: plan.decisions + 1 }, "plan-dropped": { ...plan, droppedGames: 1 } };
   const train = (name, data, more = {}) => { const out = path.join(tmp, "out-" + name), P0 = path.join(tmp, name + "-plan.json"), o = { "--match-games": 3, "--match-plan": P0, "--epochs": 3, "--batch": 1024, "--lr": 0.0001, "--kl-coef": 0.02, "--match-tol": 0.001, "--match-tol-value": 0.0001, ...more }; fs.writeFileSync(P0, JSON.stringify(plans[name] || plan));
@@ -264,12 +283,13 @@ test("PPO の異常系: 欠け・重なり・不正なマスク・有限でな�
   };
   const at0 = S.decisions.findIndex((d) => d.kind === "action" && d.legalMask.filter(Boolean).length > 2);
   await rewrite("mask", (d, i) => { if (i === at0) d.legalMask[d.legalMask.findIndex((x, j) => x && j !== d.teacherIndex)] = false; });
+  await rewrite("leak", (d, i) => { if (i === at0) { d.observation.opp.hand = [d.observation.self.hand[0]]; d.observationHash = hash8(hashOf(d.observation)); } }); // ハッシュも合う形で漏らす。見つけられるのは漏れの検査だけ
   await rewrite("lost-game", () => {}, (g) => g.index !== 1);
   const twice = path.join(tmp, "twice"); fs.mkdirSync(twice); for (const n of ["c000", "c001"]) fs.copyFileSync(f, path.join(twice, n + ".rec.zst")); jobs.push(train("duplicate", twice));
   jobs.push(train("lost-file", dir, { "--match-games": 6 }), train("dropout", dir, { "--ppo-emb-dropout": 0.1 }), train("loose", dir, { "--match-tol": 1 }), ...Object.keys(plans).map((n) => train(n, dir)));
   const r = await Promise.all(jobs), good = await train("good", dir);
   // どれも、狙った検査が見つけたこと（別の理由で落ちたのではないこと）
-  const why = { truncated: /終わりの行/, "missing-game": /終わりの行の数/, "nan-logp": /有限でない/, "nan-value": /有限でない/, "shift-logp": /"maxLogp": 0\.0(09|1)/, "shift-value": /"maxValue": 0\.00[01]/, short: /数が判断の数と合わない/, "no-dist": /distMissing/, mask: /"legalMask": 1/, "lost-game": /"games": 1/, duplicate: /"games": 3/, "lost-file": /"games": 3/, dropout: /固定した値と違う.*dropout/, loose: /固定した値と違う.*match_tol/, "plan-kind": /"planKind:chooseNumber": -1/, "plan-decisions": /"planDecisions": -1/, "plan-dropped": /"planDropped": -1/ };
+  const why = { truncated: /終わりの行/, "missing-game": /終わりの行の数/, "nan-logp": /有限でない/, "nan-value": /有限でない/, "shift-logp": /"maxLogp": 0\.0(09|1)/, "shift-value": /"maxValue": 0\.00[01]/, short: /数が判断の数と合わない/, "no-dist": /distMissing/, mask: /"legalMask": 1/, leak: /"problems": \{"hidden:key:opp\.hand": 1\}/, "lost-game": /"games": 1/, duplicate: /"games": 3/, "lost-file": /"games": 3/, dropout: /固定した値と違う.*dropout/, loose: /固定した値と違う.*match_tol/, "plan-kind": /"planKind:chooseNumber": -1/, "plan-decisions": /"planDecisions": -1/, "plan-dropped": /"planDropped": -1/ };
   assert.deepEqual(r.map((x) => x.name).sort(), Object.keys(why).sort()); for (const x of r) assert.match(x.out + x.err, why[x.name], x.name + x.err.slice(-400));
   for (const x of r) { assert.notEqual(x.code, 0, x.name); assert.deepEqual(x.wrote, [], x.name + x.out.slice(-300)); }
   assert.equal(good.code, 0, good.err.slice(-600)); assert.ok(good.wrote.includes("weights.json")); assert.equal(G.readDone(path.join(tmp, "out-good")).kind, "ppo");

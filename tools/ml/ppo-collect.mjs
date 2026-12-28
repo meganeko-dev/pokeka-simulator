@@ -128,7 +128,7 @@ export async function collect(opts) {
   const ddCache = new Map(), polCache = new Map();
   const deckDefaultOf = (id) => { if (!ddCache.has(id)) ddCache.set(id, deckDefaultFor(loaded, decks[id])); return ddCache.get(id); };
   const one = S ? null : rng(collectRandSeed(iter, worker, runSeed));
-  const frozenHash = frozen.map((f) => sha256(fs.readFileSync(f))), exo = [];
+  const frozenHash = frozen.map((f) => sha256(fs.readFileSync(f))), exo = [], dropped = []; // dropped: 学習から外す試合の一覧（比較系列だけ）
   const env = createDecisionEnv({ root });
   const header = { createdAt: new Date().toISOString(), tool: "ml/ppo-collect", engineSourceHash: env.ready.sourceHash, catalogHash: env.ready.catalogHash,
     contentHash: env.ready.contentHash, modelHash: sha256(fs.readFileSync(model)), frozen: frozenHash,
@@ -236,6 +236,7 @@ export async function collect(opts) {
       tally.games++; tally.decisions += lp.length; tally.byOpp[opp]++;
       if (S && result.status === "ok" && env.substitutions) tally.substituted++;
       if (S && result.status === "ok" && !env.substitutions) { tally.usable.games++; tally.usable.decisions += kinds.length; for (const k of kinds) tally.usable.byKind[k] = (tally.usable.byKind[k] || 0) + 1; }
+      if (S && (result.status !== "ok" || env.substitutions)) dropped.push({ index: index0, seed, decks: [aId, bId], opp, why: result.status !== "ok" ? "failed" : "substituted", substitutions: env.substitutions, failure: result.status !== "ok" ? o.failure || result.status : null, decisions: lp.length });
       if (result.status !== "ok") tally.failed++;
       else {
         if (opp === "rule") { tally.ruleGames++; if (result.winner === learner) tally.ruleWins++; else if (!result.winner) tally.ruleDraws++; }
@@ -253,7 +254,7 @@ export async function collect(opts) {
   }
   const sum = await w.close({ tally, ms: Date.now() - t0 });
   fs.renameSync(part, out);
-  return { ...sum, tally, ms: Date.now() - t0, ...(S ? { exo } : {}), ...(T ? { stageMs: T } : {}) };
+  return { ...sum, tally, ms: Date.now() - t0, ...(S ? { exo, dropped } : {}), ...(T ? { stageMs: T } : {}) };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

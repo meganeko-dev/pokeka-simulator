@@ -98,7 +98,8 @@ async function collectSeries(i, frozen) {
   const exoCheck = checkExoStore(EXO_STORE, { series: SERIES, iter: i, games: GAMES, exoHash: exo, cond: COND, author: REAL ? CFG.exo.author : null });
   const uses = new Map(); // ここまでの回りで、同じエンジンのシードを何回使ったか
   for (let k = 0; k <= i; k++) for (let g = 0; g < GAMES; g++) { const s = engineSeed(k, g, GAMES); uses.set(s, (uses.get(s) || 0) + 1); }
-  return { dir, tally, seconds: (Date.now() - t0) / 1000, series: { id: SERIES, seedScheme: "series", exoHash: exo, exoCheck, uniqueSeeds: uses.size, maxSeedUse: Math.max(...uses.values()) } };
+  const dropped = res.flatMap((r) => r.dropped).sort((a, b) => a.index - b.index);
+  return { dir, tally, dropped, seconds: (Date.now() - t0) / 1000, series: { id: SERIES, seedScheme: "series", exoHash: exo, exoCheck, uniqueSeeds: uses.size, maxSeedUse: Math.max(...uses.values()) } };
 }
 
 async function collect(i, frozen) {
@@ -226,12 +227,19 @@ async function main() {
     }
     log(`iter ${i} collect`);
     const c = await collect(i, frozen);
-    log(`iter ${i} learn`);
+    const halt = (what, why) => { fs.writeFileSync(path.join(RUN, "STOPPED"), `${what}。重みを更新せずに止めた（iter ${i}）: ${why.join("; ")}\n`); log("更新の前に止める: " + why.join("; ")); process.exit(4); };
     if (SERIES) {
-      const why = collectReasons(c.tally, GAMES); // 失敗・置き換え・罰の対応の異常は、重みを更新する前に扱う
-      if (why.length) { fs.writeFileSync(path.join(RUN, "STOPPED"), `集めた記録の異常。学ばずに止めた（iter ${i}）: ${why.join("; ")}\n`); log("学ぶ前に止める: " + why.join("; ")); process.exit(4); }
+      // 学習から外す試合は、記録のデータを消した後も残るよう、別の場所に一覧を書く
+      fs.writeFileSync(path.join(RUN, `dropped-i${pad(i)}.json`), JSON.stringify({ iter: i, games: c.tally.games, failed: c.tally.failed, substituted: c.tally.substituted, limit: CFG.ppo.maxDropRate, list: c.dropped }, null, 1) + "\n");
+      const hf = path.join(RUN, `hidden-i${pad(i)}.json`); fs.rmSync(hf, { force: true }); await run("node", ["tools/ml/hidden-scan.mjs", "--iter", String(i), "--out", hf], { out: hf + ".out" }).catch(() => {});
+      const why = collectReasons(c.tally, GAMES, { dropped: c.dropped, hidden: fs.existsSync(hf) ? JSON.parse(fs.readFileSync(hf, "utf8")) : null }); // 失敗・置き換え・罰の対応の異常は、重みを更新する前に扱う
+      if (why.length) halt("集めた記録の異常", why);
     }
-    const l = await learn(i, c.dir, SERIES && { games: c.tally.games, droppedGames: c.tally.failed + c.tally.substituted, decisions: c.tally.usable.decisions, byKind: c.tally.usable.byKind });
+    log(`iter ${i} learn`);
+    const l = await learn(i, c.dir, SERIES && { games: c.tally.games, droppedGames: c.tally.failed + c.tally.substituted, decisions: c.tally.usable.decisions, byKind: c.tally.usable.byKind }).catch((e) => {
+      const f = path.join(mdir(i + 1), "match-check.json"), m = SERIES && fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : null;
+      if (m && !m.ok) halt("学ぶ前の全件の検査の異常", Object.keys(m.problems).length ? Object.entries(m.problems).map(([k, n]) => `${k} ${n}`) : [`確率・価値の差が許容を超えたか、有限でない（${m.maxLogp}、${m.maxDistLogp}、${m.maxValue}、${m.nonFinite}）`]); throw e;
+    });
     log(`iter ${i} parity`);
     const p = await parity(i + 1);
     const row = { iter: i, model: "m" + pad(i + 1), commit, ...(SERIES ? { weightsSha256: fileSha(path.join(mdir(i + 1), "weights.json")), ...(i >= CFG.ppo.gateIters ? { gate5Approval: GATE5 } : {}) } : {}), ...(c.series ? { series: c.series } : {}), collect: { ...c.tally, seconds: c.seconds, gamesPerSec: +(c.tally.games / c.seconds).toFixed(2),
