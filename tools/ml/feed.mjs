@@ -46,6 +46,7 @@ export async function* usableDecisions(file, V, stats, keep = null, { lambda = 0
       if (d.fallback) { stats.fallback++; continue; }
       const e = F.encodeDecision(d, V);
       if (extra) e.x = e.extra;
+      e.release();
       // 正解が合法な候補でない判断は外す（DAgger で1件あった。教師の選択が空で STOP が候補に無い choosePokemon。WP2-TRAIN-2）
       if (!(e.label >= 0 && e.legal[e.label])) { stats.badLabel = (stats.badLabel || 0) + 1; continue; }
       e.grp = d.kind === "action" ? ACTION_GROUPS.indexOf(actionGroupOf(d.candidates[e.label].candidateId)) : -1;
