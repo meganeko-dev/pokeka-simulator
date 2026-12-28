@@ -46,7 +46,6 @@ export async function* usableDecisions(file, V, stats, keep = null, { lambda = 0
       if (d.fallback) { stats.fallback++; continue; }
       const e = F.encodeDecision(d, V);
       if (extra) e.x = e.extra;
-      e.release();
       // 正解が合法な候補でない判断は外す（DAgger で1件あった。教師の選択が空で STOP が候補に無い choosePokemon。WP2-TRAIN-2）
       if (!(e.label >= 0 && e.legal[e.label])) { stats.badLabel = (stats.badLabel || 0) + 1; continue; }
       e.grp = d.kind === "action" ? ACTION_GROUPS.indexOf(actionGroupOf(d.candidates[e.label].candidateId)) : -1;
@@ -137,7 +136,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const order = shards.slice();
     if (shuffle) for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
     for (const f of order) {
-      for await (const e of usableDecisions(f, V, stats, keep, { lambda, extra })) { buf.push(e); if (buf.length >= bufMax + B) await flush(false); }
+      for await (const e of usableDecisions(f, V, stats, keep, { lambda, extra })) { e.release(); buf.push(e); if (buf.length >= bufMax + B) await flush(false); } // 並べ替えの待ち列には、元の観測を残さない
     }
   }
   await flush(true);

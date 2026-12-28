@@ -14,6 +14,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as Fn
+import c0 as C0M
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 MAGIC = 0x57503242
@@ -23,7 +24,12 @@ BAGS = [32, 60, 60, 60, 6, 10]
 AGROUPS = ["attack", "attachEnergy", "trainer", "evolve", "retreat", "endTurn", "other"]  # action-groups.mjs と同じ順
 DKINDS = ["setupActive", "setupBench", "action", "search", "choosePokemon", "promote:attackKO", "promote:catalogKO",
           "handCost", "chooseCards", "retreatPayment", "benchOverflow", "extraDraw", "lookTop", "chooseOption", "optional", "chooseNumber"]
-D_CARD, D_SLOT, D_ACT, D_STATE, D_CAND, D_HEAD, D_VALUE = 32, 64, 16, 256, 128, 128, 128
+D_CARD, D_ACT = 32, 16
+# 層の幅。a0 は今までの全部のモデル（A0・A1・B0）、b はモデル拡大の比較条件 B（同じ形で幅だけ広い、約70万）
+WIDTHS = {"a0": dict(slot=64, state=256, cand=128, head=128, value=128), "b": dict(slot=96, state=352, cand=192, head=192, value=176)}
+D_SLOT = 64
+SIZES = {"CARD_F": CARD_F, "GLOBAL_F": GLOBAL_F, "GLOBAL2_F": GLOBAL2_F, "CTX_F": CTX_F, "SLOT_F": SLOT_F, "CAND_F": CAND_F, "CAND2_F": CAND2_F,
+         "BAGS": [("selfHand", 32), ("selfTrash", 60), ("oppTrash", 60), ("selfDeck", 60), ("selfPrizes", 6), ("oppKnownHand", 10)]}
 
 
 def vocab_info():
@@ -39,8 +45,10 @@ process.stdout.write(JSON.stringify({ nDefs: V.nDefs, nActs: V.nActs, hash: V.ha
 
 
 class Model(nn.Module):
-    def __init__(self, n_defs, n_acts, card_static, emb_dropout=0.1, value_head=False, extra=False):
+    def __init__(self, n_defs, n_acts, card_static, emb_dropout=0.1, value_head=False, extra=False, widths=None):
         super().__init__()
+        self.widths = w = dict(widths or WIDTHS["a0"])
+        D_SLOT, D_STATE, D_CAND, D_HEAD, D_VALUE = w["slot"], w["state"], w["cand"], w["head"], w["value"]
         self.extra = extra
         self.value_head = value_head
         self.emb_dropout = emb_dropout
@@ -69,7 +77,8 @@ class Model(nn.Module):
         v = e + self.Ws(self.static[idx])
         return v * (idx > 0).unsqueeze(-1)
 
-    def forward(self, b, with_value=False):
+    def forward(self, b, with_value=False, trace=None):
+        note = (lambda k, v: trace.append((k, v))) if trace is not None else (lambda k, v: None)
         B = b["slotF"].shape[0]
         sl = torch.cat([b["slotF"], self.card(b["slotIdx"][:, :, 0]), self.card(b["slotIdx"][:, :, 1])], -1)
         h = Fn.relu(self.slot2(Fn.relu(self.slot1(sl))))
@@ -81,13 +90,15 @@ class Model(nn.Module):
             bags.append(self.card(b["bags"][:, o:o + n]).sum(1) / 10.0); o += n
         act = self.A(b["idx"][:, 1]) * (b["idx"][:, 1:2] > 0)
         x = torch.cat([pool] + bags + [b["globalF"], b["ctxF"], self.card(b["idx"][:, 0]), act] + ([b["globalX"]] if self.extra else []), -1)
-        s = Fn.relu(self.st2(Fn.relu(self.st1(x))))
+        s1 = Fn.relu(self.st1(x)); s = Fn.relu(self.st2(s1))
+        note("slot", h); note("stIn", x[:, None]); note("st1", s1[:, None]); note("st2", s[:, None])
         ref = b["candIdx"][:, :, 1]
-        hz = torch.cat([torch.zeros(B, 1, D_SLOT, device=h.device), h], 1)
-        sref = torch.gather(hz, 1, ref.unsqueeze(-1).expand(-1, -1, D_SLOT))
+        hz = torch.cat([torch.zeros(B, 1, h.shape[-1], device=h.device, dtype=h.dtype), h], 1)
+        sref = torch.gather(hz, 1, ref.unsqueeze(-1).expand(-1, -1, h.shape[-1]))
         c = Fn.relu(self.c1(torch.cat([b["candF"], self.card(b["candIdx"][:, :, 0]), sref] + ([b["candX"]] if self.extra else []), -1)))
         K = c.shape[1]
         z = Fn.relu(self.h1(torch.cat([s.unsqueeze(1).expand(-1, K, -1), c], -1)))
+        note("cand", c); note("head", z)
         logits = self.h2(z).squeeze(-1).masked_fill(~b["legal"], float("-inf"))
         if not with_value:
             return logits
@@ -232,6 +243,7 @@ def evaluate(model, shards, dev, workers=4, batch=1024):
 
 def is_v2(sd):
     """重みの大きさから特徴量の版を決める。どちらの版の大きさでもなければ断る"""
+    D_SLOT = sd["slot2.weight"].shape[0]
     base = {"c1.weight": CAND_F + D_CARD + D_SLOT, "st1.weight": 6 * D_SLOT + len(BAGS) * D_CARD + GLOBAL_F + CTX_F + D_CARD + D_ACT}
     more = {"c1.weight": CAND2_F, "st1.weight": GLOBAL2_F}
     got = {k: sd[k].shape[1] - base[k] for k in base}
@@ -245,15 +257,29 @@ def is_v2(sd):
 def load_model(path, vocab, dev, **kw):
     """保存した重みを読む。価値の頭の有無は重みの中身で決める"""
     sd = torch.load(path, map_location=dev)
-    m = Model(vocab["nDefs"], vocab["nActs"], vocab["cardStatic"], value_head="v1.weight" in sd, extra=is_v2(sd), **kw).to(dev)
+    if "ttype.weight" in sd:
+        m = C0M.C0(vocab["nDefs"], vocab["nActs"], vocab["cardStatic"], SIZES, **kw).to(dev)
+    else:
+        w = {"slot": sd["slot2.weight"].shape[0], "state": sd["st2.weight"].shape[0], "cand": sd["c1.weight"].shape[0], "head": sd["h1.weight"].shape[0],
+             "value": sd["v1.weight"].shape[0] if "v1.weight" in sd else 0}
+        m = Model(vocab["nDefs"], vocab["nActs"], vocab["cardStatic"], value_head="v1.weight" in sd, extra=is_v2(sd), widths=w, **kw).to(dev)
     feeds.extra = feeds.extra or m.extra
     m.load_state_dict(sd)
     return m
 
 
+def new_model(arch, vocab, dev, **kw):
+    """比較条件の新しい重み。arch は b0（A0 と同じ大きさ）・b・c0。どれも価値の頭と版2の特徴量つき"""
+    feeds.extra = True
+    if arch == "c0":
+        return C0M.C0(vocab["nDefs"], vocab["nActs"], vocab["cardStatic"], SIZES, **kw).to(dev)
+    return Model(vocab["nDefs"], vocab["nActs"], vocab["cardStatic"], value_head=True, extra=True, widths=WIDTHS["b" if arch == "b" else "a0"], **kw).to(dev)
+
+
 def export_weights(model, vocab, path, meta):
     sd = {k: v.detach().cpu().numpy().astype(np.float32) for k, v in model.state_dict().items()}
-    obj = {"format": "pokeka-ml-v1", "featureVersion": 2 if model.extra else vocab["version"], "vocabHash": vocab["hash"], "meta": meta,
+    c0 = getattr(model, "kind", None) == "c0"
+    obj = {"format": "pokeka-ml-c0" if c0 else "pokeka-ml-v1", **({"tokenVersion": 1} if c0 else {}), "featureVersion": 2 if model.extra else vocab["version"], "vocabHash": vocab["hash"], "meta": meta,
            "tensors": {k: {"shape": list(a.shape), "data": base64.b64encode(a.tobytes()).decode()} for k, a in sd.items()}}
     with open(path, "w") as f:
         json.dump(obj, f)
@@ -337,13 +363,15 @@ def ppo_train(a, vocab, dev, val):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--train-dir"); ap.add_argument("--val-dir", required=True); ap.add_argument("--out")
+    ap.add_argument("--train-dir"); ap.add_argument("--val-dir"); ap.add_argument("--out")
     ap.add_argument("--epochs", type=int, default=2); ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--batch", type=int, default=512); ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--eval-every", type=int, default=10000)
     ap.add_argument("--max-steps", type=int, default=0); ap.add_argument("--eval-only", action="store_true")
     ap.add_argument("--model")
     ap.add_argument("--dump-logits"); ap.add_argument("--dump-n", type=int, default=2000); ap.add_argument("--dump-shard"); ap.add_argument("--dump-f64", action="store_true")
+    ap.add_argument("--init-arch", choices=["b0", "b", "c0"])  # 比較条件の新しい重みを作って書くだけ（学習しない）
+    ap.add_argument("--dump-layers")  # --dump-logits と同じ判断の、層ごとの値（float64）
     ap.add_argument("--export-only", action="store_true")
     ap.add_argument("--keep-seed-mod", type=int, default=0)  # 学習のデータだけ、シード % M == 0 の試合に絞る（WP2-TRAIN-3。確認データには使わない）
     ap.add_argument("--group-weights", default="")  # 例 attachEnergy=3,attack=3,retreat=3。教師の手がその群の番の行動の判断の損失に掛ける（WP2-TRAIN-4）
@@ -361,22 +389,42 @@ def main():
     torch.manual_seed(a.seed); np.random.seed(a.seed)
     dev = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
     vocab = vocab_info()
+    if a.init_arch:
+        m = new_model(a.init_arch, vocab, "cpu"); os.makedirs(a.out, exist_ok=True)
+        torch.save(m.state_dict(), os.path.join(a.out, "model.pt"))
+        by = {}
+        for k, p_ in m.named_parameters(): by[k.split(".")[0]] = by.get(k.split(".")[0], 0) + p_.numel()
+        print(json.dumps({"arch": a.init_arch, "seed": a.seed, "params": sum(by.values()), "byPart": by,
+                          "weightsSha256": export_weights(m, vocab, os.path.join(a.out, "weights.json"), {"arch": a.init_arch, "initSeed": a.seed})}))
+        return
     model = Model(vocab["nDefs"], vocab["nActs"], vocab["cardStatic"], emb_dropout=a.emb_dropout, value_head=a.value_head).to(dev)
-    val = shard_list(a.val_dir)
+    val = shard_list(a.val_dir) if a.val_dir else []
     if a.dump_logits:
         # JS と Python の一致の確認用。1つのシャードの先頭から順に（入れ替えなし）、CPU で点数を出す。
         # --dump-f64: float64 で計算する（2026-12-20 から、一致の確認はこちらと比べる。float32 は点数が大きいと丸めの差が 10^-4 を超えるため）
         # 価値の頭がある重みでは、1行を {"s": 点数, "v": 価値} にする
         model = load_model(a.model, vocab, "cpu"); model.eval()
         if a.dump_f64: model = model.double()
-        rows = []
+        rows = []; layers = []
         with torch.no_grad():
             for nb in feeds([a.dump_shard], 1, 256, 0, 1, shuffle=False):
                 bt = to_device(nb, "cpu")
                 if a.dump_f64:
                     for k in ("slotF", "globalF", "ctxF", "candF") + (("globalX", "candX") if "globalX" in bt else ()): bt[k] = bt[k].double()
                 if model.value_head:
-                    lg, vv = model(bt, with_value=True); lg = lg.numpy(); vv = vv.numpy()
+                    tr = [] if a.dump_layers else None
+                    lg, vv = model(bt, with_value=True, **({"trace": tr} if tr is not None else {}))
+                    if tr is not None:
+                        # ある所だけを、並びの順に（C0 のトークンは印のある所、候補は合法な所、A0 の形の場は全部）
+                        for i in range(min(lg.shape[0], a.dump_n - len(layers))):
+                            o = {}
+                            for it in tr:
+                                k, t = it[0], it[1][i]
+                                if t.shape[0] == lg.shape[1] and (k in ("cand", "head") or k.startswith("dec")): t = t[bt["legal"][i]]
+                                elif len(it) > 2: t = t[it[2][i]]
+                                o[k] = [t.shape[0], base64.b64encode(t.numpy().astype(np.float64).tobytes()).decode()]
+                            layers.append(o)
+                    lg = lg.numpy(); vv = vv.numpy()
                 else:
                     lg = model(bt).numpy(); vv = None
                 for i in range(lg.shape[0]):
@@ -386,6 +434,9 @@ def main():
                 if len(rows) >= a.dump_n: break
         with open(a.dump_logits, "w") as f:
             json.dump(rows, f)
+        if a.dump_layers:
+            with open(a.dump_layers, "w") as f:
+                json.dump(layers, f)
         print(json.dumps({"dumped": len(rows)}))
         return
     if a.export_only:
@@ -456,6 +507,8 @@ def main():
             break
     emit({"event": "trainStats", "stats": getattr(feeds, "last_stats", None), "steps": step, "seen": seen})
     torch.save(model.state_dict(), os.path.join(a.out, "model.pt"))
+    if not val:
+        raise SystemExit("--val-dir が要る")
     final = evaluate(model, val, dev)
     emit({"event": "val", "step": step, "final": True, **final})
     h = export_weights(model, vocab, os.path.join(a.out, "weights.json"), {"steps": step, "seen": seen, "args": vars(a)})
