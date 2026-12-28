@@ -26,6 +26,8 @@ function runOne(job) {
   const tally = {}; // 種別（と小区分）ごとの数
   const notes = {}, virtual = {}, sources = {}, actionMoves = {};
   let seq = 0, aborted = false;
+  let tapInfo = { seq: null, auto: true }; // いまの判断の番号（外に出さなかったら null）。罰の対応付け用（WP2-TRAIN-5）
+  let altRets = null; // 同じ盤面の比較: 親が判定だけを頼んだ候補 [{ id, ret }]。試合には流し込まない
   const ents = new EntityIds();
   const act = { dropped: {}, filled: {}, teacherRejected: 0, teacherRejectedBy: {}, injected: 0, injectedDiffers: 0, injectedRejected: 0, checked: 0, substitutions: [], candidates: 0, maxCandidates: 0 };
   let expect = null; // 流し込んだ手の、実行の後に確かめること
@@ -67,8 +69,15 @@ function runOne(job) {
       }
       return;
     }
-    if (rec.kind === "evolveTarget") { bump(notes, "evolveWithoutTarget"); return; } // 対象のない進化（流し込んだ手には必ず相手がある）
+    if (rec.kind === "evolveTarget") { tapInfo = { seq: null, auto: true }; bump(notes, "evolveWithoutTarget"); return; } // 対象のない進化（流し込んだ手には必ず相手がある）
     trackSeen(rec);
+    const seq0 = seq;
+    tapInfo = { seq: null, auto: true };
+    try { return decide(win, rec); }
+    finally { if (seq !== seq0) tapInfo = { seq, auto: false, ...(altRets ? { alts: altRets } : {}) }; altRets = null; }
+  };
+
+  function decide(win, rec) {
     if (effExpect.length) checkEffExpect(win);
     if (rec.kind === "action") return actionTap(win, rec);
     // job.shadowKinds: 口を付けた種別でも、影の記録として扱う（B1 の影の記録の試験のため。普通の実行では無い）
@@ -97,7 +106,7 @@ function runOne(job) {
     if (reply.cmd === "abort") { aborted = true; throw new StopMatch("aborted", "親が試合を止めた"); }
     if (reply.cmd !== "continue") throw new Error("判断環境: 想定外の返事 " + reply.cmd);
     // B1 は影の記録なので、エンジンは教師（今の CPU）の選択のまま続ける。外の選択を流し込む口は B2 以降
-  };
+  }
 
   // 番の行動（B2）。返り値の {override, move} を cpuRunTurn が実行する
   function actionTap(win, rec) {
@@ -155,6 +164,7 @@ function runOne(job) {
     if (stop) throw new StopMatch("loopDetected", stop.reason + ": " + stop.detail);
     act.injected++;
     if (pickId !== teacherChoice[0]) act.injectedDiffers++;
+    if (reply.alts) altRets = reply.alts.map((id) => { const c = candidates.find((x) => x.candidateId === id); if (!c) throw new Error("判断環境: 比べる候補が無い " + id); return { id, ret: { override: true, move: c.move ? win.JSON.parse(JSON.stringify(c.move)) : null } }; });
     expect = cand.move ? { ...expectationOf(win, actor, cand), seq } : null;
     if (!cand.move) expect = null; // 番の終わり: cpuRunTurn は手を実行せずに番を終える
     // エンジンの世界の物にして渡す（手の中身は数と文字列だけ）
@@ -212,6 +222,7 @@ function runOne(job) {
     // 教師と同じ候補ID なのに、戻した物が教師の物と違う（同じ定義の別のカード）。互換モードでは起きないはず
     if (picks.join(",") === d.teacherChoice.join(",") && vals.some((v, i) => v !== d.teacherValues[i])) eff.restoreDiffers++;
     const ret = d.toEngine(picks);
+    if (reply.alts) altRets = reply.alts.map((id) => ({ id, ret: d.toEngine([id]) }));
     // 照合（仕様書 第2.6節）。requestSelection の種別は、エンジンが onPick に渡した物を確かめる
     if (rec.spec) {
       const sp = rec.spec, orig = sp.onPick, wseq = seq;
@@ -223,29 +234,29 @@ function runOne(job) {
       };
     } else if (d.kind === "promote" || d.kind === "setupActive") {
       const want = d.kind === "promote" ? win.S[d.actor].bench[ret.value] : null, card = d.kind === "setupActive" ? ret.value : null;
-      if (d.kind === "setupActive") effExpect.push({ seq, kind: kindKey, expected: picks, check: (w) => (w.S[d.actor].active && w.S[d.actor].active.name === card.name && w.S[d.actor].hand.indexOf(card) < 0 ? null : "選んだたねポケモンがバトル場に出ていない") });
-      else effExpect.push({ seq, kind: kindKey, expected: picks, check: (w) => (w.S[d.actor].active === want ? null : "選んだポケモンがバトル場に出ていない") });
+      if (d.kind === "setupActive") effExpect.push({ S: win.S, seq, kind: kindKey, expected: picks, check: (w) => (w.S[d.actor].active && w.S[d.actor].active.name === card.name && w.S[d.actor].hand.indexOf(card) < 0 ? null : "選んだたねポケモンがバトル場に出ていない") });
+      else effExpect.push({ S: win.S, seq, kind: kindKey, expected: picks, check: (w) => (w.S[d.actor].active === want ? null : "選んだポケモンがバトル場に出ていない") });
     } else if (d.kind === "extraDraw") {
       const who = d.actor, n0 = win.S[who].hand.length, n = ret.value;
-      effExpect.push({ seq, kind: kindKey, expected: picks, check: (w) => (w.S[who].hand.length === n0 + n ? null : "選んだ枚数だけ引いていない") });
+      effExpect.push({ S: win.S, seq, kind: kindKey, expected: picks, check: (w) => (w.S[who].hand.length === n0 + n ? null : "選んだ枚数だけ引いていない") });
     } else if (d.kind === "firstPlayer") {
       const want = ret.value;
-      effExpect.push({ seq, kind: kindKey, expected: picks, check: (w) => (w.S.firstPlayer === want ? null : "選んだ側が先攻になっていない") });
+      effExpect.push({ S: win.S, seq, kind: kindKey, expected: picks, check: (w) => (w.S.firstPlayer === want ? null : "選んだ側が先攻になっていない") });
     } else if (d.kind === "setupBench") {
       const cards = Array.from(ret.values), names = cards.map((c) => c.name);
-      effExpect.push({ seq, kind: kindKey, expected: picks, check: (w) => { const b = w.S[d.actor].bench.map((p) => p.name); return b.length === names.length && b.every((n, i) => n === names[i]) && cards.every((c) => w.S[d.actor].hand.indexOf(c) < 0) ? null : "選んだポケモンがその順でベンチに出ていない"; } });
+      effExpect.push({ S: win.S, seq, kind: kindKey, expected: picks, check: (w) => { const b = w.S[d.actor].bench.map((p) => p.name); return b.length === names.length && b.every((n, i) => n === names[i]) && cards.every((c) => w.S[d.actor].hand.indexOf(c) < 0) ? null : "選んだポケモンがその順でベンチに出ていない"; } });
     } else if (d.kind === "benchOverflow") {
       const pokes = Array.from(ret.values);
-      effExpect.push({ seq, kind: kindKey, expected: picks, check: (w) => (pokes.every((p) => w.S[d.actor].bench.indexOf(p) < 0) ? null : "選んだポケモンがトラッシュされていない") });
+      effExpect.push({ S: win.S, seq, kind: kindKey, expected: picks, check: (w) => (pokes.every((p) => w.S[d.actor].bench.indexOf(p) < 0) ? null : "選んだポケモンがトラッシュされていない") });
     } else if (d.kind === "retreatPayment") {
       const recs = Array.from(ret.values), poke = rec.poke, n0 = poke.energies.length; // rec.cands は poke.energies そのもの（後で減る）
-      effExpect.push({ seq, kind: kindKey, expected: picks, check: () => (recs.every((r) => poke.energies.indexOf(r) < 0) && poke.energies.length === n0 - recs.length ? null : "選んだエネルギーがトラッシュされていない") });
+      effExpect.push({ S: win.S, seq, kind: kindKey, expected: picks, check: () => (recs.every((r) => poke.energies.indexOf(r) < 0) && poke.energies.length === n0 - recs.length ? null : "選んだエネルギーがトラッシュされていない") });
     } else if (d.kind === "prizePosition") {
       const cards = Array.from(ret.values).map((i) => win.S[d.actor].prizes[i]);
-      effExpect.push({ seq, kind: kindKey, expected: picks, check: (w) => (cards.every((c) => w.S[d.actor].prizes.indexOf(c) < 0) ? null : "選んだ位置のサイドを取っていない") });
+      effExpect.push({ S: win.S, seq, kind: kindKey, expected: picks, check: (w) => (cards.every((c) => w.S[d.actor].prizes.indexOf(c) < 0) ? null : "選んだ位置のサイドを取っていない") });
     } else if (d.kind === "handCost") {
       const cards = Array.from(ret.values).map((i) => win.S[d.actor].hand[i]);
-      effExpect.push({ seq, kind: kindKey, expected: picks, check: (w) => (cards.every((c) => w.S[d.actor].trash.indexOf(c) >= 0) ? null : "選んだ手札がトラッシュにない") });
+      effExpect.push({ S: win.S, seq, kind: kindKey, expected: picks, check: (w) => (cards.every((c) => w.S[d.actor].trash.indexOf(c) >= 0) ? null : "選んだ手札がトラッシュにない") });
     } else {
       eff.checked++; // chooseNumber・optional・mightyChange: エンジンは返した値をそのまま使う（その場で確かめる物がない）
     }
@@ -254,7 +265,9 @@ function runOne(job) {
   function checkEffExpect(win) {
     for (const e of effExpect) {
       eff.checked++;
-      const why = e.check(win);
+      let why = e.check(win);
+      // 選んだすぐ後に試合が決着のつけ直し（タイブレーク）へ入ると、盤面が新しい物に替わっている。その判断をした盤面のほうで確かめる
+      if (why && e.S !== win.S && !e.check({ S: e.S })) { why = null; eff.checkedOnPrevBoard = (eff.checkedOnPrevBoard || 0) + 1; }
       if (why) eff.substitutions.push({ workerSeq: e.seq, turn: win.S.turn, kind: e.kind, expected: e.expected, why });
     }
     effExpect = [];
@@ -306,7 +319,7 @@ function runOne(job) {
         const sh = win.shuffle;
         if (typeof sh === "function") win.shuffle = function (arr) { watch(arr); return sh.apply(this, arguments); };
       } else trackSeen = attachTracker(win, tracker, { onShuffle: watch });
-      if (job.badMoves) probe = attachBadMoveProbe(win, { decks: job.decks, details: job.badMoves });
+      if (job.badMoves) probe = attachBadMoveProbe(win, { decks: job.decks, details: job.badMoves === true ? null : job.badMoves, tapInfo: job.badMoveSeq ? () => tapInfo : null });
     },
     onPump(win) {
       const stop = detector.onPump(stateFingerprint(win, { full: false }), win.S ? win.S.turn : null);

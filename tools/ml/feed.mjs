@@ -28,7 +28,7 @@ export function addGae(list, lambda) {
   for (const traj of bySide.values()) {
     let next = 0, adv = 0; // 最後の判断の次は終わり（価値0、報酬＝結果）
     for (let t = traj.length - 1; t >= 0; t--) {
-      const e = traj[t], r = t === traj.length - 1 ? e.val : 0;
+      const e = traj[t], r = (t === traj.length - 1 ? e.val : 0) - (e.pen || 0); // pen: その判断の罰（WP2-TRAIN-5 の D。勝敗とは別に記録したもの）
       const delta = r + next - e.oldv;
       adv = delta + lambda * adv;
       e.adv = adv; e.ret = adv + e.oldv; next = e.oldv;
@@ -36,7 +36,7 @@ export function addGae(list, lambda) {
   }
 }
 
-export async function* usableDecisions(file, V, stats, keep = null, { lambda = 0.95 } = {}) {
+export async function* usableDecisions(file, V, stats, keep = null, { lambda = 0.95, extra = false } = {}) {
   let pending = [];
   for await (const r of readShard(file)) {
     if (r.type === "decision") {
@@ -45,6 +45,7 @@ export async function* usableDecisions(file, V, stats, keep = null, { lambda = 0
       if (nLegal <= 1) { stats.single++; continue; }
       if (d.fallback) { stats.fallback++; continue; }
       const e = F.encodeDecision(d, V);
+      if (extra) e.x = e.extra;
       // 正解が合法な候補でない判断は外す（DAgger で1件あった。教師の選択が空で STOP が候補に無い choosePokemon。WP2-TRAIN-2）
       if (!(e.label >= 0 && e.legal[e.label])) { stats.badLabel = (stats.badLabel || 0) + 1; continue; }
       e.grp = d.kind === "action" ? ACTION_GROUPS.indexOf(actionGroupOf(d.candidates[e.label].candidateId)) : -1;
@@ -65,6 +66,10 @@ export async function* usableDecisions(file, V, stats, keep = null, { lambda = 0
         if (ppo) {
           if (ppo.lp.length !== pending.length) throw new Error(`PPO の記録の数が判断の数と合わない: ${ppo.lp.length} 対 ${pending.length}（${r.game.gameId}）`);
           pending.forEach((e, i) => { e.oldlp = ppo.lp[i]; e.oldv = ppo.v[i]; });
+          for (const [i, amount] of ppo.pen || []) {
+            if (!pending[i] || pending[i].pen || !(amount > 0)) throw new Error(`罰の付け先が正しくない（${r.game.gameId} の ${i}）`);
+            pending[i].pen = amount; stats.penalties = (stats.penalties || 0) + 1;
+          }
           addGae(pending, lambda);
         }
         for (const e of pending) yield e;
@@ -74,7 +79,7 @@ export async function* usableDecisions(file, V, stats, keep = null, { lambda = 0
   }
 }
 
-export function packBatch(list) {
+export function packBatch(list, extra = false) {
   const B = list.length, K = Math.max(...list.map((e) => e.C));
   const parts = [];
   const head = new Int32Array([MAGIC, B, K]); parts.push(head);
@@ -87,6 +92,7 @@ export function packBatch(list) {
   cat(Int16Array, F.BAG_LEN, (e) => e.bags);
   cat(Float32Array, K * F.CAND_F, (e) => e.candF);
   cat(Int16Array, K * 2, (e) => e.candIdx);
+  if (extra) { cat(Float32Array, F.GLOBAL2_F, (e) => e.x.globalX); cat(Float32Array, K * F.CAND2_F, (e) => e.x.candX); }
   cat(Uint8Array, K, (e) => e.legal);
   parts.push(Int16Array.from(list, (e) => e.label));
   parts.push(Int16Array.from(list, (e) => e.kind));
@@ -109,6 +115,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const km = +arg("keep-seed-mod", 0), kr = +arg("keep-seed-rem", 0);
   const keep = km > 0 ? (g) => ((g.seed % km) + km) % km === kr : null;
   const lambda = +arg("gae-lambda", 0.95);
+  const extra = process.argv.includes("--extra"); // 版2の追加の特徴量も流す
   const V = F.buildVocab(root);
   const stats = { games: 0, droppedGames: 0, droppedDecisions: 0, single: 0, fallback: 0, emitted: 0, batches: 0 };
   const out = process.stdout;
@@ -121,7 +128,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         const j = shuffle ? Math.floor(rand() * buf.length) : 0;
         take.push(buf[j]); if (shuffle) { buf[j] = buf[buf.length - 1]; buf.pop(); } else buf.shift();
       }
-      await write(packBatch(take)); stats.emitted += take.length; stats.batches++;
+      await write(packBatch(take, extra)); stats.emitted += take.length; stats.batches++;
       if (!all && buf.length < bufMax) break;
     }
   };
@@ -129,7 +136,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const order = shards.slice();
     if (shuffle) for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
     for (const f of order) {
-      for await (const e of usableDecisions(f, V, stats, keep, { lambda })) { buf.push(e); if (buf.length >= bufMax + B) await flush(false); }
+      for await (const e of usableDecisions(f, V, stats, keep, { lambda, extra })) { buf.push(e); if (buf.length >= bufMax + B) await flush(false); }
     }
   }
   await flush(true);

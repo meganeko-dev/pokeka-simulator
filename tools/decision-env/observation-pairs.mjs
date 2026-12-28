@@ -100,13 +100,14 @@ function lcg(seed) { let x = seed >>> 0; return () => ((x = (x * 1664525 + 10139
 /**
  * 判断の点で軸と正例を試す。返り値: { points, byKind, restoredSame, trackerBad, axes: {名前: {n, obsDiffer, idsDiffer, teacherDiffer}}, positives: {項目: {n, changed}}, examples }
  */
-export function samplePairs({ root, loaded, seeds, perGame = 40, look = false, matchup = ["dragapult-fire-v2", "basicbox-v3"], otherDeck = "mega-sharpedo-v1", maxPerKind = 1e9, onlyKinds = null }) {
+export function samplePairs({ root, loaded, seeds, perGame = 40, look = false, matchup = ["dragapult-fire-v2", "basicbox-v3"], otherDeck = "mega-sharpedo-v1", maxPerKind = 1e9, onlyKinds = null, inspect = null }) {
+  // inspect(d): 観測と候補から作った物（モデルの入力・点数など）の文字列。非公開の部分だけを変えたとき、これも同じことを確かめる（WP2-TRAIN-5）
   // onlyKinds: この種別の判断の点だけで組を作る（WP-2 準備の4。点の少ない種別を集める）。キーは種別、promote は promote:経路
   const kindKeyOf = (rec) => (rec.kind === "promote" ? "promote:" + rec.path : rec.kind);
   const mk = jobFactory(root, loaded, matchup[0], matchup[1], look);
   const otherList = JSON.parse(fs.readFileSync(path.join(root, "tools/selfplay/decks", otherDeck + ".json"), "utf8")).cards;
   const r = { points: 0, byKind: {}, restoredSame: true, trackerChecks: 0, trackerBad: [], axes: {}, positives: {}, examples: [], provenance: { arrivals: 0, explainedPublic: 0, explainedLine: 0, unexplained: 0 } };
-  const ax = (k) => r.axes[k] || (r.axes[k] = { n: 0, obsDiffer: 0, idsDiffer: 0, teacherDiffer: 0 });
+  const ax = (k) => r.axes[k] || (r.axes[k] = { n: 0, obsDiffer: 0, idsDiffer: 0, teacherDiffer: 0, ...(inspect ? { inspectDiffer: 0 } : {}) });
   const pos = (k) => r.positives[k] || (r.positives[k] = { n: 0, changed: 0 });
   const ex = (o) => { if (r.examples.length < 30) r.examples.push(o); };
   for (const seed of seeds) {
@@ -154,14 +155,21 @@ export function samplePairs({ root, loaded, seeds, perGame = 40, look = false, m
           else { if (rec.legal.filter((m) => m.legal).length < 2) return; }
           n++; r.points++; { const bk = onlyKinds ? kindKeyOf(rec) : kindKey; r.byKind[bk] = (r.byKind[bk] || 0) + 1; }
           const decision = { kind: kindKey };
-          const base = { o: obsOf(win, actor, tracker, decision), c: cands(), t: teacher() };
+          const look = !inspect ? () => null : () => {
+            const observation = buildObservation(win, actor, tracker, decision);
+            if (isAction) { const c = buildActionCandidates(win, actor, win.legalMoves(win.projectView(S, actor), actor), ents).candidates; return inspect({ kind: "action", subtype: null, source: null, actor, effectOwner: actor, observation, candidates: c, legalMask: c.map(() => true) }); }
+            const e = buildEffectDecision(win, rec, ents);
+            return inspect({ kind: e.kind, subtype: e.subtype, source: e.source, actor, effectOwner: e.effectOwner, observation, candidates: e.candidates, legalMask: e.candidates.map(() => true) });
+          };
+          const base = { o: obsOf(win, actor, tracker, decision), c: cands(), t: teacher(), x: look() };
           const unfreeze = frozen(tracker);
           prov.paused = true; // 一時的に変えた盤面は出所の記録に入れない
           try {
             const me = S[actor], op = S[other(actor)], tv = tracker.view(win, actor);
             const negative = (name, change, { teacherToo = true, idsToo = true } = {}) => {
-              const x = withChange(win, tracker, change, () => ({ o: obsOf(win, actor, tracker, decision), c: idsToo ? cands() : null, t: teacherToo ? teacher() : null }));
+              const x = withChange(win, tracker, change, () => ({ o: obsOf(win, actor, tracker, decision), c: idsToo ? cands() : null, t: teacherToo ? teacher() : null, x: look() }));
               const a = ax(name); a.n++;
+              if (inspect && x.x !== base.x) { a.inspectDiffer++; ex({ axis: name, seed, turn: S.turn, kind: kindKey, what: "inspect" }); }
               if (x.o !== base.o) { a.obsDiffer++; ex({ axis: name, seed, turn: S.turn, kind: kindKey, what: "obs" }); }
               if (idsToo && x.c !== base.c) { a.idsDiffer++; ex({ axis: name, seed, turn: S.turn, kind: kindKey, what: "ids", base: base.c.slice(0, 200), x: x.c.slice(0, 200) }); }
               if (teacherToo && x.t !== base.t) { a.teacherDiffer++; ex({ axis: name, seed, turn: S.turn, kind: kindKey, what: "teacher", base: base.t, x: x.t }); }

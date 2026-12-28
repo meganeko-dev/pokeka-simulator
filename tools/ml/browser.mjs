@@ -2,13 +2,19 @@ import { buildActionCandidates, EntityIds } from "../decision-env/action-candida
 import { buildEffectDecision, isPortedEffect } from "../decision-env/effect-candidates.mjs";
 import { Tracker, attachTracker, buildObservation } from "../decision-env/observation-core.mjs";
 import { selectionStage, selectionDone } from "../decision-env/selection.mjs";
-import { addAliases, encodeDecision } from "./features.mjs";
+import { addAliases, encodeDecision, FEATURE_VERSION_2 } from "./features.mjs";
+import { buildRules } from "./features2.mjs";
 import { decodeModel, scoreCandidates, pickIndex } from "./model.mjs";
 
-export function unpack({ weights, vocab }) {
+/** catalog: アプリの CATALOG_SNAPSHOT。追加の特徴量（版2）を使う重みでだけ要る */
+export function unpack({ weights, vocab }, catalog = null) {
   const V = { hash: vocab.hash };
   for (const key of ["defIndex", "nameIndex", "actIndex"]) V[key] = new Map(vocab[key]);
   addAliases(V);
+  if (weights.featureVersion === FEATURE_VERSION_2) {
+    if (!catalog) throw new Error("版2の特徴量に要るカードデータが無い");
+    V.rules = buildRules(catalog);
+  }
   const M = decodeModel(weights, V);
   return { M, V };
 }
@@ -17,6 +23,7 @@ export function unpack({ weights, vocab }) {
 export const MODELS = {
   "2b": { file: "v2b.json", label: "モデル（版2b）", sha256: "c394911f1f8223f668dd5aa0b6721a0c88c774e2f9070a2598df5fdbb5c8166b" },
   m035: { file: "m035.json", label: "モデル（m035）", sha256: "69804732d7149f9f639445daf38597e8b59cf4a8bf1819b567d4388a061477da" },
+  "d005-2": { file: "d005-2.json", label: "モデル（d005-2）", sha256: "b2a7afa1f93af604b67cf73d5c8a556327500c8043f0c03604ae5b5a5df68911" },
 };
 
 const cached = new Map();
@@ -27,9 +34,9 @@ export async function loadOpponent(name = "2b") {
     const response = await fetch(new URL("./" + spec.file, import.meta.url));
     if (!response.ok) throw new Error("HTTP " + response.status);
     const pkg = await response.json();
-    // 版2b と m035 の取り違えを防ぐ。
+    // モデルの取り違えを防ぐ。
     if (pkg.sourceSha256 !== spec.sha256) throw new Error(spec.label + " の重みが違います");
-    cached.set(name, unpack(pkg));
+    cached.set(name, unpack(pkg, globalThis.CATALOG_SNAPSHOT));
   }
   const { M, V } = cached.get(name);
   return (win, deck) => installOpponent(win, deck, d => scoreCandidates(M, encodeDecision(d, V)), spec.label);

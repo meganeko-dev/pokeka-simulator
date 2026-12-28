@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { loadSources } from "../../tools/selfplay/engine-host.mjs";
+import { loadCatalog, loadSources } from "../../tools/selfplay/engine-host.mjs";
 import { playMatch } from "../../tools/selfplay/match.mjs";
 import { jobFactory } from "../../tools/decision-env/jobs.mjs";
 import { createDecisionEnv } from "../../tools/decision-env/env.mjs";
+import { samplePairs } from "../../tools/decision-env/observation-pairs.mjs";
 import { buildVocab, encodeDecision } from "../../tools/ml/features.mjs";
-import { scoreCandidates, pickIndex } from "../../tools/ml/model.mjs";
-import { unpack, installOpponent } from "../../tools/ml/browser.mjs";
+import { evaluateDecision, scoreCandidates, pickIndex } from "../../tools/ml/model.mjs";
+import { MODELS, unpack, installOpponent } from "../../tools/ml/browser.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const loaded = loadSources(root);
@@ -175,4 +176,98 @@ test("m035: 判断環境で指した対戦と、画面の仕組みで指した�
   assert.deepEqual(browser, training);
   assert.ok(logs.length > 0);
   for (const t of logs.filter(t => t.includes("→ ルールCPU"))) assert.match(t, /^モデル（m035）→ ルールCPU/);
+});
+
+// d005-2（WP2-TRAIN-5 の判定用評価に合格した基準モデル）。追加の特徴量（版2）を使い、カードの規則はアプリの CATALOG_SNAPSHOT から作る。
+const pkgD = JSON.parse(fs.readFileSync(new URL("../../tools/ml/d005-2.json", import.meta.url)));
+const modelD = unpack(pkgD, loadCatalog(root));
+
+test("d005-2: 判定用評価の重みを配信し、ほかのモデルと取り違えない。カードデータ無しでは読み込まない", () => {
+  assert.equal(pkgD.sourceSha256, "b2a7afa1f93af604b67cf73d5c8a556327500c8043f0c03604ae5b5a5df68911");
+  assert.equal(MODELS["d005-2"].sha256, pkgD.sourceSha256);
+  assert.equal(MODELS["d005-2"].label, "モデル（d005-2）");
+  assert.equal(new Set(Object.values(MODELS).map((m) => m.sha256)).size, Object.keys(MODELS).length);
+  assert.equal(pkgD.weights.featureVersion, 2);
+  assert.ok(!pkgD.weights.meta);
+  assert.equal(modelD.V.hash, buildVocab(root).hash);
+  assert.throws(() => unpack(pkgD), /カードデータ/);
+});
+
+test("d005-2: アプリのカードデータから作る規則が、学習に使った規則と全カードで同じ", () => {
+  const flat = (R) => JSON.parse(JSON.stringify({ byDef: [...R.byDef].sort(), byName: [...R.byName].sort(), selfSwitch: [...R.selfSwitch].sort(), switchCards: [...R.switchCards].sort() }));
+  const app = flat(modelD.V.rules), node = flat(buildVocab(root).rules);
+  assert.ok(app.byDef.length > 300 && app.selfSwitch.length > 0);
+  assert.deepEqual(app, node);
+});
+
+test("d005-2: 判断環境で指した対戦と、画面の仕組みで指した対戦が、同じ入力・点数・価値・ログになる", () => {
+  const V = buildVocab(root), env = createDecisionEnv({ root }), training = [], browser = [];
+  // extra（追加の特徴量）は列挙されないので、明示して比べる
+  const row = (M, e) => { const r = evaluateDecision(M, e), { label, ...rest } = e; return { ...rest, globalX: e.extra.globalX, candX: e.extra.candX, scores: [...r.scores], value: r.value, pick: pickIndex(r.scores) }; };
+  let expected, differsM035 = 0;
+  try {
+    env.start(job);
+    let d = env.advanceUntilDecision();
+    while (!d.terminal) {
+      let pick = d.teacherPick;
+      if (d.actor === "cpu") {
+        const e = encodeDecision(d, V), r = row(modelD.M, e);
+        training.push(r);
+        pick = d.candidates[r.pick].candidateId;
+        if (scoreCandidates(model035.M, e).some((s, i) => s !== r.scores[i])) differsM035++;
+      }
+      const r = env.submit(d.decisionId, pick);
+      assert.ok(r.ok);
+      d = r.next;
+    }
+    expected = d.result.out;
+  } finally { env.close(); }
+  assert.equal(expected.status, "ok");
+  assert.equal(differsM035, training.length, "m035 と同じ点数の判断がある（重みの取り違えの疑い）"); // 手は1試合では全部同じこともあるので、点数で見る
+  assert.ok(training.some((r) => r.candX.some((x) => x !== 0)));
+  const logs = [];
+  const actual = playMatch({ ...job, loaded, onEngine(win) {
+    const add = win.addLog;
+    win.addLog = (k, t) => { logs.push(String(t)); return add(k, t); };
+    const m = unpack(pkgD, win.CATALOG_SNAPSHOT); // 画面と同じく、エンジンが読んだカードデータから作る
+    installOpponent(win, job.decks.cpu.cards, d => {
+      const e = encodeDecision(d, m.V);
+      browser.push(row(m.M, e));
+      return scoreCandidates(m.M, e);
+    }, MODELS["d005-2"].label);
+  } });
+  assert.equal(actual.status, "ok", JSON.stringify(actual.failure));
+  assert.equal(actual.logHashNorm, expected.logHashNorm);
+  assert.deepEqual(browser, training);
+  for (const t of logs.filter(t => t.includes("→ ルールCPU"))) assert.match(t, /^モデル（d005-2）→ ルールCPU/);
+});
+
+test("d005-2: 相手の手札・山札・サイド、自分の未確認の山札とサイドを入れ替えても、入力・点数・価値・選ぶ手が同じ", () => {
+  let n = 0;
+  const inspect = (d) => {
+    const e = encodeDecision(d, modelD.V), r = evaluateDecision(modelD.M, e); n++;
+    return JSON.stringify([e, e.extra, [...r.scores], r.value, pickIndex(r.scores)], (k, v) => (ArrayBuffer.isView(v) ? [...v] : v));
+  };
+  for (const matchup of [["basicbox-v3", "dragapult-fire-v2"], ["crustle-v1", "mega-sharpedo-v1"]]) {
+    const p = samplePairs({ root, loaded, seeds: [33, 34], perGame: 40, matchup, otherDeck: "toxtricity-v1", inspect });
+    assert.equal(p.restoredSame, true);
+    assert.deepEqual(p.trackerBad, []);
+    for (const k of ["1 相手の手札", "2 山札の並び", "3 自分のサイド", "4 相手のサイド", "1〜4 の組み合わせ", "9 相手のデッキの非公開の中身"]) assert.ok(p.axes[k] && p.axes[k].n > 0, k);
+    for (const [k, a] of Object.entries(p.axes)) assert.equal(a.inspectDiffer + a.obsDiffer, 0, k + JSON.stringify(p.examples.slice(0, 2)));
+  }
+  assert.ok(n > 500, String(n));
+});
+
+test("配信: browser.mjs がたどって読む部品と、選べるモデルの重みが、すべて配信の一覧に入っている", () => {
+  const build = fs.readFileSync(new URL("../../tools/verify-build.mjs", import.meta.url), "utf8"), seen = new Set();
+  const walk = (u) => {
+    if (seen.has(u.href)) return;
+    seen.add(u.href);
+    for (const m of fs.readFileSync(u, "utf8").matchAll(/^(?:import|export) .*?from "(\.[^"]+)";/gm)) walk(new URL(m[1], u));
+  };
+  walk(new URL("../../tools/ml/browser.mjs", import.meta.url));
+  assert.ok(seen.size > 6);
+  for (const u of [...seen, ...Object.values(MODELS).map((m) => new URL("../../tools/ml/" + m.file, import.meta.url).href)]) assert.ok(build.includes("'" + u.split("/tools/")[1] + "'"), u);
+  const html = fs.readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+  for (const [k, m] of Object.entries(MODELS)) assert.ok(html.includes(`<option value="${k}">${m.label}</option>`) && html.includes(`'${k}':'${m.label}'`), k);
 });

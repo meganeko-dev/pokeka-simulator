@@ -22,6 +22,9 @@ const RUN = path.resolve(arg("run-dir"));
 const START = path.resolve(arg("start")), REF = path.resolve(arg("ref"));
 const ITERS = +arg("iters", 30), GAMES = +arg("games", 20000), WORKERS = +arg("workers", 8);
 const SEED0 = +arg("seed-start", 800000), SEED1 = +arg("seed-end", 899999);
+const SEED_SCHEME = arg("seed-scheme", "legacy"); // sequential: 範囲を使い切るまでシードが重ならない（ppo-collect.mjs の gameSeed）
+const RUN_SEED = +arg("run-seed", 0); // 同じ条件で乱数だけ違う学習を回すとき（集めるときの乱数と、学ぶときの乱数）
+const PENALTY = arg("penalty", "0"); // 悪い手の罰（WP2-TRAIN-5 の D）。0 なら検出器も付けない
 const EVAL_EVERY = +arg("eval-every", 5), ES0 = +arg("eval-seed-start", 705000), ES1 = +arg("eval-seed-end", 705499);
 const EVAL_BASE = arg("eval-base") ? path.resolve(arg("eval-base")) : null;
 const KL0 = +arg("kl-coef", 0.1), KLD = +arg("kl-decay", 0.95), KLMIN = +arg("kl-min", 0.02);
@@ -52,9 +55,10 @@ async function collect(i, frozen) {
     if (fs.existsSync(out) && fs.existsSync(out + ".json")) return Promise.resolve();
     return run("node", ["tools/ml/ppo-collect.mjs", "--model", path.join(mdir(i), "weights.json"), "--frozen", frozen.join(","),
       "--games", String(per), "--seed-start", String(SEED0), "--seed-end", String(SEED1), "--iter", String(i), "--worker", String(k),
-      "--mix", MIX, "--mutate", MUTATE, "--out", out], { out: out + ".json" });
+      "--seed-scheme", SEED_SCHEME, "--run-seed", String(RUN_SEED), "--penalty", PENALTY, "--workers", String(WORKERS), "--mix", MIX, "--mutate", MUTATE, "--out", out], { out: out + ".json" });
   }));
-  const tally = { games: 0, failed: 0, decisions: 0, byOpp: { self: 0, frozen: 0, rule: 0 }, ruleGames: 0, ruleWins: 0, ruleDraws: 0, mutated: 0, deckOutLossLearner: 0 };
+  const tally = { games: 0, failed: 0, decisions: 0, byOpp: { self: 0, frozen: 0, rule: 0 }, ruleGames: 0, ruleWins: 0, ruleDraws: 0, mutated: 0, deckOutLossLearner: 0,
+    ...(+PENALTY ? { pen: { applied: 0, hits: 0, forced: 0, capped: 0, overlap: 0, unmatched: 0, duplicate: 0, wrongSide: 0, probeErrors: 0 } } : {}) };
   for (let k = 0; k < WORKERS; k++) {
     const r = JSON.parse(fs.readFileSync(path.join(dir, `w${k}.rec.zst.json`), "utf8").trim().split("\n").pop());
     for (const [key, v] of Object.entries(r.tally)) {
@@ -70,7 +74,7 @@ async function learn(i, dataDir) {
   if (!fs.existsSync(path.join(out, "weights.json"))) {
     fs.rmSync(out, { recursive: true, force: true });
     await run(PY, ["tools/ml/train.py", "--ppo", "--model", path.join(mdir(i), "model.pt"), "--ref", REF, "--train-dir", dataDir,
-      "--val-dir", CHECK_VAL, "--out", out, "--epochs", PEPOCHS, "--batch", BATCH, "--lr", LR, "--kl-coef", String(kl), "--workers", "8", "--seed", String(i + 1)],
+      "--val-dir", CHECK_VAL, "--out", out, "--epochs", PEPOCHS, "--batch", BATCH, "--lr", LR, "--kl-coef", String(kl), "--workers", "8", "--seed", String(RUN_SEED * 1000 + i + 1)],
       { out: out + ".train.out" });
   }
   const lines = readJsonl(path.join(out, "train-log.jsonl"));

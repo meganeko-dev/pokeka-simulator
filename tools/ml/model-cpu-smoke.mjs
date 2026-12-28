@@ -3,7 +3,7 @@
 //   node tools/ml/model-cpu-smoke.mjs --model m035 --games 8 --seed-start 9300
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { loadSources } from "../selfplay/engine-host.mjs";
+import { loadCatalog, loadSources } from "../selfplay/engine-host.mjs";
 import { playMatch } from "../selfplay/match.mjs";
 import { jobFactory, VARIANTS } from "../decision-env/jobs.mjs";
 import { encodeDecision } from "./features.mjs";
@@ -15,8 +15,8 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const name = arg("model", "m035"), spec = MODELS[name];
 const pkg = JSON.parse(fs.readFileSync(new URL("./" + spec.file, import.meta.url)));
 if (pkg.sourceSha256 !== spec.sha256) throw new Error("重みのハッシュが違う");
-const { M, V } = unpack(pkg);
 const loaded = loadSources(root);
+const { M, V } = unpack(pkg, loadCatalog(root));
 const games = +arg("games", 8), seed0 = +arg("seed-start", 9300);
 const decks = (arg("decks", "crustle-v1,dragapult-fire-v2,raging-bolt-v1,mega-sharpedo-v1,mega-excadrill-v1,toxtricity-v1,blaziken-dragapult-v1")).split(",");
 const out = { model: name, sha256: pkg.sourceSha256, games: 0, ok: 0, failed: [], modelWins: 0, fallbacks: 0, fallbackKinds: {}, modelCalls: 0, substitutions: 0, decisionMs: [], tapMs: [], matchMs: [] };

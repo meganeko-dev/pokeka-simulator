@@ -147,10 +147,12 @@ export function createDecisionEnv({ root, timeoutMs = 120000, bridgeBytes } = {}
       if (cur) return cur;
       return pull();
     },
-    submit(decisionId, pick) {
+    /** alts: 同じ盤面で判定だけする候補ID（1つ選ぶ判断だけ。悪い手の検出器が付いているときに使う。試合は変えない） */
+    submit(decisionId, pick, { alts = null } = {}) {
       const bad = checkSubmit(cur, decisionId, pick, { shadow: !(pending && pending.ported) });
       if (bad) return { ok: false, ...bad };
       const w = pending;
+      if (alts && (cur.selectionConstraints.max !== 1 || !w.ported)) throw new Error("alts は、口を付けた1つ選ぶ判断だけ");
       const selected = cur.selectedSoFar.concat(pick === "STOP" ? [] : [pick]);
       const sc = w.selectionConstraints;
       const done = pick === "STOP" || selectionDone(w, selected);
@@ -167,7 +169,7 @@ export function createDecisionEnv({ root, timeoutMs = 120000, bridgeBytes } = {}
         candidatesHash: sha256(JSON.stringify(w.candidates)), substitution: sub, workerSeq: w.workerSeq, ported: !!w.ported,
       });
       cur = null; pending = null;
-      ch.reply({ cmd: "continue", pick: selected });
+      ch.reply({ cmd: "continue", pick: selected, ...(alts ? { alts } : {}) });
       return { ok: true, next: pull() };
     },
     /** 判断待ちのときの状態の指紋。盤面・乱数・ログ（子スレッド）と、判断の列（この側）を合わせる */
