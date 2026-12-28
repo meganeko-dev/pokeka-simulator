@@ -34,6 +34,7 @@ const SERIES = arg("series"), CHUNK = +arg("chunk", 625), EXO_REF = arg("exo-ref
 if (SERIES && (!arg("a0") || !(+arg("match-tol", 0) > 0) || !(+arg("match-tol-value", 0) > 0))) throw new Error("--series には --a0 と --match-tol・--match-tol-value が要る");
 const A0_PT = SERIES && path.join(path.dirname(path.resolve(arg("a0"))), "model.pt"); // A0 との KL を記録するため
 if (SERIES && !fs.existsSync(A0_PT)) throw new Error("A0 の model.pt が無い: " + A0_PT);
+if (SERIES && !(arg("check-val") && arg("parity-shard"))) throw new Error("--series には --check-val と --parity-shard が要る");
 if (SERIES && arg("eval-every")) throw new Error("--series では途中の評価をしない（相手に自分の過去の重みが混ざるため）");
 const EVAL_EVERY = SERIES ? 0 : +arg("eval-every", 5), ES0 = +arg("eval-seed-start", 705000), ES1 = +arg("eval-seed-end", 705499);
 const EVAL_BASE = arg("eval-base") ? path.resolve(arg("eval-base")) : null;

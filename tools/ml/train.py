@@ -164,11 +164,16 @@ def feeds(shards, workers, batch, seed, epochs, shuffle=True, buffer=30000, keep
                 "--seed", str(seed * 1000 + i), "--epochs", str(epochs), "--buffer", str(buffer)] + ([] if shuffle else ["--no-shuffle"]) \
             + (["--keep-seed-mod", str(keep_mod)] if keep_mod else []) + ["--gae-lambda", str(gae_lambda)] + (["--extra"] if extra else []) + (["--check"] if check else [])
         p = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=1 << 20)
-        while True:
-            b = read_batch(p.stdout, extra, check)
-            if b is None:
-                break
-            q.put(b)
+        try:
+            while True:
+                b = read_batch(p.stdout, extra, check)
+                if b is None:
+                    break
+                q.put(b)
+        except Exception as e:  # feed が途中で落ちたとき。ここで受けて渡さないと、学ぶ側が永久に待つ
+            p.kill(); p.wait()
+            q.put(RuntimeError(f"feed が途中で落ちた（{e}）: " + "\n".join(p.stderr.read().decode().strip().splitlines()[-5:])))
+            return
         p.wait()
         err = p.stderr.read().decode().strip().splitlines()
         if p.returncode != 0:
