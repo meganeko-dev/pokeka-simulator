@@ -138,6 +138,7 @@ export async function collect(opts) {
   const w = new RecordWriter(part, header);
   const tally = { games: 0, failed: 0, decisions: 0, byOpp: { self: 0, frozen: 0, rule: 0 }, ruleGames: 0, ruleWins: 0, ruleDraws: 0, mutated: 0, deckOutLossLearner: 0,
     ...(penalty ? { pen: { applied: 0, hits: 0, forced: 0, capped: 0, overlap: 0, unmatched: 0, duplicate: 0, wrongSide: 0, probeErrors: 0 } } : {}) };
+  if (S) Object.assign(tally, { substituted: 0, usable: { games: 0, decisions: 0, byKind: {} } }); // usable: 学習に入る試合（失敗・置き換えの無い物）の判断。学ぶ側が、種類ごとの数を照合する
   const t0 = Date.now();
   try {
     for (let g = 0; g < Math.min(games, stopAfter); g++) {
@@ -180,7 +181,7 @@ export async function collect(opts) {
       env.start(job);
       let d = env.advanceUntilDecision();
       tick("env", tE);
-      const lp = [], vv = [], learned = new Map(), dist = [];
+      const lp = [], vv = [], learned = new Map(), dist = [], kinds = [];
       let firstIx; // いまの判断で、最初の1つを選んだ段階の並びの番号（複数選択の罰はここに付ける）
       while (!d.terminal) {
         const c = ctl[d.actor];
@@ -207,7 +208,7 @@ export async function collect(opts) {
               if (shadowM) { t = now(); evaluateDecision(shadowM, e, true); tick("shadow", t); }
               if (S && distSaved(index0, lp.length)) dist.push([lp.length, Array.from(logProbs(r.scores, temp), (x) => (x === -Infinity ? null : x))]);
               t = now(); w.decision({ ...d, teacherPick: pick }); tick("write", t); if (T) T.learned++;
-              index = lp.length; lp.push(sIx.logp); vv.push(r.value);
+              index = lp.length; kinds.push(F.DKINDS[e.kind]); lp.push(sIx.logp); vv.push(r.value);
             }
           }
         }
@@ -233,6 +234,8 @@ export async function collect(opts) {
       w.game({ gameId: job.matchId, ...(S ? { series, iter, index: index0, exo: outer, swapsA: listA, swapsB: listB } : {}), seed, aSide, first, decks: { A: aId, B: bId, swapsA, swapsB }, opp, ctl, frozenIx: fz, ruleLook,
         result, substitutions: env.substitutions, ppo: { lp, v: vv, ...(dist.length ? { dist } : {}), ...(pen ? { pen } : {}) } });
       tally.games++; tally.decisions += lp.length; tally.byOpp[opp]++;
+      if (S && result.status === "ok" && env.substitutions) tally.substituted++;
+      if (S && result.status === "ok" && !env.substitutions) { tally.usable.games++; tally.usable.decisions += kinds.length; for (const k of kinds) tally.usable.byKind[k] = (tally.usable.byKind[k] || 0) + 1; }
       if (result.status !== "ok") tally.failed++;
       else {
         if (opp === "rule") { tally.ruleGames++; if (result.winner === learner) tally.ruleWins++; else if (!result.winner) tally.ruleDraws++; }

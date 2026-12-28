@@ -2,6 +2,7 @@
 export function guardReasons(row) {
   const r = [], c = row.collect || {}, t = row.train || {};
   if (c.games && c.failed / c.games > 0.005) r.push(`集めた試合の失敗 ${c.failed}/${c.games}`);
+  // 比較系列では、失敗・置き換え・罰の対応は、学ぶ前に scale-guard.mjs の collectReasons でも見る
   if (t.approxKlOld > 0.05) r.push(`approx KL ${t.approxKlOld}`);
   if (t.klRef > 0.5) r.push(`版2b との KL ${t.klRef}`);
   // 罰の対応付け（WP2-TRAIN-5）: 失敗・重複・相手側への誤り・検出器の例外は、1件でも止める

@@ -1,5 +1,5 @@
 // JS と Python の点数の一致を確かめる（設計 第6節）。train.py --dump-logits --dump-f64 の出力（Python の float64）と、同じシャードの先頭から同じ順の判断を比べる。
-// 線: 点数の差の最大が 1×10^-4 以下、最高点の候補が全部同じ（2026-12-20、結果を見てから float32 → float64 に直した。台帳 WP2-TRAIN-1）。
+// 線: 点数の差の最大が 1×10^-4 以下、最高点の候補が全部同じ（ただし、2つの点数の差が A の形で 1×10^-5 以下、C0 で 1×10^-3 以下なら同点とみなし、件数を argmaxTie に出す。値は scale-config.json の parityTie*。2026-12-20、結果を見てから float32 → float64 に直した。台帳 WP2-TRAIN-1）。
 // 価値の頭がある重み（案4 段4A）: Python の1行は {"s": 点数, "v": 価値}。価値の差の最大も 1×10^-4 以下を線にする。
 //   node tools/ml/parity.mjs --weights weights.json --shard x.rec.zst --logits logits.json
 // --browser d005-2: --weights の代わりに、配信する重みと語彙（browser.mjs の unpack）と、アプリの CATALOG_SNAPSHOT から作った規則で計算する
