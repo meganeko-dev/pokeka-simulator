@@ -15,6 +15,7 @@ import { playMatch } from "../selfplay/match.mjs";
 import { createDecisionEnv } from "../decision-env/env.mjs";
 import { jobFactory, VARIANTS } from "../decision-env/jobs.mjs";
 import { isEvalSeed } from "../decision-env/record.mjs";
+import { assertEvalAllowed } from "./scale-guard.mjs";
 import * as F from "./features.mjs";
 import { ACTION_GROUPS, actionGroupOf } from "./action-groups.mjs";
 import { loadModel, scoreCandidates, pickIndex } from "./model.mjs";
@@ -98,6 +99,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i >= 0 ? process.argv[i + 1] : d; };
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
   const seedStart = +arg("seed-start"), seedEnd = +arg("seed-end");
+  assertEvalAllowed({ seedStart, seedEnd, decks: [arg("a"), arg("b")], judge: process.argv.includes("--judge") });
   const t0 = Date.now();
   let n = 0;
   const list = (k) => (arg(k) ? arg(k).split(",").filter(Boolean) : null);

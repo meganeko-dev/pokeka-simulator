@@ -2,6 +2,7 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,7 +15,8 @@ import { RecordWriter, readShardSync } from "../../tools/decision-env/recorder.m
 import * as F from "../../tools/ml/features.mjs";
 import { decodeModel, evaluateDecision, pickIndex } from "../../tools/ml/any-model.mjs";
 import { usableDecisions, recordProblems } from "../../tools/ml/feed.mjs";
-import { collect, rng } from "../../tools/ml/ppo-collect.mjs";
+import { collect, rng, sampleIndex, logProbs } from "../../tools/ml/ppo-collect.mjs";
+import { inputHash } from "../../tools/ml/rebuild-live-check.mjs";
 import { purposeSeed, engineSeed, exoHash, roundHash, trainSeed, EXO_KEYS, PURPOSES } from "../../tools/ml/series-seed.mjs";
 import { evalKey, plannedKeys, checkEval } from "../../tools/ml/eval-plan.mjs";
 import { playEval } from "../../tools/ml/eval5-run.mjs";
@@ -69,10 +71,15 @@ test("WASM の行列の積: 行の数・幅が半端でも、f32 で順に足し
 });
 
 test("非公開情報: 相手の手札・山札・サイド・未来の乱数などを入れ替えても、B0・B・C0 の入力・トークン・合法・点数・価値・選ぶ手が同じ", () => {
-  const M = models(); let n = 0;
+  const M = models(); let n = 0, tokens = 0;
   const inspect = (d) => {
-    const e = F.encodeDecision(d, V), out = [[e.slotF, e.slotIdx, e.globalF, e.ctxF, e.idx, e.candF, e.candIdx, e.legal, e.extra.globalX, e.extra.candX].map((a) => [...a])]; n++;
-    for (const m of Object.values(M)) { const tr = [], r = evaluateDecision(m, e, true, tr); out.push([...r.scores], r.value, d.candidates[pickIndex(r.scores)].candidateId, m.kind === "c0" ? tr.filter((t) => t[0] === "encOut" || t[0] === "tokens").map((t) => [t[1], ...t[2]].length + ":" + t[2].reduce((a, b) => a + b, 0)) : 0); }
+    // 入力は袋（手札・トラッシュ・山札・サイド・知っている相手の手札）を含む全部の配列、C0 のトークンと中間の値は全部の要素、選ぶ手は最高点の手と、確率で実際に引いた手（同じ乱数で5回）
+    const e = F.encodeDecision(d, V), out = [inputHash(e), [...e.bags]]; n++;
+    for (const m of Object.values(M)) {
+      const tr = [], r = evaluateDecision(m, e, true, tr), q = rng(77), drawn = Array.from({ length: 5 }, () => { const s = sampleIndex(r.scores, q); return [d.candidates[s.index].candidateId, s.logp]; });
+      if (m.kind === "c0") { assert.ok(tr.some((t) => t[0] === "tokens" || t[0] === "encOut")); tokens += tr.length; }
+      out.push([...r.scores].map(String), r.value, d.candidates[pickIndex(r.scores)].candidateId, drawn, [...logProbs(r.scores)].map(String), createHash("sha256").update(tr.map((t) => JSON.stringify([t[0], t[1]]) + Buffer.from(Float64Array.from(t[2]).buffer).toString("base64")).join("|")).digest("hex"));
+    }
     return JSON.stringify(out);
   };
   // 手札の並び（軸5）は袋の並びも変えるので、f32 の足す順の差が出る。別の試験で、許す差を決めて見る
@@ -83,7 +90,7 @@ test("非公開情報: 相手の手札・山札・サイド・未来の乱数な
       const a = p.axes[k]; assert.ok(a && a.n > 0, k); assert.equal(a.inspectDiffer + a.obsDiffer + a.idsDiffer, 0, k + JSON.stringify(p.examples.slice(0, 2)));
     }
   }
-  assert.ok(n > 200, String(n));
+  assert.ok(n > 200 && tokens > 0, String(n));
 });
 
 test("候補の順番・個体の番号・手札の並び・前の判断・キャッシュは、点数と価値と選ぶ手を変えない", () => {

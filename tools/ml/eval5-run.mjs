@@ -12,6 +12,7 @@ import { createDecisionEnv } from "../decision-env/env.mjs";
 import { jobFactory, VARIANTS } from "../decision-env/jobs.mjs";
 import * as F from "./features.mjs";
 import { loadModel, scoreCandidates, pickIndex } from "./any-model.mjs";
+import { assertEvalAllowed } from "./scale-guard.mjs";
 
 const MAIN = ["c1", "c3", "c4", "c5"];
 /** 抜き出すか。試合の設定と判断の番号だけで決める（モデルの選択や結果は見ない） */
@@ -109,8 +110,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
   const deck = arg("deck"), opp = arg("opp"), a = +arg("seed-start"), b = +arg("seed-end"), base = arg("base", "m035"), rate = +arg("sample", 0.25);
   if (![a, b].every(Number.isInteger) || a < 0 || b < a || b >= 900000) throw new Error("--seed-start / --seed-end が正しくない");
-  if (b >= 709500 && a <= 709999 && !process.argv.includes("--judge")) throw new Error("判定専用のシード 709,500〜709,999 は --judge なしでは使えない");
-  if (b >= 730000 && a <= 739999 && !process.argv.includes("--judge")) throw new Error("最終判定のシード 730,000〜739,999 は --judge なしでは使えない");
+  assertEvalAllowed({ seedStart: a, seedEnd: b, decks: [deck, opp], judge: process.argv.includes("--judge") });
   const loaded = loadSources(root), V = F.buildVocab(root), mk = jobFactory(root, loaded, deck, opp, true);
   const models = Object.fromEntries(arg("players").split(",").map((x) => { const [id, w] = x.split("="); return [id, loadModel(w, V)]; }));
   const [oppId, oppW] = (arg("opp-model") || "rule=").split("="), oppModel = oppW ? loadModel(oppW, V) : null;

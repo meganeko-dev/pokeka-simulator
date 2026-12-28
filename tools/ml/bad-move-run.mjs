@@ -12,6 +12,7 @@ import { jobFactory, VARIANTS } from "../decision-env/jobs.mjs";
 import * as F from "./features.mjs";
 import { loadModel, scoreCandidates, pickIndex } from "./model.mjs";
 import { attachBadMoveProbe } from "./bad-moves.mjs";
+import { assertEvalAllowed } from "./scale-guard.mjs";
 
 export function playRule(job, loaded, details) {
   let probe = null;
@@ -43,6 +44,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
   const deck = arg("deck"), opp = arg("opp"), a = +arg("seed-start"), b = +arg("seed-end");
   if (![a, b].every(Number.isInteger) || a < 0 || b < a) throw new Error("--seed-start / --seed-end が正しくない");
+  assertEvalAllowed({ seedStart: a, seedEnd: b, decks: [deck, opp], judge: process.argv.includes("--judge") });
   const loaded = loadSources(root), V = F.buildVocab(root), mk = jobFactory(root, loaded, deck, opp, true);
   const players = arg("players").split(",").map((x) => { const [id, w] = x.split("="); return { id, M: w ? loadModel(w, V) : null }; });
   let env = null;

@@ -11,7 +11,10 @@ import { loadSources, createEngine } from "../selfplay/engine-host.mjs";
 import { recordProblems } from "./feed.mjs";
 import * as F from "./features.mjs";
 import { loadModel, evaluateDecision, pickIndex } from "./any-model.mjs";
-import { TRAIN_DECKS, HOLDOUT_DECKS, loadDeckFile } from "./deck-mutate.mjs";
+import { TRAIN_DECKS, loadDeckFile } from "./deck-mutate.mjs";
+import { HOLDOUT, checkDeckFiles } from "./scale-guard.mjs";
+import { MANIFEST } from "./distill-data.mjs";
+import crypto from "node:crypto";
 
 /** C0 のトークンの数（候補を除く）。c0.mjs と同じ数え方 */
 export function tokenCount(e) {
@@ -30,23 +33,25 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i >= 0 ? process.argv[i + 1] : d; };
   if (arg("merge")) {
     const t = {}; for (const f of arg("merge").split(",")) mergeCounts(t, JSON.parse(fs.readFileSync(f, "utf8")));
-    t.uniqueSeeds = t.seeds.length; delete t.seeds; console.log(JSON.stringify(t)); process.exit(0);
+    t.uniqueSeeds = t.seeds.length; delete t.seeds; t.uniqueGames = t.gameDigests.length; t.duplicateGames = t.games - t.uniqueGames; delete t.gameDigests;
+    t.seedOverlap = t.trainSeeds.filter((s) => new Set(t.valSeeds).has(s)).length; t.trainSeeds = t.trainSeeds.length; t.valSeeds = t.valSeeds.length; console.log(JSON.stringify(t)); process.exit(0);
   }
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.."), files = process.argv.slice(2).filter((x) => x.endsWith(".rec.zst"));
   const V = F.buildVocab(root), M = loadModel(arg("model"), V), every = +arg("rescore-every", 50);
   const { win } = createEngine(loadSources(root)), ix = (c) => V.nameIndex.get(win.normalizeCardName(c.name)) || 0; // デッキの表の古い名前は、エンジンと同じに読み替える
   const allowed = new Set([0, ...TRAIN_DECKS.flatMap((id) => loadDeckFile(root, id).cards.map(ix))]);
-  const holdOnly = new Set(HOLDOUT_DECKS.flatMap((id) => loadDeckFile(root, id).cards.map(ix)).filter((i) => i && !allowed.has(i)));
+  checkDeckFiles(); // 固定したデッキのファイルのまま（holdout.json）
+  const known = new Set(JSON.parse(fs.readFileSync(MANIFEST, "utf8")).files.map((x) => x.file)), holdOnly = new Set(HOLDOUT.cards.map((n) => V.nameIndex.get(n)).filter(Boolean));
   const r = { files: 0, games: 0, okGames: 0, droppedGames: 0, decisions: 0, usable: 0, valDecisions: 0, valGames: 0, kinds: {}, excluded: {}, problems: {}, headers: {}, decks: {}, unknownNames: {}, outsideTrainDecks: 0, holdoutCards: 0,
-    multiStage: 0, multiKinds: {}, cands: {}, tokens: {}, rescore: { n: 0, bad: 0, sameAsPlayed: 0 }, seeds: [], byOpp: {}, value: { win: 0, loss: 0, draw: 0 } };
-  const seeds = new Set();
+    multiStage: 0, multiKinds: {}, cands: {}, tokens: {}, rescore: { n: 0, bad: 0, sameAsPlayed: 0 }, seeds: [], trainSeeds: [], valSeeds: [], gameDigests: [], notInManifest: 0, holdoutDeckGames: 0, stageLinked: 0, byOpp: {}, value: { win: 0, loss: 0, draw: 0 } };
+  const seeds = new Set(), digests = [], split = { true: new Set(), false: new Set() };
   for (const f of files) {
-    r.files++; let pend = [];
+    r.files++; let pend = [], prev = null, h = crypto.createHash("sha256"); if (![...known].some((k) => path.resolve(f).endsWith("/" + k))) r.notInManifest++;
     for await (const x of readShard(f)) {
       if (x.type === "header") { const h = x.header; add(r.headers, [h.engineSourceHash.slice(0, 12), h.catalogHash.slice(0, 12), h.contentHash.slice(0, 12), h.seedScheme, "iter" + h.iter, "penalty" + h.penalty].join("/")); continue; }
       if (x.type === "decision") {
         const d = x.decision, k = d.kind + (d.subtype ? ":" + d.subtype : "");
-        r.decisions++; const bad = recordProblems(d); for (const b of bad) add(r.problems, b);
+        r.decisions++; const bad = recordProblems(d, prev); if (prev && d.selectedSoFar.length && d.seq === prev.seq + 1) r.stageLinked++; prev = d; h.update(d.observationHash + d.candidatesHash + d.teacherIndex); for (const b of bad) add(r.problems, b);
         const e = F.encodeDecision(d, V);
         if (e.kind < 0) add(r.problems, "unknownKind");
         for (const n of [...(d.observation.self.hand || []), ...(d.observation.self.trash || []), ...(d.observation.opp.trash || [])]) if (!V.nameIndex.has(n)) add(r.unknownNames, n);
@@ -63,6 +68,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
       } else if (x.type === "game") {
         const g = x.game, ok = g.result && g.result.status === "ok" && !g.substitutions, val = g.seed % 20 === 0;
         r.games++; if (ok) r.okGames++; else r.droppedGames++; seeds.add(g.seed); add(r.byOpp, g.opp); add(r.decks, g.decks.A); add(r.decks, g.decks.B); if (val) r.valGames++;
+        prev = null; split[val].add(g.seed); digests.push(h.update(JSON.stringify([g.seed, g.aSide, g.first, g.decks, g.opp])).digest("hex").slice(0, 16)); h = crypto.createHash("sha256");
+        if (HOLDOUT.decks[g.decks.A] || HOLDOUT.decks[g.decks.B]) r.holdoutDeckGames++;
+        if ([...g.ppo.lp, ...g.ppo.v].some((y) => !Number.isFinite(y))) add(r.problems, "nonFinite");
         if (g.ppo.lp.length !== pend.length) add(r.problems, "ppoLength");
         for (const [k, why, actor] of pend) {
           add(r.kinds, k); const w = ok ? why : "game";
@@ -72,6 +80,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
       }
     }
   }
-  r.seeds = [...seeds]; fs.writeFileSync(arg("out"), JSON.stringify(r)); console.log(JSON.stringify({ files: r.files, decisions: r.decisions, usable: r.usable, problems: r.problems }));
+  r.seeds = [...seeds]; r.gameDigests = digests; r.trainSeeds = [...split.false]; r.valSeeds = [...split.true]; fs.writeFileSync(arg("out"), JSON.stringify(r)); console.log(JSON.stringify({ files: r.files, decisions: r.decisions, usable: r.usable, problems: r.problems }));
   process.exit(0);
 }

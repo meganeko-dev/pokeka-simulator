@@ -112,7 +112,7 @@ def read_exact(f, n):
     return data
 
 
-def read_batch(f, extra=False, check=False):
+def read_batch(f, extra=False, check=False, distill=False):
     head = np.frombuffer(read_exact(f, 12), dtype=np.int32)
     if head[0] != MAGIC:
         raise ValueError("バッチの頭が違う")
@@ -123,7 +123,8 @@ def read_batch(f, extra=False, check=False):
             ("ctxF", np.float32, (B, CTX_F)), ("idx", np.int16, (B, 2)), ("bags", np.int16, (B, BAG_LEN)),
             ("candF", np.float32, (B, K, CAND_F)), ("candIdx", np.int16, (B, K, 2))] + ([("globalX", np.float32, (B, GLOBAL2_F)), ("candX", np.float32, (B, K, CAND2_F))] if extra else []) + [("legal", np.uint8, (B, K)),
             ("label", np.int16, (B,)), ("kind", np.int16, (B,)), ("grp", np.int16, (B,)), ("val", np.float32, (B,)), ("prog", np.float32, (B,)),
-            ("oldlp", np.float32, (B,)), ("adv", np.float32, (B,)), ("ret", np.float32, (B,))] + ([("dist", np.float32, (B, K)), ("oldv", np.float32, (B,))] if check else [])
+            ("oldlp", np.float32, (B,)), ("adv", np.float32, (B,)), ("ret", np.float32, (B,))] + ([("dist", np.float32, (B, K)), ("oldv", np.float32, (B,))] if check else []) \
+        + ([("gen", np.int16, (B,)), ("oldv", np.float32, (B,))] if distill else [])
     out = {}
     for name, dt, shape in spec:
         n = int(np.prod(shape)) * np.dtype(dt).itemsize
@@ -149,35 +150,42 @@ def shard_list(dirs):
     return sorted(out)
 
 
-def feeds(shards, workers, batch, seed, epochs, shuffle=True, buffer=30000, keep_mod=0, gae_lambda=0.95, check=False):
-    """シャードを workers 個の feed.mjs に分け、処理の番号の順に1つずつバッチを取る（届いた順にすると、同じ種でも順番が変わる）"""
+def feeds(shards, workers, batch, seed, epochs, shuffle=True, buffer=30000, keep_mod=0, gae_lambda=0.95, check=False, hold=None, distill=None, stall=600):
+    """シャードを workers 個の feed.mjs に分け、処理の番号の順に1つずつバッチを取る（届いた順にすると、同じ種でも順番が変わる）
+    hold: 蒸留の確認用の分け方（"train" か "val"。シード mod 20）。distill: 蒸留の一覧のファイル。stall: この秒数バッチが来なければ、待たずに止める"""
     extra = feeds.extra
     groups = [shards[i::workers] for i in range(workers)]
     groups = [g for g in groups if g]
     qs = [queue.Queue(maxsize=4) for _ in groups]
     stats = [None] * len(groups)
-    order = hashlib.sha256(); n_batches = 0
+    order = hashlib.sha256(); n_batches = 0; procs = []
+
+    def why(t):  # 理由の行を先に。Node の末尾はスタックだけなので
+        L = [x.strip() for x in t.strip().splitlines()]; e = [x for x in L if "Error" in x]
+        return " / ".join(e[:2] or L[-5:])
 
     def run(g, i):
         q = qs[i]
         args = ["node", os.path.join(ROOT, "tools/ml/feed.mjs"), "--shards", ",".join(g), "--batch", str(batch),
                 "--seed", str(seed * 1000 + i), "--epochs", str(epochs), "--buffer", str(buffer)] + ([] if shuffle else ["--no-shuffle"]) \
-            + (["--keep-seed-mod", str(keep_mod)] if keep_mod else []) + ["--gae-lambda", str(gae_lambda)] + (["--extra"] if extra else []) + (["--check"] if check else [])
+            + (["--keep-seed-mod", str(keep_mod)] if keep_mod else []) + ["--gae-lambda", str(gae_lambda)] + (["--extra"] if extra else []) + (["--check"] if check else []) \
+            + (["--hold-seed-mod", "20", "--hold-part", hold] if hold else []) + (["--distill", distill] if distill else [])
         p = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=1 << 20)
+        procs.append(p)
         try:
             while True:
-                b = read_batch(p.stdout, extra, check)
+                b = read_batch(p.stdout, extra, check, bool(distill))
                 if b is None:
                     break
                 q.put(b)
         except Exception as e:  # feed が途中で落ちたとき。ここで受けて渡さないと、学ぶ側が永久に待つ
             p.kill(); p.wait()
-            q.put(RuntimeError(f"feed が途中で落ちた（{e}）: " + "\n".join(p.stderr.read().decode().strip().splitlines()[-5:])))
+            q.put(RuntimeError(f"feed が途中で落ちた（{e}）: " + why(p.stderr.read().decode())))
             return
         p.wait()
-        err = p.stderr.read().decode().strip().splitlines()
+        text = p.stderr.read().decode(); err = text.strip().splitlines()
         if p.returncode != 0:
-            q.put(RuntimeError("feed が失敗した: " + "\n".join(err[-5:])))
+            q.put(RuntimeError("feed が失敗した: " + why(text)))
         else:
             stats[i] = json.loads(err[-1])
         q.put(None)
@@ -186,16 +194,29 @@ def feeds(shards, workers, batch, seed, epochs, shuffle=True, buffer=30000, keep
     for t in ths:
         t.start()
     live = list(range(len(groups)))
-    while live:
-        for i in list(live):
-            b = qs[i].get()
-            if b is None:
-                live.remove(i)
-                continue
-            if isinstance(b, Exception):
-                raise b
-            order.update(b["label"].tobytes()); order.update(b["oldlp"].tobytes()); n_batches += 1
-            yield b
+    try:
+        while live:
+            for i in list(live):
+                waited = 0
+                while True:
+                    try:
+                        b = qs[i].get(timeout=min(5, stall)); break
+                    except queue.Empty:
+                        waited += min(5, stall)
+                        if not ths[i].is_alive() and qs[i].empty():
+                            raise RuntimeError("データを渡す処理が、終わりの印なしに終わった")
+                        if waited >= stall:
+                            raise RuntimeError(f"データを渡す処理が {stall}秒 止まっている。待たずに止める")
+                if b is None:
+                    live.remove(i)
+                    continue
+                if isinstance(b, Exception):
+                    raise b
+                order.update(b["label"].tobytes()); order.update(b["oldlp"].tobytes()); n_batches += 1
+                yield b
+    finally:
+        for p in procs:  # 途中でやめたときも、起動した処理を残さない
+            if p.poll() is None: p.kill()
     feeds.last_stats = stats
     feeds.last_order = {"batches": n_batches, "orderHash": order.hexdigest()}  # 全部流し切ったときだけ
 
@@ -302,13 +323,17 @@ def masked_logp(logits, legal):
 
 def match_check(a, vocab, dev):
     """学ぶ前の一致の検査。集めた重みと同じ重みで、保存した判断を計算し直し、1判断ごとの差の最大を線と比べる。
-    見る物: 選んだ候補の確率の対数、価値、（抜き出した判断の）合法な候補全部の確率、合法な候補の集合、候補の重なり、記録のハッシュ"""
+    見る物: 選んだ候補の確率の対数、価値、（残した判断の）合法な候補全部の確率、合法マスクの作り直し、候補の重なり、記録のハッシュ、試合の数。
+    既定では、集めた全部のファイルの全判断を見る（--match-shards で減らせるのは試し用）。
+    名前の区別: maxKlCollect = 集めたときの分布と計算し直した分布の KL（ほぼ0のはず）。before.klPolicyRef・klPolicyA0 = この回りを始める前の方策と、版2b・A0 との KL。
+    maxRatioDev = 計算し直した確率と集めたときの確率の比の、1からのずれ（学習で動いた比ではない）"""
     model = load_model(a.model, vocab, dev, emb_dropout=0.0); model.eval()
     # この回りを始める前の方策と、版2b（--ref）・A0（--kl-a0）との KL(今‖相手) の平均。記録だけで、止める線には使わない
-    others = {k: load_model(f, vocab, dev).eval() for k, f in (("klRef", a.ref), ("klA0", a.kl_a0)) if f}; kls = dict.fromkeys(others, 0.0); ent = 0.0
+    others = {k: load_model(f, vocab, dev).eval() for k, f in (("klPolicyRef", a.ref), ("klPolicyA0", a.kl_a0)) if f}; kls = dict.fromkeys(others, 0.0); ent = 0.0
     files = shard_list(a.train_dir)
-    k = min(a.match_shards, len(files)); files = [files[i * len(files) // k] for i in range(k)]
-    r = {"decisions": 0, "distDecisions": 0, "maxLogp": 0.0, "maxValue": 0.0, "maxDistLogp": 0.0, "maxDistProb": 0.0, "maxKl": 0.0, "maxRatio": 0.0, "nonFinite": 0}
+    if a.match_shards: k = min(a.match_shards, len(files)); files = [files[i * len(files) // k] for i in range(k)]
+    k = min(8, len(files))
+    r = {"decisions": 0, "distDecisions": 0, "maxLogp": 0.0, "maxValue": 0.0, "maxDistLogp": 0.0, "maxDistProb": 0.0, "maxKlCollect": 0.0, "maxRatioDev": 0.0, "nonFinite": 0, "files": len(files), "allFiles": not a.match_shards}
     with torch.no_grad():
         for nb in feeds(files, k, 1024, 0, 1, check=True):
             b = to_device(nb, dev); lg, v = model(b, with_value=True)
@@ -317,18 +342,24 @@ def match_check(a, vocab, dev):
             lp = glp.cpu().numpy().astype(np.float64); n = len(nb["label"])
             sel = lp[np.arange(n), nb["label"].astype(int)]; old = nb["oldlp"].astype(np.float64)
             v = v.cpu().numpy().astype(np.float64)
-            r["nonFinite"] += int((~np.isfinite(sel)).sum() + (~np.isfinite(v)).sum() + (~np.isfinite(nb["oldv"])).sum())
-            d = np.abs(sel - old); r["maxLogp"] = max(r["maxLogp"], float(d.max())); r["maxRatio"] = max(r["maxRatio"], float(np.abs(np.exp(sel - old) - 1).max()))
+            r["nonFinite"] += int((~np.isfinite(lp)).sum() + (~np.isfinite(sel)).sum() + (~np.isfinite(v)).sum() + (~np.isfinite(nb["oldv"])).sum())
+            d = np.abs(sel - old); r["maxLogp"] = max(r["maxLogp"], float(d.max())); r["maxRatioDev"] = max(r["maxRatioDev"], float(np.abs(np.exp(sel - old) - 1).max()))
             r["maxValue"] = max(r["maxValue"], float(np.abs(v - nb["oldv"]).max())); r["decisions"] += n
             has = np.isfinite(nb["dist"]).any(1)
             if has.any():
                 m = nb["legal"][has].astype(bool); q = np.where(m, nb["dist"][has].astype(np.float64), 0.0); p = np.where(m, lp[has], 0.0)
                 r["distDecisions"] += int(has.sum()); r["maxDistLogp"] = max(r["maxDistLogp"], float(np.abs(p - q).max()))
                 pp, qq = np.exp(p) * m, np.exp(q) * m
-                r["maxDistProb"] = max(r["maxDistProb"], float(np.abs(pp - qq).max())); r["maxKl"] = max(r["maxKl"], float(np.abs((qq * (q - p)).sum(1)).max()))
+                r["maxDistProb"] = max(r["maxDistProb"], float(np.abs(pp - qq).max())); r["maxKlCollect"] = max(r["maxKlCollect"], float(np.abs((qq * (q - p)).sum(1)).max()))
     problems = {}
     for s in feeds.last_stats:
         for key, x in (s.get("problems") or {}).items(): problems[key] = problems.get(key, 0) + x
+    st = feeds.last_stats
+    r["games"] = sum(s["games"] + s["droppedGames"] for s in st); r["droppedGames"] = sum(s["droppedGames"] for s in st); r["droppedDecisions"] = sum(s["droppedDecisions"] for s in st); r["distSaved"] = sum(s.get("dists", 0) for s in st)
+    skipped = sum(s["single"] + s["fallback"] + s.get("badLabel", 0) for s in st)
+    if skipped: problems["skippedRecord"] = skipped  # 比較系列の記録には、選ぶ余地の無い判断や置き換えの判断は入らない
+    if a.match_games and r["games"] != a.match_games: problems["games"] = abs(r["games"] - a.match_games)
+    if r["distSaved"] != r["distDecisions"]: problems["distUnchecked"] = r["distSaved"] - r["distDecisions"]
     r["before"] = {**{k_: x / max(1, r["decisions"]) for k_, x in kls.items()}, "entropy": ent / max(1, r["decisions"])}
     r["problems"] = problems; r["tolerance"] = {"logp": a.match_tol, "value": a.match_tol_value}
     r["ok"] = bool(r["decisions"] and r["distDecisions"] and not r["nonFinite"] and not problems and r["maxLogp"] <= a.match_tol and r["maxDistLogp"] <= a.match_tol and r["maxValue"] <= a.match_tol_value)
@@ -339,6 +370,11 @@ def ppo_train(a, vocab, dev, val):
     """PPO の1回り。--model（今の方策、価値の頭つき）から始め、--train-dir の記録を --epochs 周学ぶ"""
     # 埋め込みを落とすと、集めたときの方策と確率が変わり、比（ratio）がずれる。PPO では既定で落とさない（--ppo-emb-dropout）
     if a.match_tol > 0:
+        cfg = json.load(open(os.path.join(ROOT, "tools/ml/scale-config.json"))); p, t = cfg["ppo"], cfg["tolerance"]
+        want = {"match_tol": t["ppoLogp"], "match_tol_value": t["ppoValue"], "epochs": p["epochs"], "batch": p["batch"], "lr": p["lr"], "clip": p["clip"], "vf_coef": p["vfCoef"], "ent_coef": p["entCoef"], "kl_coef": p["klCoef"], "gae_lambda": p["gaeLambda"], "ppo_emb_dropout": p["dropout"]}
+        diff = [f"{k}={getattr(a, k)}（固定 {x}）" for k, x in want.items() if getattr(a, k) != x]
+        if diff: raise SystemExit("scale-config.json の固定した値と違う: " + "、".join(diff))
+        if a.ppo_emb_dropout != 0 or a.match_shards: raise SystemExit("比較系列の PPO では、欠落（dropout）を 0 にし、全部のファイルを検査する")
         r = match_check(a, vocab, dev); os.makedirs(a.out, exist_ok=True)
         with open(os.path.join(a.out, "match-check.json"), "w") as f: json.dump(r, f)
         print(json.dumps({"event": "matchCheck", **r}), flush=True)
@@ -359,7 +395,10 @@ def ppo_train(a, vocab, dev, val):
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
     train = shard_list(a.train_dir)
     step, seen = 0, 0
-    keys = ["loss", "pg", "vloss", "entropy", "klRef", "approxKlOld", "clipFrac", "advMean", "retMean"]
+    # klRef: 今の方策と版2b の KL（損失に入れる）。approxKlOld: 集めたときの方策から動いた量（確率の対数の差の平均。負にもなる）。
+    # klCollect: 同じ物の、負にならない推定（比 − 1 − 比の対数）。ratioMean・ratioMax: 集めたときからの確率の比。klA0: 今の方策と A0 の KL（50歩に1回だけ。別に集計）
+    keys = ["loss", "pg", "vloss", "entropy", "klRef", "approxKlOld", "klCollect", "ratioMean", "clipFrac", "advMean", "retMean"]
+    a0 = load_model(a.kl_a0, vocab, dev).eval() if a.kl_a0 else None; ka = [0.0, 0]; ratio_max = 0.0
     run = {k: 0.0 for k in keys}; run_n = 0; tot = {k: 0.0 for k in keys}; tot_n = 0
     v_pred, v_ret = [], []
     skipped_small = 0
@@ -388,8 +427,11 @@ def ppo_train(a, vocab, dev, val):
         opt.step(); step += 1; n = len(nb["label"]); seen += n
         with torch.no_grad():
             vals = {"loss": loss.item(), "pg": pg.item(), "vloss": vloss.item(), "entropy": ent.item(), "klRef": kl.item(),
-                    "approxKlOld": (b["oldlp"] - lp).mean().item(), "clipFrac": ((ratio - 1).abs() > a.clip).float().mean().item(),
+                    "approxKlOld": (b["oldlp"] - lp).mean().item(), "klCollect": (ratio - 1 - (lp - b["oldlp"])).mean().item(), "ratioMean": ratio.mean().item(), "clipFrac": ((ratio - 1).abs() > a.clip).float().mean().item(),
                     "advMean": adv.mean().item(), "retMean": b["ret"].mean().item()}
+            ratio_max = max(ratio_max, ratio.max().item())
+            if a0 is not None and (step == 1 or step % 50 == 0):
+                ka[0] += (p * (lpa - masked_logp(a0(b), b["legal"]))).sum(-1).mean().item(); ka[1] += 1
         for k in keys:
             run[k] += vals[k] * n; tot[k] += vals[k] * n
         run_n += n; tot_n += n
@@ -404,7 +446,7 @@ def ppo_train(a, vocab, dev, val):
     ev = float(1 - np.var(vr - vp) / max(1e-8, np.var(vr)))
     emit({"event": "trainStats", "stats": getattr(feeds, "last_stats", None), "steps": step, "seen": seen, "skippedSmallBatches": skipped_small, "order": getattr(feeds, "last_order", None),
           "params": sum(p.numel() for p in model.parameters()),
-          "mean": {k: tot[k] / max(1, tot_n) for k in keys}, "valueExplainedVar": ev})
+          "mean": {**{k: tot[k] / max(1, tot_n) for k in keys}, "ratioMax": ratio_max, **({"klA0": ka[0] / ka[1]} if ka[1] else {})}, "valueExplainedVar": ev})
     torch.save(model.state_dict(), os.path.join(a.out, "model.pt"))
     if val:
         emit({"event": "val", "final": True, **evaluate(model, val, dev)})
@@ -438,7 +480,7 @@ def main():
     ap.add_argument("--max-ppo-steps", type=int, default=0)
     # 学ぶ前の一致の検査（PPO）。1判断ごとの差の最大がこの線を超えたら、更新せずに止める。0 は検査しない
     ap.add_argument("--match-tol", type=float, default=0.0); ap.add_argument("--match-tol-value", type=float, default=0.0)
-    ap.add_argument("--match-shards", type=int, default=2); ap.add_argument("--match-only", action="store_true")
+    ap.add_argument("--match-shards", type=int, default=0); ap.add_argument("--match-games", type=int, default=0); ap.add_argument("--match-only", action="store_true")
     a = ap.parse_args()
     torch.manual_seed(a.seed); np.random.seed(a.seed)
     dev = torch.device("mps" if torch.backends.mps.is_available() else "cpu")

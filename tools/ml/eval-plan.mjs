@@ -12,9 +12,22 @@ export function plannedKeys({ decks, opps, oppPolicy = "rule", seedStart, seedEn
   for (const deck of decks) for (const opp of opps) for (let seed = seedStart; seed <= seedEnd; seed++) for (const side of ["you", "cpu"]) for (const first of ["first", "second"]) out.push(evalKey({ deck, opp, oppPolicy, side, first, seed }));
   return out;
 }
+/** 予定のファイル（eval5-drive.mjs が、始める前に書く） */
+export const PLAN_FILE = "plan.json";
+/** 出力の場所を、予定と照合する。予定が無い・1件でも合わなければ止める。集計は、必ずこれを通してから */
+export function assertEvalComplete(dir) {
+  const f = path.join(dir, PLAN_FILE);
+  if (!fs.existsSync(f)) throw new Error("予定（plan.json）が無い。集計しない: " + dir);
+  if (fs.existsSync(path.join(dir, "ANOMALY"))) throw new Error("ANOMALY がある。集計しない: " + dir);
+  const plan = JSON.parse(fs.readFileSync(f, "utf8")), players = Object.keys(plan.players);
+  const rows = fs.readdirSync(dir).filter((x) => x.endsWith(".jsonl")).flatMap((x) => fs.readFileSync(path.join(dir, x), "utf8").trim().split("\n").filter(Boolean).map((l) => { const { player, deck, opp, oppPolicy, side, first, seed, status, an } = JSON.parse(l); return { player, deck, opp, oppPolicy, side, first, seed, status, an }; }));
+  const r = checkEval(rows, { ...plan, players });
+  if (!r.ok) throw new Error("評価の予定と実績が合わない。集計しない: " + JSON.stringify(r));
+  return { plan, check: r };
+}
 export function checkEval(rows, plan) {
   const keys = plannedKeys(plan), want = new Set(keys), seen = new Map(plan.players.map((p) => [p, new Map()]));
-  const r = { plannedKeys: keys.length, plannedGames: keys.length * plan.players.length, games: rows.length, duplicates: 0, unplanned: 0, unknownPlayer: 0, failures: 0, missing: 0, oneSided: 0 };
+  const r = { plannedKeys: keys.length, plannedGames: keys.length * plan.players.length, games: rows.length, duplicates: 0, unplanned: 0, unknownPlayer: 0, failures: 0, anomalies: 0, missing: 0, oneSided: 0 };
   for (const x of rows) {
     const k = evalKey(x), m = seen.get(x.player);
     if (!m) { r.unknownPlayer++; continue; }
@@ -22,13 +35,14 @@ export function checkEval(rows, plan) {
     if (m.has(k)) r.duplicates++;
     m.set(k, x);
     if (x.status !== "ok") r.failures++;
+    if (Object.values(x.an || {}).some((v) => v)) r.anomalies++;
   }
   for (const k of keys) {
     const n = plan.players.filter((p) => seen.get(p).has(k)).length;
     r.missing += plan.players.length - n;
     if (n > 0 && n < plan.players.length) r.oneSided++;
   }
-  r.ok = r.games === r.plannedGames && !["duplicates", "unplanned", "unknownPlayer", "failures", "missing", "oneSided"].some((k) => r[k]);
+  r.ok = r.games === r.plannedGames && !["duplicates", "unplanned", "unknownPlayer", "failures", "anomalies", "missing", "oneSided"].some((k) => r[k]);
   return r;
 }
 

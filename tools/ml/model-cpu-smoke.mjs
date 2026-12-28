@@ -9,6 +9,7 @@ import { jobFactory, VARIANTS } from "../decision-env/jobs.mjs";
 import { encodeDecision } from "./features.mjs";
 import { scoreCandidates, pickIndex } from "./model.mjs";
 import { unpack, installOpponent, MODELS } from "./browser.mjs";
+import { assertEvalAllowed } from "./scale-guard.mjs";
 
 const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i >= 0 ? process.argv[i + 1] : d; };
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -19,6 +20,7 @@ const loaded = loadSources(root);
 const { M, V } = unpack(pkg, loadCatalog(root));
 const games = +arg("games", 8), seed0 = +arg("seed-start", 9300);
 const decks = (arg("decks", "crustle-v1,dragapult-fire-v2,raging-bolt-v1,mega-sharpedo-v1,mega-excadrill-v1,toxtricity-v1,blaziken-dragapult-v1")).split(",");
+assertEvalAllowed({ seedStart: seed0, seedEnd: seed0 + games - 1, decks });
 const out = { model: name, sha256: pkg.sourceSha256, games: 0, ok: 0, failed: [], modelWins: 0, fallbacks: 0, fallbackKinds: {}, modelCalls: 0, substitutions: 0, decisionMs: [], tapMs: [], matchMs: [] };
 for (const a of decks) {
   const make = jobFactory(root, loaded, a, "basicbox-v3", true);

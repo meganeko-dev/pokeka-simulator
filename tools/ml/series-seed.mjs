@@ -3,6 +3,9 @@
 import crypto from "node:crypto";
 
 export const SERIES_SEED_START = 800000, SERIES_SEED_SPAN = 100000;
+/** series の記録で、合法な候補全部の確率の対数を残す判断。(通し番号 × 31 + 判断の番号) がこの数で割り切れる所 */
+export const DIST_EVERY = 100;
+export const distSaved = (index, i) => (index * 31 + i) % DIST_EVERY === 0;
 export const PURPOSES = ["deal", "swap", "policy:you", "policy:cpu"];
 
 const u32 = (s) => crypto.createHash("sha256").update(s).digest().readUInt32LE(0);

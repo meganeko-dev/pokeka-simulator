@@ -29,8 +29,9 @@ import { RecordWriter } from "../decision-env/recorder.mjs";
 import { sha256 } from "../decision-env/record-format.mjs";
 import * as F from "./features.mjs";
 import { loadModel, evaluateDecision } from "./any-model.mjs";
-import { purposeSeed, engineSeed, exoHash, SERIES_SEED_START, SERIES_SEED_SPAN } from "./series-seed.mjs";
+import { purposeSeed, engineSeed, exoHash, distSaved, SERIES_SEED_START, SERIES_SEED_SPAN } from "./series-seed.mjs";
 import { TRAIN_DECKS, loadDeckFile, buildPool, mutateDeck, checkDeck } from "./deck-mutate.mjs";
+import { HOLDOUT } from "./scale-guard.mjs";
 
 export function rng(seed) { let x = seed >>> 0 || 1; return () => ((x ^= x << 13), (x ^= x >>> 17), (x ^= x << 5), (x >>> 0) / 4294967296); }
 
@@ -63,8 +64,6 @@ export function logProbs(scores, temp = 1) {
   for (const s of scores) if (s !== -Infinity) z += Math.exp((s - mx) / temp);
   return Float64Array.from(scores, (s) => (s === -Infinity ? s : (s - mx) / temp - Math.log(z)));
 }
-/** series の記録では、この数に1つの判断に、合法な候補全部の確率の対数を残す（学ぶ前の一致の検査に使う） */
-export const DIST_EVERY = 100;
 
 /** デッキ・相手・手の選び方の乱数の種。runSeed 0 は m040 までと同じ。試合のシード（gameSeed）は変えない */
 export const collectRandSeed = (iter, worker, runSeed = 0) => (((iter + 1) * 2654435761) ^ ((worker + 1) * 40503) ^ 0x5bd1e995 ^ Math.imul(runSeed, 0x2545f491)) >>> 0;
@@ -99,7 +98,7 @@ export function assignPenalties(moves, learned, learnSides, penalty) {
 }
 
 export async function collect(opts) {
-  const { root, model, frozen = [], iter, worker, mix = [0.5, 0.25, 0.25], mutate = 0.3, temp = 1, out, seedScheme = "legacy", workers, runSeed = 0, penalty = 0, series, gamesPerIter, indexStart, indexEnd, shadow } = opts;
+  const { root, model, frozen = [], iter, worker, mix = [0.5, 0.25, 0.25], mutate = 0.3, temp = 1, out, seedScheme = "legacy", workers, runSeed = 0, penalty = 0, series, gamesPerIter, indexStart, indexEnd, shadow, onDecision, stopAfter = Infinity } = opts; // onDecision(判断, 入力, 点数): 学ぶ判断ごとに呼ぶ。stopAfter: この数の試合で止める（どちらも、前の記録の再生の確認用）
   const S = seedScheme === "series";
   const { games, seedStart, seedEnd } = S ? { games: indexEnd - indexStart + 1, seedStart: SERIES_SEED_START, seedEnd: SERIES_SEED_START + SERIES_SEED_SPAN - 1 } : opts;
   if (S) {
@@ -123,6 +122,7 @@ export async function collect(opts) {
   const base = JSON.parse(runIn(win, "JSON.stringify(window.CPU_POLICY_BASELINE)"));
   const norm = (n) => (typeof win.normalizeCardName === "function" ? win.normalizeCardName(n) : n);
   const pool = buildPool(root, norm);
+  if (S) { const h = new Set(HOLDOUT.cards), hit = Object.values(pool.pool).flat().filter((c) => h.has(norm(c.name))); if (hit.length) throw new Error("取り置きのデッキだけのカードが、入れ替えの材料にある: " + hit.map((c) => c.name)); }
   const lookCfg = JSON.parse(fs.readFileSync(path.join(root, "tools/selfplay/policies/lookahead-default.json"), "utf8"));
   const decks = Object.fromEntries(TRAIN_DECKS.map((id) => [id, loadDeckFile(root, id)]));
   const ddCache = new Map(), polCache = new Map();
@@ -140,7 +140,7 @@ export async function collect(opts) {
     ...(penalty ? { pen: { applied: 0, hits: 0, forced: 0, capped: 0, overlap: 0, unmatched: 0, duplicate: 0, wrongSide: 0, probeErrors: 0 } } : {}) };
   const t0 = Date.now();
   try {
-    for (let g = 0; g < games; g++) {
+    for (let g = 0; g < Math.min(games, stopAfter); g++) {
       const index0 = S ? indexStart + g : g, of = (p) => (S ? rng(purposeSeed(series, iter, index0, p)) : one);
       const rand = of("deal"), swapRand = of("swap"), polRand = { you: of("policy:you"), cpu: of("policy:cpu") };
       const seed = S ? engineSeed(iter, index0, gamesPerIter) : gameSeed({ scheme: seedScheme, seedStart, seedEnd, iter, worker, workers, games, g });
@@ -198,12 +198,14 @@ export async function collect(opts) {
             if (T) { if (cur.v2) e.extra; tick("encode", t); t = now(); }
             const r = evaluateDecision(M, e, learn);
             if (T) { T.forwards++; tick("forward", t); }
+            if (r.scores.some((x, i) => (d.legalMask[i] ? !Number.isFinite(x) : x !== -Infinity)) || (learn && !Number.isFinite(r.value))) throw new Error("モデルの点数か価値が有限でない");
             const sIx = sampleIndex(r.scores, polRand[d.actor], temp);
             if (sIx.index < 0) throw new Error("合法な候補が無い");
             pick = d.candidates[sIx.index].candidateId;
             if (learn) {
+              if (onDecision) onDecision(d, e, r);
               if (shadowM) { t = now(); evaluateDecision(shadowM, e, true); tick("shadow", t); }
-              if (S && (index0 * 31 + lp.length) % DIST_EVERY === 0) dist.push([lp.length, Array.from(logProbs(r.scores, temp), (x) => (x === -Infinity ? null : x))]);
+              if (S && distSaved(index0, lp.length)) dist.push([lp.length, Array.from(logProbs(r.scores, temp), (x) => (x === -Infinity ? null : x))]);
               t = now(); w.decision({ ...d, teacherPick: pick }); tick("write", t); if (T) T.learned++;
               index = lp.length; lp.push(sIx.logp); vv.push(r.value);
             }

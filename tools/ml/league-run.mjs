@@ -10,6 +10,7 @@ import { createDecisionEnv } from "../decision-env/env.mjs";
 import { jobFactory, VARIANTS } from "../decision-env/jobs.mjs";
 import * as F from "./features.mjs";
 import { loadModel, scoreCandidates, pickIndex } from "./model.mjs";
+import { assertEvalAllowed } from "./scale-guard.mjs";
 
 export const pairsOf = (ids) => ids.flatMap((x, i) => ids.slice(i + 1).map((y) => [x, y]));
 
@@ -47,6 +48,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
   const a = arg("a"), b = arg("b"), s0 = +arg("seed-start"), s1 = +arg("seed-end");
   if (![s0, s1].every(Number.isInteger) || s0 < 0 || s1 < s0 || s1 >= 900000) throw new Error("--seed-start / --seed-end が正しくない");
+  assertEvalAllowed({ seedStart: s0, seedEnd: s1, decks: [a, b], judge: process.argv.includes("--judge") });
   const loaded = loadSources(root), V = F.buildVocab(root), mk = jobFactory(root, loaded, a, b, true);
   const M = Object.fromEntries(arg("players").split(",").map((x) => { const [id, w] = x.split("="); return [id, w ? loadModel(w, V) : null]; }));
   const fd = fs.openSync(arg("out"), "w"), t0 = Date.now();
