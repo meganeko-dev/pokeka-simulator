@@ -363,8 +363,7 @@ window.CARD_IMAGE_BASE={
 };
 /* 保存済みデッキ等に残る旧名からのエイリアス */
 window.CARD_IMAGE_ALIAS={'ケイコウオ':'ナミイルカ','ノココッチ（進化）':'ノココッチ','スイッチ':'ポケモンいれかえ'};
-/* カード背面画像（山札・サイド表示用）。公式 pokemon-card.com と TCGdex には
-   背面画像の公開URLが無かったため、pokemontcg.io の画像CDNが返す背面画像を
-   実行時読み込みする（英語版デザイン。日本語版の金枠背面の公開URLは未確認）。
+/* カード背面画像（山札・サイド表示用）。アプリに同梱した自作の図で、公式のロゴや画像は使わない。
+   以前の pokemontcg.io のURLは、HTTP 404 と一緒に代わりの絵を返しているだけだった（2026-12-28 に確認）。
    読み込み失敗時は従来の色面表示にフォールバックする。 */
-window.CARD_BACK_IMAGE='https://images.pokemontcg.io/cardback.png';
+window.CARD_BACK_IMAGE='js/card-back.svg';
