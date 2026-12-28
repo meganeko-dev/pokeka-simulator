@@ -9,6 +9,9 @@
 // 分類と定義は docs/experiments/ledger.md の WP2-DIAG-3。数の名前は TAGS の説明を見る。
 // どの分類も「本数（main）」と、別に数えるもの（ほかの名前）に分ける。main は別に数えるものを含まない。
 
+import { canPay } from "./energy-pay.mjs";
+export { canPay };
+
 const DARK_POKE = (win, view, p) => win.catalogPokeTypes(p, view).indexOf("dark") >= 0;
 const uniq = (a) => [...new Set(a)];
 const other = (k) => (k === "you" ? "cpu" : "you");
@@ -61,32 +64,6 @@ function isSelfSwitchCard(win, name) {
   const acts = win.CATALOG_SNAPSHOT.actions.filter((a) => a.definitionId === def.definitionId);
   return (T[name] = acts.some((a) => a.effectProgram && a.effectProgram.steps.some((s) => s.op === "switchActive")
     && !JSON.stringify(a.effectProgram.steps).includes('"opponent"')));
-}
-
-/**
- * 手元の手段で need（足りないタイプの並び）を払えるか。数え切れる組み合わせを全部試す。
- * res: { manual 手貼りの回数, hand [[タイプ…]…], tanka 夜のタンカの枚数, trash [タイプ], crispin アカマツの回数, unseen [タイプ], sw つけかえの枚数, donors [タイプ], dance みどりのまいの回数 }
- */
-export function canPay(need, res) {
-  if (!need.length) return true;
-  const [t, ...rest] = [...need].sort((a, b) => (a === "colorless") - (b === "colorless"));
-  const ok = (types) => t === "colorless" || types.includes(t);
-  const without = (a, i) => a.filter((_, j) => j !== i);
-  if (res.manual > 0 && res.hand.some((h, i) => ok(h) && canPay(rest, { ...res, manual: res.manual - 1, hand: without(res.hand, i) }))) return true;
-  if (res.manual > 0 && res.tanka > 0 && res.trash.some((x, i) => ok([x]) && canPay(rest, { ...res, manual: res.manual - 1, tanka: res.tanka - 1, trash: without(res.trash, i) }))) return true;
-  if (res.dance > 0 && ok(["grass"])) {
-    const i = res.hand.findIndex((h) => h.length === 1 && h[0] === "grass");
-    if (i >= 0 && canPay(rest, { ...res, dance: res.dance - 1, hand: without(res.hand, i) })) return true;
-  }
-  if (res.sw > 0 && res.donors.some((x, i) => ok([x]) && canPay(rest, { ...res, sw: res.sw - 1, donors: without(res.donors, i) }))) return true;
-  if (res.crispin > 0) { // ちがうタイプ2枚まで: 1枚は手札、残りを付ける
-    for (const x of uniq(res.unseen)) {
-      const ys = uniq(res.unseen).filter((y) => y !== x);
-      if (ok([x]) && [null, ...ys].some((y) => canPay(rest, { ...res, crispin: res.crispin - 1, hand: y ? [...res.hand, [y]] : res.hand }))) return true;
-      if (res.manual > 0 && ok([x]) && canPay(rest, { ...res, crispin: res.crispin - 1, manual: res.manual - 1 })) return true;
-    }
-  }
-  return false;
 }
 
 /** 次の自分の番までに使える手段。midTurn: 自分の番の途中（この番の手貼りやサポートがまだ残っているかもしれない） */

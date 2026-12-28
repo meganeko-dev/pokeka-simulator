@@ -1595,7 +1595,7 @@ body:not(.verifying) .verifyActions{display:none}
   <div class="panelbox">
     <p id="cpuSelectInfo" style="margin-top:0;font-weight:700"></p>
     <div class="field-row"><label for="cpuOpponent">相手CPU</label><select id="cpuOpponent">
-      <option value="rule">ルールCPU</option><option value="2b">モデル（版2b）</option><option value="m035">モデル（m035）</option>
+      <option value="rule">ルールCPU</option><option value="2b">モデル（版2b）</option><option value="m035">モデル（m035）</option><option value="d005-2">モデル（d005-2）</option>
     </select></div>
     <div class="field-row"><label for="cpuOppDeckSel">相手デッキ</label><select id="cpuOppDeckSel"></select></div>
     <div class="field-row"><label for="cpuOppVerSel">相手のバージョン</label><select id="cpuOppVerSel"></select></div>
@@ -2585,7 +2585,7 @@ var modelSession=null;
 function clearModelSession(){
  if(modelSession){modelSession.dispose(); modelSession=null;}
 }
-var MODEL_LABELS={'2b':'モデル（版2b）','m035':'モデル（m035）'};
+var MODEL_LABELS={'2b':'モデル（版2b）','m035':'モデル（m035）','d005-2':'モデル（d005-2）'};
 function battleModeLabel(){
  if(mode!=='cpu')return '1人回し';
  if(!battleCtx.modelRequested)return 'CPU対戦';
