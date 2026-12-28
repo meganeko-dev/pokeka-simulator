@@ -19,6 +19,8 @@ import { hashOf } from "../decision-env/observation.mjs";
 import { sha256, hash8 } from "../decision-env/record-format.mjs";
 import { selectionStage } from "../decision-env/selection.mjs";
 import { distSaved } from "./series-seed.mjs";
+import { cardSets, scanDecision } from "./card-scan.mjs";
+import { hiddenProblems } from "./hidden-scan.mjs";
 
 export const MAGIC = 0x57503242;
 
@@ -73,7 +75,7 @@ export function addGae(list, lambda) {
 
 /** 1つのシャードから、使う判断を符号化して順に返す（試合ごとにまとめ、失敗した試合は捨てる） */
 export async function* usableDecisions(file, V, stats, keep = null, { lambda = 0.95, extra = false, verify = false } = {}) {
-  let pending = [], prev = null, rows = 0, games = 0, ended = false;
+  let pending = [], prev = null, rows = 0, games = 0, ended = false; const cards = verify ? cardSets(V) : null;
   const problem = (k) => { stats.problems ??= {}; stats.problems[k] = (stats.problems[k] || 0) + 1; };
   const encode = (d) => {
     const e = F.encodeDecision(d, V);
@@ -88,7 +90,7 @@ export async function* usableDecisions(file, V, stats, keep = null, { lambda = 0
     if (r.type === "end") { ended = r.end.games === games && r.end.decisions === rows; if (!ended) throw new Error(`終わりの行の数が合わない（${file}: 試合 ${games}/${r.end.games}、判断 ${rows}/${r.end.decisions}）`); }
     if (r.type === "decision") {
       const d = r.decision; rows++;
-      if (verify) { for (const k of recordProblems(d, prev)) problem(k); prev = d; }
+      if (verify) { for (const k of recordProblems(d, prev)) problem(k); for (const k of scanDecision(d, cards)) problem("card:" + k); for (const k of hiddenProblems(d)) problem("hidden:" + k); prev = d; }
       const nLegal = d.legalMask.reduce((s, x) => s + (x ? 1 : 0), 0);
       if (nLegal <= 1) { stats.single++; continue; }
       if (d.fallback) { stats.fallback++; continue; }
@@ -187,9 +189,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (distill && hm !== 20) throw new Error("蒸留では --hold-seed-mod 20 が要る");
   const genOf = (f) => { const i = distill.files.findIndex((x) => path.resolve(f).endsWith("/" + x.file)); if (i < 0) throw new Error("蒸留の一覧に無い記録: " + f); return i; };
   // 蒸留では、別の系統と中身が全部同じ試合の2つ目以降（distill-exclude.json）を使わない
-  const exclude = distill ? new Set(JSON.parse(fs.readFileSync(new URL("./distill-exclude.json", import.meta.url), "utf8")).list.map((x) => `${x.file}#${x.index}#${x.seed}`)) : null;
+  const exText = distill ? fs.readFileSync(new URL("./distill-exclude.json", import.meta.url), "utf8") : null;
+  const exclude = distill ? new Set(JSON.parse(exText).list.map((x) => `${x.file}#${x.index}#${x.seed}`)) : null;
   const V = F.buildVocab(root);
-  const stats = { games: 0, droppedGames: 0, droppedDecisions: 0, single: 0, fallback: 0, emitted: 0, batches: 0 };
+  const stats = { games: 0, droppedGames: 0, droppedDecisions: 0, single: 0, fallback: 0, emitted: 0, batches: 0, ...(distill ? { excludeSha256: sha256(exText) } : {}) };
   const out = process.stdout;
   const write = (buf) => new Promise((res) => (out.write(buf) ? res() : out.once("drain", res)));
   let buf = [];

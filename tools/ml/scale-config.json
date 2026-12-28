@@ -8,14 +8,20 @@
   "series": ["s1", "s2"],
   "tolerance": { "ppoLogp": 0.001, "ppoValue": 0.0001, "parityScoreA": 0.0001, "parityScoreC0": 0.001, "parityValue": 0.0001, "parityTieA": 0.00001, "parityTieC0": 0.001 },
   "ppo": { "games": 20000, "chunk": 625, "epochs": 3, "batch": 1024, "lr": 0.0001, "clip": 0.2, "vfCoef": 0.5, "entCoef": 0.01, "klCoef": 0.02, "klMin": 0.02, "gaeLambda": 0.95,
-    "penalty": 0.005, "temp": 1, "dropout": 0, "mix": "0.5,0.25,0.25", "mutate": 0.3, "gateIters": 5, "maxIters": 20 },
+    "penalty": 0.005, "temp": 1, "dropout": 0, "mix": "0.5,0.25,0.25", "mutate": 0.3, "gateIters": 5, "maxIters": 20, "maxDropRate": 0.001 },
   "distill": { "epochs": 1, "batch": 1024, "embDropout": 0.1, "weightDecay": 0.0001, "warmupSteps": 500, "minLrRatio": 0.05,
     "loss": { "policyKl": 1.0, "a0Value": 0.25, "outcome": 0.25 },
-    "holdSeedMod": 20, "expected": { "train": 50904596, "val": 2666254 },
+    "manifestListSha256": "077ddab4f5787b69d736e50274b8f8ce4acabd85d1f6bcf8360e9a1c1a90ddbd", "excludeSha256": "a73a72732bd325950a36266b56b1d3c27af8a3d07e6184331ecc7b9ba719c612",
+    "holdSeedMod": 20, "expected": { "train": 50904596, "val": 2666254, "excludedTrain": 42, "excludedVal": 30 },
     "lrTrial": { "candidates": [0.0003, 0.001, 0.003], "steps": 5000, "series": "s1", "tieRatio": 0.01 } },
   "seeds": { "select": [710000, 710099], "selectExtra": [710100, 710199], "main": [720000, 720499], "final": [730000, 730499], "holdoutSelect": [740000, 740049], "holdoutFinal": [745000, 745049] },
   "judgeRanges": [[730000, 739999], [745000, 749999]],
   "evalDecks": ["dragapult-fire-v2", "basicbox-v3", "crustle-v1", "mega-sharpedo-v1", "toxtricity-v1"],
   "limits": { "nonInferiority": -0.01, "improvement": 0.02, "deckSevere": -0.05, "badGoal": -0.1, "badStop": 0.1, "holdoutWarn": -0.02, "holdoutDeckInvestigate": -0.05, "distillStop": -0.05, "klRefStop": 0.5 },
-  "budgetHours": { "gate5Review": 45, "gate5Stop": 50, "totalReview": 144, "totalStop": 160 }
+  "budgetHours": { "gate5Review": 45, "gate5Stop": 50, "totalReview": 144, "totalStop": 160 },
+  "budget": { "ledger": "~/pokeka-data/scale-run/budget.jsonl", "maxFailures": 2,
+    "evalGames": { "select": 24000, "main": 50000, "final": 114000 },
+    "estimate": { "evalGamesPerSec": 13.3, "trial": { "b0": 0.38, "b": 0.44, "c0": 0.99 }, "distill": { "b0": 0.72, "b": 0.88, "c0": 2.55 }, "ppo": { "a1": 0.6, "b0": 0.58, "b": 0.66, "c0": 0.84 } } },
+  "runRoot": "~/pokeka-data/scale-run",
+  "exo": { "author": "a1", "dir": "~/pokeka-data/scale-run/exo" }
 }

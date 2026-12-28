@@ -16,6 +16,7 @@ import torch.nn as nn
 import torch.nn.functional as Fn
 import c0 as C0M
 
+SCALE_CONFIG = os.environ.get("POKEKA_SCALE_CONFIG") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "scale-config.json")  # 別の設定は試験だけ（中身の決まりは scale-guard.mjs が見る）
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 MAGIC = 0x57503242
 N_SLOTS, SLOT_F, GLOBAL_F, CTX_F, CAND_F, CARD_F, BAG_LEN = 18, 32, 40, 26, 44, 32, 228
@@ -311,9 +312,22 @@ def export_weights(model, vocab, path, meta):
     c0 = getattr(model, "kind", None) == "c0"
     obj = {"format": "pokeka-ml-c0" if c0 else "pokeka-ml-v1", **({"tokenVersion": 1} if c0 else {}), "featureVersion": 2 if model.extra else vocab["version"], "vocabHash": vocab["hash"], "meta": meta,
            "tensors": {k: {"shape": list(a.shape), "data": base64.b64encode(a.tobytes()).decode()} for k, a in sd.items()}}
-    with open(path, "w") as f:
+    with open(path + ".part", "w") as f:
         json.dump(obj, f)
-    return hashlib.sha256(open(path, "rb").read()).hexdigest()
+    os.replace(path + ".part", path)
+    return file_sha(path)
+
+
+def file_sha(f):
+    return hashlib.sha256(open(f, "rb").read()).hexdigest()
+
+
+def write_done(out, meta, files=("model.pt", "weights.json")):
+    """できあがりの印。全部のファイルを書いた後に、最後に書く。これが無い（か、ハッシュが合わない）物は、途中の物として使わない"""
+    f = os.path.join(out, "done.json")
+    with open(f + ".part", "w") as o:
+        json.dump({**meta, "files": {k: file_sha(os.path.join(out, k)) for k in files}}, o, ensure_ascii=False); o.flush(); os.fsync(o.fileno())
+    os.replace(f + ".part", f)
 
 
 def masked_logp(logits, legal):
@@ -330,7 +344,7 @@ def match_check(a, vocab, dev):
     model = load_model(a.model, vocab, dev, emb_dropout=0.0); model.eval()
     # この回りを始める前の方策と、版2b（--ref）・A0（--kl-a0）との KL(今‖相手) の平均。記録だけで、止める線には使わない
     others = {k: load_model(f, vocab, dev).eval() for k, f in (("klPolicyRef", a.ref), ("klPolicyA0", a.kl_a0)) if f}; kls = dict.fromkeys(others, 0.0); ent = 0.0
-    files = shard_list(a.train_dir)
+    files = shard_list(a.train_dir); by_kind = np.zeros(len(DKINDS) + 1, dtype=np.int64)
     if a.match_shards: k = min(a.match_shards, len(files)); files = [files[i * len(files) // k] for i in range(k)]
     k = min(8, len(files))
     r = {"decisions": 0, "distDecisions": 0, "maxLogp": 0.0, "maxValue": 0.0, "maxDistLogp": 0.0, "maxDistProb": 0.0, "maxKlCollect": 0.0, "maxRatioDev": 0.0, "nonFinite": 0, "files": len(files), "allFiles": not a.match_shards}
@@ -341,7 +355,7 @@ def match_check(a, vocab, dev):
             for k_, o in others.items(): kls[k_] += float((pr * (glp - masked_logp(o(b), b["legal"]))).sum())
             lp = glp.cpu().numpy().astype(np.float64); n = len(nb["label"])
             sel = lp[np.arange(n), nb["label"].astype(int)]; old = nb["oldlp"].astype(np.float64)
-            v = v.cpu().numpy().astype(np.float64)
+            v = v.cpu().numpy().astype(np.float64); by_kind += np.bincount(np.where(nb["kind"] < 0, len(DKINDS), nb["kind"]).astype(int), minlength=len(DKINDS) + 1)
             r["nonFinite"] += int((~np.isfinite(lp)).sum() + (~np.isfinite(sel)).sum() + (~np.isfinite(v)).sum() + (~np.isfinite(nb["oldv"])).sum())
             d = np.abs(sel - old); r["maxLogp"] = max(r["maxLogp"], float(d.max())); r["maxRatioDev"] = max(r["maxRatioDev"], float(np.abs(np.exp(sel - old) - 1).max()))
             r["maxValue"] = max(r["maxValue"], float(np.abs(v - nb["oldv"]).max())); r["decisions"] += n
@@ -359,6 +373,14 @@ def match_check(a, vocab, dev):
     skipped = sum(s["single"] + s["fallback"] + s.get("badLabel", 0) for s in st)
     if skipped: problems["skippedRecord"] = skipped  # 比較系列の記録には、選ぶ余地の無い判断や置き換えの判断は入らない
     if a.match_games and r["games"] != a.match_games: problems["games"] = abs(r["games"] - a.match_games)
+    r["byKind"] = {**{DKINDS[i]: int(x) for i, x in enumerate(by_kind[:-1]) if x}, **({"知らない種類": int(by_kind[-1])} if by_kind[-1] else {})}
+    if a.match_plan:  # 集めた側が数えた、学習に入るはずの判断の数（全体と種類ごと）・入らない試合の数
+        p = json.load(open(a.match_plan)); r["plan"] = p
+        if r["decisions"] != p["decisions"]: problems["planDecisions"] = r["decisions"] - p["decisions"]
+        if r["droppedGames"] != p["droppedGames"]: problems["planDropped"] = r["droppedGames"] - p["droppedGames"]
+        if r["games"] != p["games"]: problems["planGames"] = r["games"] - p["games"]
+        for k_ in sorted(set(r["byKind"]) | set(p["byKind"])):
+            if r["byKind"].get(k_, 0) != p["byKind"].get(k_, 0): problems["planKind:" + k_] = r["byKind"].get(k_, 0) - p["byKind"].get(k_, 0)
     if r["distSaved"] != r["distDecisions"]: problems["distUnchecked"] = r["distSaved"] - r["distDecisions"]
     r["before"] = {**{k_: x / max(1, r["decisions"]) for k_, x in kls.items()}, "entropy": ent / max(1, r["decisions"])}
     r["problems"] = problems; r["tolerance"] = {"logp": a.match_tol, "value": a.match_tol_value}
@@ -370,12 +392,14 @@ def ppo_train(a, vocab, dev, val):
     """PPO の1回り。--model（今の方策、価値の頭つき）から始め、--train-dir の記録を --epochs 周学ぶ"""
     # 埋め込みを落とすと、集めたときの方策と確率が変わり、比（ratio）がずれる。PPO では既定で落とさない（--ppo-emb-dropout）
     if a.match_tol > 0:
-        cfg = json.load(open(os.path.join(ROOT, "tools/ml/scale-config.json"))); p, t = cfg["ppo"], cfg["tolerance"]
+        cfg = json.load(open(SCALE_CONFIG)); p, t = cfg["ppo"], cfg["tolerance"]
         want = {"match_tol": t["ppoLogp"], "match_tol_value": t["ppoValue"], "epochs": p["epochs"], "batch": p["batch"], "lr": p["lr"], "clip": p["clip"], "vf_coef": p["vfCoef"], "ent_coef": p["entCoef"], "kl_coef": p["klCoef"], "gae_lambda": p["gaeLambda"], "ppo_emb_dropout": p["dropout"]}
         diff = [f"{k}={getattr(a, k)}（固定 {x}）" for k, x in want.items() if getattr(a, k) != x]
         if diff: raise SystemExit("scale-config.json の固定した値と違う: " + "、".join(diff))
         if a.ppo_emb_dropout != 0 or a.match_shards: raise SystemExit("比較系列の PPO では、欠落（dropout）を 0 にし、全部のファイルを検査する")
+        if not a.match_plan: raise SystemExit("比較系列の PPO では、集めた側の判断の数（--match-plan）が要る")
         r = match_check(a, vocab, dev); os.makedirs(a.out, exist_ok=True)
+        if a.first_iter and not r["before"]["klPolicyRef"] < cfg["limits"]["klRefStop"]: r["ok"] = False; r["problems"]["startKlRef"] = r["before"]["klPolicyRef"]
         with open(os.path.join(a.out, "match-check.json"), "w") as f: json.dump(r, f)
         print(json.dumps({"event": "matchCheck", **r}), flush=True)
         if not r["ok"]:
@@ -452,6 +476,7 @@ def ppo_train(a, vocab, dev, val):
         emit({"event": "val", "final": True, **evaluate(model, val, dev)})
     h = export_weights(model, vocab, os.path.join(a.out, "weights.json"), {"ppo": True, "steps": step, "seen": seen, "args": vars(a)})
     emit({"event": "exported", "weightsSha256": h})
+    log.flush(); write_done(a.out, {"kind": "ppo", "from": file_sha(a.model), "seed": a.seed, "steps": step, "seen": seen})
 
 
 def main():
@@ -481,6 +506,7 @@ def main():
     # 学ぶ前の一致の検査（PPO）。1判断ごとの差の最大がこの線を超えたら、更新せずに止める。0 は検査しない
     ap.add_argument("--match-tol", type=float, default=0.0); ap.add_argument("--match-tol-value", type=float, default=0.0)
     ap.add_argument("--match-shards", type=int, default=0); ap.add_argument("--match-games", type=int, default=0); ap.add_argument("--match-only", action="store_true")
+    ap.add_argument("--match-plan"); ap.add_argument("--first-iter", action="store_true")  # first-iter: 系列の1回り目。版2b との KL が線（0.5）以上なら、更新せずに止める
     a = ap.parse_args()
     torch.manual_seed(a.seed); np.random.seed(a.seed)
     dev = torch.device("mps" if torch.backends.mps.is_available() else "cpu")

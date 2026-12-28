@@ -5,12 +5,32 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { CFG, HOLDOUT } from "./scale-guard.mjs";
 
 export const evalKey = (r) => [r.deck, r.opp, r.oppPolicy || "rule", r.side, r.first, r.seed].join("|");
 export function plannedKeys({ decks, opps, oppPolicy = "rule", seedStart, seedEnd }) {
   const out = [];
   for (const deck of decks) for (const opp of opps) for (let seed = seedStart; seed <= seedEnd; seed++) for (const side of ["you", "cpu"]) for (const first of ["first", "second"]) out.push(evalKey({ deck, opp, oppPolicy, side, first, seed }));
   return out;
+}
+const sameSet = (a, b) => a.length === b.length && new Set(a).size === a.length && a.every((x) => b.includes(x));
+/** 同じ名前・同じ重みの二重の指定を断る。l: [[名前, 重みのハッシュ]…] */
+export function distinctPlayers(l) {
+  if (new Set(l.map((x) => x[0])).size !== l.length) throw new Error("同じ名前のモデルが2回ある: " + l.map((x) => x[0]));
+  const by = new Map(); for (const [id, h] of l) { if (by.has(h)) throw new Error(`同じ重みが2回ある: ${by.get(h)} と ${id}`); by.set(h, id); }
+  return Object.fromEntries(l);
+}
+/** モデル拡大の評価の範囲（710,000〜749,999）なら、予算台帳の作業。決めたシード・デッキの組と少しでも違えば断る。範囲の外なら null */
+export function scaleTask({ seedStart, seedEnd, decks, opps, stage, cond }, cfg = CFG, H = HOLDOUT) {
+  const mine = cfg.test && Object.values(cfg.seeds).some((x) => x[0] === seedStart && x[1] === seedEnd); // 試験用の設定だけ、技術確認のシードを割り当てられる
+  if (!mine && (seedEnd < 710000 || seedStart > 749999)) return null;
+  const k = Object.keys(cfg.seeds).find((x) => cfg.seeds[x][0] === seedStart && cfg.seeds[x][1] === seedEnd); if (!k) throw new Error(`モデル拡大の評価のシードが、決めた範囲と違う: ${seedStart}〜${seedEnd}`);
+  const group = { holdoutSelect: "select", holdoutFinal: "final" }[k], want = group ? Object.keys(H.decks).filter((d) => H.decks[d].group === group) : cfg.evalDecks;
+  if (!sameSet(decks, want)) throw new Error(`操縦のデッキが、決めた組と違う: ${decks}（必要 ${want}）`); if (!sameSet(opps, cfg.evalDecks)) throw new Error(`相手のデッキが、決めた組と違う: ${opps}（必要 ${cfg.evalDecks}）`);
+  const task = { select: "select", holdoutSelect: "select", selectExtra: "extra", main: "main", final: "final", holdoutFinal: "final" }[k];
+  if (["select", "extra"].includes(task) && !["distill", "iter5", "iter20"].includes(stage)) throw new Error("--stage distill・iter5・iter20 のどれかが要る");
+  if (task === "extra" && !(cfg.conditions.includes(cond) && stage !== "distill")) throw new Error("追加の評価には、--cond（条件）と --stage iter5・iter20 が要る");
+  return { task, ...(stage && ["select", "extra"].includes(task) ? { stage } : {}), ...(task === "extra" ? { cond } : {}) };
 }
 /** 予定のファイル（eval5-drive.mjs が、始める前に書く） */
 export const PLAN_FILE = "plan.json";
