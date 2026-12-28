@@ -19,7 +19,7 @@ function next() {
   if (failed || !todo.length) return;
   const j = todo.shift(), log = fs.openSync(j.out + ".log", "w");
   const p = spawn("node", [path.join(here, "eval5-run.mjs"), "--players", arg("players"), "--base", arg("base", "m035"), "--sample", arg("sample", "0.25"), "--deck", j.d, "--opp", j.o,
-    "--seed-start", String(j.s), "--seed-end", String(j.e), "--out", j.out, ...(process.argv.includes("--judge") ? ["--judge"] : [])], { stdio: ["ignore", log, log] });
+    "--seed-start", String(j.s), "--seed-end", String(j.e), "--out", j.out, ...(arg("opp-model") ? ["--opp-model", arg("opp-model")] : []), ...(process.argv.includes("--judge") ? ["--judge"] : [])], { stdio: ["ignore", log, log] });
   live.add(p);
   p.on("exit", (code) => {
     fs.closeSync(log); live.delete(p);
