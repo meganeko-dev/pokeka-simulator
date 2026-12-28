@@ -111,6 +111,17 @@ function slotRef(owner, pos) {
 }
 
 /**
+ * 追加の数（版2）は、使うモデルのときだけ計算する。release() で元の観測を手放す（先に extra を読んでいれば、その値は残る）。
+ * encodeDecision の中に書くと、中のほかの関数が使う変数ごと観測が残り、学習の並べ替えの待ち列が数万件の観測を抱え続ける。だから外に出す
+ */
+function withExtra(e, d, rules) {
+  let extra = null, src = d;
+  Object.defineProperty(e, "extra", { enumerable: false, get: () => (extra ??= rules && src ? F2.extraFeatures(src, rules) : null) });
+  Object.defineProperty(e, "release", { enumerable: false, value: () => { src = null; } });
+  return e;
+}
+
+/**
  * 判断の段階1つを数にする。d は判断環境の段階（または記録の判断の行）。
  * 返り値: { slotF, slotIdx(def, tool の順で 2*N_SLOTS), globalF, ctxF, idx(stadium, srcAct), bags, candF, candIdx(def, slotRef+1 の順), legal, label }
  */
@@ -207,8 +218,5 @@ export function encodeDecision(d, V) {
   });
   const label = d.teacherIndex ?? d.candidates.findIndex((c) => c.candidateId === d.teacherPick);
   const e = { slotF, slotIdx, globalF, ctxF, idx, bags, candF, candIdx, legal, C, label, kind: DKINDS.indexOf(dk) };
-  // 追加の数（版2）は、使うモデルのときだけ計算する
-  let extra = null;
-  Object.defineProperty(e, "extra", { enumerable: false, get: () => (extra ??= V.rules ? F2.extraFeatures(d, V.rules) : null) });
-  return e;
+  return withExtra(e, d, V.rules);
 }

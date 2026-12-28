@@ -8,9 +8,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as F from "./features.mjs";
 import { usableDecisions } from "./feed.mjs";
-import { loadModel, evaluateDecision, pickIndex } from "./model.mjs";
+import { loadModel, evaluateDecision, pickIndex } from "./any-model.mjs";
 import { MODELS, unpack } from "./browser.mjs";
 import { loadCatalog } from "../selfplay/engine-host.mjs";
+import { CFG } from "./scale-guard.mjs";
 
 const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i >= 0 ? process.argv[i + 1] : d; };
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -19,23 +20,38 @@ if (pkg && pkg.sourceSha256 !== MODELS[name].sha256) throw new Error("重みの�
 const V0 = F.buildVocab(root), { M, V } = pkg ? unpack(pkg, loadCatalog(root)) : { M: loadModel(arg("weights"), V0), V: V0 };
 const py = JSON.parse(fs.readFileSync(arg("logits"), "utf8"));
 const stats = { games: 0, droppedGames: 0, droppedDecisions: 0, single: 0, fallback: 0 };
+// --layers: 層ごとの値（train.py --dump-layers、float64）とも比べ、差のいちばん大きい所を層の順に出す。C0 の JS は f32
+const LY = arg("layers") ? JSON.parse(fs.readFileSync(arg("layers"), "utf8")) : null, layerDiff = {};
+function checkLayers(trace, o) {
+  const js = {};
+  for (const [k, , v] of trace) (js[k] ??= []).push(v);
+  for (const [k, [, b64]] of Object.entries(o)) {
+    const b = Buffer.from(b64, "base64"), p = new Float64Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)), v = (js[k] || []).flatMap((x) => [...x]), t = (layerDiff[k] ??= { maxAbsDiff: 0, maxAbs: 0 });
+    if (v.length !== p.length) { t.maxAbsDiff = Infinity; t.sizes = [v.length, p.length]; continue; }
+    for (let i = 0; i < p.length; i++) { t.maxAbsDiff = Math.max(t.maxAbsDiff, Math.abs(v[i] - p[i])); t.maxAbs = Math.max(t.maxAbs, Math.abs(p[i])); }
+  }
+}
+// 線は scale-config.json（台帳「モデル拡大 段階0」）: A の形は点数 1e-4。C0 は JS が f32 なので 1e-3（学習の前に、A0 の f32 と f64 の差から決めた）
+const T0 = CFG.tolerance, tol = M.kind === "c0" ? T0.parityScoreC0 : T0.parityScoreA, tieTol = M.kind === "c0" ? T0.parityTieC0 : T0.parityTieA, tolV = T0.parityValue;
 let n = 0, maxDiff = 0, argmaxSame = 0, argmaxTie = 0, argmaxDiff = 0, valueMaxDiff = null;
 const t0 = process.hrtime.bigint();
 for await (const e of usableDecisions(arg("shard"), V, stats)) {
   if (n >= py.length) break;
   const row = py[n], p = Array.isArray(row) ? row : row.s;
-  const r = evaluateDecision(M, e, !Array.isArray(row)), js = r.scores;
+  const trace = LY && LY[n] ? [] : null;
+  const r = evaluateDecision(M, e, !Array.isArray(row), trace), js = r.scores;
   if (!Array.isArray(row)) valueMaxDiff = Math.max(valueMaxDiff ?? 0, r.value == null ? Infinity : Math.abs(r.value - row.v));
   for (let i = 0; i < e.C; i++) {
     const a = js[i], b = p[i] == null ? -Infinity : p[i];
     if (a === -Infinity || b === -Infinity) { if (a !== b) maxDiff = Infinity; continue; }
     maxDiff = Math.max(maxDiff, Math.abs(a - b));
   }
+  if (trace) checkLayers(trace, LY[n]);
   const ij = pickIndex(js), ip = pickIndex(p.map((x) => (x == null ? -Infinity : x)));
-  if (ij === ip) argmaxSame++; else if (Math.abs(p[ij] - p[ip]) <= 1e-5) argmaxTie++; else argmaxDiff++;
+  if (ij === ip) argmaxSame++; else if (Math.abs(p[ij] - p[ip]) <= tieTol) argmaxTie++; else argmaxDiff++;
   n++;
 }
 const usPer = Number(process.hrtime.bigint() - t0) / 1000 / n;
-const ok = maxDiff <= 1e-4 && argmaxDiff === 0 && n === py.length && (valueMaxDiff == null || valueMaxDiff <= 1e-4);
-console.log(JSON.stringify({ decisions: n, maxAbsDiff: maxDiff, argmaxSame, argmaxTie, argmaxDiff, ...(valueMaxDiff == null ? {} : { valueMaxAbsDiff: valueMaxDiff }), jsMicrosPerDecision: +usPer.toFixed(0), ok }));
+const ok = maxDiff <= tol && argmaxDiff === 0 && n === py.length && (valueMaxDiff == null || valueMaxDiff <= tolV);
+console.log(JSON.stringify({ decisions: n, tolerance: tol, maxAbsDiff: maxDiff, argmaxSame, argmaxTie, argmaxDiff, ...(valueMaxDiff == null ? {} : { valueMaxAbsDiff: valueMaxDiff }), jsMicrosPerDecision: +usPer.toFixed(0), ...(LY ? { layers: layerDiff } : {}), ok }));
 process.exit(ok ? 0 : 1);

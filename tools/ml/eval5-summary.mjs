@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
 import { fileURLToPath } from "node:url";
+import { assertEvalComplete, PLAN_FILE } from "./eval-plan.mjs";
 
 export const GROUPS = { "甲": ["kou-1", "kou-2"], "B（乙）": ["b-1", "b-2"], C: ["c-1", "c-2"], D005: ["d005-1", "d005-2"], D010: ["d010-1", "d010-2"] };
 export const CANDIDATES = ["C", "D005", "D010"];
@@ -92,6 +93,7 @@ export function limitChecks(T, ids, base = "m035") {
 /** 出力の場所を読んで表にする。そろっていなければ止まる */
 export async function readTable(dir, s0, s1) {
   if (fs.existsSync(path.join(dir, "ANOMALY"))) throw new Error("ANOMALY がある。集計しない");
+  if (fs.existsSync(path.join(dir, PLAN_FILE))) assertEvalComplete(dir); // 予定がある出力（モデル拡大から）は、完全に一致したときだけ集計する
   const T = new Table(s0, s1);
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".jsonl")).sort()) for await (const l of readline.createInterface({ input: fs.createReadStream(path.join(dir, f)), crlfDelay: Infinity })) if (l) T.add(JSON.parse(l));
   T.players.sort((a, b) => (a === "m035" ? -1 : b === "m035" ? 1 : 0));

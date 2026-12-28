@@ -5,11 +5,21 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
+import { assertEvalAllowed, assertSameRun, fileSha } from "./scale-guard.mjs";
+import { PLAN_FILE } from "./eval-plan.mjs";
 const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i >= 0 ? process.argv[i + 1] : d; };
 const here = path.dirname(fileURLToPath(import.meta.url)), DIR = path.resolve(arg("out-dir")), S0 = +arg("seed-start"), S1 = +arg("seed-end"), C = +arg("chunk", 10), W = +arg("workers", 8);
+const list = (k) => arg(k).split(",");
+assertEvalAllowed({ seedStart: S0, seedEnd: S1, decks: [...list("decks"), ...list("opps")], judge: process.argv.includes("--judge") });
 fs.mkdirSync(DIR, { recursive: true });
 const stop = path.join(DIR, "ANOMALY");
 if (fs.existsSync(stop)) { console.log("ANOMALY がある: " + fs.readFileSync(stop, "utf8")); process.exit(3); }
+const named = (s) => Object.fromEntries(s.split(",").map((x) => { const [id, w] = x.split("="); return [id, fileSha(w)]; })), oppModel = arg("opp-model");
+if (S1 >= 710000 && S0 <= 749999 && execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], { cwd: here, encoding: "utf8" }).trim()) throw new Error("コミットしていない変更がある。モデル拡大の評価は、凍結した作業ツリーで回すこと");
+// 始める前に予定を書く。同じ場所で続きから回すとき、重み・対面・シード・コミットのどれかが違えば止める。集計は、この予定との完全な一致が条件（eval-plan.mjs）
+assertSameRun(path.join(DIR, PLAN_FILE), { players: named(arg("players")), base: arg("base", "m035"), decks: list("decks"), opps: list("opps"), oppPolicy: oppModel ? oppModel.split("=")[0] : "rule", oppWeights: oppModel ? named(oppModel) : null,
+  seedStart: S0, seedEnd: S1, chunk: C, sample: arg("sample", "0.25"), commit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: here, encoding: "utf8" }).trim() });
 const jobs = [];
 for (let s = S0; s <= S1; s += C) for (const d of arg("decks").split(",")) for (const o of arg("opps").split(",")) jobs.push({ d, o, s, e: Math.min(S1, s + C - 1), out: path.join(DIR, `${d}--${o}--${s}.jsonl`) });
 const todo = jobs.filter((j) => !fs.existsSync(j.out)), live = new Set(), t0 = Date.now();
@@ -19,7 +29,7 @@ function next() {
   if (failed || !todo.length) return;
   const j = todo.shift(), log = fs.openSync(j.out + ".log", "w");
   const p = spawn("node", [path.join(here, "eval5-run.mjs"), "--players", arg("players"), "--base", arg("base", "m035"), "--sample", arg("sample", "0.25"), "--deck", j.d, "--opp", j.o,
-    "--seed-start", String(j.s), "--seed-end", String(j.e), "--out", j.out, ...(process.argv.includes("--judge") ? ["--judge"] : [])], { stdio: ["ignore", log, log] });
+    "--seed-start", String(j.s), "--seed-end", String(j.e), "--out", j.out, ...(arg("opp-model") ? ["--opp-model", arg("opp-model")] : []), ...(process.argv.includes("--judge") ? ["--judge"] : [])], { stdio: ["ignore", log, log] });
   live.add(p);
   p.on("exit", (code) => {
     fs.closeSync(log); live.delete(p);

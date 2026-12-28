@@ -4,10 +4,11 @@
 const fs = globalThis.process?.versions?.node ? await import("node:fs") : null;
 import * as F from "./features.mjs";
 
-const D_CARD = 32, D_SLOT = 64, D_ACT = 16, D_STATE = 256, D_CAND = 128, D_HEAD = 128, D_VALUE = 128;
+// カードと行動の埋め込みの大きさは全部の重みで同じ。ほかの層の幅は重みから読む（モデル拡大の比較条件 B は、同じ形で幅だけ広い）
+const D_CARD = 32, D_ACT = 16;
 const BAG_SIZES = F.BAGS.map(([, n]) => n);
 
-const stateIn = (v2) => 6 * D_SLOT + BAG_SIZES.length * D_CARD + F.GLOBAL_F + F.CTX_F + D_CARD + D_ACT + (v2 ? F.GLOBAL2_F : 0);
+const stateIn = (v2, D_SLOT) => 6 * D_SLOT + BAG_SIZES.length * D_CARD + F.GLOBAL_F + F.CTX_F + D_CARD + D_ACT + (v2 ? F.GLOBAL2_F : 0);
 
 export function loadModel(file, V) {
   return decodeModel(JSON.parse(fs.readFileSync(file, "utf8")), V);
@@ -26,10 +27,12 @@ export function decodeModel(obj, V) {
   }
   // 特徴量の版と重みの大きさの組み合わせを確かめる（旧モデルに新しい特徴量、またはその逆を、読み込み時に断る）
   const v2 = obj.featureVersion === F.FEATURE_VERSION_2;
-  const nIn = { "st1.weight": stateIn(v2), "c1.weight": F.CAND_F + D_CARD + D_SLOT + (v2 ? F.CAND2_F : 0) };
+  const wide = (k) => { if (!T[k]) throw new Error("重みに " + k + " が無い"); return T[k].shape[0]; };
+  const D_SLOT = wide("slot2.weight"), dims = { slot: D_SLOT, state: wide("st2.weight"), cand: wide("c1.weight"), head: wide("h1.weight"), value: T["v1.weight"] ? wide("v1.weight") : 0 };
+  const nIn = { "E.weight": D_CARD, "A.weight": D_ACT, "st1.weight": stateIn(v2, D_SLOT), "c1.weight": F.CAND_F + D_CARD + D_SLOT + (v2 ? F.CAND2_F : 0) };
   for (const [k, n] of Object.entries(nIn)) if (!T[k] || T[k].shape[1] !== n) throw new Error(`特徴量の版 ${obj.featureVersion} と重み ${k} の大きさが合わない`);
   if (v2 && V && !V.rules) throw new Error("版2の特徴量に要るカードの規則が無い");
-  return { T, meta: obj.meta, vocabHash: obj.vocabHash, hasValue: !!T["v1.weight"], v2 };
+  return { T, meta: obj.meta, vocabHash: obj.vocabHash, hasValue: !!T["v1.weight"], v2, dims };
 }
 
 // y = W x + b（W は [out, in]）。relu を付けるか選べる
@@ -66,8 +69,9 @@ export function scoreCandidates(M, e) {
 }
 
 /** 候補ごとの点数と、withValue なら価値（価値の頭が無い重みでは null） */
-export function evaluateDecision(M, e, withValue = true) {
+export function evaluateDecision(M, e, withValue = true, trace = null) {
   const cache = M._cache || (M._cache = new Map());
+  const { slot: D_SLOT, state: D_STATE, cand: D_CAND, head: D_HEAD, value: D_VALUE } = M.dims;
   const slotH = new Float32Array(F.N_SLOTS * D_SLOT);
   const xs = new Float32Array(F.SLOT_F + 2 * D_CARD), t1 = new Float32Array(D_SLOT);
   for (let n = 0; n < F.N_SLOTS; n++) {
@@ -78,9 +82,10 @@ export function evaluateDecision(M, e, withValue = true) {
     linear(M.T, "slot1", xs, 0, xs.length, t1, 0, true);
     linear(M.T, "slot2", t1, 0, D_SLOT, slotH, n * D_SLOT, true);
   }
+  if (trace) trace.push(["slot", F.N_SLOTS, Float32Array.from(slotH)]);
   const X = M.v2 ? e.extra : null;
   if (M.v2 && !X) throw new Error("版2のモデルに、追加の特徴量が渡っていない");
-  const dIn = stateIn(M.v2);
+  const dIn = stateIn(M.v2, D_SLOT);
   const x = new Float32Array(dIn);
   let o = 0;
   const pool = (start, count) => {
@@ -109,6 +114,7 @@ export function evaluateDecision(M, e, withValue = true) {
   const h1 = new Float32Array(D_STATE), s = new Float32Array(D_STATE);
   linear(M.T, "st1", x, 0, dIn, h1, 0, true);
   linear(M.T, "st2", h1, 0, D_STATE, s, 0, true);
+  if (trace) trace.push(["stIn", 1, Float32Array.from(x)], ["st1", 1, Float32Array.from(h1)], ["st2", 1, Float32Array.from(s)]);
   const scores = new Float64Array(e.C);
   const xc = new Float32Array(F.CAND_F + D_CARD + D_SLOT + (X ? F.CAND2_F : 0)), c = new Float32Array(D_CAND);
   const z = new Float32Array(D_STATE + D_CAND), zh = new Float32Array(D_HEAD), y = new Float32Array(1);
@@ -124,6 +130,7 @@ export function evaluateDecision(M, e, withValue = true) {
     linear(M.T, "c1", xc, 0, xc.length, c, 0, true);
     z.set(c, D_STATE);
     linear(M.T, "h1", z, 0, z.length, zh, 0, true);
+    if (trace) trace.push(["cand", 1, Float32Array.from(c)], ["head", 1, Float32Array.from(zh)]);
     linear(M.T, "h2", zh, 0, D_HEAD, y, 0, false);
     scores[i] = y[0];
   }

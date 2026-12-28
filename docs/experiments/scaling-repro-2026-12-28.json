@@ -1,0 +1,116 @@
+{
+ "at": "2026-12-28T05:03:14.818Z",
+ "commit": "8418ba9e824d1b7a346a3e946834a3e9534fc225",
+ "condition": "a1・系列s1・128試合・区切り8試合・1回り",
+ "runs": {
+  "w8": {
+   "games": 128,
+   "decisions": 14055,
+   "records": "bfd49543efa80e37677dae90d512ed311b34758ffe3b6b61eecba8a65eaab384",
+   "exoHash": "7c5811ff9b5986590926685f48fa87266b83b5027879df9a9fb44140d19f2f17",
+   "exoCheck": {
+    "first": true
+   },
+   "order": "3341ba9a22bf5d3df463f3945566d1229a9b200f26afa5fef3a0035ff61a4619",
+   "match": {
+    "ok": true,
+    "files": 16,
+    "games": 128,
+    "decisions": 14055,
+    "dists": 136,
+    "maxLogp": 0.0000286102294921875,
+    "maxValue": 0.000002637505531311035
+   }
+  },
+  "w4": {
+   "games": 128,
+   "decisions": 14055,
+   "records": "bfd49543efa80e37677dae90d512ed311b34758ffe3b6b61eecba8a65eaab384",
+   "exoHash": "7c5811ff9b5986590926685f48fa87266b83b5027879df9a9fb44140d19f2f17",
+   "exoCheck": {
+    "first": false,
+    "firstBy": "a1"
+   },
+   "order": "3341ba9a22bf5d3df463f3945566d1229a9b200f26afa5fef3a0035ff61a4619",
+   "match": {
+    "ok": true,
+    "files": 16,
+    "games": 128,
+    "decisions": 14055,
+    "dists": 136,
+    "maxLogp": 0.0000286102294921875,
+    "maxValue": 0.000002637505531311035
+   }
+  },
+  "w1": {
+   "games": 128,
+   "decisions": 14055,
+   "records": "bfd49543efa80e37677dae90d512ed311b34758ffe3b6b61eecba8a65eaab384",
+   "exoHash": "7c5811ff9b5986590926685f48fa87266b83b5027879df9a9fb44140d19f2f17",
+   "exoCheck": {
+    "first": false,
+    "firstBy": "a1"
+   },
+   "order": "3341ba9a22bf5d3df463f3945566d1229a9b200f26afa5fef3a0035ff61a4619",
+   "match": {
+    "ok": true,
+    "files": 16,
+    "games": 128,
+    "decisions": 14055,
+    "dists": 136,
+    "maxLogp": 0.0000286102294921875,
+    "maxValue": 0.000002637505531311035
+   }
+  },
+  "resumed": {
+   "games": 128,
+   "decisions": 14055,
+   "records": "bfd49543efa80e37677dae90d512ed311b34758ffe3b6b61eecba8a65eaab384",
+   "exoHash": "7c5811ff9b5986590926685f48fa87266b83b5027879df9a9fb44140d19f2f17",
+   "exoCheck": {
+    "first": false,
+    "firstBy": "a1"
+   },
+   "order": "3341ba9a22bf5d3df463f3945566d1229a9b200f26afa5fef3a0035ff61a4619",
+   "match": {
+    "ok": true,
+    "files": 16,
+    "games": 128,
+    "decisions": 14055,
+    "dists": 136,
+    "maxLogp": 0.0000286102294921875,
+    "maxValue": 0.000002637505531311035
+   }
+  }
+ },
+ "refusals": {
+  "games": {
+   "exit": 1,
+   "reason": "前と違う条件では再開できない: games（前 128、今 256）"
+  },
+  "chunk": {
+   "exit": 1,
+   "reason": "前と違う条件では再開できない: chunk（前 8、今 16）"
+  },
+  "weights": {
+   "exit": 1,
+   "reason": "前と違う条件では再開できない: cond（前 \"a1\"、今 \"b0\"）、startWeights（前 \"b2a7afa1f93af604b67cf73d5c8a556327500c8043f0c03604ae5b5a5df68911\"、今 "
+  }
+ },
+ "interrupted": {
+  "chunksDone": 3,
+  "chunksAll": 16,
+  "progress": false
+ },
+ "same": {
+  "records": true,
+  "exoHash": true,
+  "order": true
+ },
+ "weightsMaxDiff": {
+  "w8-w4": 0.00009326636791229248,
+  "w8-w1": 0.00009568780660629272,
+  "w8-resumed": 0.00010311603546142578
+ },
+ "ok": true
+}

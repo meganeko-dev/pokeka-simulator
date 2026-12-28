@@ -6,7 +6,7 @@
 // 1シードで `--swap both` の4試合（デッキA の側 × 先攻）。自己対戦 CLI・baseline14.mjs と同じ試合を作る。
 // --verify-plain N: 先頭の N 試合を普通の自己対戦でも流し、試合ごとのログのハッシュ（logHashNorm）が一致するかを確かめる。
 //   一致しなければ止める（記録した試合が、普通の自己対戦と同じ試合でない）。
-// シードの決まり（docs/cpu-ml-wp2-plan-2026-12-20.md 第7節）: 教師比較（700,000〜709,999）と最終評価（900,000〜）は、
+// シードの決まり（docs/cpu-ml-wp2-plan-2026-12-20.md 第7節）: 教師比較・モデルの評価（700,000〜799,999）と最終評価（900,000〜）は、
 //   教師データに使わない。--allow-eval-seeds が無ければ止める。
 // 回す前に、条件を台帳（docs/experiments/ledger.md）に書くこと。
 // --model weights.json: DAgger（WP2-TRAIN-2）。you 側の判断はモデル（tools/ml/model.mjs、先読みなし）が指して試合を進め、
@@ -22,7 +22,8 @@ import { hashOf } from "./observation.mjs";
 import { RecordWriter } from "./recorder.mjs";
 import { sha256, hash8 } from "./record-format.mjs";
 
-export const EVAL_SEED_RANGES = [[700000, 709999], [900000, Infinity]];
+// 710,000〜799,999 はモデル拡大の評価用（2026-12-28。台帳「モデル拡大 段階0」）
+export const EVAL_SEED_RANGES = [[700000, 799999], [900000, Infinity]];
 export const isEvalSeed = (s) => EVAL_SEED_RANGES.some(([a, b]) => s >= a && s <= b);
 
 /** 自己対戦 CLI の版（run.mjs は読み込むと CLI が動くので、文字で読む） */
