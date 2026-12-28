@@ -803,7 +803,7 @@
 
   /* ---------- v20: 背面画像復帰＋山札/サイド63:88＋トラッシュ拡大＋ボタン移動（2026-12-12 実機指摘） ----------
      1) CSS描画の背面風デザインは山札で謎の赤い矩形になったため廃止し、外国語版の
-        カード背面画像（pokemontcg.io cardback.png）に戻す。
+        カード背面画像に戻す（2026-12-28 から同梱の js/card-back.svg）。
      2) 山札は補助カラム幅いっぱいで aspect-ratio:63/88。サイドも各枚63:88。
         山札が短くなる分、スタック内の残り高さをトラッシュに回して大きくする。
      3) 「1手戻す」「番を終える」は上部バーから自分のトラッシュの下（右寄せの行）へ移動。
@@ -1671,7 +1671,7 @@ body:not(.verifying) .verifyActions{display:none}
         <span class="opphand" id="oppHandChip">相手の手札 0枚</span>
         <div class="bench" id="oppBench"></div>
         <div class="field-top">
-          <div class="stack"><div class="deckbox"><img class="cardback" src="https://images.pokemontcg.io/cardback.png" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()"><b id="oppDeckN">60</b><span>山札</span></div><button class="trashbox" id="oppTrashBtn" type="button" aria-label="相手のトラッシュを見る">トラッシュ<span class="trashbadge zero" id="oppTrashN">0</span></button></div>
+          <div class="stack"><div class="deckbox"><img class="cardback" src="js/card-back.svg" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()"><b id="oppDeckN">60</b><span>山札</span></div><button class="trashbox" id="oppTrashBtn" type="button" aria-label="相手のトラッシュを見る">トラッシュ<span class="trashbadge zero" id="oppTrashN">0</span></button></div>
           <div class="active-wrap" id="oppActive"></div>
           <div class="stack"><div class="prizes" id="oppPrizes"></div></div>
         </div>
@@ -1680,7 +1680,7 @@ body:not(.verifying) .verifyActions{display:none}
         <div class="field-top">
           <div class="stack"><div class="prizes" id="myPrizes"></div></div>
           <div class="active-wrap"><div class="active-spacer" aria-hidden="true"></div><div id="myActive"></div><div class="stadium-slot" id="stadiumSlot" aria-label="スタジアム"></div></div>
-          <div class="stack"><div class="deckbox"><img class="cardback" src="https://images.pokemontcg.io/cardback.png" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()"><b id="myDeckN">60</b><span>山札</span></div><button class="trashbox" id="myTrashBtn" type="button" aria-label="自分のトラッシュを見る">トラッシュ<span class="trashbadge zero" id="myTrashN">0</span></button></div>
+          <div class="stack"><div class="deckbox"><img class="cardback" src="js/card-back.svg" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()"><b id="myDeckN">60</b><span>山札</span></div><button class="trashbox" id="myTrashBtn" type="button" aria-label="自分のトラッシュを見る">トラッシュ<span class="trashbadge zero" id="myTrashN">0</span></button></div>
         </div>
         <div class="my-controls" id="myControls">
           <button class="btn small endturn" id="btnEnd" type="button">番を終える</button>
@@ -3931,11 +3931,10 @@ function benchHTML(side,sideKey){
  return h;
 }
 function cardBackImgHTML(){
- /* カード背面は外国語版の背面画像を使う（日本語版金枠の公開URLは未確認。
-    CSS描画の背面風デザインは山札で崩れたため廃止）。
+ /* カード背面はアプリに同梱した図（js/card-back.svg）を使う。外部サイトの画像は使わない。
     window.CARD_BACK_IMAGE が設定されていればその画像を優先する。
     読み込み失敗時は画像を除去し、従来の色面表示にフォールバックする。 */
- var url=(typeof window!=='undefined'&&window.CARD_BACK_IMAGE)||'https://images.pokemontcg.io/cardback.png';
+ var url=(typeof window!=='undefined'&&window.CARD_BACK_IMAGE)||'js/card-back.svg';
  return '<img class="cardback" src="'+escAttr(url)+'" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()">';
 }
 function prizesHTML(side){

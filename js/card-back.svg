@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 630 880" width="630" height="880">
+<!-- カード背面（山札・サイド表示用）。このアプリ用に描いた図。公式のロゴや画像は使っていない -->
+<defs>
+<radialGradient id="bg" cx="50%" cy="49%" r="62%"><stop offset="0" stop-color="#dbeafe"/><stop offset=".34" stop-color="#8fb4e3"/><stop offset=".66" stop-color="#3f6fb8"/><stop offset="1" stop-color="#1f4488"/></radialGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#f5b800"/></linearGradient>
+<radialGradient id="red" cx="40%" cy="22%" r="75%"><stop offset="0" stop-color="#ff9a7a"/><stop offset=".45" stop-color="#e2492a"/><stop offset="1" stop-color="#a82a14"/></radialGradient>
+<radialGradient id="white" cx="42%" cy="60%" r="62%"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#d3d8de"/><stop offset="1" stop-color="#8e97a3"/></radialGradient>
+<clipPath id="in"><rect x="28" y="28" width="574" height="824" rx="20"/></clipPath>
+<clipPath id="ball"><circle cx="315" cy="430" r="138"/></clipPath>
+<path id="arm" d="M315 250C470 215 610 330 640 520C560 400 450 345 330 345Z"/>
+<path id="band" d="M68 164Q315 44 562 164L546 256Q315 138 84 256Z"/>
+</defs>
+<rect width="630" height="880" rx="34" fill="#16265c"/>
+<g clip-path="url(#in)">
+<rect x="28" y="28" width="574" height="824" fill="url(#bg)"/>
+<g fill="#fff" opacity=".42"><use href="#arm"/><use href="#arm" transform="rotate(72 315 430)"/><use href="#arm" transform="rotate(144 315 430)"/><use href="#arm" transform="rotate(216 315 430)"/><use href="#arm" transform="rotate(288 315 430)"/></g>
+<g fill="#16357a" opacity=".22"><use href="#arm" transform="rotate(38 315 430) scale(1.02)"/><use href="#arm" transform="rotate(110 315 430)"/><use href="#arm" transform="rotate(182 315 430)"/><use href="#arm" transform="rotate(254 315 430)"/><use href="#arm" transform="rotate(326 315 430)"/></g>
+</g>
+<g fill="url(#gold)" stroke="#1f3f94" stroke-width="16" stroke-linejoin="round"><use href="#band"/><use href="#band" transform="rotate(180 315 430)"/></g>
+<circle cx="315" cy="430" r="146" fill="#fff" opacity=".45"/>
+<g clip-path="url(#ball)" transform="rotate(8 315 430)">
+<rect x="165" y="280" width="300" height="300" fill="url(#white)"/>
+<rect x="165" y="280" width="300" height="140" fill="url(#red)"/>
+<rect x="165" y="408" width="300" height="30" fill="#14171c"/>
+</g>
+<circle cx="315" cy="430" r="138" fill="none" stroke="#14171c" stroke-width="6"/>
+<circle cx="315" cy="425" r="40" fill="#14171c"/><circle cx="315" cy="425" r="26" fill="#e8f1fb"/><circle cx="315" cy="425" r="15" fill="#a9cbe8"/>
+</svg>
