@@ -1,0 +1,21 @@
+{
+  "about": "モデル拡大（計画v4）の固定した条件。学習・検査・集計の道具は、ここだけを読む。変えるときは台帳に理由を書き、コミットしてから使う",
+  "version": 1,
+  "approved": { "distill": false, "ppo": false },
+  "a0": { "id": "d005-2", "weightsSha256": "b2a7afa1f93af604b67cf73d5c8a556327500c8043f0c03604ae5b5a5df68911", "modelPtSha256": "16d19bf27bb85573ca31fd501d5c51cdf824ea1cb45dfbfae442afa957c3a25f" },
+  "ref": { "id": "v2b（版2の形）", "modelPtSha256": "baa12e047f271834603e7b7f07044b47d0f2828f617ccd74f6fbbf9d1e7fe7ad" },
+  "conditions": ["a1", "b0", "b", "c0"],
+  "series": ["s1", "s2"],
+  "tolerance": { "ppoLogp": 0.001, "ppoValue": 0.0001, "parityScoreA": 0.0001, "parityScoreC0": 0.001, "parityValue": 0.0001, "parityTieA": 0.00001, "parityTieC0": 0.001 },
+  "ppo": { "games": 20000, "chunk": 625, "epochs": 3, "batch": 1024, "lr": 0.0001, "clip": 0.2, "vfCoef": 0.5, "entCoef": 0.01, "klCoef": 0.02, "klMin": 0.02, "gaeLambda": 0.95,
+    "penalty": 0.005, "temp": 1, "dropout": 0, "mix": "0.5,0.25,0.25", "mutate": 0.3, "gateIters": 5, "maxIters": 20 },
+  "distill": { "epochs": 1, "batch": 1024, "embDropout": 0.1, "weightDecay": 0.0001, "warmupSteps": 500, "minLrRatio": 0.05,
+    "loss": { "policyKl": 1.0, "a0Value": 0.25, "outcome": 0.25 },
+    "holdSeedMod": 20,
+    "lrTrial": { "candidates": [0.0003, 0.001, 0.003], "steps": 5000, "series": "s1", "tieRatio": 0.01 } },
+  "seeds": { "select": [710000, 710099], "selectExtra": [710100, 710199], "main": [720000, 720499], "final": [730000, 730499], "holdoutSelect": [740000, 740049], "holdoutFinal": [745000, 745049] },
+  "judgeRanges": [[730000, 739999], [745000, 749999]],
+  "evalDecks": ["dragapult-fire-v2", "basicbox-v3", "crustle-v1", "mega-sharpedo-v1", "toxtricity-v1"],
+  "limits": { "nonInferiority": -0.01, "improvement": 0.02, "deckSevere": -0.05, "badGoal": -0.1, "badStop": 0.1, "holdoutWarn": -0.02, "holdoutDeckInvestigate": -0.05, "distillStop": -0.05, "klRefStop": 0.5 },
+  "budgetHours": { "gate5Review": 45, "gate5Stop": 50, "totalReview": 144, "totalStop": 160 }
+}
