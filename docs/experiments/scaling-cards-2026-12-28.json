@@ -5,7 +5,7 @@
  "holdoutSha256": "2b07adac65741f708277ef28acb75a395aeed8bd7ae91efe67b4cbfec1d997e0",
  "holdoutCards": 71,
  "trainCards": 119,
- "seconds": 291,
+ "seconds": 404,
  "holdout": {
   "count": 0,
   "what": {}
@@ -23,6 +23,10 @@
   "what": {}
  },
  "problemDecisions": 0,
+ "hidden": {
+  "count": 0,
+  "what": {}
+ },
  "seen": {
   "self.hand": 301369310,
   "tracker.selfDeck": 928771698,
