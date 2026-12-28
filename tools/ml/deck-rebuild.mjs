@@ -1,14 +1,14 @@
 // 乙・C・D の記録（sequential の種）から、試合ごとの、入れ替えた後の両方のデッキ（60枚ずつ）を作り直す。
 // 記録には入れ替えの枚数しか無い。集めた処理は1本の乱数を「デッキ選び → 入れ替え → 手の選び方」の順に使い続けるので、
 // 1つ前の試合で手の選び方に使った回数（記録に無い）を順に試し、記録のデッキ名・席・先攻・相手・枚数・学ぶ側の側が全部合う続き方だけを残す。
-// 合う続き方が2つ以上残る間は両方を進め、後の試合で合わなくなった方を捨てる。残りが1つにならなければ、その試合を ambiguous と数える。
+// 合う続き方が2つ以上残る間は両方を進め、後の試合で合わなくなった方を捨てる。最後まで決まらない試合は、残った候補を全部返す。
 import { TRAIN_DECKS, loadDeckFile, buildPool, mutateDeck } from "./deck-mutate.mjs";
 import { collectRandSeed } from "./ppo-collect.mjs";
 
 const step = (x) => ((x ^= x << 13), (x ^= x >>> 17), (x ^= x << 5), x >>> 0);
 const tally = (cards, norm) => { const m = new Map(); for (const c of cards) if (c.count) m.set(norm(c.name), (m.get(norm(c.name)) || 0) + c.count); return m; };
 
-/** games: [{ row（試合の行）, used（記録した判断の数 = 手の選び方の最低の回数） }]。返り値は試合ごとの { A, B }（名前 → 枚数）か null（決まらない） */
+/** games: [{ row（試合の行）, used（記録した判断の数 = 手の選び方の最低の回数） }]。返り値は試合ごとの、残った候補の配列 [{ A, B }]（名前 → 枚数。1つなら決まった） */
 export function rebuildDecks(root, header, games, norm = (n) => n, maxDraws = 3000) {
   if (header.seedScheme !== "sequential") throw new Error("sequential の記録だけ");
   const decks = Object.fromEntries(TRAIN_DECKS.map((id) => [id, loadDeckFile(root, id)])), pool = buildPool(root, norm), N = TRAIN_DECKS.length, mix = header.mix;
@@ -38,9 +38,9 @@ export function rebuildDecks(root, header, games, norm = (n) => n, maxDraws = 30
     front = [...next.values()]; layers.push(front); prevUsed = used; first = false;
   }
   // 最後まで続いた物だけを残し、デッキの中身が1通りに決まるかを見る
-  const alive = new Set(front), out = new Array(layers.length), key = (d) => JSON.stringify([[...d.A], [...d.B]]);
+  const alive = new Set(front), out = new Array(layers.length), key = (d) => JSON.stringify([d.A, d.B].map((m) => [...m].sort((a, b) => (a[0] < b[0] ? -1 : 1))));
   for (let i = layers.length - 1; i >= 0; i--) {
-    const L = layers[i].filter((n) => alive.has(n)); out[i] = new Set(L.map((n) => key(n.decks))).size === 1 ? L[0].decks : null;
+    const L = layers[i].filter((n) => alive.has(n)); out[i] = [...new Map(L.map((n) => [key(n.decks), n.decks])).values()];
     for (const n of L) for (const p of n.prev) alive.add(p);
   }
   return out;

@@ -18,7 +18,7 @@ import { HOLDOUT, checkDeckFiles, fileSha, HOLDOUT_FILE } from "./scale-guard.mj
 const self = fileURLToPath(import.meta.url), root = path.resolve(path.dirname(self), "../.."), arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i >= 0 ? process.argv[i + 1] : d; };
 if (arg("one")) {
   const { win } = createEngine(loadSources(root)), norm = (n) => win.normalizeCardName(n), V = F.buildVocab(root), C = cardSets(V);
-  const r = { files: 1, decisions: 0, games: 0, problemDecisions: 0, scan: {}, decks: { rebuilt: 0, ambiguous: 0, cards: 0, notSixty: 0, holdout: 0, outside: 0, unknown: 0, ownChecked: 0, ownDifferent: 0, oppChecked: 0, oppDifferent: 0 } };
+  const r = { files: 1, decisions: 0, games: 0, problemDecisions: 0, scan: {}, ambiguous: [], decks: { rebuilt: 0, ambiguous: 0, candidates: 0, cards: 0, notSixty: 0, holdout: 0, outside: 0, unknown: 0, ownChecked: 0, ownDifferent: 0, oppChecked: 0, oppDifferent: 0 } };
   const games = []; let header, own = {}, opp = {}, used = 0;
   for await (const x of readShard(arg("one"))) {
     if (x.type === "header") header = x.header;
@@ -32,11 +32,12 @@ if (arg("one")) {
   }
   const D = rebuildDecks(root, header, games, norm), k = r.decks;
   games.forEach((g, i) => {
-    const d = D[i]; if (!d) { k.ambiguous++; return; } k.rebuilt++;
-    for (const m of [d.A, d.B]) { let n = 0; for (const [name, c] of m) { n += c; k.cards += c; if (C.hold.has(name)) k.holdout++; if (!C.train.has(name)) k.outside++; if (!V.nameIndex.get(name)) k.unknown++; } if (n !== 60) k.notSixty++; }
-    const deckOf = (side) => (g.row.aSide === side ? d.A : d.B);
-    for (const [side, m] of Object.entries(g.own)) { const w = deckOf(side); k.ownChecked++; if (w.size !== m.size || [...w].some(([n, c]) => m.get(n) !== c)) k.ownDifferent++; }
-    for (const [side, l] of Object.entries(g.opp)) { const w = deckOf(side === "you" ? "cpu" : "you"); k.oppChecked++; if (l.some((c) => (w.get(c.name) || 0) < c.min)) k.oppDifferent++; }
+    const deckOf = (d, side) => (g.row.aSide === side ? d.A : d.B), sides = (d) => [Object.entries(g.own).filter(([side, m]) => { const w = deckOf(d, side); return w.size !== m.size || [...w].some(([n, c]) => m.get(n) !== c); }).length, Object.entries(g.opp).filter(([side, l]) => { const w = deckOf(d, side === "you" ? "cpu" : "you"); return l.some((c) => (w.get(c.name) || 0) < c.min); }).length];
+    // 候補が2つ以上残ったら、記録の手札＋山札・見えた相手のカードと合わない候補を落とす。それでも残れば ambiguous と数え、残った候補の全部を同じ検査にかける
+    let L = D[i]; if (L.length > 1) { const fit = L.filter((d) => !sides(d).some(Boolean)); if (fit.length) L = fit; }
+    if (L.length > 1) { k.ambiguous++; k.candidates += L.length; r.ambiguous.push({ file: path.basename(arg("one")), index: i, last: i === games.length - 1, before: D[i].length, candidates: L.length }); } else k.rebuilt++;
+    for (const d of L) for (const m of [d.A, d.B]) { let n = 0; for (const [name, c] of m) { n += c; k.cards += c; if (C.hold.has(name)) k.holdout++; if (!C.train.has(name)) k.outside++; if (!V.nameIndex.get(name)) k.unknown++; } if (n !== 60) k.notSixty++; }
+    k.ownChecked += Object.keys(g.own).length; k.oppChecked += Object.keys(g.opp).length; const w = L.map(sides); k.ownDifferent += Math.max(...w.map((x) => x[0])); k.oppDifferent += Math.max(...w.map((x) => x[1]));
   });
   console.log(JSON.stringify(r)); process.exit(0);
 }
@@ -44,6 +45,6 @@ checkDeckFiles();
 const files = JSON.parse(fs.readFileSync(MANIFEST, "utf8")).files.slice(0, +arg("limit", 1e9)), t = {}, t0 = Date.now(); let i = 0;
 await Promise.all(Array.from({ length: +arg("workers", 10) }, async () => { for (let x; (x = files[i++]);) mergeCounts(t, await new Promise((ok, ng) => execFile("node", [self, "--one", path.join(path.resolve(arg("data")), x.file)], { maxBuffer: 1 << 28 }, (e, o, er) => (e ? ng(new Error(x.file + er.slice(-800))) : ok(JSON.parse(o)))))); }));
 const s = t.scan, sum = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0), k = t.decks;
-const out = { files: t.files, games: t.games, decisions: t.decisions, holdoutSha256: fileSha(HOLDOUT_FILE), holdoutCards: HOLDOUT.cards.length, trainCards: HOLDOUT.trainCards.length, seconds: Math.round((Date.now() - t0) / 1000), ...Object.fromEntries(["holdout", "outside", "unknown", "unclassified"].map((n) => [n, { count: sum(s[n]), what: s[n] || {} }])), problemDecisions: t.problemDecisions, seen: s.seen, blank: s.blank, decks: k };
-out.ok = !t.problemDecisions && !["notSixty", "holdout", "outside", "unknown", "ownDifferent", "oppDifferent", "ambiguous"].some((n) => k[n]);
+const out = { files: t.files, games: t.games, decisions: t.decisions, holdoutSha256: fileSha(HOLDOUT_FILE), holdoutCards: HOLDOUT.cards.length, trainCards: HOLDOUT.trainCards.length, seconds: Math.round((Date.now() - t0) / 1000), ...Object.fromEntries(["holdout", "outside", "unknown", "unclassified"].map((n) => [n, { count: sum(s[n]), what: s[n] || {} }])), problemDecisions: t.problemDecisions, seen: s.seen, blank: s.blank, decks: k, ambiguous: t.ambiguous };
+out.ok = !t.problemDecisions && !["notSixty", "holdout", "outside", "unknown", "ownDifferent", "oppDifferent"].some((n) => k[n]);
 if (arg("out")) fs.writeFileSync(arg("out"), JSON.stringify(out, null, 1) + "\n"); console.log(JSON.stringify(out)); process.exit(out.ok ? 0 : 3);
