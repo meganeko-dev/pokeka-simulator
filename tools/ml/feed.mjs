@@ -15,10 +15,24 @@ import { fileURLToPath } from "node:url";
 import { readShard } from "../decision-env/recorder.mjs";
 import * as F from "./features.mjs";
 import { ACTION_GROUPS, actionGroupOf } from "./action-groups.mjs";
+import { hashOf } from "../decision-env/observation.mjs";
+import { sha256, hash8 } from "../decision-env/record-format.mjs";
 
 export const MAGIC = 0x57503242;
 
 function rng(seed) { let x = seed >>> 0 || 1; return () => ((x ^= x << 13), (x ^= x >>> 17), (x ^= x << 5), (x >>> 0) / 4294967296); }
+
+/** 記録の判断1つが壊れていないか。問題の名前の並びを返す（空なら良い）。観測と候補のハッシュは、書いたときの値と比べる */
+export function recordProblems(d) {
+  const bad = [], ids = new Set(d.candidates.map((c) => c.candidateId));
+  if (ids.size !== d.candidates.length) bad.push("duplicateCandidate");
+  if (d.legalMask.length !== d.candidates.length) bad.push("maskLength");
+  if (hash8(hashOf(d.observation)) !== d.observationHash) bad.push("observationHash");
+  if (hash8(sha256(JSON.stringify(d.candidates.map(({ candidateId, kind, payload, count }) => ({ candidateId, kind, payload, count }))))) !== d.candidatesHash) bad.push("candidatesHash");
+  if (!Array.isArray(d.selectedSoFar) || d.selectedSoFar.some((x) => !ids.has(x))) bad.push("selectedSoFar");
+  if (!((d.observation.decision || {}).selectionConstraints)) bad.push("selectionConstraints");
+  return bad;
+}
 
 /** 1つのシャードから、使う判断を符号化して順に返す（試合ごとにまとめ、失敗した試合は捨てる） */
 /** 1試合の判断（指した側・集めたときの価値・結果 val を持つ）に、指した側ごとの GAE の adv と ret を付ける */
@@ -36,7 +50,7 @@ export function addGae(list, lambda) {
   }
 }
 
-export async function* usableDecisions(file, V, stats, keep = null, { lambda = 0.95, extra = false } = {}) {
+export async function* usableDecisions(file, V, stats, keep = null, { lambda = 0.95, extra = false, verify = false } = {}) {
   let pending = [];
   for await (const r of readShard(file)) {
     if (r.type === "decision") {
@@ -44,6 +58,7 @@ export async function* usableDecisions(file, V, stats, keep = null, { lambda = 0
       const nLegal = d.legalMask.reduce((s, x) => s + (x ? 1 : 0), 0);
       if (nLegal <= 1) { stats.single++; continue; }
       if (d.fallback) { stats.fallback++; continue; }
+      if (verify) for (const k of recordProblems(d)) { stats.problems ??= {}; stats.problems[k] = (stats.problems[k] || 0) + 1; }
       const e = F.encodeDecision(d, V);
       if (extra) e.x = e.extra;
       // 正解が合法な候補でない判断は外す（DAgger で1件あった。教師の選択が空で STOP が候補に無い choosePokemon。WP2-TRAIN-2）
@@ -66,6 +81,11 @@ export async function* usableDecisions(file, V, stats, keep = null, { lambda = 0
         if (ppo) {
           if (ppo.lp.length !== pending.length) throw new Error(`PPO の記録の数が判断の数と合わない: ${ppo.lp.length} 対 ${pending.length}（${r.game.gameId}）`);
           pending.forEach((e, i) => { e.oldlp = ppo.lp[i]; e.oldv = ppo.v[i]; });
+          for (const [i, row] of ppo.dist || []) {
+            const e = pending[i];
+            if (!e || row.length !== e.C || row.some((x, j) => (x === null) === !!e.legal[j])) { stats.problems ??= {}; stats.problems.legalSet = (stats.problems.legalSet || 0) + 1; continue; }
+            e.dist = row;
+          }
           for (const [i, amount] of ppo.pen || []) {
             if (!pending[i] || pending[i].pen || !(amount > 0)) throw new Error(`罰の付け先が正しくない（${r.game.gameId} の ${i}）`);
             pending[i].pen = amount; stats.penalties = (stats.penalties || 0) + 1;
@@ -79,7 +99,7 @@ export async function* usableDecisions(file, V, stats, keep = null, { lambda = 0
   }
 }
 
-export function packBatch(list, extra = false) {
+export function packBatch(list, extra = false, check = false) {
   const B = list.length, K = Math.max(...list.map((e) => e.C));
   const parts = [];
   const head = new Int32Array([MAGIC, B, K]); parts.push(head);
@@ -102,6 +122,11 @@ export function packBatch(list, extra = false) {
   parts.push(Float32Array.from(list, (e) => e.oldlp ?? 0));
   parts.push(Float32Array.from(list, (e) => e.adv ?? 0));
   parts.push(Float32Array.from(list, (e) => e.ret ?? 0));
+  // 検査だけ: 集めたときの、合法な候補全部の確率の対数（無い所は NaN）と、集めたときの価値
+  if (check) {
+    const a = new Float32Array(B * K).fill(NaN); list.forEach((e, i) => { if (e.dist) e.dist.forEach((x, j) => { if (x !== null) a[i * K + j] = x; }); });
+    parts.push(a, Float32Array.from(list, (e) => e.oldv ?? NaN));
+  }
   return Buffer.concat(parts.map((a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength)));
 }
 
@@ -109,13 +134,17 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i >= 0 ? process.argv[i + 1] : d; };
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
   const shards = arg("shards").split(",").filter(Boolean);
-  const B = +arg("batch", 512), epochs = +arg("epochs", 1), bufMax = +arg("buffer", 30000), shuffle = !process.argv.includes("--no-shuffle");
+  const B = +arg("batch", 512), epochs = +arg("epochs", 1), bufMax = +arg("buffer", 30000), shuffle = !process.argv.includes("--no-shuffle") && !process.argv.includes("--check");
   const rand = rng(+arg("seed", 1));
   // データ量の確認（WP2-TRAIN-3）: --keep-seed-mod M は、シード % M が --keep-seed-rem（既定0）の試合だけ使う（4通りはまとめて残るか外れる）
   const km = +arg("keep-seed-mod", 0), kr = +arg("keep-seed-rem", 0);
-  const keep = km > 0 ? (g) => ((g.seed % km) + km) % km === kr : null;
+  // 蒸留: --hold-seed-mod 20 --hold-part train|val。シード % 20 が 0 の試合は確認用（全部の学習を通して同じ分け方）
+  const hm = +arg("hold-seed-mod", 0), part = arg("hold-part", "train");
+  if (hm > 0 && !["train", "val"].includes(part)) throw new Error("--hold-part は train か val");
+  const keep = hm > 0 ? (g) => (g.seed % hm === 0) === (part === "val") : km > 0 ? (g) => ((g.seed % km) + km) % km === kr : null;
   const lambda = +arg("gae-lambda", 0.95);
   const extra = process.argv.includes("--extra"); // 版2の追加の特徴量も流す
+  const check = process.argv.includes("--check"); // 学ぶ前の一致の検査。順番どおりに、検査用の値を足して流す
   const V = F.buildVocab(root);
   const stats = { games: 0, droppedGames: 0, droppedDecisions: 0, single: 0, fallback: 0, emitted: 0, batches: 0 };
   const out = process.stdout;
@@ -128,7 +157,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         const j = shuffle ? Math.floor(rand() * buf.length) : 0;
         take.push(buf[j]); if (shuffle) { buf[j] = buf[buf.length - 1]; buf.pop(); } else buf.shift();
       }
-      await write(packBatch(take, extra)); stats.emitted += take.length; stats.batches++;
+      await write(packBatch(take, extra, check)); stats.emitted += take.length; stats.batches++;
       if (!all && buf.length < bufMax) break;
     }
   };
@@ -136,7 +165,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const order = shards.slice();
     if (shuffle) for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
     for (const f of order) {
-      for await (const e of usableDecisions(f, V, stats, keep, { lambda, extra })) { e.release(); buf.push(e); if (buf.length >= bufMax + B) await flush(false); } // 並べ替えの待ち列には、元の観測を残さない
+      for await (const e of usableDecisions(f, V, stats, keep, { lambda, extra, verify: check })) { e.release(); buf.push(e); if (buf.length >= bufMax + B) await flush(false); } // 並べ替えの待ち列には、元の観測を残さない
     }
   }
   await flush(true);

@@ -112,7 +112,7 @@ def read_exact(f, n):
     return data
 
 
-def read_batch(f, extra=False):
+def read_batch(f, extra=False, check=False):
     head = np.frombuffer(read_exact(f, 12), dtype=np.int32)
     if head[0] != MAGIC:
         raise ValueError("バッチの頭が違う")
@@ -123,7 +123,7 @@ def read_batch(f, extra=False):
             ("ctxF", np.float32, (B, CTX_F)), ("idx", np.int16, (B, 2)), ("bags", np.int16, (B, BAG_LEN)),
             ("candF", np.float32, (B, K, CAND_F)), ("candIdx", np.int16, (B, K, 2))] + ([("globalX", np.float32, (B, GLOBAL2_F)), ("candX", np.float32, (B, K, CAND2_F))] if extra else []) + [("legal", np.uint8, (B, K)),
             ("label", np.int16, (B,)), ("kind", np.int16, (B,)), ("grp", np.int16, (B,)), ("val", np.float32, (B,)), ("prog", np.float32, (B,)),
-            ("oldlp", np.float32, (B,)), ("adv", np.float32, (B,)), ("ret", np.float32, (B,))]
+            ("oldlp", np.float32, (B,)), ("adv", np.float32, (B,)), ("ret", np.float32, (B,))] + ([("dist", np.float32, (B, K)), ("oldv", np.float32, (B,))] if check else [])
     out = {}
     for name, dt, shape in spec:
         n = int(np.prod(shape)) * np.dtype(dt).itemsize
@@ -149,22 +149,23 @@ def shard_list(dirs):
     return sorted(out)
 
 
-def feeds(shards, workers, batch, seed, epochs, shuffle=True, buffer=30000, keep_mod=0, gae_lambda=0.95):
+def feeds(shards, workers, batch, seed, epochs, shuffle=True, buffer=30000, keep_mod=0, gae_lambda=0.95, check=False):
+    """シャードを workers 個の feed.mjs に分け、処理の番号の順に1つずつバッチを取る（届いた順にすると、同じ種でも順番が変わる）"""
     extra = feeds.extra
-    """シャードを workers 個の feed.mjs に分け、出てくるバッチを1つの列にまとめる"""
-    q = queue.Queue(maxsize=workers * 4)
     groups = [shards[i::workers] for i in range(workers)]
     groups = [g for g in groups if g]
-    procs, stats = [], []
+    qs = [queue.Queue(maxsize=4) for _ in groups]
+    stats = [None] * len(groups)
+    order = hashlib.sha256(); n_batches = 0
 
     def run(g, i):
+        q = qs[i]
         args = ["node", os.path.join(ROOT, "tools/ml/feed.mjs"), "--shards", ",".join(g), "--batch", str(batch),
                 "--seed", str(seed * 1000 + i), "--epochs", str(epochs), "--buffer", str(buffer)] + ([] if shuffle else ["--no-shuffle"]) \
-            + (["--keep-seed-mod", str(keep_mod)] if keep_mod else []) + ["--gae-lambda", str(gae_lambda)] + (["--extra"] if extra else [])
+            + (["--keep-seed-mod", str(keep_mod)] if keep_mod else []) + ["--gae-lambda", str(gae_lambda)] + (["--extra"] if extra else []) + (["--check"] if check else [])
         p = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=1 << 20)
-        procs.append(p)
         while True:
-            b = read_batch(p.stdout, extra)
+            b = read_batch(p.stdout, extra, check)
             if b is None:
                 break
             q.put(b)
@@ -173,22 +174,25 @@ def feeds(shards, workers, batch, seed, epochs, shuffle=True, buffer=30000, keep
         if p.returncode != 0:
             q.put(RuntimeError("feed が失敗した: " + "\n".join(err[-5:])))
         else:
-            stats.append(json.loads(err[-1]))
+            stats[i] = json.loads(err[-1])
         q.put(None)
 
     ths = [threading.Thread(target=run, args=(g, i), daemon=True) for i, g in enumerate(groups)]
     for t in ths:
         t.start()
-    done = 0
-    while done < len(ths):
-        b = q.get()
-        if b is None:
-            done += 1
-            continue
-        if isinstance(b, Exception):
-            raise b
-        yield b
+    live = list(range(len(groups)))
+    while live:
+        for i in list(live):
+            b = qs[i].get()
+            if b is None:
+                live.remove(i)
+                continue
+            if isinstance(b, Exception):
+                raise b
+            order.update(b["label"].tobytes()); order.update(b["oldlp"].tobytes()); n_batches += 1
+            yield b
     feeds.last_stats = stats
+    feeds.last_order = {"batches": n_batches, "orderHash": order.hexdigest()}  # 全部流し切ったときだけ
 
 
 feeds.extra = False  # 版2のモデルを読んだら True にする（load_model）。版1の参照モデルは追加の数を読まないだけ
@@ -291,9 +295,45 @@ def masked_logp(logits, legal):
     return lp.masked_fill(~legal, 0.0)
 
 
+def match_check(a, vocab, dev):
+    """学ぶ前の一致の検査。集めた重みと同じ重みで、保存した判断を計算し直し、1判断ごとの差の最大を線と比べる。
+    見る物: 選んだ候補の確率の対数、価値、（抜き出した判断の）合法な候補全部の確率、合法な候補の集合、候補の重なり、記録のハッシュ"""
+    model = load_model(a.model, vocab, dev, emb_dropout=0.0); model.eval()
+    files = shard_list(a.train_dir)
+    k = min(a.match_shards, len(files)); files = [files[i * len(files) // k] for i in range(k)]
+    r = {"decisions": 0, "distDecisions": 0, "maxLogp": 0.0, "maxValue": 0.0, "maxDistLogp": 0.0, "maxDistProb": 0.0, "maxKl": 0.0, "maxRatio": 0.0, "nonFinite": 0}
+    with torch.no_grad():
+        for nb in feeds(files, k, 1024, 0, 1, check=True):
+            b = to_device(nb, dev); lg, v = model(b, with_value=True)
+            lp = masked_logp(lg, b["legal"]).cpu().numpy().astype(np.float64); n = len(nb["label"])
+            sel = lp[np.arange(n), nb["label"].astype(int)]; old = nb["oldlp"].astype(np.float64)
+            v = v.cpu().numpy().astype(np.float64)
+            r["nonFinite"] += int((~np.isfinite(sel)).sum() + (~np.isfinite(v)).sum() + (~np.isfinite(nb["oldv"])).sum())
+            d = np.abs(sel - old); r["maxLogp"] = max(r["maxLogp"], float(d.max())); r["maxRatio"] = max(r["maxRatio"], float(np.abs(np.exp(sel - old) - 1).max()))
+            r["maxValue"] = max(r["maxValue"], float(np.abs(v - nb["oldv"]).max())); r["decisions"] += n
+            has = np.isfinite(nb["dist"]).any(1)
+            if has.any():
+                m = nb["legal"][has].astype(bool); q = np.where(m, nb["dist"][has].astype(np.float64), 0.0); p = np.where(m, lp[has], 0.0)
+                r["distDecisions"] += int(has.sum()); r["maxDistLogp"] = max(r["maxDistLogp"], float(np.abs(p - q).max()))
+                pp, qq = np.exp(p) * m, np.exp(q) * m
+                r["maxDistProb"] = max(r["maxDistProb"], float(np.abs(pp - qq).max())); r["maxKl"] = max(r["maxKl"], float(np.abs((qq * (q - p)).sum(1)).max()))
+    problems = {}
+    for s in feeds.last_stats:
+        for key, x in (s.get("problems") or {}).items(): problems[key] = problems.get(key, 0) + x
+    r["problems"] = problems; r["tolerance"] = {"logp": a.match_tol, "value": a.match_tol_value}
+    r["ok"] = bool(r["decisions"] and r["distDecisions"] and not r["nonFinite"] and not problems and r["maxLogp"] <= a.match_tol and r["maxDistLogp"] <= a.match_tol and r["maxValue"] <= a.match_tol_value)
+    return r
+
+
 def ppo_train(a, vocab, dev, val):
     """PPO の1回り。--model（今の方策、価値の頭つき）から始め、--train-dir の記録を --epochs 周学ぶ"""
     # 埋め込みを落とすと、集めたときの方策と確率が変わり、比（ratio）がずれる。PPO では既定で落とさない（--ppo-emb-dropout）
+    if a.match_tol > 0:
+        r = match_check(a, vocab, dev); os.makedirs(a.out, exist_ok=True)
+        with open(os.path.join(a.out, "match-check.json"), "w") as f: json.dump(r, f)
+        print(json.dumps({"event": "matchCheck", **r}), flush=True)
+        if not r["ok"]:
+            raise SystemExit("集めたときの確率と、学ぶ側の確率が合わない。重みを更新せずに止める")
     model = load_model(a.model, vocab, dev, emb_dropout=a.ppo_emb_dropout)
     if not model.value_head:
         raise SystemExit("--model に価値の頭が無い")
@@ -352,7 +392,8 @@ def ppo_train(a, vocab, dev, val):
             break
     vp = np.concatenate(v_pred) if v_pred else np.zeros(1); vr = np.concatenate(v_ret) if v_ret else np.zeros(1)
     ev = float(1 - np.var(vr - vp) / max(1e-8, np.var(vr)))
-    emit({"event": "trainStats", "stats": getattr(feeds, "last_stats", None), "steps": step, "seen": seen, "skippedSmallBatches": skipped_small,
+    emit({"event": "trainStats", "stats": getattr(feeds, "last_stats", None), "steps": step, "seen": seen, "skippedSmallBatches": skipped_small, "order": getattr(feeds, "last_order", None),
+          "params": sum(p.numel() for p in model.parameters()),
           "mean": {k: tot[k] / max(1, tot_n) for k in keys}, "valueExplainedVar": ev})
     torch.save(model.state_dict(), os.path.join(a.out, "model.pt"))
     if val:
@@ -385,6 +426,9 @@ def main():
     ap.add_argument("--ent-coef", type=float, default=0.01); ap.add_argument("--kl-coef", type=float, default=0.1)
     ap.add_argument("--gae-lambda", type=float, default=0.95); ap.add_argument("--ppo-emb-dropout", type=float, default=0.0)
     ap.add_argument("--max-ppo-steps", type=int, default=0)
+    # 学ぶ前の一致の検査（PPO）。1判断ごとの差の最大がこの線を超えたら、更新せずに止める。0 は検査しない
+    ap.add_argument("--match-tol", type=float, default=0.0); ap.add_argument("--match-tol-value", type=float, default=0.0)
+    ap.add_argument("--match-shards", type=int, default=2); ap.add_argument("--match-only", action="store_true")
     a = ap.parse_args()
     torch.manual_seed(a.seed); np.random.seed(a.seed)
     dev = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
@@ -444,6 +488,8 @@ def main():
         os.makedirs(a.out, exist_ok=True)
         print(json.dumps({"weightsSha256": export_weights(model, vocab, os.path.join(a.out, "weights.json"), {"from": a.model})}))
         return
+    if a.match_only:
+        r = match_check(a, vocab, dev); print(json.dumps(r)); raise SystemExit(0 if r["ok"] else 1)
     if a.ppo:
         return ppo_train(a, vocab, dev, val)
     if a.eval_only:

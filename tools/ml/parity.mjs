@@ -30,6 +30,8 @@ function checkLayers(trace, o) {
     for (let i = 0; i < p.length; i++) { t.maxAbsDiff = Math.max(t.maxAbsDiff, Math.abs(v[i] - p[i])); t.maxAbs = Math.max(t.maxAbs, Math.abs(p[i])); }
   }
 }
+// 線（台帳「モデル拡大 段階0」）: A の形は点数 1e-4。C0 は JS が f32 なので 1e-3（学習の前に、A0 の f32 と f64 の差から決めた）
+const tol = M.kind === "c0" ? 1e-3 : 1e-4, tieTol = M.kind === "c0" ? 1e-3 : 1e-5;
 let n = 0, maxDiff = 0, argmaxSame = 0, argmaxTie = 0, argmaxDiff = 0, valueMaxDiff = null;
 const t0 = process.hrtime.bigint();
 for await (const e of usableDecisions(arg("shard"), V, stats)) {
@@ -45,10 +47,10 @@ for await (const e of usableDecisions(arg("shard"), V, stats)) {
   }
   if (trace) checkLayers(trace, LY[n]);
   const ij = pickIndex(js), ip = pickIndex(p.map((x) => (x == null ? -Infinity : x)));
-  if (ij === ip) argmaxSame++; else if (Math.abs(p[ij] - p[ip]) <= 1e-5) argmaxTie++; else argmaxDiff++;
+  if (ij === ip) argmaxSame++; else if (Math.abs(p[ij] - p[ip]) <= tieTol) argmaxTie++; else argmaxDiff++;
   n++;
 }
 const usPer = Number(process.hrtime.bigint() - t0) / 1000 / n;
-const ok = maxDiff <= 1e-4 && argmaxDiff === 0 && n === py.length && (valueMaxDiff == null || valueMaxDiff <= 1e-4);
-console.log(JSON.stringify({ decisions: n, maxAbsDiff: maxDiff, argmaxSame, argmaxTie, argmaxDiff, ...(valueMaxDiff == null ? {} : { valueMaxAbsDiff: valueMaxDiff }), jsMicrosPerDecision: +usPer.toFixed(0), ...(LY ? { layers: layerDiff } : {}), ok }));
+const ok = maxDiff <= tol && argmaxDiff === 0 && n === py.length && (valueMaxDiff == null || valueMaxDiff <= 1e-4);
+console.log(JSON.stringify({ decisions: n, tolerance: tol, maxAbsDiff: maxDiff, argmaxSame, argmaxTie, argmaxDiff, ...(valueMaxDiff == null ? {} : { valueMaxAbsDiff: valueMaxDiff }), jsMicrosPerDecision: +usPer.toFixed(0), ...(LY ? { layers: layerDiff } : {}), ok }));
 process.exit(ok ? 0 : 1);

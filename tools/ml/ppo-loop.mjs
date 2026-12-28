@@ -7,6 +7,9 @@
 //   （段4A の評価。同じシードの v2b-<対面>.jsonl）から取って、同じシード・側・先攻で対にする。
 // 止める線: 主評価（crustle-v1）で m − 版2b の区間の上限が0より下（有意に下）が、評価2回続いたら止めて STOPPED を書く。
 // 過去の重み（相手の25%）: m0 と、評価した回りの m。途中で止めても、終わった回りは残り、--iters を増やして続けられる。
+// 比較系列（モデル拡大）: --series s1 --a0 A0/weights.json --match-tol X --match-tol-value Y [--chunk 625] [--exo-ref 別の条件の run-dir]
+//   試合を通し番号の区切り（--chunk）ごとのファイルに集める。止めても、終わった区切りは使い、残りだけを集める。並列の数は結果に影響しない。
+//   過去の重みの枠は A0 に固定し、途中の評価と、自分の過去の重みの追加はしない。学ぶ前に一致の検査をする。
 // 集めた記録は新しい3回り分だけ残す（1回り 約0.25GB の見込み）。重みと数の記録は全部残す。
 import fs from "node:fs";
 import path from "node:path";
@@ -14,6 +17,8 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { guardReasons } from "./ppo-guard.mjs";
 import { pairCompare } from "./pair-compare.mjs";
+import { execFileSync } from "node:child_process";
+import { engineSeed, roundHash, trainSeed } from "./series-seed.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i >= 0 ? process.argv[i + 1] : d; };
@@ -25,7 +30,10 @@ const SEED0 = +arg("seed-start", 800000), SEED1 = +arg("seed-end", 899999);
 const SEED_SCHEME = arg("seed-scheme", "legacy"); // sequential: 範囲を使い切るまでシードが重ならない（ppo-collect.mjs の gameSeed）
 const RUN_SEED = +arg("run-seed", 0); // 同じ条件で乱数だけ違う学習を回すとき（集めるときの乱数と、学ぶときの乱数）
 const PENALTY = arg("penalty", "0"); // 悪い手の罰（WP2-TRAIN-5 の D）。0 なら検出器も付けない
-const EVAL_EVERY = +arg("eval-every", 5), ES0 = +arg("eval-seed-start", 705000), ES1 = +arg("eval-seed-end", 705499);
+const SERIES = arg("series"), CHUNK = +arg("chunk", 625), EXO_REF = arg("exo-ref");
+if (SERIES && (!arg("a0") || !(+arg("match-tol", 0) > 0) || !(+arg("match-tol-value", 0) > 0))) throw new Error("--series には --a0 と --match-tol・--match-tol-value が要る");
+if (SERIES && arg("eval-every")) throw new Error("--series では途中の評価をしない（相手に自分の過去の重みが混ざるため）");
+const EVAL_EVERY = SERIES ? 0 : +arg("eval-every", 5), ES0 = +arg("eval-seed-start", 705000), ES1 = +arg("eval-seed-end", 705499);
 const EVAL_BASE = arg("eval-base") ? path.resolve(arg("eval-base")) : null;
 const KL0 = +arg("kl-coef", 0.1), KLD = +arg("kl-decay", 0.95), KLMIN = +arg("kl-min", 0.02);
 const LR = arg("lr", "0.0001"), PEPOCHS = arg("ppo-epochs", "3"), BATCH = arg("batch", "1024");
@@ -45,7 +53,37 @@ function run(cmd, args, { out = null, cwd = ROOT } = {}) {
 const readJsonl = (f) => fs.readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map(JSON.parse);
 const appendJ = (f, o) => fs.appendFileSync(f, JSON.stringify(o) + "\n");
 
+/** 比較系列の1回り。区切りごとのファイルに集め、外の条件のハッシュを出す */
+async function collectSeries(i, frozen) {
+  const dir = path.join(RUN, "data" + pad(i)), t0 = Date.now(), n = Math.ceil(GAMES / CHUNK), res = [];
+  fs.mkdirSync(dir, { recursive: true });
+  const read = (f) => { try { return JSON.parse(fs.readFileSync(f, "utf8").trim().split("\n").pop()); } catch { return null; } };
+  let next = 0;
+  await Promise.all(Array.from({ length: WORKERS }, async () => {
+    for (let c; (c = next++) < n;) {
+      const out = path.join(dir, `c${pad(c)}.rec.zst`);
+      if (!(fs.existsSync(out) && read(out + ".json"))) {
+        await run("node", ["tools/ml/ppo-collect.mjs", "--model", path.join(mdir(i), "weights.json"), "--frozen", frozen[0], "--seed-scheme", "series", "--series", SERIES, "--iter", String(i),
+          "--games-per-iter", String(GAMES), "--index-start", String(c * CHUNK), "--index-end", String(Math.min(GAMES, (c + 1) * CHUNK) - 1), "--penalty", PENALTY, "--mix", MIX, "--mutate", MUTATE, "--out", out], { out: out + ".json" });
+      }
+      res[c] = read(out + ".json");
+    }
+  }));
+  const tally = {};
+  const sum = (a, b) => { for (const [k, v] of Object.entries(b)) if (typeof v === "object") sum((a[k] ??= {}), v); else a[k] = (a[k] || 0) + v; };
+  for (const r of res) sum(tally, r.tally);
+  const exo = roundHash(res.flatMap((r) => r.exo), GAMES);
+  if (EXO_REF) {
+    const other = readJsonl(path.join(EXO_REF, "progress.jsonl")).find((r) => r.iter === i);
+    if (other && other.series.exoHash !== exo) throw new Error(`外の条件のハッシュが ${EXO_REF} と違う（回り ${i}）`);
+  }
+  const uses = new Map(); // ここまでの回りで、同じエンジンのシードを何回使ったか
+  for (let k = 0; k <= i; k++) for (let g = 0; g < GAMES; g++) { const s = engineSeed(k, g, GAMES); uses.set(s, (uses.get(s) || 0) + 1); }
+  return { dir, tally, seconds: (Date.now() - t0) / 1000, series: { id: SERIES, seedScheme: "series", exoHash: exo, uniqueSeeds: uses.size, maxSeedUse: Math.max(...uses.values()) } };
+}
+
 async function collect(i, frozen) {
+  if (SERIES) return collectSeries(i, frozen);
   const dir = path.join(RUN, "data" + pad(i));
   fs.mkdirSync(dir, { recursive: true });
   const per = Math.ceil(GAMES / WORKERS);
@@ -74,12 +112,14 @@ async function learn(i, dataDir) {
   if (!fs.existsSync(path.join(out, "weights.json"))) {
     fs.rmSync(out, { recursive: true, force: true });
     await run(PY, ["tools/ml/train.py", "--ppo", "--model", path.join(mdir(i), "model.pt"), "--ref", REF, "--train-dir", dataDir,
-      "--val-dir", CHECK_VAL, "--out", out, "--epochs", PEPOCHS, "--batch", BATCH, "--lr", LR, "--kl-coef", String(kl), "--workers", "8", "--seed", String(RUN_SEED * 1000 + i + 1)],
+      "--val-dir", CHECK_VAL, "--out", out, "--epochs", PEPOCHS, "--batch", BATCH, "--lr", LR, "--kl-coef", String(kl), "--workers", "8", "--seed", String(SERIES ? trainSeed(SERIES, i, "ppo") : RUN_SEED * 1000 + i + 1),
+      ...(SERIES ? ["--match-tol", arg("match-tol"), "--match-tol-value", arg("match-tol-value")] : [])],
       { out: out + ".train.out" });
   }
   const lines = readJsonl(path.join(out, "train-log.jsonl"));
   const ts = lines.filter((x) => x.event === "trainStats").pop(), val = lines.filter((x) => x.event === "val").pop();
-  return { klCoef: kl, train: ts && { ...ts.mean, valueExplainedVar: ts.valueExplainedVar, steps: ts.steps, seen: ts.seen },
+  return { klCoef: kl, train: ts && { ...ts.mean, valueExplainedVar: ts.valueExplainedVar, steps: ts.steps, seen: ts.seen, order: ts.order, params: ts.params },
+    ...(SERIES ? { match: JSON.parse(fs.readFileSync(path.join(out, "match-check.json"), "utf8")) } : {}),
     agree: val && { all: val.agreement, action: val.byKind.action.agreement } };
 }
 
@@ -122,7 +162,9 @@ async function main() {
   const prog = path.join(RUN, "progress.jsonl");
   if (fs.existsSync(path.join(RUN, "STOPPED"))) { log("STOPPED がある。止めた理由を見てから続けること"); process.exit(1); }
   const done = fs.existsSync(prog) ? readJsonl(prog) : [];
-  const frozen = [path.join(START, "weights.json")];
+  const frozen = [SERIES ? path.resolve(arg("a0")) : path.join(START, "weights.json")];
+  const commit = execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
+  if (SERIES && execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], { cwd: ROOT, encoding: "utf8" }).trim()) throw new Error("コミットしていない変更がある。凍結した作業ツリーで回すこと");
   for (const r of done) if (r.eval) frozen.push(path.join(mdir(r.iter + 1), "weights.json"));
   let belowStreak = 0;
   for (const r of done) if (r.eval) belowStreak = r.eval["crustle-v1"].vsV2b.diffBySeed.hi < 0 ? belowStreak + 1 : 0;
@@ -134,9 +176,9 @@ async function main() {
     const l = await learn(i, c.dir);
     log(`iter ${i} parity`);
     const p = await parity(i + 1);
-    const row = { iter: i, model: "m" + pad(i + 1), collect: { ...c.tally, seconds: c.seconds, gamesPerSec: +(c.tally.games / c.seconds).toFixed(2),
+    const row = { iter: i, model: "m" + pad(i + 1), commit, ...(c.series ? { series: c.series } : {}), collect: { ...c.tally, seconds: c.seconds, gamesPerSec: +(c.tally.games / c.seconds).toFixed(2),
       ruleWinRate: c.tally.ruleGames ? c.tally.ruleWins / c.tally.ruleGames : null }, ...l, parity: { maxAbsDiff: p.maxAbsDiff, valueMaxAbsDiff: p.valueMaxAbsDiff, ok: p.ok } };
-    if ((i + 1) % EVAL_EVERY === 0) {
+    if (EVAL_EVERY && (i + 1) % EVAL_EVERY === 0) {
       log(`iter ${i} eval m${pad(i + 1)}`);
       row.eval = await evaluate(i + 1);
       frozen.push(path.join(mdir(i + 1), "weights.json"));

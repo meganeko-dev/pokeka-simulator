@@ -102,7 +102,8 @@ export function extraFeatures(d, R) {
   };
   const putNeed = (f, need) => { for (const t of need || []) { const i = t === "colorless" ? 8 : ETYPES.indexOf(t); if (i >= 0) X[f + IX["need:grass"] + i] += 0.25; } };
 
-  const isPromote = d.kind === "promote", switching = d.kind === "choosePokemon" && d.source && R.selfSwitch.has(d.source.actionId);
+  const isPromote = d.kind === "promote", src = d.source || (o.decision || {}).source, // 記録の判断には d.source が無い。観測の中の同じ値を使う（無いと、対戦中と学習のときで入力が変わる）
+    switching = d.kind === "choosePokemon" && !!src && R.selfSwitch.has(src.actionId);
   const frontPos = (c) => {
     const p = c.payload || {};
     if (c.kind === "pokemon" && p.owner === "me" && (isPromote || switching)) return p.position;
