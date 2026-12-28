@@ -93,7 +93,8 @@ test("評価の集計: 予定が無い・欠け・重なり・異常が1件で�
 
 test("蒸留の元の一覧: 192ファイル、甲と回り1・5を含まない。頭の違い・欠けを見つける", async () => {
   const m = JSON.parse(fs.readFileSync(DD.MANIFEST, "utf8")); assert.equal(m.files.length, 192); assert.ok(m.files.every((x) => !x.run.startsWith("kou") && [2, 3, 4].includes(x.iter))); assert.equal(DD.listHash(m.files), m.listSha256);
-  assert.equal(m.decisions, 53589638); const e = CFG.distill.expected; assert.equal(e.train + e.val, 53575058);
+  assert.equal(m.decisions, 53589638); const e = CFG.distill.expected; const x0 = JSON.parse(fs.readFileSync(path.join(root, "tools/ml/distill-exclude.json"), "utf8"));
+  assert.equal(x0.list.length, 72); assert.equal(e.train + x0.trainDecisions, 50906901); assert.equal(e.val + x0.valDecisions, 2668157); assert.ok(x0.list.every((y) => m.files.some((f) => f.file === y.file) && m.files.some((f) => f.file === y.sameAs)));
   const x = m.files[0], h = { iter: 2, worker: 0, seedScheme: "sequential", workers: 8, games: 2500, runSeed: 1, temp: 1, modelHash: x.modelSha256, seedStart: 800000, seedEnd: 899999 };
   assert.deepEqual(DD.headerProblems(x, h, x.modelSha256), []); for (const d of [{ seedScheme: "legacy" }, { iter: 3 }, { modelHash: "z" }, { penalty: 0.01 }]) assert.equal(DD.headerProblems(x, { ...h, ...d }, x.modelSha256).length, 1);
   assert.equal((await DD.verify(path.join(tmp, "none"), m)).length, 192); assert.ok((await DD.verify(path.join(tmp, "none"), { ...m, files: m.files.slice(1) })).some((b) => /192ファイルと違う/.test(b)));

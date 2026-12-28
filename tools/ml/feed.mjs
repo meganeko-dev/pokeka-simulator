@@ -98,7 +98,7 @@ export async function* usableDecisions(file, V, stats, keep = null, { lambda = 0
     } else if (r.type === "game") {
       games++; prev = null;
       const ok = r.game.result && r.game.result.status === "ok" && !r.game.substitutions;
-      if (keep && !keep(r.game)) { stats.skippedGames = (stats.skippedGames || 0) + 1; pending = []; continue; }
+      if (keep && !keep(r.game, games - 1)) { stats.skippedGames = (stats.skippedGames || 0) + 1; pending = []; continue; }
       if (ok) {
         if (keep) pending = pending.map(encode).filter(Boolean);
         stats.games++;
@@ -186,6 +186,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const distill = arg("distill") ? JSON.parse(fs.readFileSync(arg("distill"), "utf8")) : null; // 蒸留の一覧。一覧に無いファイルは読まない
   if (distill && hm !== 20) throw new Error("蒸留では --hold-seed-mod 20 が要る");
   const genOf = (f) => { const i = distill.files.findIndex((x) => path.resolve(f).endsWith("/" + x.file)); if (i < 0) throw new Error("蒸留の一覧に無い記録: " + f); return i; };
+  // 蒸留では、別の系統と中身が全部同じ試合の2つ目以降（distill-exclude.json）を使わない
+  const exclude = distill ? new Set(JSON.parse(fs.readFileSync(new URL("./distill-exclude.json", import.meta.url), "utf8")).list.map((x) => `${x.file}#${x.index}#${x.seed}`)) : null;
   const V = F.buildVocab(root);
   const stats = { games: 0, droppedGames: 0, droppedDecisions: 0, single: 0, fallback: 0, emitted: 0, batches: 0 };
   const out = process.stdout;
@@ -206,8 +208,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const order = shards.slice();
     if (shuffle) for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
     for (const f of order) {
-      const gen = distill ? genOf(f) : -1;
-      for await (const e of usableDecisions(f, V, stats, keep, { lambda, extra, verify: check })) { e.release(); e.gen = gen; buf.push(e); if (buf.length >= bufMax + B) await flush(false); } // 並べ替えの待ち列には、元の観測を残さない
+      const gen = distill ? genOf(f) : -1, name = distill && distill.files[gen].file;
+      const use = !distill ? keep : (g, i) => { if (!keep(g)) return false; if (!exclude.has(`${name}#${i}#${g.seed}`)) return true; stats.excludedGames = (stats.excludedGames || 0) + 1; return false; };
+      for await (const e of usableDecisions(f, V, stats, use, { lambda, extra, verify: check })) { e.release(); e.gen = gen; buf.push(e); if (buf.length >= bufMax + B) await flush(false); } // 並べ替えの待ち列には、元の観測を残さない
     }
   }
   await flush(true);

@@ -93,7 +93,7 @@ test("有限でない値・置き換え・判定シードの扱い: 1件でも�
   assert.equal(fs.existsSync(path.join(tmp, "ng/basicbox-v3--basicbox-v3--72.jsonl.log")), false);
   assert.equal(drive(`m035=${good}`, "ng", 71).status, 3); // 止まった場所では、報告の前に続きを始めない
   const j = drive(`m035=${good}`, "judge", 709500);
-  assert.equal(j.status, 3); assert.match(fs.readFileSync(path.join(tmp, "judge/ANOMALY"), "utf8"), /判定専用/);
+  assert.notEqual(j.status, 0); assert.match(j.stderr, /判定専用/); assert.equal(fs.existsSync(path.join(tmp, "judge")), false); // 1試合も始めず、場所も作らない
   const ok = drive(`m035=${good}`, "ok", 73);
   assert.equal(ok.status, 0, ok.stdout); assert.equal(fs.readdirSync(path.join(tmp, "ok")).filter((f) => f.endsWith(".jsonl")).length, 2);
 });

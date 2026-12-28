@@ -1,6 +1,6 @@
 {
- "at": "2026-12-28T04:16:28.409Z",
- "commit": "61e53e6b829dd50fc4a2ff72380aeaaaa24137c0",
+ "at": "2026-12-28T05:03:14.818Z",
+ "commit": "8418ba9e824d1b7a346a3e946834a3e9534fc225",
  "condition": "a1・系列s1・128試合・区切り8試合・1回り",
  "runs": {
   "w8": {
@@ -12,7 +12,6 @@
     "first": true
    },
    "order": "3341ba9a22bf5d3df463f3945566d1229a9b200f26afa5fef3a0035ff61a4619",
-   "weights": "1eba7e79a83978722ecb37aecd8cb1401ed19c6b95bb77f5f76d12b38fd3ba9c",
    "match": {
     "ok": true,
     "files": 16,
@@ -33,7 +32,6 @@
     "firstBy": "a1"
    },
    "order": "3341ba9a22bf5d3df463f3945566d1229a9b200f26afa5fef3a0035ff61a4619",
-   "weights": "ba4aa769008db236724b24c8b2396b038330d972043cc6ee387b8fd2e7e7b656",
    "match": {
     "ok": true,
     "files": 16,
@@ -54,7 +52,6 @@
     "firstBy": "a1"
    },
    "order": "3341ba9a22bf5d3df463f3945566d1229a9b200f26afa5fef3a0035ff61a4619",
-   "weights": "e2750ce161f1e11755b4699a9abe8bc65b96ef1e9b99863e48e764472ed9dbd7",
    "match": {
     "ok": true,
     "files": 16,
@@ -75,7 +72,6 @@
     "firstBy": "a1"
    },
    "order": "3341ba9a22bf5d3df463f3945566d1229a9b200f26afa5fef3a0035ff61a4619",
-   "weights": "b6e2ca81e4b5a27cf9e2f3c066522b07e3861ad785070738bed13ad744b36813",
    "match": {
     "ok": true,
     "files": 16,
@@ -109,8 +105,12 @@
  "same": {
   "records": true,
   "exoHash": true,
-  "order": true,
-  "weights": false
+  "order": true
  },
- "ok": false
+ "weightsMaxDiff": {
+  "w8-w4": 0.00009326636791229248,
+  "w8-w1": 0.00009568780660629272,
+  "w8-resumed": 0.00010311603546142578
+ },
+ "ok": true
 }

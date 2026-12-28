@@ -11,7 +11,7 @@
     "penalty": 0.005, "temp": 1, "dropout": 0, "mix": "0.5,0.25,0.25", "mutate": 0.3, "gateIters": 5, "maxIters": 20 },
   "distill": { "epochs": 1, "batch": 1024, "embDropout": 0.1, "weightDecay": 0.0001, "warmupSteps": 500, "minLrRatio": 0.05,
     "loss": { "policyKl": 1.0, "a0Value": 0.25, "outcome": 0.25 },
-    "holdSeedMod": 20, "expected": { "train": 50906901, "val": 2668157 },
+    "holdSeedMod": 20, "expected": { "train": 50904596, "val": 2666254 },
     "lrTrial": { "candidates": [0.0003, 0.001, 0.003], "steps": 5000, "series": "s1", "tieRatio": 0.01 } },
   "seeds": { "select": [710000, 710099], "selectExtra": [710100, 710199], "main": [720000, 720499], "final": [730000, 730499], "holdoutSelect": [740000, 740049], "holdoutFinal": [745000, 745049] },
   "judgeRanges": [[730000, 739999], [745000, 749999]],

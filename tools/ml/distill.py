@@ -46,7 +46,7 @@ def batches(files, part, seed, shuffle, workers=8, batch=None):
 def check_split(part):
     st = T.feeds.last_stats
     if any(s.get("holdGames" if part == "train" else "otherGames", 0) for s in st): raise SystemExit("学習用と確認用の試合が混ざった")
-    return {"decisions": sum(s["emitted"] for s in st), "games": sum(s["games"] for s in st), "droppedGames": sum(s["droppedGames"] for s in st), "badLabel": sum(s.get("badLabel", 0) for s in st), "single": sum(s["single"] for s in st), "fallback": sum(s["fallback"] for s in st)}
+    return {"decisions": sum(s["emitted"] for s in st), "games": sum(s["games"] for s in st), "droppedGames": sum(s["droppedGames"] for s in st), "excludedGames": sum(s.get("excludedGames", 0) for s in st), "badLabel": sum(s.get("badLabel", 0) for s in st), "single": sum(s["single"] for s in st), "fallback": sum(s["fallback"] for s in st)}
 
 
 @torch.no_grad()
