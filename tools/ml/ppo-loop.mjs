@@ -32,6 +32,8 @@ const RUN_SEED = +arg("run-seed", 0); // 同じ条件で乱数だけ違う学習
 const PENALTY = arg("penalty", "0"); // 悪い手の罰（WP2-TRAIN-5 の D）。0 なら検出器も付けない
 const SERIES = arg("series"), CHUNK = +arg("chunk", 625), EXO_REF = arg("exo-ref");
 if (SERIES && (!arg("a0") || !(+arg("match-tol", 0) > 0) || !(+arg("match-tol-value", 0) > 0))) throw new Error("--series には --a0 と --match-tol・--match-tol-value が要る");
+const A0_PT = SERIES && path.join(path.dirname(path.resolve(arg("a0"))), "model.pt"); // A0 との KL を記録するため
+if (SERIES && !fs.existsSync(A0_PT)) throw new Error("A0 の model.pt が無い: " + A0_PT);
 if (SERIES && arg("eval-every")) throw new Error("--series では途中の評価をしない（相手に自分の過去の重みが混ざるため）");
 const EVAL_EVERY = SERIES ? 0 : +arg("eval-every", 5), ES0 = +arg("eval-seed-start", 705000), ES1 = +arg("eval-seed-end", 705499);
 const EVAL_BASE = arg("eval-base") ? path.resolve(arg("eval-base")) : null;
@@ -113,7 +115,7 @@ async function learn(i, dataDir) {
     fs.rmSync(out, { recursive: true, force: true });
     await run(PY, ["tools/ml/train.py", "--ppo", "--model", path.join(mdir(i), "model.pt"), "--ref", REF, "--train-dir", dataDir,
       "--val-dir", CHECK_VAL, "--out", out, "--epochs", PEPOCHS, "--batch", BATCH, "--lr", LR, "--kl-coef", String(kl), "--workers", "8", "--seed", String(SERIES ? trainSeed(SERIES, i, "ppo") : RUN_SEED * 1000 + i + 1),
-      ...(SERIES ? ["--match-tol", arg("match-tol"), "--match-tol-value", arg("match-tol-value")] : [])],
+      ...(SERIES ? ["--match-tol", arg("match-tol"), "--match-tol-value", arg("match-tol-value"), "--kl-a0", A0_PT] : [])],
       { out: out + ".train.out" });
   }
   const lines = readJsonl(path.join(out, "train-log.jsonl"));

@@ -299,13 +299,17 @@ def match_check(a, vocab, dev):
     """学ぶ前の一致の検査。集めた重みと同じ重みで、保存した判断を計算し直し、1判断ごとの差の最大を線と比べる。
     見る物: 選んだ候補の確率の対数、価値、（抜き出した判断の）合法な候補全部の確率、合法な候補の集合、候補の重なり、記録のハッシュ"""
     model = load_model(a.model, vocab, dev, emb_dropout=0.0); model.eval()
+    # この回りを始める前の方策と、版2b（--ref）・A0（--kl-a0）との KL(今‖相手) の平均。記録だけで、止める線には使わない
+    others = {k: load_model(f, vocab, dev).eval() for k, f in (("klRef", a.ref), ("klA0", a.kl_a0)) if f}; kls = dict.fromkeys(others, 0.0); ent = 0.0
     files = shard_list(a.train_dir)
     k = min(a.match_shards, len(files)); files = [files[i * len(files) // k] for i in range(k)]
     r = {"decisions": 0, "distDecisions": 0, "maxLogp": 0.0, "maxValue": 0.0, "maxDistLogp": 0.0, "maxDistProb": 0.0, "maxKl": 0.0, "maxRatio": 0.0, "nonFinite": 0}
     with torch.no_grad():
         for nb in feeds(files, k, 1024, 0, 1, check=True):
             b = to_device(nb, dev); lg, v = model(b, with_value=True)
-            lp = masked_logp(lg, b["legal"]).cpu().numpy().astype(np.float64); n = len(nb["label"])
+            glp = masked_logp(lg, b["legal"]); pr = glp.exp() * b["legal"]; ent -= float((pr * glp).sum())
+            for k_, o in others.items(): kls[k_] += float((pr * (glp - masked_logp(o(b), b["legal"]))).sum())
+            lp = glp.cpu().numpy().astype(np.float64); n = len(nb["label"])
             sel = lp[np.arange(n), nb["label"].astype(int)]; old = nb["oldlp"].astype(np.float64)
             v = v.cpu().numpy().astype(np.float64)
             r["nonFinite"] += int((~np.isfinite(sel)).sum() + (~np.isfinite(v)).sum() + (~np.isfinite(nb["oldv"])).sum())
@@ -320,6 +324,7 @@ def match_check(a, vocab, dev):
     problems = {}
     for s in feeds.last_stats:
         for key, x in (s.get("problems") or {}).items(): problems[key] = problems.get(key, 0) + x
+    r["before"] = {**{k_: x / max(1, r["decisions"]) for k_, x in kls.items()}, "entropy": ent / max(1, r["decisions"])}
     r["problems"] = problems; r["tolerance"] = {"logp": a.match_tol, "value": a.match_tol_value}
     r["ok"] = bool(r["decisions"] and r["distDecisions"] and not r["nonFinite"] and not problems and r["maxLogp"] <= a.match_tol and r["maxDistLogp"] <= a.match_tol and r["maxValue"] <= a.match_tol_value)
     return r
@@ -421,7 +426,7 @@ def main():
     ap.add_argument("--value-weight", type=float, default=0.5)
     ap.add_argument("--init")  # 学習の初めの重み（方策の部分。価値の頭が無ければ新しく作る）
     ap.add_argument("--emb-dropout", type=float, default=0.1)  # カードの埋め込みを学習中に落とす割合（設計 5.3 の2）
-    ap.add_argument("--ppo", action="store_true"); ap.add_argument("--ref")
+    ap.add_argument("--ppo", action="store_true"); ap.add_argument("--ref"); ap.add_argument("--kl-a0")
     ap.add_argument("--clip", type=float, default=0.2); ap.add_argument("--vf-coef", type=float, default=0.5)
     ap.add_argument("--ent-coef", type=float, default=0.01); ap.add_argument("--kl-coef", type=float, default=0.1)
     ap.add_argument("--gae-lambda", type=float, default=0.95); ap.add_argument("--ppo-emb-dropout", type=float, default=0.0)
