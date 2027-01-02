@@ -20,14 +20,27 @@ export function distinctPlayers(l) {
   const by = new Map(); for (const [id, h] of l) { if (by.has(h)) throw new Error(`同じ重みが2回ある: ${by.get(h)} と ${id}`); by.set(h, id); }
   return Object.fromEntries(l);
 }
-/** モデル拡大の評価の範囲（710,000〜749,999）なら、予算台帳の作業。決めたシード・デッキの組と少しでも違えば断る。範囲の外なら null */
-export function scaleTask({ seedStart, seedEnd, decks, opps, stage, cond }, cfg = CFG, H = HOLDOUT) {
+/** 対m035（finalRobust）の評価の形: 相手は固定した m035 だけ、指すのは A0 と候補1本だけ。player・相手は { 名前: 重みのハッシュ } */
+export function assertRobust({ players, oppWeights }, cfg = CFG) {
+  const o = Object.entries(oppWeights || {}), p = players || {};
+  if (o.length !== 1 || o[0][0] !== cfg.robust.id || o[0][1] !== cfg.robust.weightsSha256) throw new Error(`対${cfg.robust.id}の評価の相手が、固定した ${cfg.robust.id} の重みではない: ${JSON.stringify(oppWeights || null)}`);
+  if (Object.keys(p).length !== 2 || p.a0 !== cfg.a0.weightsSha256) throw new Error(`対${cfg.robust.id}の評価は、固定した A0（名前 a0）と候補1本の2つだけ: ${Object.keys(p)}`);
+  if (Object.values(p).includes(cfg.robust.weightsSha256)) throw new Error(`候補が、相手の ${cfg.robust.id} と同じ重み`);
+}
+/** 最終判定の内訳（1モデルの試合数）。合計は予算の evalGames.final と同じ（試験で確かめる） */
+export function finalParts(cfg = CFG, H = HOLDOUT) {
+  const n = (k, decks) => 4 * decks * cfg.evalDecks.length * (cfg.seeds[k][1] - cfg.seeds[k][0] + 1), D = cfg.evalDecks.length, h = Object.values(H.decks).filter((d) => d.group === "final").length;
+  return { main: n("final", D), rule: n("final", D), holdout: n("holdoutFinal", h), robust: n("finalRobust", D) };
+}
+/** モデル拡大の評価の範囲（710,000〜749,999）なら、予算台帳の作業。決めたシード・デッキの組と少しでも違えば断る。範囲の外なら null。players・oppWeights は finalRobust だけで確かめる */
+export function scaleTask({ seedStart, seedEnd, decks, opps, stage, cond, players, oppWeights }, cfg = CFG, H = HOLDOUT) {
   const mine = cfg.test && Object.values(cfg.seeds).some((x) => x[0] === seedStart && x[1] === seedEnd); // 試験用の設定だけ、技術確認のシードを割り当てられる
   if (!mine && (seedEnd < 710000 || seedStart > 749999)) return null;
   const k = Object.keys(cfg.seeds).find((x) => cfg.seeds[x][0] === seedStart && cfg.seeds[x][1] === seedEnd); if (!k) throw new Error(`モデル拡大の評価のシードが、決めた範囲と違う: ${seedStart}〜${seedEnd}`);
   const group = { holdoutSelect: "select", holdoutFinal: "final" }[k], want = group ? Object.keys(H.decks).filter((d) => H.decks[d].group === group) : cfg.evalDecks;
   if (!sameSet(decks, want)) throw new Error(`操縦のデッキが、決めた組と違う: ${decks}（必要 ${want}）`); if (!sameSet(opps, cfg.evalDecks)) throw new Error(`相手のデッキが、決めた組と違う: ${opps}（必要 ${cfg.evalDecks}）`);
-  const task = { select: "select", holdoutSelect: "select", selectExtra: "extra", main: "main", final: "final", holdoutFinal: "final" }[k];
+  if (k === "finalRobust") assertRobust({ players, oppWeights }, cfg);
+  const task = { select: "select", holdoutSelect: "select", selectExtra: "extra", main: "main", final: "final", holdoutFinal: "final", finalRobust: "final" }[k];
   if (["select", "extra"].includes(task) && !["distill", "iter5", "iter20"].includes(stage)) throw new Error("--stage distill・iter5・iter20 のどれかが要る");
   if (task === "extra" && !(cfg.conditions.includes(cond) && stage !== "distill")) throw new Error("追加の評価には、--cond（条件）と --stage iter5・iter20 が要る");
   return { task, ...(stage && ["select", "extra"].includes(task) ? { stage } : {}), ...(task === "extra" ? { cond } : {}) };

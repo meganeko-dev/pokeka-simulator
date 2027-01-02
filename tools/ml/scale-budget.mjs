@@ -88,7 +88,7 @@ export function remaining(rows, cfg = CFG) {
     if (drop.has(u.cond)) continue;
     if (u.games) { const k = [u.task, u.stage, u.phase].join("|"); evalGames[k] = (evalGames[k] || 0) + u.games; } else if (!done.has(key(u))) out[u.phase] += needHours(u, rows, cfg);
   }
-  for (const [k, n] of Object.entries(evalGames)) { const [task, stage, phase] = k.split("|"), d = ok.filter((r) => r.games && r.task === task && String(r.stage) === stage).reduce((s, r) => s + r.games, 0); if (n > d) out[phase] += needHours({ games: n - d }, rows, cfg); }
+  for (const [k, n] of Object.entries(evalGames)) { const [task, stage, phase] = k.split("|"), d = ok.filter((r) => r.games && r.task === task && String(r.stage ?? "") === stage).reduce((s, r) => s + r.games, 0); if (n > d) out[phase] += needHours({ games: n - d }, rows, cfg); }
   return out;
 }
 

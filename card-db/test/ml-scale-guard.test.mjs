@@ -13,7 +13,7 @@ import { RecordWriter, readShardSync } from "../../tools/decision-env/recorder.m
 import * as F from "../../tools/ml/features.mjs";
 import { recordProblems, usableDecisions } from "../../tools/ml/feed.mjs";
 import { collect } from "../../tools/ml/ppo-collect.mjs";
-import { assertEvalComplete, distinctPlayers, PLAN_FILE, scaleTask } from "../../tools/ml/eval-plan.mjs";
+import { assertEvalComplete, distinctPlayers, finalParts, PLAN_FILE, scaleTask } from "../../tools/ml/eval-plan.mjs";
 import { cardSets, scanDecision } from "../../tools/ml/card-scan.mjs";
 import { dynamicCheck, hiddenProblems } from "../../tools/ml/hidden-scan.mjs";
 import { hash8 } from "../../tools/decision-env/record-format.mjs";
@@ -177,6 +177,32 @@ test("モデル拡大の評価の範囲: 決めたシード・デッキの組だ
   assert.deepEqual(t(Q.select), { task: "select", stage: "iter5" }); assert.deepEqual(t(Q.holdoutSelect, HD), { task: "select", stage: "iter5" }); assert.deepEqual(t(Q.main), { task: "main" }); assert.deepEqual(t(Q.selectExtra, e, e, "iter5", "b"), { task: "extra", stage: "iter5", cond: "b" }); assert.equal(t([11, 12]), null); assert.equal(t([750000, 750001]), null);
   for (const [a, re] of [[[[710000, 710050]], /シード/], [[Q.select, e.slice(1)], /操縦のデッキ/], [[Q.select, e, e.slice(1)], /相手のデッキ/], [[Q.select, [...e.slice(1), e[1]]], /操縦のデッキ/], [[Q.holdoutSelect, e], /操縦のデッキ/], [[Q.select, e, e, null], /--stage/], [[Q.selectExtra], /--cond/], [[Q.selectExtra, e, e, "distill", "b"], /--cond/]]) assert.throws(() => t(...a), re);
   assert.deepEqual(distinctPlayers([["a", "1"], ["b", "2"]]), { a: "1", b: "2" }); assert.throws(() => distinctPlayers([["a", "1"], ["a", "2"]]), /同じ名前/); assert.throws(() => distinctPlayers([["a", "1"], ["b", "1"]]), /同じ重み/);
+});
+test("対m035（最終判定）: 専用の100シードを全部・25対面・A0 と候補1本・固定した m035 のときだけ受け付け、予算の試合数と合う", () => {
+  const e = CFG.evalDecks, S = CFG.seeds.finalRobust, M = CFG.robust.weightsSha256, A = CFG.a0.weightsSha256, ok = { seedStart: S[0], seedEnd: S[1], decks: e, opps: e, players: { a0: A, "c0-s1": "w" }, oppWeights: { m035: M } }, t = (x = {}) => scaleTask({ ...ok, ...x });
+  assert.deepEqual(t(), { task: "final" }); assert.equal(M, JSON.parse(fs.readFileSync(path.join(root, "tools/ml/m035.json"), "utf8")).sourceSha256);
+  for (const [x, re] of [[{ seedEnd: S[0] + 49 }, /シード/], [{ seedStart: S[0] + 1 }, /シード/], [{ seedEnd: S[1] + 1 }, /シード/], [{ seedStart: S[1] + 1, seedEnd: S[1] + 100 }, /シード/], [{ seedStart: 730500, seedEnd: 730599 }, /シード/], [{ decks: e.slice(1) }, /操縦のデッキ/], [{ opps: e.slice(1) }, /相手のデッキ/], [{ opps: [...e.slice(1), e[1]] }, /相手のデッキ/],
+    [{ oppWeights: null }, /固定した m035/], [{ oppWeights: { m035: "z" } }, /固定した m035/], [{ oppWeights: { a0: A } }, /固定した m035/], [{ players: { a0: A } }, /候補1本/], [{ players: { a0: A, x: "1", y: "2" } }, /候補1本/], [{ players: { x: "1", y: "2" } }, /候補1本/], [{ players: { a0: "z", x: "1" } }, /候補1本/], [{ players: undefined }, /候補1本/], [{ players: { a0: A, x: M } }, /同じ重み/]]) assert.throws(() => t(x), re, JSON.stringify(x));
+  assert.throws(() => G.assertEvalAllowed({ seedStart: S[0], seedEnd: S[1] }), /--judge/); G.assertEvalAllowed({ seedStart: S[0], seedEnd: S[1], judge: true });
+  const R = Object.entries(CFG.seeds); for (const [a, x] of R) for (const [b, y] of R) if (a < b) assert.ok(x[1] < y[0] || y[1] < x[0], `${a} と ${b} のシードが重なる`);
+  const n = finalParts(), sum = Object.values(n).reduce((a, b) => a + b, 0); assert.deepEqual(n, { main: 50000, rule: 50000, holdout: 4000, robust: 10000 }); assert.equal(sum, CFG.budget.evalGames.final);
+  const fin = B.planUnits(CFG).filter((u) => u.task === "final"); assert.equal(fin.length, 2); assert.equal(fin.reduce((s, u) => s + u.games, 0), 228000); assert.equal(2 * sum, 228000);
+  const end = (games) => ({ ev: "end", ok: true, task: "final", phase: "after", games, hours: games / 13.3 / 3600 }), left = (...g) => B.remaining(g.map(end), CFG).after, all = Object.values(n).map((x) => 2 * x);
+  assert.ok(Math.abs(left() - left(...all) - 228000 / 13.3 / 3600) < 1e-6); assert.ok(Math.abs(left(...all.slice(0, 3)) - left(...all) - 20000 / 13.3 / 3600) < 1e-6);
+});
+test("最終判定の集計: 候補1本 − A0 の形だけで出し、欠け・違う相手・余分なモデルを断る", async () => {
+  const { finalFrom, finalReport } = await import("../../tools/ml/scale-summary.mjs"), S = CFG.seeds, A = CFG.a0.weightsSha256, M = CFG.robust.weightsSha256, FD = Object.keys(G.HOLDOUT.decks).filter((d) => G.HOLDOUT.decks[d].group === "final"), W = { a0: A, "c0-s1": "w1" };
+  const put = (name, seeds, oppPolicy, { decks = CFG.evalDecks, players = W, oppWeights = { [oppPolicy]: oppPolicy === "a0" ? A : M }, drop = 0 } = {}) => {
+    const d = path.join(tmp, "fin-" + name), l = []; fs.mkdirSync(d); fs.writeFileSync(path.join(d, PLAN_FILE), JSON.stringify({ players, decks, opps: CFG.evalDecks, oppPolicy, oppWeights: oppPolicy === "rule" ? null : oppWeights, seedStart: seeds[0], seedEnd: seeds[1] }));
+    for (const player of Object.keys(players)) for (const deck of decks) for (const opp of CFG.evalDecks) for (let seed = seeds[0]; seed <= seeds[1]; seed++) for (const side of ["you", "cpu"]) for (const first of ["first", "second"]) l.push(JSON.stringify({ player, deck, opp, ...(oppPolicy === "rule" ? {} : { oppPolicy }), seed, side, first, status: "ok", an: {}, win: player === "a0" ? (seed % 2) : 1, bad: player === "a0" ? 2 : 1, forced: 0, relevant: 1, k: {}, by: {}, mon: { attach: 1, attacks: 1, endCanAttack: 0, endTurn: 1 }, reasons: [] }));
+    fs.writeFileSync(path.join(d, "x.jsonl"), l.slice(drop).join("\n") + "\n"); return d;
+  };
+  const x = { cand: "c0-s1", main: put("main", S.final, "a0"), rule: put("rule", S.final, "rule"), holdout: put("hold", S.holdoutFinal, "a0", { decks: FD }), robust: put("robust", S.finalRobust, "m035") }, r = finalFrom(x), text = finalReport(r);
+  assert.equal(r.games, 228000); assert.equal(r.robust.games, 20000); for (const k of ["main", "rule", "holdout", "robust"]) { assert.ok(Math.abs(r[k].win.diff - 0.5) < 1e-9); assert.ok(Math.abs(r[k].bad.rel + 0.5) < 1e-9); }
+  assert.match(text, /候補 c0-s1/); assert.match(text, /対 m035/); assert.doesNotMatch(text, /本の平均|合格$|不合格/m);
+  for (const k of ["main", "rule", "holdout", "robust"]) assert.throws(() => finalFrom({ ...x, [k]: undefined }), /足りない/); assert.throws(() => finalFrom({ ...x, cand: "c0-s1,c0-s2" }), /候補1本/); assert.throws(() => finalFrom({ ...x, cand: "b-s1" }), /候補 b-s1/); assert.throws(() => finalFrom({ ...x, robust: x.main }), /相手の方策/);
+  assert.throws(() => finalFrom({ ...x, robust: put("r-w", S.finalRobust, "m035", { oppWeights: { m035: "z" } }) }), /固定した m035/); assert.throws(() => finalFrom({ ...x, robust: put("r-d", S.finalRobust, "m035", { drop: 1 }) }), /予定と実績/); assert.throws(() => finalFrom({ ...x, robust: put("r-c", S.finalRobust, "m035", { players: { a0: A, "c0-s1": "other" } }) }), /重みが、評価によって違う/);
+  assert.throws(() => finalFrom({ ...x, robust: put("r-3", S.finalRobust, "m035", { players: { ...W, "c0-s2": "w2" } }) }), /2つだけ/);
 });
 test("5回りの後の集計: 重みの食い違い・デッキ不足・二重の指定を断り、保留のときだけ追加の100シードと合わせる", async () => {
   const { gate5From, distillGate } = await import("../../tools/ml/scale-summary.mjs"), A = CFG.a0.weightsSha256, W = { a0: A, "b-s1": "w1", "b-s2": "w2", "d-s1": "v1", "d-s2": "v2" };
