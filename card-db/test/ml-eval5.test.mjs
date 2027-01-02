@@ -98,6 +98,23 @@ test("有限でない値・置き換え・判定シードの扱い: 1件でも�
   assert.equal(ok.status, 0, ok.stdout); assert.equal(fs.readdirSync(path.join(tmp, "ok")).filter((f) => f.endsWith(".jsonl")).length, 2);
 });
 
+test("対m035の回し方: 試験用の設定と開発用のシードで、A0 と候補1本が同じ試合を m035 相手に指し、予算台帳へ最終判定として付く", async () => {
+  const { CFG, fileSha } = await import("../../tools/ml/scale-guard.mjs"), { initLedger, readLedger } = await import("../../tools/ml/scale-budget.mjs"), { assertEvalComplete } = await import("../../tools/ml/eval-plan.mjs");
+  const dir = path.join(tmp, "robust"), W = (n, v, sp) => { const f = path.join(dir, n + ".json"); fs.writeFileSync(f, JSON.stringify(v, null, sp)); return f; }; fs.mkdirSync(dir);
+  const m = W("m035", weights("m035.json")), a0 = W("a0", weights("v2b.json")), cand = W("cand", weights("v2b.json"), 1), D = "basicbox-v3"; // 候補は、A0 の代わりと中身が同じでハッシュだけ違う物
+  const cfg = W("config", { ...CFG, test: true, approved: { distill: false, ppo: false }, a0: { ...CFG.a0, weightsSha256: fileSha(a0) }, robust: { id: "m035", weightsSha256: fileSha(m) }, evalDecks: [D], seeds: { finalRobust: [75, 75] }, runRoot: dir, exo: { ...CFG.exo, dir: path.join(dir, "exo") },
+    budget: { ...CFG.budget, ledger: path.join(dir, "budget.jsonl") }, ppo: { ...CFG.ppo, games: 400 }, distill: { ...CFG.distill, testTrainSteps: 10, testValBatches: 2, lrTrial: { ...CFG.distill.lrTrial, steps: 10 } } });
+  const ledger = path.join(dir, "budget.jsonl"); initLedger(ledger);
+  const drive = (out, players, opp) => spawnSync("node", ["tools/ml/eval5-drive.mjs", "--players", players, "--base", "a0", "--opp-model", opp, "--decks", D, "--opps", D, "--seed-start", "75", "--seed-end", "75", "--chunk", "1", "--workers", "1", "--out-dir", path.join(dir, out)], { cwd: root, encoding: "utf8", env: { ...process.env, POKEKA_SCALE_CONFIG: cfg } });
+  for (const [players, opp, re] of [[`a0=${a0},c=${cand}`, `a0=${a0}`, /固定した m035/], [`a0=${a0},c=${cand}`, `m035=${cand}`, /固定した m035/], [`c=${cand}`, `m035=${m}`, /候補1本/]]) { const r = drive("ng", players, opp); assert.notEqual(r.status, 0); assert.match(r.stderr, re); }
+  assert.equal(fs.existsSync(path.join(dir, "ng")), false); assert.equal(readLedger(ledger).filter((r) => r.ev === "start").length, 0);
+  const r = drive("ok", `a0=${a0},c=${cand}`, `m035=${m}`); assert.equal(r.status, 0, r.stdout + r.stderr);
+  const { plan, check } = assertEvalComplete(path.join(dir, "ok")); assert.deepEqual(plan.oppWeights, { m035: fileSha(m) }); assert.equal(check.games, 8);
+  const rows = fs.readFileSync(path.join(dir, `ok/${D}--${D}--75.jsonl`), "utf8").trim().split("\n").map(JSON.parse), key = (x) => [x.seed, x.side, x.first, x.oppPolicy, x.log].join(), of = (p) => rows.filter((x) => x.player === p).map(key);
+  assert.deepEqual(of("a0"), of("c")); assert.ok(rows.every((x) => x.oppPolicy === "m035")); // 同じ中身の2つは、同じ条件で指せば試合のログまで同じになる
+  const end = readLedger(ledger).filter((x) => x.ev === "end"); assert.deepEqual(end.map((x) => [x.task, x.games, x.ok]), [["final", 8, true]]);
+});
+
 test("集計: シード単位の対の差、悪化チェックの停止と保留、選び方", async () => {
   const { Table, ci, verdict, select, limitChecks, report } = await import("../../tools/ml/eval5-summary.mjs");
   assert.deepEqual([verdict({ diff: 0.02, lo: 0.01, hi: 0.03 }, 0.01, 1), verdict({ diff: 0.02, lo: -0.01, hi: 0.05 }, 0.01, 1), verdict({ diff: 0.005, lo: 0.001, hi: 0.009 }, 0.01, 1),

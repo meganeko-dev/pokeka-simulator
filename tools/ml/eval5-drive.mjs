@@ -14,14 +14,15 @@ const here = path.dirname(fileURLToPath(import.meta.url)), DIR = path.resolve(ar
 const list = (k) => arg(k).split(",");
 assertEvalAllowed({ seedStart: S0, seedEnd: S1, decks: [...list("decks"), ...list("opps")], judge: process.argv.includes("--judge") });
 // モデル拡大の評価（710,000〜749,999）は、決めたシードの範囲・デッキの組だけ。予算台帳に記帳する（select・extra は --stage distill・iter5・iter20、extra は --cond も要る）
-const TASK = scaleTask({ seedStart: S0, seedEnd: S1, decks: list("decks"), opps: list("opps"), stage: arg("stage"), cond: arg("cond") });
+const named = (s) => distinctPlayers(s.split(",").map((x) => { const [id, w] = x.split("="); return [id, fileSha(w)]; })), oppModel = arg("opp-model");
+const PLAYERS = named(arg("players")), OPPW = oppModel ? named(oppModel) : null;
+const TASK = scaleTask({ seedStart: S0, seedEnd: S1, decks: list("decks"), opps: list("opps"), stage: arg("stage"), cond: arg("cond"), players: PLAYERS, oppWeights: OPPW });
 fs.mkdirSync(DIR, { recursive: true });
 const stop = path.join(DIR, "ANOMALY");
 if (fs.existsSync(stop)) { console.log("ANOMALY がある: " + fs.readFileSync(stop, "utf8")); process.exit(3); }
-const named = (s) => distinctPlayers(s.split(",").map((x) => { const [id, w] = x.split("="); return [id, fileSha(w)]; })), oppModel = arg("opp-model");
 if (S1 >= 710000 && S0 <= 749999 && execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], { cwd: here, encoding: "utf8" }).trim()) throw new Error("コミットしていない変更がある。モデル拡大の評価は、凍結した作業ツリーで回すこと");
 // 始める前に予定を書く。同じ場所で続きから回すとき、重み・対面・シード・コミットのどれかが違えば止める。集計は、この予定との完全な一致が条件（eval-plan.mjs）
-assertSameRun(path.join(DIR, PLAN_FILE), { players: named(arg("players")), base: arg("base", "m035"), decks: list("decks"), opps: list("opps"), oppPolicy: oppModel ? oppModel.split("=")[0] : "rule", oppWeights: oppModel ? named(oppModel) : null,
+assertSameRun(path.join(DIR, PLAN_FILE), { players: PLAYERS, base: arg("base", "m035"), decks: list("decks"), opps: list("opps"), oppPolicy: oppModel ? oppModel.split("=")[0] : "rule", oppWeights: OPPW,
   seedStart: S0, seedEnd: S1, chunk: C, sample: arg("sample", "0.25"), commit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: here, encoding: "utf8" }).trim() });
 if (TASK) readLedger(ledgerPath()); // 台帳が無ければ、予定も書かない
 const jobs = [];
